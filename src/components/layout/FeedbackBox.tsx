@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const HAND = "'Kalam', 'Comic Sans MS', cursive";
+const HAND = "'Itim', 'Comic Sans MS', cursive";
 export const FEEDBACK_TAGS = ['Too hard', 'Too easy', 'Found a mistake', 'Need more examples', 'Visual was unclear'] as const;
 
 /**

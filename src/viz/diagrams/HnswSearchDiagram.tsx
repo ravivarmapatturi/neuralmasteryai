@@ -4,7 +4,7 @@ import { VisualizationContainer, PlaybackControls } from '../primitives';
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchEllipse } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 interface Node {
   id: number;

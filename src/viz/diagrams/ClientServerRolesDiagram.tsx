@@ -4,7 +4,7 @@ import { VisualizationContainer } from '../primitives';
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** Who plays each role in practice -- click to see concrete examples
  * of MCP clients versus MCP servers. */

@@ -104,7 +104,7 @@ function ExpandableDepth({
           textAlign: 'left',
           fontWeight: 700,
           fontSize: 14,
-          fontFamily: "'Kalam', 'Comic Sans MS', cursive",
+          fontFamily: "'Itim', 'Comic Sans MS', cursive",
           color,
         }}
       >
@@ -122,7 +122,7 @@ function ExpandableDepth({
           style={{
             position: 'relative',
             padding: `0 ${SPACING.sm}px ${SPACING.xs}px`,
-            fontFamily: "'Kalam', 'Comic Sans MS', cursive",
+            fontFamily: "'Itim', 'Comic Sans MS', cursive",
             fontSize: '1.02em',
           }}
         >

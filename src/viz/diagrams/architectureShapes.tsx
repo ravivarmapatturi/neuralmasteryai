@@ -11,7 +11,7 @@
 import type { VizTokens } from '../../theme/vizTokens';
 import { SketchArrow, SketchEllipse, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 export interface ShapeProps {
   x: number;

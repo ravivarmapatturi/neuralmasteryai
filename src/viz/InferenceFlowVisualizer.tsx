@@ -11,7 +11,7 @@ import {
 } from './lib/sampling';
 import { usePlaygroundPlayback } from './diagrams/usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 function NumberControl({ label, value, min, max, step, onChange }: {
   label: string; value: number; min: number; max: number; step: number; onChange: (value: number) => void;

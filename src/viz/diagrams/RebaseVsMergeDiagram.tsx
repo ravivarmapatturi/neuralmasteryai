@@ -3,7 +3,7 @@ import { VisualizationContainer, VizButton, useAutoCycle, FlowDots } from '../pr
 import { getConceptColor } from './diagramSystem';
 import { SketchArrow } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const MODES: ('merge' | 'rebase')[] = ['merge', 'rebase'];
 
 export default function RebaseVsMergeDiagram() {

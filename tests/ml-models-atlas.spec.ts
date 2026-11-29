@@ -60,7 +60,7 @@ test.describe('Machine Learning Models Atlas', () => {
     expect(overflow320).toBeLessThanOrEqual(1);
   });
 
-  test('all visible text uses Kalam handwritten font (except code/math)', async ({ page }) => {
+  test('all visible text uses Itim handwritten font (except code/math)', async ({ page }) => {
     await page.goto(`/docs/atlas/ml-models`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.ml-models-atlas', { timeout: 15000 });
 
@@ -79,7 +79,7 @@ test.describe('Machine Learning Models Atlas', () => {
         );
         if (!hasText) continue;
         const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-        if (family === 'Kalam') continue;
+        if (family === 'Itim') continue;
         const isCode = el.closest(CODE) !== null || style.whiteSpace.startsWith('pre');
         if (isCode && /mono/i.test(family)) continue;
         const cls = typeof el.className === 'string' ? el.className : el.getAttribute('class') ?? '';

@@ -19,7 +19,7 @@ export function VocabularyMismatchDiagram() {
   const ROW0 = 76;
   const ROW = 54;
   const BOX = 40;
-  const HAND = "'Kalam', cursive";
+  const HAND = "'Itim', cursive";
 
   return (
     <VisualizationContainer
@@ -42,7 +42,7 @@ export function VocabularyMismatchDiagram() {
             border: `1.5px solid ${showSynonyms ? t.accentDanger : t.border}`,
             background: showSynonyms ? t.surfaceAlt : t.surface,
             color: showSynonyms ? t.accentDanger : t.textPrimary,
-            fontFamily: "'Kalam', cursive",
+            fontFamily: "'Itim', cursive",
             fontSize: 15,
             fontWeight: 700,
             cursor: 'pointer',

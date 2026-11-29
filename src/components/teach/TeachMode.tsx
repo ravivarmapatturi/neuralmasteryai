@@ -21,7 +21,7 @@ type Item =
 
 const COLORS = ['#1e1e1e', '#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5'];
 const SIZES = [2, 4, 8];
-const HAND = "'Kalam', 'Comic Sans MS', cursive";
+const HAND = "'Itim', 'Comic Sans MS', cursive";
 const KEYS: Record<string, Tool> = { p: 'pen', h: 'highlighter', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', t: 'text', k: 'laser', e: 'eraser' };
 const gen = rough.generator();
 const uid = () => Math.random().toString(36).slice(2, 10);

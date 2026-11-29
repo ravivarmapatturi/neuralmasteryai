@@ -73,7 +73,7 @@ export default function NotebookCallout({ color, title, icon, children }: Notebo
           // beats class alone), silently winning over this element's own
           // .nb-callout-title rule and overriding the hand font with the
           // body font. Real bug, found live (title rendered as Literata,
-          // not Kalam) -- a <div> can't match a `p` selector, so it can't
+          // not Itim) -- a <div> can't match a `p` selector, so it can't
           // recur structurally.
           <div className="nb-callout-title">
             {icon}

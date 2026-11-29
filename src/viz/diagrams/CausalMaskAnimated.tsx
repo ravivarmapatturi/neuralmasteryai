@@ -3,7 +3,7 @@ import { VisualizationContainer, VisualizationMath, VizButton, useAutoCycle } fr
 import { DIAGRAM_TYPE, DIAGRAM_ANIMATION, getConceptColor, valueColor } from './diagramSystem';
 import { SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const TOKENS = ['I', 'love', 'ice', 'cream'];
 // A plausible, fixed post-softmax causal attention distribution (each row

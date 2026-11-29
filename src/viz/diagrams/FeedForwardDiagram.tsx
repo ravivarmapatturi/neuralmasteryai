@@ -3,7 +3,7 @@ import { VisualizationContainer, VisualizationMath, usePrefersReducedMotion } fr
 import { DIAGRAM_TYPE } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** Two linear layers with a ReLU between -- applied identically and
  * independently to every position. The bar widths are drawn to scale

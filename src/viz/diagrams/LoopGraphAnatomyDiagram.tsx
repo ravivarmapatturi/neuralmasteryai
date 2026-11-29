@@ -30,7 +30,7 @@ const NODE_ORDER: (keyof typeof NODES)[] = ['splitter', 'worker-a', 'worker-b', 
  * code node merges what passes -- with two different return paths for what
  * fails, toggled below rather than both drawn at once (they answer
  * different questions: "fix THIS run" vs. "fix every future run"). */
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** Hand-drawn rendering pass: same NODES/state/interaction logic as
  * before, every shape now a real rough.js stroke instead of a plain SVG

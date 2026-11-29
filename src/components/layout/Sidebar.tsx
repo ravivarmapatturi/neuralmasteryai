@@ -96,7 +96,7 @@ export default function Sidebar({
                 borderLeft: group ? `2.5px solid ${group.meta.color}` : 'none',
                 padding: group ? '0 0 0 6px' : 0,
                 cursor: 'pointer',
-                // Hand font, not uppercase: handwriting-style faces (Kalam)
+                // Hand font, not uppercase: handwriting-style faces (Itim)
                 // are drawn for mixed case -- setting one in all-caps with
                 // letter-spacing (the previous look) destroys the natural
                 // letterforms and reads worse, not more "notebook." Bumped
@@ -104,7 +104,7 @@ export default function Sidebar({
                 // needed a size bump -- handwriting needs more room to stay
                 // legible at a given visual weight than a tight uppercase
                 // sans label does.
-                fontFamily: "'Kalam', 'Comic Sans MS', cursive",
+                fontFamily: "'Itim', 'Comic Sans MS', cursive",
                 fontSize: 13,
                 fontWeight: 700,
                 color: sectionActive ? 'var(--nm-accent-primary)' : 'var(--nm-text-muted)',
@@ -135,7 +135,7 @@ export default function Sidebar({
                   style={({ isActive }) => ({
                     display: 'block',
                     padding: '6px 0 6px 15px',
-                    fontFamily: "'Kalam', 'Comic Sans MS', cursive",
+                    fontFamily: "'Itim', 'Comic Sans MS', cursive",
                     fontSize: 15,
                     textDecoration: 'none',
                     color: isActive ? 'var(--nm-accent-primary)' : 'var(--nm-text-secondary)',

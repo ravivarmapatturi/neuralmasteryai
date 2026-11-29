@@ -14,10 +14,10 @@ These rules are not suggestions. `npm run check:notebook` fails CI on rule viola
 ## The look (what the reader must feel)
 
 - A plain white notebook page in light theme (dark counterpart in dark theme) with the vertical red side ruler/margin line retained, and no horizontal ruled lines; "Neural Mastery" and the date at the top like a diary entry.
-- Everything is written by hand (Kalam). Only real program code and maths are exempt.
+- Everything is written by hand (Itim). Only real program code and maths are exempt.
 - Boxes, tables, callouts and widgets are **drawn by pen**: sketchy irregular borders (`SketchBox`, `RoughShape`), never perfect rectangles.
 - Key terms get a pen underline (`<Key>`); key results get a yellow highlighter (`<Mark>`); important numbers are circled or boxed.
-- Diagrams are **pen drawings**: rough strokes, hand-drawn arrows, Kalam labels, pen colours (blue ink, red, green, yellow highlighter). Never ASCII art, never stock clip-art.
+- Diagrams are **pen drawings**: rough strokes, hand-drawn arrows, Itim labels, pen colours (blue ink, red, green, yellow highlighter). Never ASCII art, never stock clip-art.
 - Short tips live as sticky notes in the margin (inline on phones).
 
 ## Hard rules (each one is checked)

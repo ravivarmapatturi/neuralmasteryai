@@ -54,7 +54,7 @@ function Grid({ grid, color, reveal }: { grid: WsGridProps; color: WsColor; reve
   const cell = { border: `1.5px solid ${t.textPrimary}`, padding: '0.35rem 0.6rem', textAlign: 'center' as const, minWidth: 64, whiteSpace: 'nowrap' as const };
   return (
     <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-      <table className="nm-ws-grid" style={{ borderCollapse: 'collapse', fontFamily: "'Kalam', cursive", fontSize: 'var(--nm-type-td-size)', margin: 0, display: 'table', border: 'none', background: 'transparent' }}>
+      <table className="nm-ws-grid" style={{ borderCollapse: 'collapse', fontFamily: "'Itim', cursive", fontSize: 'var(--nm-type-td-size)', margin: 0, display: 'table', border: 'none', background: 'transparent' }}>
         <thead>
           <tr>
             {grid.head.map((h, i) => (
@@ -86,14 +86,14 @@ export default function Worksheet({ title, stages, ariaLabel }: WorksheetProps) 
   return (
     <figure className="nm-worksheet" role="group" aria-label={ariaLabel} style={{ margin: '1.75rem 0' }}>
       <SketchBox color={t.border} strokeWidth={1.3}>
-        <div style={{ padding: '1.1rem 1.1rem 1.25rem', fontFamily: "'Kalam', cursive" }}>
+        <div style={{ padding: '1.1rem 1.1rem 1.25rem', fontFamily: "'Itim', cursive" }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: '1rem' }}>
             <div style={{ fontSize: 26, fontWeight: 700, color: t.textPrimary }}>{title}</div>
             {hasBlanks && (
               <button
                 type="button"
                 onClick={() => setReveal((v) => !v)}
-                style={{ fontFamily: "'Kalam', cursive", fontSize: 16, fontWeight: 700, padding: '4px 14px', cursor: 'pointer', color: ink.green, background: fill.green, border: `1.5px solid ${ink.green}`, borderRadius: '255px 15px 225px 15px/15px 225px 15px 255px' }}
+                style={{ fontFamily: "'Itim', cursive", fontSize: 16, fontWeight: 700, padding: '4px 14px', cursor: 'pointer', color: ink.green, background: fill.green, border: `1.5px solid ${ink.green}`, borderRadius: '255px 15px 225px 15px/15px 225px 15px 255px' }}
               >
                 {reveal ? 'Hide answers' : 'Work it out, then show answers'}
               </button>

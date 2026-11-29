@@ -3,7 +3,7 @@ import { VisualizationContainer, useAutoCycle } from '../primitives';
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const STEPS = ['Written policy', 'Which models approved for which use cases', 'Who has deploy authority', 'Enforced via CI/CD gate'];
 

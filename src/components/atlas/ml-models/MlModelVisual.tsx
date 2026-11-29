@@ -82,7 +82,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
                     color: kVal === k ? '#ffffff' : t.textPrimary,
                     fontSize: '0.75rem',
                     cursor: 'pointer',
-                    fontFamily: "'Kalam', cursive",
+                    fontFamily: "'Itim', cursive",
                   }}
                 >
                   k = {k}
@@ -100,7 +100,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
             <circle cx="150" cy="68" r={radius} fill={t.accentPrimary} fillOpacity="0.08" stroke={t.accentPrimary} strokeDasharray="3 3" strokeWidth="1.5" />
             {/* Query point */}
             <circle cx="150" cy="68" r="5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.5" />
-            <text x="158" y="66" fill={t.textPrimary} fontSize="11" fontFamily="'Kalam', cursive">Query x</text>
+            <text x="158" y="66" fill={t.textPrimary} fontSize="11" fontFamily="'Itim', cursive">Query x</text>
             {/* Points: Red class */}
             <circle cx="138" cy="54" r="4.5" fill="#ef4444" />
             <circle cx="166" cy="76" r="4.5" fill="#ef4444" />
@@ -110,7 +110,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
             <circle cx="176" cy="56" r="4.5" fill="#3b82f6" />
             <circle cx="206" cy="86" r="4.5" fill="#3b82f6" />
             <circle cx="192" cy="102" r="4.5" fill="#3b82f6" />
-            <text x="14" y="136" fill={t.textSecondary} fontSize="11" fontFamily="'Kalam', cursive">
+            <text x="14" y="136" fill={t.textSecondary} fontSize="11" fontFamily="'Itim', cursive">
               Radius: {radius}px · Plurality: {votes}
             </text>
           </svg>
@@ -136,7 +136,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
                 color: t.accentPrimary,
                 fontSize: '0.75rem',
                 cursor: 'pointer',
-                fontFamily: "'Kalam', cursive",
+                fontFamily: "'Itim', cursive",
               }}
             >
               {perceptronStep === 1 ? 'Simulate Mistake Update →' : '← Reset Boundary'}
@@ -157,12 +157,12 @@ export default function MlModelVisual({ diagram, name }: Props) {
             {/* Labels and normal vector */}
             {perceptronStep === 1 ? (
               <>
-                <text x="14" y="22" fill={t.accentDanger} fontSize="11" fontFamily="'Kalam', cursive">Misclassified (+1 on negative side)</text>
+                <text x="14" y="22" fill={t.accentDanger} fontSize="11" fontFamily="'Itim', cursive">Misclassified (+1 on negative side)</text>
                 <circle cx="130" cy="55" r="5" fill="#10b981" stroke={t.accentDanger} strokeWidth="2" />
               </>
             ) : (
               <>
-                <text x="14" y="22" fill={t.accentPrimary} fontSize="11" fontFamily="'Kalam', cursive">Corrected Boundary (w rotated by +x)</text>
+                <text x="14" y="22" fill={t.accentPrimary} fontSize="11" fontFamily="'Itim', cursive">Corrected Boundary (w rotated by +x)</text>
                 <circle cx="130" cy="55" r="5" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
               </>
             )}
@@ -200,7 +200,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
           <circle cx="210" cy="85" r="4" fill="#10b981" opacity="0.8" />
           <circle cx="255" cy="40" r="4" fill="#10b981" opacity="0.8" />
           <circle cx="245" cy="80" r="4" fill="#10b981" opacity="0.8" />
-          <text x="150" y="124" textAnchor="middle" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="150" y="124" textAnchor="middle" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">
             Voronoi boundary partitions space by nearest centroid Euclidean distance
           </text>
         </svg>
@@ -233,15 +233,15 @@ export default function MlModelVisual({ diagram, name }: Props) {
 
           {/* Cut threshold line */}
           <line x1="20" y1="55" x2="280" y2="55" stroke={t.accentDanger} strokeDasharray="4 2" strokeWidth="1.2" />
-          <text x="135" y="50" textAnchor="middle" fill={t.accentDanger} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="135" y="50" textAnchor="middle" fill={t.accentDanger} fontSize="10" fontFamily="'Itim', cursive">
             Horizontal cut → 2 clusters
           </text>
 
           {/* Leaf labels */}
-          <text x="40" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Kalam', cursive">x₁</text>
-          <text x="90" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Kalam', cursive">x₂</text>
-          <text x="160" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Kalam', cursive">x₃</text>
-          <text x="230" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Kalam', cursive">x₄</text>
+          <text x="40" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Itim', cursive">x₁</text>
+          <text x="90" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Itim', cursive">x₂</text>
+          <text x="160" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Itim', cursive">x₃</text>
+          <text x="230" y="126" fill={t.textPrimary} fontSize="11" fontFamily="'Itim', cursive">x₄</text>
         </svg>
       );
     }
@@ -259,7 +259,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
           <line x1="150" y1="15" x2="150" y2="110" stroke={t.border} strokeWidth="1" />
           {/* Threshold 0.5 line */}
           <line x1="30" y1="60" x2="270" y2="60" stroke={t.textMuted} strokeDasharray="3 3" strokeWidth="1" />
-          <text x="156" y="56" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">P = 0.5 Decision Boundary</text>
+          <text x="156" y="56" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">P = 0.5 Decision Boundary</text>
           {/* Sigmoid S-curve */}
           <path
             d="M 30 102 C 90 102, 120 92, 150 60 C 180 28, 210 18, 270 18"
@@ -268,8 +268,8 @@ export default function MlModelVisual({ diagram, name }: Props) {
             strokeWidth="2.5"
           />
           {/* Non-overlapping formula at top-left */}
-          <text x="40" y="26" fill={t.accentPrimary} fontSize="11" fontFamily="'Kalam', cursive">σ(z) = 1 / (1 + e⁻ᶻ)</text>
-          <text x="250" y="118" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">Logit z</text>
+          <text x="40" y="26" fill={t.accentPrimary} fontSize="11" fontFamily="'Itim', cursive">σ(z) = 1 / (1 + e⁻ᶻ)</text>
+          <text x="250" y="118" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">Logit z</text>
         </svg>
       );
     }
@@ -294,7 +294,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
                     color: lambdaVal === l ? '#ffffff' : t.textPrimary,
                     fontSize: '0.72rem',
                     cursor: 'pointer',
-                    fontFamily: "'Kalam', cursive",
+                    fontFamily: "'Itim', cursive",
                   }}
                 >
                   λ: {l}
@@ -311,12 +311,12 @@ export default function MlModelVisual({ diagram, name }: Props) {
             {/* Coordinate axes */}
             <line x1="20" y1="68" x2="280" y2="68" stroke={t.border} strokeWidth="1" />
             <line x1="140" y1="10" x2="140" y2="122" stroke={t.border} strokeWidth="1" />
-            <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₁</text>
-            <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₂</text>
+            <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₁</text>
+            <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₂</text>
 
             {/* OLS solution */}
             <circle cx="215" cy="32" r="4.5" fill={t.accentDanger} />
-            <text x="222" y="30" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Kalam', cursive">w_OLS</text>
+            <text x="222" y="30" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Itim', cursive">w_OLS</text>
 
             {/* OLS loss contours */}
             <ellipse cx="215" cy="32" rx="28" ry="16" fill="none" stroke={t.accentDanger} strokeOpacity="0.45" strokeWidth="1" transform="rotate(-15 215 32)" />
@@ -327,9 +327,9 @@ export default function MlModelVisual({ diagram, name }: Props) {
 
             {/* Ridge tangent point */}
             <circle cx={140 + radius * 0.82} cy={68 - radius * 0.57} r="4.5" fill={t.accentPrimary} />
-            <text x={140 + radius * 0.82 + 5} y={68 - radius * 0.57 - 4} fill={t.accentPrimary} fontSize="9" fontFamily="'Kalam', cursive">w* (Ridge)</text>
+            <text x={140 + radius * 0.82 + 5} y={68 - radius * 0.57 - 4} fill={t.accentPrimary} fontSize="9" fontFamily="'Itim', cursive">w* (Ridge)</text>
 
-            <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">
+            <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">
               Shrinks both weights non-zero (dense, smooth shrinkage)
             </text>
           </svg>
@@ -348,8 +348,8 @@ export default function MlModelVisual({ diagram, name }: Props) {
           {/* Coordinate axes */}
           <line x1="20" y1="68" x2="280" y2="68" stroke={t.border} strokeWidth="1" />
           <line x1="140" y1="10" x2="140" y2="122" stroke={t.border} strokeWidth="1" />
-          <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₁</text>
-          <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₂</text>
+          <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₁</text>
+          <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₂</text>
 
           {/* L1 diamond */}
           <polygon
@@ -361,15 +361,15 @@ export default function MlModelVisual({ diagram, name }: Props) {
           />
           {/* OLS point and elliptical contours touching diamond corner */}
           <circle cx="215" cy="35" r="4.5" fill={t.accentDanger} />
-          <text x="222" y="32" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Kalam', cursive">w_OLS</text>
+          <text x="222" y="32" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Itim', cursive">w_OLS</text>
           <ellipse cx="215" cy="35" rx="30" ry="18" fill="none" stroke={t.accentDanger} strokeOpacity="0.45" strokeWidth="1" transform="rotate(-18 215 35)" />
           <ellipse cx="215" cy="35" rx="50" ry="28" fill="none" stroke={t.accentDanger} strokeOpacity="0.3" strokeWidth="1" transform="rotate(-18 215 35)" />
 
           {/* Corner contact point (exact w2 = 0) */}
           <circle cx="174" cy="68" r="5" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
-          <text x="178" y="82" fill="#10b981" fontSize="9" fontWeight="bold" fontFamily="'Kalam', cursive">w₂ = 0 (Corner: exact zero)</text>
+          <text x="178" y="82" fill="#10b981" fontSize="9" fontWeight="bold" fontFamily="'Itim', cursive">w₂ = 0 (Corner: exact zero)</text>
 
-          <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">
             L1 diamond sharp corners cause contour tangency at axes (sparsity)
           </text>
         </svg>
@@ -387,8 +387,8 @@ export default function MlModelVisual({ diagram, name }: Props) {
           {/* Coordinate axes */}
           <line x1="20" y1="68" x2="280" y2="68" stroke={t.border} strokeWidth="1" />
           <line x1="140" y1="10" x2="140" y2="122" stroke={t.border} strokeWidth="1" />
-          <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₁</text>
-          <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Kalam', cursive">w₂</text>
+          <text x="274" y="64" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₁</text>
+          <text x="144" y="18" fill={t.textMuted} fontSize="9" fontFamily="'Itim', cursive">w₂</text>
 
           {/* L1 diamond in dashed background */}
           <polygon points="140,34 174,68 140,102 106,68" fill="none" stroke={t.textMuted} strokeDasharray="3 2" strokeWidth="1" />
@@ -403,14 +403,14 @@ export default function MlModelVisual({ diagram, name }: Props) {
 
           {/* OLS point and contours */}
           <circle cx="215" cy="35" r="4.5" fill={t.accentDanger} />
-          <text x="222" y="32" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Kalam', cursive">w_OLS</text>
+          <text x="222" y="32" fill={t.accentDanger} fontSize="10" fontWeight="bold" fontFamily="'Itim', cursive">w_OLS</text>
           <ellipse cx="215" cy="35" rx="34" ry="20" fill="none" stroke={t.accentDanger} strokeOpacity="0.4" strokeWidth="1" transform="rotate(-15 215 35)" />
 
           {/* Smooth tangency point */}
           <circle cx="165" cy="56" r="4.5" fill={t.accentPrimary} />
-          <text x="170" y="58" fill={t.accentPrimary} fontSize="9" fontFamily="'Kalam', cursive">w* (Elastic Net)</text>
+          <text x="170" y="58" fill={t.accentPrimary} fontSize="9" fontFamily="'Itim', cursive">w* (Elastic Net)</text>
 
-          <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="14" y="136" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">
             Strictly convex rounded diamond: selects correlated feature groups together
           </text>
         </svg>
@@ -446,7 +446,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
 
           {/* Cut line */}
           <line x1="150" y1="12" x2="150" y2="105" stroke={t.accentDanger} strokeWidth="2" />
-          <text x="150" y="122" textAnchor="middle" fill={t.accentDanger} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="150" y="122" textAnchor="middle" fill={t.accentDanger} fontSize="10" fontFamily="'Itim', cursive">
             Normalized Cut (min bridge edges)
           </text>
         </svg>
@@ -462,7 +462,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
           aria-label="High-dimensional curved manifold unfolding into distinct 2D clusters"
         >
           {/* Left: Curved entangled representation */}
-          <text x="25" y="20" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">High-D Manifold (Entangled)</text>
+          <text x="25" y="20" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">High-D Manifold (Entangled)</text>
           <path d="M 35 45 Q 85 95 125 45" fill="none" stroke={t.textMuted} strokeWidth="1.5" strokeDasharray="3 2" />
           <circle cx="45" cy="50" r="4" fill="#3b82f6" />
           <circle cx="58" cy="65" r="4" fill="#3b82f6" />
@@ -474,7 +474,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
           <polygon points="170,56 177,60 170,64" fill={t.accentPrimary} />
 
           {/* Right: Unfolded 2D clusters */}
-          <text x="185" y="20" fill={t.accentPrimary} fontSize="10" fontFamily="'Kalam', cursive">2D Student-t / Fuzzy Set</text>
+          <text x="185" y="20" fill={t.accentPrimary} fontSize="10" fontFamily="'Itim', cursive">2D Student-t / Fuzzy Set</text>
           <circle cx="205" cy="60" r="14" fill="#3b82f6" fillOpacity="0.15" stroke="#3b82f6" strokeWidth="1" />
           <circle cx="200" cy="58" r="3.5" fill="#3b82f6" />
           <circle cx="210" cy="62" r="3.5" fill="#3b82f6" />
@@ -482,7 +482,7 @@ export default function MlModelVisual({ diagram, name }: Props) {
           <circle cx="265" cy="60" r="14" fill="#10b981" fillOpacity="0.15" stroke="#10b981" strokeWidth="1" />
           <circle cx="260" cy="58" r="3.5" fill="#10b981" />
           <circle cx="270" cy="62" r="3.5" fill="#10b981" />
-          <text x="150" y="122" textAnchor="middle" fill={t.textSecondary} fontSize="10" fontFamily="'Kalam', cursive">
+          <text x="150" y="122" textAnchor="middle" fill={t.textSecondary} fontSize="10" fontFamily="'Itim', cursive">
             Heavy tails prevent crowding and separate local clusters in 2D
           </text>
         </svg>

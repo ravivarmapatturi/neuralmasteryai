@@ -10,7 +10,7 @@ import { FlowDots } from '../primitives';
  */
 export default function PageRankToyGraph() {
   const t = useVizTokens();
-  const font = "'Kalam', cursive";
+  const font = "'Itim', cursive";
   const nodes = {
     A: { x: 110, y: 70 },
     B: { x: 330, y: 70 },

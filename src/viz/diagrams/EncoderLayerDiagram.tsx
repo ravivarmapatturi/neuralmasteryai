@@ -4,7 +4,7 @@ import { VisualizationContainer } from '../primitives';
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchPath, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const BLOCKS = [
   { key: 'attn', label: 'Self-Attention', concept: 'attention' as const, desc: 'every token mixes information with every other token' },

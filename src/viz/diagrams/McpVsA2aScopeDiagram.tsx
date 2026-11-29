@@ -3,7 +3,7 @@ import { VisualizationContainer, FlowDots, line, useAutoCycle } from '../primiti
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchEllipse, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** MCP and A2A standardize two DIFFERENT edges of the same graph -- agent
  * to tool, vs. agent to agent -- and get confused constantly because both

@@ -4,7 +4,7 @@ import { VisualizationContainer } from '../primitives';
 import { getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type NodeKey = 'start' | 'predictable' | 'single-call' | 'unpredictable' | 'agent';
 

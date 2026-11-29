@@ -3,7 +3,7 @@ import { VisualizationContainer, FlowDots, PulseRect, line, useAutoCycle } from 
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type State = 'submitted' | 'working' | 'input-required' | 'completed' | 'failed';
 const STATES: { key: State; desc: string; label: string; x: number; y: number }[] = [

@@ -95,7 +95,7 @@ export function CosineAngleDiagram() {
               y={oy - 12}
               fill={t.accentWarn}
               fontSize={14}
-              fontFamily="'Kalam', cursive"
+              fontFamily="'Itim', cursive"
               fontWeight={700}
             >
               θ = {angleDeg}°
@@ -106,31 +106,31 @@ export function CosineAngleDiagram() {
         {/* Query Vector q */}
         <line x1={ox} y1={oy} x2={qx} y2={qy} stroke={t.accentPrimary} strokeWidth={3.5} markerEnd="url(#arrow-q)" />
         <circle cx={ox} cy={oy} r={4} fill={t.textPrimary} />
-        <text x={qx + 10} y={qy + 5} fill={t.accentPrimary} fontSize={15} fontFamily="'Kalam', cursive" fontWeight={700}>
+        <text x={qx + 10} y={qy + 5} fill={t.accentPrimary} fontSize={15} fontFamily="'Itim', cursive" fontWeight={700}>
           q (Query)
         </text>
 
         {/* Document Vector d */}
         <line x1={ox} y1={oy} x2={dx} y2={dy} stroke={t.accentSecondary} strokeWidth={3.5} markerEnd="url(#arrow-d)" />
-        <text x={dx + 8} y={dy - 6} fill={t.accentSecondary} fontSize={15} fontFamily="'Kalam', cursive" fontWeight={700}>
+        <text x={dx + 8} y={dy - 6} fill={t.accentSecondary} fontSize={15} fontFamily="'Itim', cursive" fontWeight={700}>
           d (Document)
         </text>
 
         {/* Origin Label */}
-        <text x={ox - 24} y={oy + 18} fill={t.textMuted} fontSize={14} fontFamily="'Kalam', cursive">
+        <text x={ox - 24} y={oy + 18} fill={t.textMuted} fontSize={14} fontFamily="'Itim', cursive">
           (0,0)
         </text>
 
         {/* Formula & Live Calculation Sketch Box */}
         <g transform="translate(450, 30)">
           <SketchRect x={0} y={0} width={215} height={158} color={t.border} roughness={1.3} strokeWidth={1.4} />
-          <text x={14} y={24} fill={t.textPrimary} fontSize={14} fontFamily="'Kalam', cursive" fontWeight={700}>
+          <text x={14} y={24} fill={t.textPrimary} fontSize={14} fontFamily="'Itim', cursive" fontWeight={700}>
             Live score
           </text>
-          <text x={14} y={58} fill={t.accentSecondary} fontSize={22} fontFamily="'Kalam', cursive" fontWeight={800}>
+          <text x={14} y={58} fill={t.accentSecondary} fontSize={22} fontFamily="'Itim', cursive" fontWeight={800}>
             cos({angleDeg}°) = {cosVal.toFixed(3)}
           </text>
-          <text x={14} y={86} fill={t.textSecondary} fontSize={14} fontFamily="'Kalam', cursive">
+          <text x={14} y={86} fill={t.textSecondary} fontSize={14} fontFamily="'Itim', cursive">
             {angleDeg === 0
               ? '★ Same direction: best match'
               : angleDeg === 90
@@ -140,10 +140,10 @@ export function CosineAngleDiagram() {
               : '▲ Far apart: weak match'}
           </text>
           <line x1={14} y1={100} x2={200} y2={100} stroke={t.border} opacity={0.4} />
-          <text x={14} y={120} fill={t.textMuted} fontSize={14} fontFamily="'Kalam', cursive">
+          <text x={14} y={120} fill={t.textMuted} fontSize={14} fontFamily="'Itim', cursive">
             The formula:
           </text>
-          <text x={14} y={146} fill={t.textPrimary} fontSize={16} fontFamily="'Kalam', cursive">
+          <text x={14} y={146} fill={t.textPrimary} fontSize={16} fontFamily="'Itim', cursive">
             cos θ = (q · d) ÷ (|q| × |d|)
           </text>
         </g>

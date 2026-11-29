@@ -34,7 +34,7 @@ async function fontOffenders(page: Page): Promise<string[]> {
       );
       if (!hasText) continue;
       const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-      if (family === 'Kalam') continue;
+      if (family === 'Itim') continue;
       const isCode = el.closest(CODE) !== null || style.whiteSpace.startsWith('pre');
       if (isCode && /mono/i.test(family)) continue;
       const cls = typeof el.className === 'string' ? el.className : el.getAttribute('class') ?? '';
@@ -58,7 +58,7 @@ test.describe('White notebook: one handwritten face everywhere', () => {
     await open(page, '/');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'pure-white');
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    expect(await page.evaluate(() => document.fonts.check("16px 'Kalam'"))).toBe(true);
+    expect(await page.evaluate(() => document.fonts.check("16px 'Itim'"))).toBe(true);
   });
 
   for (const path of PAGES) {

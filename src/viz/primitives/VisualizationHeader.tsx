@@ -25,7 +25,7 @@ export default function VisualizationHeader({
       {eyebrow && (
         <div
           style={{
-            fontFamily: "'Kalam', cursive",
+            fontFamily: "'Itim', cursive",
             fontSize: 15,
             fontWeight: 700,
             color: t.accentPrimary,

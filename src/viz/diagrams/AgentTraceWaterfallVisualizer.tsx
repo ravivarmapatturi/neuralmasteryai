@@ -4,7 +4,7 @@ import { StickyNote, StickyRow, VisualizationContainer, VisualizationHeader, Viz
 import { buildAgentTrace, type AgentSpanKind, type AgentTraceConfig } from '../lib/agentTrace';
 import { usePlaygroundPlayback } from './usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const DEFAULT_CONFIG: AgentTraceConfig = {
   task: 'Fix the login timeout',
   planInputTokens: 600,

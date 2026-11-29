@@ -14,7 +14,7 @@ import {
 } from './lib/algorithmSelection';
 import { usePlaygroundPlayback } from './diagrams/usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const DEFAULT_INPUTS: AlgorithmInputs = {
   problem: 'regression',
   rows: 1_000,

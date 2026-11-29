@@ -51,7 +51,7 @@ Blog posts: title, one-paragraph summary, then the body with the same look rules
 
 ### 2.2 Writing (one font, one size per role)
 
-All visible text is handwritten (Kalam). Only real program code uses the mono font.
+All visible text is handwritten (Itim). Only real program code uses the mono font.
 
 | Role | Size (desktop / phone) | Weight | Colour |
 |---|---|---|---|

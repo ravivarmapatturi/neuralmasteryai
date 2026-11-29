@@ -3,7 +3,7 @@ import { VisualizationContainer, VizButton, useAutoCycle, FlowDots, line } from 
 import { getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchPath, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type Family = 'bert' | 'gpt' | 'seq2seq' | 'vit' | 'multimodal';
 const FAMILIES: Record<Family, { label: string; architecture: string; objective: string; bestFor: string; examples: string[]; blocks: string[]; causal?: boolean }> = {

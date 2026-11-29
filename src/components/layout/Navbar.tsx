@@ -156,7 +156,7 @@ export default function Navbar({
               Topics
             </button>
           )}
-          <Link to="/" aria-label="Neural Mastery home" className="nm-brand-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 17, fontFamily: "'Kalam', 'Comic Sans MS', cursive", color: 'var(--nm-text-primary)', textDecoration: 'none' }}>
+          <Link to="/" aria-label="Neural Mastery home" className="nm-brand-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 17, fontFamily: "'Itim', 'Comic Sans MS', cursive", color: 'var(--nm-text-primary)', textDecoration: 'none' }}>
             <BrandMark size={24} />
             {/* Hidden on narrow phones (theme.css): the mark alone keeps the
                 row inside the 375px width the mobile smoke test checks. */}
@@ -164,7 +164,7 @@ export default function Navbar({
           </Link>
         </div>
         {/* fontSize deliberately NOT bumped on any link below, even though
-            Kalam is applied -- this row has a documented, hard-won mobile
+            Itim is applied -- this row has a documented, hard-won mobile
             overflow fix (see theme.css's own comments on the 377px/379px
             CI breakpoint) and changing size here risks reopening it.
             font-family alone is a small enough width delta that the
@@ -191,13 +191,13 @@ export default function Navbar({
           >
             <span aria-hidden="true">☰</span>
           </button>
-          <Link to={learnDestination} className="nm-navbar-learn-link" style={{ color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Kalam', 'Comic Sans MS', cursive" }}>
+          <Link to={learnDestination} className="nm-navbar-learn-link" style={{ color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}>
             Learn
           </Link>
           <Link
             to="/labs"
             className="nm-practice-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Kalam', 'Comic Sans MS', cursive" }}
+            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}
           >
             Labs
           </Link>
@@ -207,7 +207,7 @@ export default function Navbar({
           <Link
             to="/blog"
             className="nm-navbar-blog-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Kalam', 'Comic Sans MS', cursive" }}
+            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}
           >
             Blog
           </Link>

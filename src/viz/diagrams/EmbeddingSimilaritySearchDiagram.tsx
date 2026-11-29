@@ -11,7 +11,7 @@ import {
 } from '../lib/embeddingSimilaritySearch';
 import { usePlaygroundPlayback } from './usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const PLOT = { left: 44, top: 22, width: 420, height: 380 } as const;
 const DOMAIN_MIN = -2;
 const DOMAIN_MAX = 2;

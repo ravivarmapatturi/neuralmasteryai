@@ -33,7 +33,7 @@ export default function AnswerShape({ answer, onInsert }: { answer: string; onIn
               {i < 3 && <line x1={cx + 22} y1={24} x2={cx + step - 22} y2={24} stroke={used[i] && used[i + 1] ? t.accentPrimary : t.border} strokeWidth={2} strokeDasharray={used[i] && used[i + 1] ? undefined : '5 5'} />}
               <circle cx={cx} cy={24} r={18} fill={on ? t.accentPrimary : t.surface} stroke={on ? t.accentPrimary : t.border} strokeWidth={2} />
               <text x={cx} y={29} textAnchor="middle" fontSize={14} fontWeight={700} fill={on ? t.surface : t.textSecondary}>{on ? '✓' : i + 1}</text>
-              <text x={cx} y={64} textAnchor="middle" fontSize={14} fontFamily="'Kalam', 'Comic Sans MS', cursive" fill={on ? t.textPrimary : t.textSecondary}>{m.label}</text>
+              <text x={cx} y={64} textAnchor="middle" fontSize={14} fontFamily="'Itim', 'Comic Sans MS', cursive" fill={on ? t.textPrimary : t.textSecondary}>{m.label}</text>
             </g>
           );
         })}

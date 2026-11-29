@@ -4,7 +4,7 @@ import { StickyNote, StickyRow, VisualizationContainer, VisualizationHeader, Viz
 import { calculateAblations, compareHarnesses, type HarnessInputs, type HarnessPart } from '../lib/harnessAblation';
 import { usePlaygroundPlayback } from './usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const DEFAULT_INPUTS: HarnessInputs = {
   requiredSteps: 6,
   baseStepAccuracy: 0.75,

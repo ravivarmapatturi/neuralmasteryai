@@ -73,7 +73,7 @@ export default function PenFlow({ title, rows, caption, ariaLabel }: PenFlowProp
   return (
     <figure className="nm-pen-flow" role="img" aria-label={ariaLabel} style={{ margin: '1.5rem 0' }}>
       <SketchBox color={t.border} strokeWidth={1.2}>
-        <div style={{ padding: '1rem 0.9rem 1.1rem', fontFamily: "'Kalam', cursive" }}>
+        <div style={{ padding: '1rem 0.9rem 1.1rem', fontFamily: "'Itim', cursive" }}>
           {title && (
             <div style={{ fontWeight: 700, color: t.textPrimary, textAlign: 'center', marginBottom: '0.75rem' }}>{title}</div>
           )}

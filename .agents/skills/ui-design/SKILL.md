@@ -5,7 +5,7 @@ description: Product UI standard for Neural Mastery pages and components (home, 
 
 # UI design standard
 
-Neural Mastery looks like **a well-kept engineering notebook**: warm paper surfaces, hand-drawn (Kalam) accents for diagrams and labels, crisp sans text for reading, one confident accent. The interface gets out of the way of the content. It should be recognisably *ours*, not a template.
+Neural Mastery looks like **a well-kept engineering notebook**: warm paper surfaces, hand-drawn (Itim) accents for diagrams and labels, crisp sans text for reading, one confident accent. The interface gets out of the way of the content. It should be recognisably *ours*, not a template.
 
 ## Principles
 
@@ -20,7 +20,7 @@ Neural Mastery looks like **a well-kept engineering notebook**: warm paper surfa
 
 - CSS: `var(--nm-*)` from `src/styles/theme.css` (surfaces, text, border, accent). JS/SVG: `useVizTokens()`.
 - New colour → add a token in both places and in light + dark. Never raw hex in components.
-- Fonts: follow the theme as it is. Kalam is the site's hand-drawn notebook voice (article prose, headings, nav, diagram labels); UI controls and dense data use `--font-sans`; code uses mono. Don't introduce new font families.
+- Fonts: follow the theme as it is. Itim is the site's hand-drawn notebook voice (article prose, headings, nav, diagram labels); UI controls and dense data use `--font-sans`; code uses mono. Don't introduce new font families.
 
 ## AI-slop tells: banned
 

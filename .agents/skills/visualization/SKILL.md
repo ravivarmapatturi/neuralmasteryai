@@ -21,7 +21,7 @@ A diagram must **answer one question the prose raises**. If you can't write that
 
 - File: `src/viz/diagrams/<PascalName>.tsx` (static/stepper) or `src/viz/<Name>.tsx` (larger explorer). Default export, no props needed to render.
 - Colours only from `const t = useVizTokens()` and `diagramSystem.ts` (`getConceptColor`, `valueColor`, `DIAGRAM_TYPE`). No hex literals, no Tailwind colour classes.
-- Wrap in `<VisualizationContainer>`; title with `<VisualizationHeader>`; controls via `VizButton`, `PillSelect`, `VisualizationStepController`; math via `VisualizationMath`. Hand-drawn style uses `SketchRect`/`RoughShape` from `components/notebook` and the Kalam font for labels, as in `CausalMaskAnimated.tsx`.
+- Wrap in `<VisualizationContainer>`; title with `<VisualizationHeader>`; controls via `VizButton`, `PillSelect`, `VisualizationStepController`; math via `VisualizationMath`. Hand-drawn style uses `SketchRect`/`RoughShape` from `components/notebook` and the Itim font for labels, as in `CausalMaskAnimated.tsx`.
 - Max ~9 labelled nodes per view. More → step-through or split into two diagrams.
 - Every node, arrow and axis is labelled. Arrows show direction. Units on axes.
 - Default state is the most informative state (show the result, let the reader step back), not a blank canvas.

@@ -3,7 +3,7 @@ import { VisualizationContainer, useAutoCycle, usePrefersReducedMotion } from '.
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const STDIO_RULES = [
   'Client launches server as a local subprocess',

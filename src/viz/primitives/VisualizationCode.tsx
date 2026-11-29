@@ -85,7 +85,7 @@ export default function VisualizationCode({
   return (
     <SketchBox color={t.border} strokeWidth={1.3} style={{ marginTop: SPACING.sm }}>
       <div className="nm-code-paper" style={{ padding: '0.5rem 0.9rem 0.75rem' }}>
-        <div style={{ fontFamily: "'Kalam', cursive", fontSize: 15, color: t.textMuted, marginBottom: 4 }}>{label}</div>
+        <div style={{ fontFamily: "'Itim', cursive", fontSize: 15, color: t.textMuted, marginBottom: 4 }}>{label}</div>
         {html ? (
           <div
             style={{ overflowX: 'auto', fontSize: 15 }}

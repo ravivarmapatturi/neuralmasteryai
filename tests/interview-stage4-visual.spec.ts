@@ -11,7 +11,7 @@ test.describe('Stage 4: One Visual System', () => {
     await expect(preloadLink).toHaveCount(1);
     const href = await preloadLink.getAttribute('href');
     expect(href).toContain('display=swap');
-    expect(href).toContain('Kalam');
+    expect(href).toContain('Itim');
 
     // No dynamically injected stylesheet for fonts
     const dynamicFontLink = page.locator('#nm-interview-room-fonts');
@@ -24,13 +24,13 @@ test.describe('Stage 4: One Visual System', () => {
 
     // Title and section headings use the handwritten font
     const titleFont = await page.locator('.nm-mock-title').evaluate(el => window.getComputedStyle(el).fontFamily);
-    expect(titleFont).toContain('Kalam');
+    expect(titleFont).toContain('Itim');
 
     const sectionTitleFont = await page.locator('.nm-mock-section-title').first().evaluate(el => window.getComputedStyle(el).fontFamily);
-    expect(sectionTitleFont).toContain('Kalam');
+    expect(sectionTitleFont).toContain('Itim');
 
     const roleNameFont = await page.locator('.nm-mock-role-name').first().evaluate(el => window.getComputedStyle(el).fontFamily);
-    expect(roleNameFont).toContain('Kalam');
+    expect(roleNameFont).toContain('Itim');
   });
 
   test('light theme buttons have a crisp outlined style instead of flat grey', async ({ page }) => {
@@ -79,6 +79,6 @@ test.describe('Stage 4: One Visual System', () => {
     const heading = page.locator('.si-question-title');
     await expect(heading).toBeVisible();
     const headingFont = await heading.evaluate(el => window.getComputedStyle(el).fontFamily);
-    expect(headingFont).toContain('Kalam');
+    expect(headingFont).toContain('Itim');
   });
 });

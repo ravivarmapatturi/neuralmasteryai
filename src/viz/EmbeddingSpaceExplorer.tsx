@@ -12,7 +12,7 @@ import {
 } from './lib/embeddings';
 import { usePlaygroundPlayback } from './diagrams/usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 const PLOT = { left: 24, top: 44, width: 476, height: 342 };
 const LABEL_COLUMNS = 5;
 const LABEL_ROWS = 10;

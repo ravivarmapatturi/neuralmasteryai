@@ -3,7 +3,7 @@ import { VisualizationContainer, PillSelect, useAutoCycle } from '../primitives'
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type Strategy = 'fixed' | 'semantic' | 'recursive' | 'parent-child';
 

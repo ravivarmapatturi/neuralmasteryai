@@ -60,7 +60,7 @@ export function UserItemMatrixDiagram() {
             border: `1.5px solid ${showNeighborhood ? t.accentPrimary : t.border}`,
             background: showNeighborhood ? t.surfaceAlt : t.surface,
             color: showNeighborhood ? t.accentPrimary : t.textPrimary,
-            fontFamily: "'Kalam', cursive",
+            fontFamily: "'Itim', cursive",
             fontSize: 13,
             fontWeight: 700,
             cursor: 'pointer',
@@ -90,7 +90,7 @@ export function UserItemMatrixDiagram() {
             y={startY - 12}
             fill={t.textPrimary}
             fontSize={11}
-            fontFamily="'Kalam', cursive"
+            fontFamily="'Itim', cursive"
             fontWeight={700}
             textAnchor="middle"
           >
@@ -111,7 +111,7 @@ export function UserItemMatrixDiagram() {
                 y={y + cellH / 2 + 5}
                 fill={showNeighborhood && isAliceBob ? t.accentPrimary : t.textPrimary}
                 fontSize={13}
-                fontFamily="'Kalam', cursive"
+                fontFamily="'Itim', cursive"
                 fontWeight={showNeighborhood && isAliceBob ? 800 : 600}
                 textAnchor="end"
               >
@@ -150,7 +150,7 @@ export function UserItemMatrixDiagram() {
                         y={y + cellH / 2 + 5}
                         fill={t.textMuted}
                         fontSize={20}
-                        fontFamily="'Kalam', cursive"
+                        fontFamily="'Itim', cursive"
                         fontWeight={700}
                         textAnchor="middle"
                       >
@@ -162,7 +162,7 @@ export function UserItemMatrixDiagram() {
                         y={y + cellH / 2 + 5}
                         fill={isSharedHit ? t.accentPrimary : t.textPrimary}
                         fontSize={16}
-                        fontFamily="'Kalam', cursive"
+                        fontFamily="'Itim', cursive"
                         fontWeight={isSharedHit ? 800 : 700}
                         textAnchor="middle"
                       >
@@ -180,23 +180,23 @@ export function UserItemMatrixDiagram() {
         {showNeighborhood ? (
           <g transform="translate(140, 256)">
             <SketchRect x={0} y={0} width={380} height={50} color={t.accentPrimary} roughness={1.3} strokeWidth={1.5} />
-            <text x={14} y={22} fill={t.accentPrimary} fontSize={12} fontFamily="'Kalam', cursive" fontWeight={700}>
+            <text x={14} y={22} fill={t.accentPrimary} fontSize={12} fontFamily="'Itim', cursive" fontWeight={700}>
               High-overlap neighborhood:
             </text>
-            <text x={14} y={38} fill={t.textPrimary} fontSize={11} fontFamily="'Kalam', cursive">
+            <text x={14} y={38} fill={t.textPrimary} fontSize={11} fontFamily="'Itim', cursive">
               Both rated Matrix Alg (5 &amp; 4) and Vector Search (4 &amp; 5) highly. Shared tastes predict unseen ratings!
             </text>
           </g>
         ) : (
           <g transform="translate(140, 256)">
             <SketchRect x={0} y={0} width={380} height={64} color={t.border} roughness={1.2} strokeWidth={1.2} />
-            <text x={14} y={18} fill={t.textPrimary} fontSize={12} fontFamily="'Kalam', cursive" fontWeight={700}>
+            <text x={14} y={18} fill={t.textPrimary} fontSize={12} fontFamily="'Itim', cursive" fontWeight={700}>
               Remember:
             </text>
-            <text x={14} y={38} fill={t.textSecondary} fontSize={11} fontFamily="'Kalam', cursive">
+            <text x={14} y={38} fill={t.textSecondary} fontSize={11} fontFamily="'Itim', cursive">
               &bull; a number = a rating the user gave (1 to 5)
             </text>
-            <text x={14} y={56} fill={t.textSecondary} fontSize={11} fontFamily="'Kalam', cursive">
+            <text x={14} y={56} fill={t.textSecondary} fontSize={11} fontFamily="'Itim', cursive">
               &bull; a dot (·) = not rated yet, which is NOT a zero
             </text>
           </g>

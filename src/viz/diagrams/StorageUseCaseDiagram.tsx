@@ -3,7 +3,7 @@ import { VisualizationContainer, useAutoCycle, usePrefersReducedMotion } from '.
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const STORES = [
   { key: 's3', label: 'S3', use: 'Datasets, model artifacts, logs -- the default backend nearly every tool in this section (DVC, MLflow, Airflow, Docker registries) can target.' },

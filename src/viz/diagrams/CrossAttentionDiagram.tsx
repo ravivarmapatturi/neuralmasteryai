@@ -3,7 +3,7 @@ import { VisualizationContainer, FlowDots, Pulse, line } from '../primitives';
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchEllipse, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** Self-attention draws Q, K, V from the same source; cross-attention draws
  * Q from the decoder's own (masked) self-attention output, but K and V from

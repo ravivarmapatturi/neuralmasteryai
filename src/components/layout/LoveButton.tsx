@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { guestId, setLove, usePageLove } from '../../lib/pageLoves';
 
-const HAND = "'Kalam', 'Comic Sans MS', cursive";
+const HAND = "'Itim', 'Comic Sans MS', cursive";
 const RED = '#e11d48';
 
 function readFlag(key: string) { try { return localStorage.getItem(key) === '1'; } catch { return false; } }

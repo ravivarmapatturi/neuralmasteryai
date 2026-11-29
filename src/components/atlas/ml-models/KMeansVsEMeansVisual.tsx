@@ -149,7 +149,7 @@ export default function KMeansVsEMeansVisual() {
               color: t.textPrimary,
               cursor: step === 0 ? 'not-allowed' : 'pointer',
               opacity: step === 0 ? 0.5 : 1,
-              fontFamily: "'Kalam', cursive",
+              fontFamily: "'Itim', cursive",
             }}
           >
             ← Prev
@@ -166,7 +166,7 @@ export default function KMeansVsEMeansVisual() {
               color: t.textPrimary,
               cursor: step === totalSteps ? 'not-allowed' : 'pointer',
               opacity: step === totalSteps ? 0.5 : 1,
-              fontFamily: "'Kalam', cursive",
+              fontFamily: "'Itim', cursive",
             }}
           >
             Next Step →
@@ -181,7 +181,7 @@ export default function KMeansVsEMeansVisual() {
               background: t.surfaceAlt,
               color: t.textSecondary,
               cursor: 'pointer',
-              fontFamily: "'Kalam', cursive",
+              fontFamily: "'Itim', cursive",
             }}
           >
             Reset
@@ -429,9 +429,9 @@ export default function KMeansVsEMeansVisual() {
           <line x1="36" y1="56" x2="242" y2="56" stroke={t.border} strokeWidth="1" />
 
           {/* Y-axis labels */}
-          <text x="32" y="14" textAnchor="end" fill={t.textMuted} fontSize="8" fontFamily="'Kalam', cursive">Max</text>
-          <text x="32" y="56" textAnchor="end" fill={t.textMuted} fontSize="8" fontFamily="'Kalam', cursive">0</text>
-          <text x="12" y="34" fill={t.textSecondary} fontSize="8" fontFamily="'Kalam', cursive" transform="rotate(-90 12 34)" textAnchor="middle">MSE</text>
+          <text x="32" y="14" textAnchor="end" fill={t.textMuted} fontSize="8" fontFamily="'Itim', cursive">Max</text>
+          <text x="32" y="56" textAnchor="end" fill={t.textMuted} fontSize="8" fontFamily="'Itim', cursive">0</text>
+          <text x="12" y="34" fill={t.textSecondary} fontSize="8" fontFamily="'Itim', cursive" transform="rotate(-90 12 34)" textAnchor="middle">MSE</text>
 
           {/* X-axis ticks and labels */}
           {[0, 1, 2, 3, 4, 5, 6].map((i) => {
@@ -439,13 +439,13 @@ export default function KMeansVsEMeansVisual() {
             return (
               <g key={`x-tick-${i}`}>
                 <line x1={x} y1="56" x2={x} y2="59" stroke={t.border} strokeWidth="1" />
-                <text x={x} y="68" textAnchor="middle" fill={t.textMuted} fontSize="8" fontFamily="'Kalam', cursive">
+                <text x={x} y="68" textAnchor="middle" fill={t.textMuted} fontSize="8" fontFamily="'Itim', cursive">
                   {i}
                 </text>
               </g>
             );
           })}
-          <text x="134" y="78" textAnchor="middle" fill={t.textSecondary} fontSize="8" fontFamily="'Kalam', cursive">
+          <text x="134" y="78" textAnchor="middle" fill={t.textSecondary} fontSize="8" fontFamily="'Itim', cursive">
             Steps / Epochs
           </text>
 

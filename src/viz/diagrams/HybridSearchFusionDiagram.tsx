@@ -5,7 +5,7 @@ import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { RRF_DEFAULT_K as K, reciprocalRankFusion, rrfScoreForRank } from '../lib/rrf';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const DENSE_RANKING = ['Doc B', 'Doc A', 'Doc D', 'Doc C'];
 const SPARSE_RANKING = ['Doc C', 'Doc B', 'Doc A', 'Doc D'];

@@ -3,7 +3,7 @@ import { VisualizationContainer, VisualizationMath, FlowDots, PulseRect, line } 
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchEllipse, SketchPath, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** The residual/skip connection: the sublayer's input travels straight
  * through (bottom path) AND through the sublayer transform (top path),

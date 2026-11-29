@@ -136,7 +136,7 @@ export const VIZ_THEMES: Record<ThemeId, VizTokens> = {
 
 export const RADIUS = { sm: 6, md: 12, lg: 20 };
 export const SPACING = { xs: 8, sm: 16, md: 24, lg: 40, xl: 64 };
-export const FONT_FAMILY = "'Kalam', 'Comic Sans MS', 'Segoe Print', cursive";
+export const FONT_FAMILY = "'Itim', 'Comic Sans MS', 'Segoe Print', cursive";
 
 /** A small, consistent per-feature color palette -- used anywhere a chart
  * needs to distinguish up to 4 named features by color (currently Ridge and

@@ -3,7 +3,7 @@ import { VisualizationContainer, useAutoCycle } from '../primitives';
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const CHAIN = [
   { label: 'Prediction', desc: 'A specific prediction a user saw or an incident report references.' },

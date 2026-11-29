@@ -4,7 +4,7 @@ import { VisualizationContainer, VisualizationHeader, VizButton, StickyNote, Sti
 import { buildKvTrace, calculateKvCosts, type KvModelConfig } from '../lib/kvCache';
 import { usePlaygroundPlayback } from './usePlaygroundPlayback';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 function vector(values: readonly number[]): string {
   return `[${values.map((value) => value.toFixed(2)).join(', ')}]`;

@@ -4,7 +4,7 @@ import { FlowDots, PulseRect, line } from '../primitives/LiveFlow';
 import { DIAGRAM_TYPE, DIAGRAM_RADIUS, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type NodeId = 'actor' | 'evaluator' | 'reflection';
 

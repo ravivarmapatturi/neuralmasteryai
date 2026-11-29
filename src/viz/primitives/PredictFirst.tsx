@@ -31,14 +31,14 @@ export default function PredictFirst({
         padding: SPACING.md,
         margin: `${SPACING.md}px 0`,
         background: t.surfaceAlt,
-        fontFamily: "'Kalam', cursive",
+        fontFamily: "'Itim', cursive",
       }}
     >
       <div
         style={{
           fontSize: 15,
           fontWeight: 700,
-          fontFamily: "'Kalam', cursive",
+          fontFamily: "'Itim', cursive",
           color: t.accentWarn,
           marginBottom: 6,
         }}
@@ -76,7 +76,7 @@ export default function PredictFirst({
                 background: bg,
                 color,
                 fontSize: 14.5,
-                fontFamily: "'Kalam', cursive",
+                fontFamily: "'Itim', cursive",
                 cursor: revealed ? 'default' : 'pointer',
                 fontWeight: revealed && isCorrect ? 700 : 500,
                 transition: 'all 0.15s ease',

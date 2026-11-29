@@ -15,7 +15,7 @@ export default function Watermark() {
         display: 'flex',
         justifyContent: 'flex-end',
         marginTop: 8,
-        fontFamily: "'Kalam', cursive",
+        fontFamily: "'Itim', cursive",
         fontSize: 14,
         fontWeight: 700,
         color: 'var(--nm-text-muted)',

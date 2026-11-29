@@ -52,7 +52,7 @@ export function SparseVectorBoxesDiagram() {
       />
 
       <div style={{ marginTop: 8, marginBottom: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
-        <span style={{ fontSize: 15, fontFamily: "'Kalam', cursive", fontWeight: 700, color: t.textSecondary }}>
+        <span style={{ fontSize: 15, fontFamily: "'Itim', cursive", fontWeight: 700, color: t.textSecondary }}>
           Select document vector:
         </span>
         <button
@@ -64,7 +64,7 @@ export function SparseVectorBoxesDiagram() {
             border: `1.5px solid ${selectedDoc === 'D1' ? t.accentPrimary : t.border}`,
             background: selectedDoc === 'D1' ? t.surfaceAlt : t.surface,
             color: selectedDoc === 'D1' ? t.accentPrimary : t.textPrimary,
-            fontFamily: "'Kalam', cursive",
+            fontFamily: "'Itim', cursive",
             fontSize: 15,
             fontWeight: 700,
             cursor: 'pointer',
@@ -81,7 +81,7 @@ export function SparseVectorBoxesDiagram() {
             border: `1.5px solid ${selectedDoc === 'D2' ? t.accentPrimary : t.border}`,
             background: selectedDoc === 'D2' ? t.surfaceAlt : t.surface,
             color: selectedDoc === 'D2' ? t.accentPrimary : t.textPrimary,
-            fontFamily: "'Kalam', cursive",
+            fontFamily: "'Itim', cursive",
             fontSize: 15,
             fontWeight: 700,
             cursor: 'pointer',
@@ -105,7 +105,7 @@ export function SparseVectorBoxesDiagram() {
         aria-label="Sparse vector diagram showing coordinate boxes with highlighted non-zero entries for machine and learning"
       >
         {/* Title above vector */}
-        <text x={20} y={32} fill={t.textPrimary} fontSize={14} fontFamily="'Kalam', cursive" fontWeight={700}>
+        <text x={20} y={32} fill={t.textPrimary} fontSize={14} fontFamily="'Itim', cursive" fontWeight={700}>
           d_{selectedDoc.toLowerCase()} = [
         </text>
 
@@ -124,7 +124,7 @@ export function SparseVectorBoxesDiagram() {
                 y={startY - 8}
                 fill={cell.isHit ? t.accentPrimary : t.textSecondary}
                 fontSize={14}
-                fontFamily="'Kalam', cursive"
+                fontFamily="'Itim', cursive"
                 fontWeight={cell.isHit ? 700 : 500}
                 textAnchor="middle"
               >
@@ -162,7 +162,7 @@ export function SparseVectorBoxesDiagram() {
                 y={startY + 32}
                 fill={cell.isHit ? t.accentPrimary : t.textMuted}
                 fontSize={cell.isHit ? 15 : 14}
-                fontFamily="'Kalam', cursive"
+                fontFamily="'Itim', cursive"
                 fontWeight={cell.isHit ? 800 : 400}
                 textAnchor="middle"
               >
@@ -175,7 +175,7 @@ export function SparseVectorBoxesDiagram() {
                 y={startY + 60}
                 fill={t.textMuted}
                 fontSize={14}
-                fontFamily="'Kalam', cursive"
+                fontFamily="'Itim', cursive"
                 textAnchor="middle"
               >
                 dim {idx + 1}
@@ -185,14 +185,14 @@ export function SparseVectorBoxesDiagram() {
         })}
 
         {/* Closing bracket & ellipsis */}
-        <text x={30 + cells.length * 73 + 4} y={120} fill={t.textPrimary} fontSize={16} fontFamily="'Kalam', cursive" fontWeight={700}>
+        <text x={30 + cells.length * 73 + 4} y={120} fill={t.textPrimary} fontSize={16} fontFamily="'Itim', cursive" fontWeight={700}>
           … 0.0 ]
         </text>
 
         {/* Annotation Arrow to non-zero box */}
         <g transform="translate(330, 162)">
           <path d="M 6 48 C 6 30, 4 14, 0 0" fill="none" stroke={t.accentPrimary} strokeWidth={1.8} markerEnd="url(#arrow-annot)" />
-          <text x={10} y={62} fill={t.accentPrimary} fontSize={14} fontFamily="'Kalam', cursive" fontWeight={700}>
+          <text x={10} y={62} fill={t.accentPrimary} fontSize={14} fontFamily="'Itim', cursive" fontWeight={700}>
             Non-zero weight (matched query term)
           </text>
         </g>
@@ -200,7 +200,7 @@ export function SparseVectorBoxesDiagram() {
         {/* Annotation Arrow to zero box */}
         <g transform="translate(95, 162)">
           <path d="M 4 26 C 4 16, 2 8, 0 0" fill="none" stroke={t.textMuted} strokeWidth={1.5} />
-          <text x={-60} y={40} fill={t.textMuted} fontSize={14} fontFamily="'Kalam', cursive">
+          <text x={-60} y={40} fill={t.textMuted} fontSize={14} fontFamily="'Itim', cursive">
             Absent word: coordinate is exactly 0.0
           </text>
         </g>
@@ -208,13 +208,13 @@ export function SparseVectorBoxesDiagram() {
         {/* Global Vocabulary Callout */}
         <g transform="translate(30, 248)">
           <SketchRect x={0} y={0} width={620} height={74} color={t.border} roughness={1.2} strokeWidth={1.2} />
-          <text x={12} y={22} fill={t.textPrimary} fontSize={14} fontFamily="'Kalam', cursive" fontWeight={700}>
+          <text x={12} y={22} fill={t.textPrimary} fontSize={14} fontFamily="'Itim', cursive" fontWeight={700}>
             Why sparse?
           </text>
-          <text x={12} y={42} fill={t.textSecondary} fontSize={14} fontFamily="'Kalam', cursive">
+          <text x={12} y={42} fill={t.textSecondary} fontSize={14} fontFamily="'Itim', cursive">
             A document uses ~50–1,000 different words out of 100,000+ words in English,
           </text>
-          <text x={12} y={60} fill={t.textSecondary} fontSize={14} fontFamily="'Kalam', cursive">
+          <text x={12} y={60} fill={t.textSecondary} fontSize={14} fontFamily="'Itim', cursive">
             so we store only the (word, weight) pairs that are not zero.
           </text>
         </g>

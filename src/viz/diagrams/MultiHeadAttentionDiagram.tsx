@@ -4,7 +4,7 @@ import { VisualizationContainer, VisualizationMath, FlowDots } from '../primitiv
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchPath, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const N_HEADS = 8;
 

@@ -6,7 +6,7 @@ const STEP_S = 0.7; // seconds a token spends in each sublayer
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchPath, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type BlockDef = { key: string; label: string; concept: 'attention' | 'output' | 'embedding' | 'query'; desc: string };
 

@@ -53,7 +53,7 @@ const panelToggleStyle: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
   gap: 6,
-  fontFamily: "'Kalam', cursive",
+  fontFamily: "'Itim', cursive",
   fontSize: 15,
   fontWeight: 700,
   zIndex: 5,

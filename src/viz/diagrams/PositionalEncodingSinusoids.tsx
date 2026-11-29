@@ -3,7 +3,7 @@ import { useVizTokens } from '../../theme/vizTokens';
 import { VisualizationContainer, useAutoCycle } from '../primitives';
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const D_MODEL = 512;
 const POSITIONS = 40;

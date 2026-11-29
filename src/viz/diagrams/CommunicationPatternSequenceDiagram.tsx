@@ -3,7 +3,7 @@ import { VisualizationContainer, PillSelect, useAutoCycle, FlowDots } from '../p
 import { getConceptColor } from './diagramSystem';
 import { SketchArrow } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 type Pattern = 'short-poll' | 'long-poll' | 'webhook' | 'sse' | 'websocket';
 const PATTERNS: Pattern[] = ['short-poll', 'long-poll', 'webhook', 'sse', 'websocket'];

@@ -118,7 +118,7 @@ for (const route of ROUTES) {
             }
             for (let j = i + 1; j < ts.length; j++) {
               const b = ts[j].r;
-              // Text boxes include the font's line gap (Kalam's is large), so
+              // Text boxes include the font's line gap (Itim's is large), so
               // compare the inner 60% of each box height: the ink, not the gap.
               const ia = a.height * 0.2, ib = b.height * 0.2;
               const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);

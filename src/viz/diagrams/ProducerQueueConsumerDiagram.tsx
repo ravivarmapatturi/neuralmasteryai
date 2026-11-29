@@ -4,7 +4,7 @@ import { VisualizationContainer, Slider, VizButton, usePrefersReducedMotion } fr
 import { DIAGRAM_TYPE, getConceptColor } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 const WIDTH = 560;
 const HEIGHT = 160;

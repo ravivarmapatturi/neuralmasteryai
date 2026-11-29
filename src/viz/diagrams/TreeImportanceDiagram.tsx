@@ -4,7 +4,7 @@ import { VisualizationContainer, VisualizationMath, useAutoCycle } from '../prim
 import { DIAGRAM_TYPE, DIAGRAM_RADIUS } from './diagramSystem';
 import { SketchArrow, SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 // A real toy tree: 3 splits, each with real class counts. Gini impurity and
 // impurity reduction are computed live from those counts, then aggregated

@@ -3,7 +3,7 @@ import { VisualizationContainer } from '../primitives';
 import { getConceptColor } from './diagramSystem';
 import SketchBox from '../../components/notebook/SketchBox';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /** Terraform provisions the VM; Ansible (or a baked container image)
  * configures what runs on it -- a static division-of-responsibility

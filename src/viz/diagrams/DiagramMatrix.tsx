@@ -3,7 +3,7 @@ import { useVizTokens } from '../../theme/vizTokens';
 import { DIAGRAM_TYPE, DIAGRAM_SPACING, DIAGRAM_RADIUS, valueColor, getConceptColor, type DiagramConcept } from './diagramSystem';
 import { SketchRect } from '../../components/notebook/RoughShape';
 
-const HAND_FONT = "'Kalam', 'Comic Sans MS', cursive";
+const HAND_FONT = "'Itim', 'Comic Sans MS', cursive";
 
 /**
  * The one reusable tensor-grid primitive every matrix/vector in this page's

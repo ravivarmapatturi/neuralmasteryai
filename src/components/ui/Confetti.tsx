@@ -210,7 +210,7 @@ export function ConfettiCanvas() {
               border: '2px solid var(--nm-hl-4-ink)',
               boxShadow: '0 8px 22px rgba(30, 41, 90, 0.16)',
               borderRadius: '255px 15px 225px 15px/15px 225px 15px 255px',
-              fontFamily: "'Kalam', cursive",
+              fontFamily: "'Itim', cursive",
               padding: '12px 18px',
               display: 'flex',
               alignItems: 'center',
@@ -281,7 +281,7 @@ export function ConfettiCanvas() {
           background: var(--nm-mark-yellow);
           color: var(--nm-text-primary);
           box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--nm-surface) 42%, transparent), 0 5px 16px color-mix(in srgb, var(--nm-accent-warn) 28%, transparent);
-          font-family: 'Kalam', cursive;
+          font-family: 'Itim', cursive;
           font-size: 26px;
           font-weight: 700;
           animation: nm-coin-flip 900ms ease-in-out both;
