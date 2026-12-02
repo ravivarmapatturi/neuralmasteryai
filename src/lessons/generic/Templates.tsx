@@ -117,7 +117,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
           <Box position={[n.x, n.y, 0]} w={1.65} h={0.85} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={n.sub} size={0.19} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
         </group>
       ))}
-      {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + Math.sin(f * Math.PI) * 0.35, 0.5]} label={s.packet} />}
+      {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + 0.62 + Math.sin(f * Math.PI) * 0.3, 0.6]} label={s.packet} />}
     </group>
   );
 }

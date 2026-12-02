@@ -26,7 +26,7 @@ function walk(dir) {
 // (src/data/practiceSlugs.generated.json, built from practiceCatalog.ts).
 // Hidden problems keep working URLs but aren't advertised to crawlers.
 const practiceSlugs = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'practiceSlugs.generated.json'), 'utf8'));
-const lessonSlugs = readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonsCatalog.ts'), 'utf8').split(/(?=slug: ')/).filter((b) => b.includes('load:')).map((b) => b.match(/^slug: '([a-z0-9-]+)'/)[1]);
+const lessonSlugs = readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonsCatalog.ts'), 'utf8').split(/(?=slug: ')/).filter((b) => b.includes('load:')).map((b) => b.match(/^slug: '([a-z0-9-]+)'/)[1]).concat(JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonsManifest.generated.json'), 'utf8')).map((m) => m.slug));
 const playgroundSlugs = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'playgroundCatalog.json'), 'utf8')).tools.map((tool) => tool.slug);
 const trackSlugs = [...readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'practiceCatalog.ts'), 'utf8').matchAll(/^    slug: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
 const glossarySlugs = [...readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'glossary.ts'), 'utf8').matchAll(/^  t\('([a-z0-9-]+)'/gm)].map((m) => m[1]);
