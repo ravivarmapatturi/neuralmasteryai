@@ -13,3 +13,14 @@ describe('lessons catalog', () => {
     }
   });
 });
+
+describe('lesson data files', () => {
+  it('pass the template validator and match the manifest', async () => {
+    const { execFileSync } = await import('node:child_process');
+    execFileSync('node', ['scripts/validate-lessons.mjs'], { stdio: 'pipe' });
+    const fs = await import('node:fs');
+    const files = fs.readdirSync('src/lessons/data').filter((f: string) => f.endsWith('.json')).map((f: string) => f.replace('.json', '')).sort();
+    const manifest = JSON.parse(fs.readFileSync('src/data/lessonsManifest.generated.json', 'utf8')).map((m: { slug: string }) => m.slug).sort();
+    expect(manifest).toEqual(files);
+  });
+});

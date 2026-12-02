@@ -9,7 +9,7 @@ import { useDocumentTitle } from '../lib/useDocumentTitle';
 import '../lessons/lessons.css';
 
 export function LessonsIndexPage() {
-  useDocumentTitle('Lessons');
+  useDocumentTitle("3D Lessons");
   useDocumentMeta('Guided AI lessons', 'Short step-by-step lessons with pictures you can play with.', [
     { label: 'Home', href: '/' },
     { label: 'Lessons', href: '/lessons' },
@@ -18,7 +18,7 @@ export function LessonsIndexPage() {
     <div className="lsn-page">
       <Navbar />
       <main className="lsn-shell lsn-index">
-        <h1>Guided lessons</h1>
+        <h1>3D Lessons</h1>
         <p>Short lessons you click through one step at a time. Every step has a picture you can play with.</p>
         {LESSON_TRACKS.map((track) => (
           <section key={track.id} className="lsn-track" aria-label={track.title}>

@@ -1,0 +1,424 @@
+import { Billboard, QuadraticBezierLine, RoundedBox, Text } from '@react-three/drei';
+import { FONT, ease, lerp, seg, useSceneTime } from '../three/Movie3D';
+import type { Scene, Tone } from './types';
+
+const INK = '#1f2937';
+const PALETTE = ['#93c5fd', '#86efac', '#fcd34d', '#f9a8d4', '#c4b5fd', '#5eead4', '#fdba74', '#a5b4fc'];
+const TONE: Record<Tone, string> = { good: '#86efac', bad: '#fca5a5', neutral: '#e2e8f0', warn: '#fde68a' };
+const TONE_INK: Record<Tone, string> = { good: '#15803d', bad: '#b91c1c', neutral: '#475569', warn: '#a16207' };
+export const SCENE_DURATION = 7;
+
+type V3 = [number, number, number];
+
+function Label({ text, position, size = 0.22, color = INK, maxWidth }: { text: string; position: V3; size?: number; color?: string; maxWidth?: number }) {
+  return (
+    <Billboard position={position}>
+      <Text font={FONT} fontSize={size} color={color} anchorX="center" anchorY="middle" textAlign="center" maxWidth={maxWidth} outlineWidth={size * 0.06} outlineColor="#ffffff">
+        {text}
+      </Text>
+    </Billboard>
+  );
+}
+
+function Box({ position, w, h, color, label, sub, glow = 0, opacity = 1, size = 0.22, d = 0.5 }: { position: V3; w: number; h: number; color: string; label: string; sub?: string; glow?: number; opacity?: number; size?: number; d?: number }) {
+  if (opacity <= 0.01) return null;
+  return (
+    <group position={position}>
+      <RoundedBox args={[w, h, d]} radius={Math.min(0.08, h / 4)}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={glow * 0.6} transparent opacity={opacity} />
+      </RoundedBox>
+      <Text font={FONT} position={[0, sub ? h * 0.14 : 0, d / 2 + 0.01]} fontSize={size} color={INK} anchorX="center" anchorY="middle" maxWidth={w - 0.12} textAlign="center" fillOpacity={opacity}>
+        {label}
+      </Text>
+      {sub && (
+        <Text font={FONT} position={[0, -h * 0.24, d / 2 + 0.01]} fontSize={size * 0.75} color="#475569" anchorX="center" anchorY="middle" maxWidth={w - 0.12} textAlign="center" fillOpacity={opacity}>
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
+
+function Packet({ position, label, color = '#f59e0b' }: { position: V3; label?: string; color?: string }) {
+  return (
+    <group position={position}>
+      <mesh>
+        <sphereGeometry args={[0.17, 20, 20]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.7} />
+      </mesh>
+      {label && <Label text={label} position={[0, 0.42, 0]} size={0.19} color="#92400e" />}
+    </group>
+  );
+}
+
+const appear = (t: number, k: number, gap = 0.35, start = 0.2) => ease(seg(t, start + k * gap, start + k * gap + 0.5));
+
+/* ---------- flow ---------- */
+function Flow({ s }: { s: Extract<Scene, { type: 'flow' }> }) {
+  const t = useSceneTime();
+  const n = s.nodes.length;
+  const span = 8.6;
+  const step = span / n;
+  const w = Math.min(1.9, step - 0.3);
+  const xs = s.nodes.map((_, k) => -span / 2 + step / 2 + k * step);
+  const goStart = 0.3 + n * 0.35 + 0.3, goEnd = s.returnPacket ? 4.8 : 6.2;
+  const go = seg(t, goStart, goEnd);
+  const back = s.returnPacket ? seg(t, 5, 6.6) : 0;
+  const pos = go * (n - 1);
+  const at = back > 0 ? (1 - back) * (n - 1) : pos;
+  const px = lerp(xs[Math.floor(at)], xs[Math.min(n - 1, Math.floor(at) + 1)], at - Math.floor(at));
+  return (
+    <group>
+      {xs.slice(1).map((x, k) => (
+        <mesh key={k} position={[(x + xs[k]) / 2, 0, -0.1]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.03, step - w, 8]} />
+          <meshStandardMaterial color="#94a3b8" />
+        </mesh>
+      ))}
+      {s.nodes.map((nd, k) => (
+        <group key={k} scale={0.4 + 0.6 * appear(t, k)}>
+          <Box position={[xs[k], 0, 0]} w={w} h={1.15} color={nd.color ?? PALETTE[k % PALETTE.length]} label={nd.label} sub={nd.sub} size={w < 1.3 ? 0.17 : 0.21} glow={Math.max(0, 1 - Math.abs(at - k) * 1.5) * (go > 0 ? 1 : 0)} opacity={appear(t, k)} />
+        </group>
+      ))}
+      {go > 0 && go < 1 && back === 0 && s.packet && <Packet position={[px, 0.95, 0.4]} label={s.packet} />}
+      {go > 0 && go < 1 && back === 0 && !s.packet && <Packet position={[px, 0.95, 0.4]} />}
+      {back > 0 && back < 1 && <Packet position={[px, -0.95, 0.4]} label={s.returnPacket} color="#22c55e" />}
+    </group>
+  );
+}
+
+/* ---------- network ---------- */
+function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
+  const t = useSceneTime();
+  const byId = new Map(s.nodes.map((n) => [n.id, n]));
+  const p = s.path ?? [];
+  const hops = Math.max(1, p.length - 1);
+  const go = seg(t, 2, 6.4) * hops;
+  const hop = Math.min(hops - 1, Math.floor(go));
+  const a = byId.get(p[hop]), b = byId.get(p[hop + 1]);
+  const f = ease(go - hop);
+  const visited = new Set(p.slice(0, Math.min(p.length, Math.floor(go) + 1 + (go >= hops ? 1 : 0))));
+  return (
+    <group>
+      {s.edges.map(([from, to, label], k) => {
+        const A = byId.get(from), B = byId.get(to);
+        if (!A || !B) return null;
+        const o = appear(t, k, 0.12, 0.6);
+        const mid: V3 = [(A.x + B.x) / 2, (A.y + B.y) / 2 + 0.25, 0];
+        return (
+          <group key={k}>
+            <QuadraticBezierLine start={[A.x, A.y, 0]} end={[B.x, B.y, 0]} mid={mid} color="#94a3b8" lineWidth={2} transparent opacity={o} />
+            {label && o > 0.8 && <Label text={label} position={[mid[0], mid[1] + 0.05, 0.3]} size={0.16} color="#475569" />}
+          </group>
+        );
+      })}
+      {s.nodes.map((n, k) => (
+        <group key={n.id} scale={0.5 + 0.5 * appear(t, k, 0.18)}>
+          <Box position={[n.x, n.y, 0]} w={1.65} h={0.85} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={n.sub} size={0.19} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
+        </group>
+      ))}
+      {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + Math.sin(f * Math.PI) * 0.35, 0.5]} label={s.packet} />}
+    </group>
+  );
+}
+
+/* ---------- stack ---------- */
+function Stack({ s }: { s: Extract<Scene, { type: 'stack' }> }) {
+  const t = useSceneTime();
+  const slots = Math.max(1, s.slots ?? s.items.length);
+  const n = s.items.length;
+  const arrived = Math.min(n, Math.floor(seg(t, 0.4, 6) * n + 0.999));
+  const first = Math.max(0, arrived - slots);
+  const len = 8.2, gap = 0.06, w = (len - gap * (slots - 1)) / slots;
+  const vert = s.vertical;
+  const vh = Math.min(0.62, 4 / slots);
+  return (
+    <group position={[0, vert ? -0.4 : 0.2, 0]}>
+      <Label text={s.title} position={[0, vert ? 2.3 : 1.05, 0]} size={0.24} color="#334155" />
+      {vert ? (
+        <mesh position={[0, (slots * vh) / 2 - 1.6, -0.4]}><boxGeometry args={[2.8, slots * vh + 0.2, 0.08]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
+      ) : (
+        <mesh position={[0, -0.55, 0]}><boxGeometry args={[len + 0.3, 0.12, 1.1]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
+      )}
+      {s.items.slice(0, arrived).map((it, k) => {
+        const out = k < first;
+        const i = k - first;
+        const land = ease(seg(t, 0.4 + (k / n) * 5.6, 0.9 + (k / n) * 5.6));
+        const color = it.color ?? PALETTE[k % PALETTE.length];
+        if (vert) {
+          const y = -1.6 + vh / 2 + i * vh;
+          return <Box key={k} position={out ? [-3.4, -1.8 + (k % 3) * 0.1, 0.4] : [0, lerp(2.2, y, land), 0]} w={2.6} h={vh - 0.05} color={color} label={it.label} size={0.18} opacity={out ? 0.35 : 1} d={0.6} />;
+        }
+        const x = -len / 2 + w / 2 + i * (w + gap);
+        return <Box key={k} position={out ? [-3.6 + (k % 3) * 0.25, -1.7 - (k % 3) * 0.1, 0.5] : [x, lerp(2.2, 0, land), 0]} w={w} h={0.85} color={color} label={it.label} size={w < 1.2 ? 0.16 : 0.2} opacity={out ? 0.35 : 1} d={0.7} />;
+      })}
+      {first > 0 && <Label text="oldest pushed out" position={[-1.2, vert ? -2.1 : -1.7, 0.5]} size={0.2} color="#b91c1c" />}
+    </group>
+  );
+}
+
+/* ---------- compare ---------- */
+function Compare({ s }: { s: Extract<Scene, { type: 'compare' }> }) {
+  const t = useSceneTime();
+  const sides = [s.left, s.right];
+  return (
+    <group>
+      {sides.map((side, i) => {
+        const x = i === 0 ? -2.3 : 2.3;
+        const tone = side.tone ?? 'neutral';
+        const verdict = seg(t, 5, 5.8);
+        return (
+          <group key={i} position={[x, 0, 0]}>
+            <RoundedBox args={[4.1, 4.2, 0.1]} radius={0.12} position={[0, -0.05, -0.2]}><meshStandardMaterial color={verdict > 0.5 ? TONE[tone] : '#f1f5f9'} /></RoundedBox>
+            <Label text={side.title} position={[0, 1.75, 0.2]} size={0.27} color={verdict > 0.5 ? TONE_INK[tone] : '#334155'} />
+            {side.items.slice(0, 5).map((it, k) => (
+              <Box key={k} position={[0, 1.05 - k * 0.68, 0]} w={3.7} h={0.55} color="#ffffff" label={it} size={0.18} opacity={appear(t, k + i * 0.5, 0.45, 0.3)} d={0.14} />
+            ))}
+            {verdict > 0.5 && tone !== 'neutral' && <Label text={tone === 'good' ? '✓' : tone === 'bad' ? '✕' : '!'} position={[1.75, 1.75, 0.3]} size={0.5} color={TONE_INK[tone]} />}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- bars ---------- */
+function Bars({ s }: { s: Extract<Scene, { type: 'bars' }> }) {
+  const t = useSceneTime();
+  const n = s.bars.length;
+  const max = Math.max(...s.bars.map((b) => b.value), 1e-9);
+  const step = Math.min(1.5, 8.4 / n), w = step * 0.62;
+  const grow = ease(seg(t, 0.5, 3));
+  return (
+    <group position={[0, -1.6, 0]}>
+      {s.title && <Label text={s.title} position={[0, 3.75, 0]} size={0.24} color="#334155" />}
+      <mesh position={[0, -0.05, 0]}><boxGeometry args={[step * n + 0.4, 0.1, 1.2]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
+      {s.bars.map((b, k) => {
+        const h = Math.max(0.03, (b.value / max) * 3.1 * grow);
+        const x = -((n - 1) * step) / 2 + k * step;
+        const lit = b.highlight && t > 3.2;
+        return (
+          <group key={b.label} position={[x, 0, 0]}>
+            <mesh position={[0, h / 2, 0]}>
+              <boxGeometry args={[w, h, w]} />
+              <meshStandardMaterial color={lit ? '#22c55e' : b.highlight ? '#a5b4fc' : '#a5b4fc'} emissive={lit ? '#22c55e' : '#000'} emissiveIntensity={lit ? 0.4 : 0} />
+            </mesh>
+            <Label text={b.label} position={[0, -0.33, 0.5]} size={Math.min(0.2, step * 0.16)} maxWidth={step} />
+            {grow > 0.6 && <Label text={`${b.value}${s.unit ?? ''}`} position={[0, h + 0.25, 0]} size={0.19} color={lit ? '#15803d' : '#475569'} />}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- timeline ---------- */
+function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
+  const t = useSceneTime();
+  const n = s.events.length;
+  const step = 8.4 / Math.max(1, n);
+  return (
+    <group>
+      <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, -0.1]}><cylinderGeometry args={[0.035, 0.035, 9, 12]} /><meshStandardMaterial color="#94a3b8" /></mesh>
+      {s.events.map((e, k) => {
+        const x = -4.2 + step / 2 + k * step;
+        const up = k % 2 === 0;
+        const o = appear(t, k, 6 / Math.max(n, 1) * 0.8, 0.3);
+        const tone = e.tone ?? 'neutral';
+        return (
+          <group key={k}>
+            <mesh position={[x, 0, 0]}><sphereGeometry args={[0.13, 16, 16]} /><meshStandardMaterial color={TONE_INK[tone]} /></mesh>
+            <Box position={[x, up ? 1.05 : -1.05, 0]} w={Math.min(2.2, step * 1.7)} h={0.95} color={TONE[tone] === '#e2e8f0' ? PALETTE[k % PALETTE.length] : TONE[tone]} label={e.label} size={0.17} opacity={o} d={0.2} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- layers ---------- */
+function Layers({ s }: { s: Extract<Scene, { type: 'layers' }> }) {
+  const t = useSceneTime();
+  const n = s.layers.length;
+  const h = Math.min(0.85, 4.4 / n);
+  const ys = s.layers.map((_, k) => 2 - h / 2 - k * (h + 0.05));
+  const down = seg(t, 1.8, s.roundtrip ? 4.2 : 6) * (n - 1);
+  const up = s.roundtrip ? seg(t, 4.6, 6.8) * (n - 1) : 0;
+  const at = up > 0 ? n - 1 - up : down;
+  const y = lerp(ys[Math.floor(at)], ys[Math.min(n - 1, Math.floor(at) + 1)], at - Math.floor(at));
+  const moving = (t > 1.8 && t < (s.roundtrip ? 6.8 : 6));
+  return (
+    <group position={[-0.6, 0, 0]}>
+      {s.layers.map((l, k) => (
+        <Box key={k} position={[0, ys[k], 0]} w={5.6} h={h} color={l.color ?? PALETTE[k % PALETTE.length]} label={l.label} sub={h > 0.6 ? l.sub : undefined} size={0.21} glow={moving ? Math.max(0, 1 - Math.abs(at - k) * 1.6) : 0} opacity={appear(t, k, 0.2)} d={1.1} />
+      ))}
+      {moving && <Packet position={[3.4, y, 0.4]} label={up > 0 ? (s.packet ? `${s.packet} ↑` : '↑') : (s.packet ? `${s.packet} ↓` : '↓')} />}
+    </group>
+  );
+}
+
+/* ---------- array ---------- */
+function ArrayScene({ s }: { s: Extract<Scene, { type: 'array' }> }) {
+  const t = useSceneTime();
+  const n = s.values.length;
+  const cell = Math.min(1.0, 8.6 / n);
+  const x0 = -((n - 1) * cell) / 2;
+  const order = s.values.map((_, k) => k);
+  const swaps = s.swaps ?? [];
+  const swapT = seg(t, 1.5, 6.5) * swaps.length;
+  const done = Math.floor(swapT);
+  for (let k = 0; k < Math.min(done, swaps.length); k++) { const [a, b] = swaps[k]; [order[a], order[b]] = [order[b], order[a]]; }
+  const live = done < swaps.length && swapT > 0 ? swaps[done] : null;
+  const f = ease(swapT - done);
+  const slotOf = new Map(order.map((v, slot) => [v, slot]));
+  return (
+    <group position={[0, -0.2, 0]}>
+      {s.values.map((v, vi) => {
+        let slot = slotOf.get(vi)!;
+        let lift = 0;
+        let x = x0 + slot * cell;
+        if (live && (slot === live[0] || slot === live[1])) {
+          const other = slot === live[0] ? live[1] : live[0];
+          x = lerp(x0 + slot * cell, x0 + other * cell, f);
+          lift = Math.sin(f * Math.PI) * (slot === live[0] ? 0.7 : -0.7);
+        }
+        const hi = s.highlight?.includes(slot);
+        return <Box key={vi} position={[x, lift, 0]} w={cell - 0.08} h={cell - 0.08} color={hi && t > 1 ? '#86efac' : '#e0e7ff'} label={String(v)} size={Math.min(0.32, cell * 0.36)} opacity={appear(t, vi, 0.06)} d={cell - 0.08} />;
+      })}
+      {s.values.map((_, k) => <Label key={k} text={String(k)} position={[x0 + k * cell, -cell / 2 - 0.25, 0]} size={0.15} color="#94a3b8" />)}
+      {(s.pointers ?? []).map((p, pi) => {
+        const steps = Math.max(1, p.path.length);
+        const pos = seg(t, 1.2, 6.6) * (steps - 1);
+        const i = Math.floor(pos), fr = ease(pos - i);
+        const idx = lerp(p.path[i] ?? 0, p.path[Math.min(steps - 1, i + 1)] ?? 0, fr);
+        const above = pi % 2 === 0;
+        const y = above ? cell / 2 + 0.55 : -cell / 2 - 0.75;
+        const color = p.color ?? (pi === 0 ? '#2563eb' : '#db2777');
+        return (
+          <group key={p.name} position={[x0 + idx * cell, y, 0.3]}>
+            <mesh rotation={[0, 0, above ? Math.PI : 0]} position={[0, above ? -0.2 : 0.2, 0]}><coneGeometry args={[0.13, 0.3, 12]} /><meshStandardMaterial color={color} /></mesh>
+            <Label text={p.name} position={[0, above ? 0.12 : -0.12, 0]} size={0.2} color={color} />
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- tree ---------- */
+function Tree({ s }: { s: Extract<Scene, { type: 'tree' }> }) {
+  const t = useSceneTime();
+  const kids = new Map<string, string[]>();
+  s.nodes.forEach((n) => { if (n.parent) kids.set(n.parent, [...(kids.get(n.parent) ?? []), n.id]); });
+  const root = s.nodes.find((n) => !n.parent)?.id;
+  const pos = new Map<string, V3>();
+  let leaf = 0;
+  const depthOf = new Map<string, number>();
+  const walk = (id: string, d: number) => {
+    depthOf.set(id, d);
+    const c = kids.get(id) ?? [];
+    if (!c.length) { pos.set(id, [leaf++, -d, 0]); return; }
+    c.forEach((k) => walk(k, d + 1));
+    const xs = c.map((k) => pos.get(k)![0]);
+    pos.set(id, [(Math.min(...xs) + Math.max(...xs)) / 2, -d, 0]);
+  };
+  if (root) walk(root, 0);
+  const maxD = Math.max(0, ...depthOf.values());
+  const sx = Math.min(1.4, 8.4 / Math.max(1, leaf - 1 || 1));
+  const sy = Math.min(1.2, 4.2 / Math.max(1, maxD));
+  const P = (id: string): V3 => { const p = pos.get(id)!; return [(p[0] - (leaf - 1) / 2) * sx, 2 + p[1] * sy, 0]; };
+  const path = s.path ?? [];
+  const lit = Math.floor(seg(t, 1.5, 6.5) * path.length + (t > 1.5 ? 0.999 : 0));
+  const on = new Set(path.slice(0, lit));
+  return (
+    <group position={[0, -0.1, 0]}>
+      {s.nodes.filter((n) => n.parent).map((n) => {
+        const a = P(n.parent!), b = P(n.id);
+        return <QuadraticBezierLine key={n.id} start={a} end={b} mid={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]} color={on.has(n.id) && on.has(n.parent!) ? '#16a34a' : '#94a3b8'} lineWidth={on.has(n.id) && on.has(n.parent!) ? 4 : 2} />;
+      })}
+      {s.nodes.map((n, k) => {
+        const p = P(n.id);
+        return (
+          <group key={n.id} position={p} scale={0.5 + 0.5 * appear(t, depthOf.get(n.id) ?? k, 0.3)}>
+            <mesh><sphereGeometry args={[0.34, 24, 24]} /><meshStandardMaterial color={on.has(n.id) ? '#22c55e' : '#c7d2fe'} emissive={on.has(n.id) ? '#22c55e' : '#000'} emissiveIntensity={on.has(n.id) ? 0.35 : 0} /></mesh>
+            <Text font={FONT} position={[0, 0, 0.36]} fontSize={0.24} color={INK} anchorX="center" anchorY="middle">{n.label}</Text>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- cards ---------- */
+function Cards({ s }: { s: Extract<Scene, { type: 'cards' }> }) {
+  const t = useSceneTime();
+  const cards = s.cards.slice(0, 6);
+  const cols = cards.length <= 3 ? cards.length : Math.ceil(cards.length / 2);
+  const rows = Math.ceil(cards.length / cols);
+  const w = Math.min(2.8, 8.6 / cols - 0.25), h = rows > 1 ? 1.75 : 2.3;
+  return (
+    <group>
+      {cards.map((c, k) => {
+        const r = Math.floor(k / cols), col = k % cols;
+        const x = (col - (cols - 1) / 2) * (w + 0.25);
+        const y = rows > 1 ? (r === 0 ? 1.05 : -1.05) : 0;
+        const o = appear(t, k, 0.7, 0.3);
+        const tone = c.tone ?? 'neutral';
+        return (
+          <group key={k} position={[x, lerp(y + 1, y, o), 0]}>
+            <RoundedBox args={[w, h, 0.18]} radius={0.1}><meshStandardMaterial color={tone === 'neutral' ? PALETTE[k % PALETTE.length] : TONE[tone]} transparent opacity={o} /></RoundedBox>
+            <Text font={FONT} position={[0, h / 2 - 0.35, 0.1]} fontSize={0.22} color={INK} anchorX="center" anchorY="middle" maxWidth={w - 0.2} textAlign="center" fillOpacity={o}>{c.title}</Text>
+            {c.text && <Text font={FONT} position={[0, -0.18, 0.1]} fontSize={0.165} color="#334155" anchorX="center" anchorY="middle" maxWidth={w - 0.25} textAlign="center" fillOpacity={o}>{c.text}</Text>}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/* ---------- grid ---------- */
+function Grid({ s }: { s: Extract<Scene, { type: 'grid' }> }) {
+  const t = useSceneTime();
+  const R = Math.min(8, s.rows), C = Math.min(8, s.cols);
+  const cell = Math.min(0.75, 7.4 / C, 4.2 / R);
+  const x0 = -((C - 1) * cell) / 2 + 0.3, y0 = ((R - 1) * cell) / 2 - 0.1;
+  const order = s.order ?? s.cells.map((c) => [c.r, c.c] as [number, number]);
+  const shown = Math.floor(seg(t, 0.8, 6.4) * order.length + 0.999);
+  const filled = new Set(order.slice(0, shown).map(([r, c]) => `${r},${c}`));
+  const latest = order[shown - 1];
+  const label = new Map(s.cells.map((c) => [`${c.r},${c.c}`, c.label]));
+  return (
+    <group>
+      {Array.from({ length: R }, (_, r) => Array.from({ length: C }, (_, c) => {
+        const key = `${r},${c}`;
+        const on = filled.has(key);
+        const now = latest && latest[0] === r && latest[1] === c;
+        return (
+          <group key={key} position={[x0 + c * cell, y0 - r * cell, 0]}>
+            <mesh><boxGeometry args={[cell - 0.05, cell - 0.05, 0.12]} /><meshStandardMaterial color={now ? '#fbbf24' : on ? '#bbf7d0' : '#f1f5f9'} /></mesh>
+            {on && label.get(key) && <Text font={FONT} position={[0, 0, 0.07]} fontSize={Math.min(0.24, cell * 0.36)} color={INK} anchorX="center" anchorY="middle">{label.get(key)!}</Text>}
+          </group>
+        );
+      }))}
+      {(s.colLabels ?? []).slice(0, C).map((l, c) => <Label key={'c' + c} text={l} position={[x0 + c * cell, y0 + cell * 0.75, 0]} size={0.17} color="#475569" />)}
+      {(s.rowLabels ?? []).slice(0, R).map((l, r) => <Label key={'r' + r} text={l} position={[x0 - cell * 0.9, y0 - r * cell, 0]} size={0.17} color="#475569" />)}
+    </group>
+  );
+}
+
+export function SceneView({ scene }: { scene: Scene }) {
+  switch (scene.type) {
+    case 'flow': return <Flow s={scene} />;
+    case 'network': return <Network s={scene} />;
+    case 'stack': return <Stack s={scene} />;
+    case 'compare': return <Compare s={scene} />;
+    case 'bars': return <Bars s={scene} />;
+    case 'timeline': return <Timeline s={scene} />;
+    case 'layers': return <Layers s={scene} />;
+    case 'array': return <ArrayScene s={scene} />;
+    case 'tree': return <Tree s={scene} />;
+    case 'cards': return <Cards s={scene} />;
+    case 'grid': return <Grid s={scene} />;
+    default: return null;
+  }
+}

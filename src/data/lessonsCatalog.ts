@@ -1,5 +1,7 @@
 /** Guided lessons: short animated step-through lessons, grouped into modules. */
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import manifest from './lessonsManifest.generated.json';
+import type { LessonData } from '../lessons/generic/types';
 
 export interface LessonProps { next?: { href?: string; label: string } }
 
@@ -143,6 +145,35 @@ export const LESSON_TRACKS: LessonTrack[] = [
     ],
   },
 ];
+
+/* ---------- data-driven lessons (src/lessons/data/*.json, see scripts/build-lessons-manifest.mjs) ---------- */
+const DATA_FILES = import.meta.glob('../lessons/data/*.json');
+interface ManifestEntry { slug: string; title: string; summary: string; minutes: number; track: string; trackOrder: number; moduleNumber: string; moduleTitle: string; moduleSummary: string; lessonOrder: number }
+const kebab = (x: string) => x.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const handBuilt = new Set(LESSON_TRACKS.flatMap((t) => t.modules.flatMap((m) => m.lessons.map((l) => l.slug))));
+const trackOrder = new Map<string, number>([['LLMs & AI Agents', 1]]);
+for (const e of manifest as ManifestEntry[]) {
+  if (handBuilt.has(e.slug)) continue;
+  const file = DATA_FILES[`../lessons/data/${e.slug}.json`];
+  if (!file) continue;
+  trackOrder.set(e.track, Math.min(trackOrder.get(e.track) ?? e.trackOrder, e.trackOrder));
+  let track = LESSON_TRACKS.find((t) => t.title === e.track);
+  if (!track) { track = { id: kebab(e.track), title: e.track, modules: [] }; LESSON_TRACKS.push(track); }
+  let mod = track.modules.find((m) => m.number === e.moduleNumber);
+  if (!mod) { mod = { id: `${track.id}-${kebab(e.moduleTitle)}`, number: e.moduleNumber, title: e.moduleTitle, summary: e.moduleSummary, lessons: [] }; track.modules.push(mod); }
+  mod.lessons.push({
+    slug: e.slug,
+    title: e.title,
+    summary: e.summary,
+    minutes: e.minutes,
+    load: () =>
+      Promise.all([file(), import('../lessons/generic/GenericLesson')]).then(([data, g]) => ({
+        default: (p: LessonProps) => createElement(g.default, { lesson: (data as { default: LessonData }).default, ...p }),
+      })),
+  });
+}
+LESSON_TRACKS.sort((a, b) => (trackOrder.get(a.title) ?? 99) - (trackOrder.get(b.title) ?? 99));
+for (const t of LESSON_TRACKS) t.modules.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
 
 export const ALL_LESSONS = LESSON_TRACKS.flatMap((t) =>
   t.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m, track: t }))),
