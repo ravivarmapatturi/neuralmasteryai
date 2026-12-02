@@ -61,6 +61,35 @@ export const LESSON_TRACKS: LessonTrack[] = [
         ],
       },
       {
+        id: 'ai-agents',
+        number: '02',
+        title: 'AI Agents',
+        summary: 'The think-act-observe loop, JSON tool calling, safety budgets, and multi-agent coordination.',
+        lessons: [
+          {
+            slug: 'agent-loop',
+            title: 'The Agent Loop',
+            summary: 'A model runs inside a loop: pick an action, execute a tool, read the result, and repeat until done.',
+            minutes: 9,
+            load: () => import('../lessons/AgentLoop'),
+          },
+          {
+            slug: 'tool-calling',
+            title: 'Tool Calling',
+            summary: 'Describe functions with JSON schemas so the model asks for a tool call, your app runs it, and returns the result.',
+            minutes: 8,
+            load: () => import('../lessons/ToolCalling'),
+          },
+          {
+            slug: 'multi-agent',
+            title: 'Multi-Agent Systems',
+            summary: 'Divide one overloaded agent into focused specialists coordinated by an orchestrator, shared state, or A2A.',
+            minutes: 8,
+            load: () => import('../lessons/MultiAgent'),
+          },
+        ],
+      },
+      {
         id: 'agent-memory',
         number: '04',
         title: 'Agent Memory',

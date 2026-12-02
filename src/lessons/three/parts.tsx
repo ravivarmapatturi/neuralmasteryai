@@ -1,8 +1,25 @@
 import { Billboard, RoundedBox, Text } from '@react-three/drei';
-import { FONT, useSceneTime } from './Movie3D';
+import { FONT, lerp, useSceneTime } from './Movie3D';
 
 export const TCOL = ['#60a5fa', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
 export const INK = '#1f2937';
+
+export type Vec3 = [number, number, number];
+
+export function lerp3(a: Vec3, b: Vec3, v: number): Vec3 {
+  return [lerp(a[0], b[0], v), lerp(a[1], b[1], v), lerp(a[2], b[2], v)];
+}
+
+export function samplePath(points: Vec3[], progress: number, closed = false): Vec3 {
+  if (points.length === 0) return [0, 0, 0];
+  if (points.length === 1) return points[0];
+  const n = closed ? points.length : points.length - 1;
+  const clamped = closed ? ((progress % 1) + 1) % 1 : Math.min(1, Math.max(0, progress));
+  const scaled = clamped * n;
+  const idx = Math.min(n - 1, Math.floor(scaled));
+  const nextIdx = closed ? (idx + 1) % points.length : idx + 1;
+  return lerp3(points[idx], points[nextIdx], scaled - idx);
+}
 
 export function Label({
   children,
@@ -113,6 +130,372 @@ export function Server({
         <meshBasicMaterial color="#38bdf8" transparent opacity={glow * 0.18} />
       </mesh>
       <Label position={[0, -1.85, 0]} size={0.26}>{label}</Label>
+    </group>
+  );
+}
+
+/** Rounded 3D card with optional border, title, and subtitle. */
+export function Card({
+  position,
+  w,
+  h,
+  d = 0.14,
+  color,
+  border,
+  title,
+  sub,
+  textColor = INK,
+  titleSize = 0.21,
+  subSize = 0.18,
+  opacity = 1,
+  scale = 1,
+  glow = 0,
+}: {
+  position: Vec3;
+  w: number;
+  h: number;
+  d?: number;
+  color: string;
+  border?: string;
+  title: string;
+  sub?: string;
+  textColor?: string;
+  titleSize?: number;
+  subSize?: number;
+  opacity?: number;
+  scale?: number;
+  glow?: number;
+}) {
+  if (scale <= 0.001 || opacity <= 0.001) return null;
+  const safeTitleSize = Math.max(0.18, titleSize);
+  const safeSubSize = Math.max(0.18, subSize);
+  return (
+    <group position={position} scale={scale}>
+      {border && (
+        <RoundedBox args={[w + 0.08, h + 0.08, d * 0.72]} radius={0.07} position={[0, 0, -0.02]}>
+          <meshStandardMaterial color={border} transparent opacity={opacity} roughness={0.5} />
+        </RoundedBox>
+      )}
+      <RoundedBox args={[w, h, d]} radius={0.07}>
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          emissive={color}
+          emissiveIntensity={glow}
+          roughness={0.45}
+        />
+      </RoundedBox>
+      <Text
+        font={FONT}
+        position={[0, sub ? h * 0.18 : 0, d / 2 + 0.015]}
+        fontSize={safeTitleSize}
+        color={textColor}
+        anchorX="center"
+        anchorY="middle"
+        textAlign="center"
+        maxWidth={w * 0.88}
+        fillOpacity={opacity}
+      >
+        {title}
+      </Text>
+      {sub && (
+        <Text
+          font={FONT}
+          position={[0, -h * 0.22, d / 2 + 0.015]}
+          fontSize={safeSubSize}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+          textAlign="center"
+          maxWidth={w * 0.88}
+          fillOpacity={opacity * 0.85}
+        >
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
+
+/** Distinct 3D LLM / agent core block with glowing status bar. */
+export function ModelCore({
+  position,
+  label = 'LLM',
+  sub,
+  color = '#e0e7ff',
+  accent = '#6366f1',
+  textColor = '#3730a3',
+  w = 1.85,
+  h = 1.25,
+  d = 1.0,
+  glow = 0,
+  scale = 1,
+  opacity = 1,
+}: {
+  position: Vec3;
+  label?: string;
+  sub?: string;
+  color?: string;
+  accent?: string;
+  textColor?: string;
+  w?: number;
+  h?: number;
+  d?: number;
+  glow?: number;
+  scale?: number;
+  opacity?: number;
+}) {
+  if (scale <= 0.001 || opacity <= 0.001) return null;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[w, h, d]} radius={0.12}>
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          emissive={accent}
+          emissiveIntensity={glow * 0.48}
+          roughness={0.35}
+        />
+      </RoundedBox>
+      <RoundedBox args={[w * 0.72, 0.09, 0.06]} radius={0.03} position={[0, h * 0.34, d / 2 + 0.01]}>
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.25 + glow * 0.6} transparent opacity={opacity} />
+      </RoundedBox>
+      <Text
+        font={FONT}
+        position={[0, sub ? 0.06 : -0.04, d / 2 + 0.02]}
+        fontSize={Math.min(0.34, h * 0.3)}
+        color={textColor}
+        anchorX="center"
+        anchorY="middle"
+        maxWidth={w * 0.88}
+        fillOpacity={opacity}
+      >
+        {label}
+      </Text>
+      {sub && (
+        <Text
+          font={FONT}
+          position={[0, -h * 0.25, d / 2 + 0.02]}
+          fontSize={0.18}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={w * 0.88}
+          fillOpacity={opacity * 0.85}
+        >
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
+
+/** 3D tool unit with a spinning gear badge when active. */
+export function ToolPod({
+  position,
+  label,
+  sub,
+  color = '#fef3c7',
+  border = '#f59e0b',
+  textColor = '#92400e',
+  w = 1.85,
+  h = 0.86,
+  spin = 0,
+  glow = 0,
+  opacity = 1,
+  scale = 1,
+}: {
+  position: Vec3;
+  label: string;
+  sub?: string;
+  color?: string;
+  border?: string;
+  textColor?: string;
+  w?: number;
+  h?: number;
+  spin?: number;
+  glow?: number;
+  opacity?: number;
+  scale?: number;
+}) {
+  if (scale <= 0.001 || opacity <= 0.001) return null;
+  const gx = -w / 2 + 0.24;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[w + 0.06, h + 0.06, 0.22]} radius={0.08} position={[0, 0, -0.02]}>
+        <meshStandardMaterial color={border} transparent opacity={opacity} roughness={0.5} />
+      </RoundedBox>
+      <RoundedBox args={[w, h, 0.26]} radius={0.08}>
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          emissive={border}
+          emissiveIntensity={glow * 0.4}
+          roughness={0.4}
+        />
+      </RoundedBox>
+      <group position={[gx, 0, 0.16]} rotation={[0, 0, spin]}>
+        <mesh>
+          <cylinderGeometry args={[0.14, 0.14, 0.06, 12]} />
+          <meshStandardMaterial color={border} transparent opacity={opacity} />
+        </mesh>
+        {[0, 1, 2, 3].map((k) => (
+          <mesh key={k} rotation={[0, 0, (k * Math.PI) / 4]}>
+            <boxGeometry args={[0.34, 0.06, 0.05]} />
+            <meshStandardMaterial color={border} transparent opacity={opacity} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0, 0.02]}>
+          <cylinderGeometry args={[0.055, 0.055, 0.07, 10]} />
+          <meshStandardMaterial color="#ffffff" transparent opacity={opacity} />
+        </mesh>
+      </group>
+      <Text
+        font={FONT}
+        position={[0.16, sub ? h * 0.16 : 0, 0.15]}
+        fontSize={0.2}
+        color={textColor}
+        anchorX="center"
+        anchorY="middle"
+        maxWidth={w - 0.5}
+        fillOpacity={opacity}
+      >
+        {label}
+      </Text>
+      {sub && (
+        <Text
+          font={FONT}
+          position={[0.16, -h * 0.22, 0.15]}
+          fontSize={0.18}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={w - 0.5}
+          fillOpacity={opacity * 0.85}
+        >
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
+
+/** Glowing sphere packet that travels along paths. */
+export function Packet({
+  position,
+  color = '#3b82f6',
+  radius = 0.14,
+  glow = 0.5,
+  scale = 1,
+}: {
+  position: Vec3;
+  color?: string;
+  radius?: number;
+  glow?: number;
+  scale?: number;
+}) {
+  if (scale <= 0.001) return null;
+  return (
+    <mesh position={position} scale={scale}>
+      <sphereGeometry args={[radius, 18, 18]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={glow} roughness={0.25} />
+    </mesh>
+  );
+}
+
+/** Pure 3D green checkmark built from rounded bars. */
+export function CheckMark({ position, color = '#16a34a', scale = 1 }: { position: Vec3; color?: string; scale?: number }) {
+  if (scale <= 0.001) return null;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[0.26, 0.1, 0.1]} radius={0.03} position={[-0.1, -0.05, 0]} rotation={[0, 0, -Math.PI / 4]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+      </RoundedBox>
+      <RoundedBox args={[0.48, 0.1, 0.1]} radius={0.03} position={[0.1, 0.04, 0]} rotation={[0, 0, Math.PI / 4]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+      </RoundedBox>
+    </group>
+  );
+}
+
+/** Pure 3D red cross mark built from rounded bars. */
+export function CrossMark({ position, color = '#ef4444', scale = 1 }: { position: Vec3; color?: string; scale?: number }) {
+  if (scale <= 0.001) return null;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[0.52, 0.11, 0.11]} radius={0.03} rotation={[0, 0, Math.PI / 4]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+      </RoundedBox>
+      <RoundedBox args={[0.52, 0.11, 0.11]} radius={0.03} rotation={[0, 0, -Math.PI / 4]}>
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+      </RoundedBox>
+    </group>
+  );
+}
+
+/** 3D cone arrowhead oriented in the XY plane (angle 0 = +X). */
+export function ArrowHead({
+  position,
+  angle = 0,
+  color = '#6366f1',
+  scale = 1,
+}: {
+  position: Vec3;
+  angle?: number;
+  color?: string;
+  scale?: number;
+}) {
+  if (scale <= 0.001) return null;
+  return (
+    <mesh position={position} rotation={[0, 0, angle - Math.PI / 2]} scale={scale}>
+      <coneGeometry args={[0.14, 0.34, 14]} />
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} />
+    </mesh>
+  );
+}
+
+/** 3D horizontal progress / budget / timer meter bar. */
+export function MeterBar({
+  position,
+  w = 5.4,
+  h = 0.26,
+  fill,
+  color = '#22c55e',
+  trackColor = '#e2e8f0',
+  label,
+  labelColor = '#334155',
+  labelSize = 0.2,
+}: {
+  position: Vec3;
+  w?: number;
+  h?: number;
+  fill: number;
+  color?: string;
+  trackColor?: string;
+  label?: string;
+  labelColor?: string;
+  labelSize?: number;
+}) {
+  const clamped = Math.min(1, Math.max(0, fill));
+  const fillW = Math.max(0.08, w * clamped);
+  return (
+    <group position={position}>
+      <RoundedBox args={[w, h, 0.16]} radius={0.05}>
+        <meshStandardMaterial color={trackColor} />
+      </RoundedBox>
+      {clamped > 0.01 && (
+        <RoundedBox args={[fillW, h * 1.08, 0.2]} radius={0.05} position={[-w / 2 + fillW / 2, 0, 0.02]}>
+          <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.18} />
+        </RoundedBox>
+      )}
+      {label && (
+        <Label position={[0, -h - 0.18, 0.1]} size={Math.max(0.18, labelSize)} color={labelColor}>
+          {label}
+        </Label>
+      )}
     </group>
   );
 }
