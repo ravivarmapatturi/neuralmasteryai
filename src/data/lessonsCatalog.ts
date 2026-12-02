@@ -90,6 +90,35 @@ export const LESSON_TRACKS: LessonTrack[] = [
         ],
       },
       {
+        id: 'model-context-protocol',
+        number: '03',
+        title: 'Model Context Protocol',
+        summary: 'How AI apps connect to external tools and data: roles, transports, session lifecycle, primitives, and security.',
+        lessons: [
+          {
+            slug: 'mcp-architecture',
+            title: 'MCP Architecture',
+            summary: 'One shared protocol so any AI app can connect cleanly to any tool or data source.',
+            minutes: 8,
+            load: () => import('../lessons/McpArchitecture'),
+          },
+          {
+            slug: 'mcp-lifecycle',
+            title: 'MCP Session Lifecycle',
+            summary: 'How a session opens, negotiates capabilities, runs tools, syncs changes, and closes.',
+            minutes: 8,
+            load: () => import('../lessons/McpLifecycle'),
+          },
+          {
+            slug: 'mcp-primitives',
+            title: 'Tools, Resources & Prompts',
+            summary: 'The three server primitives, client-side features, and defending against real MCP security risks.',
+            minutes: 9,
+            load: () => import('../lessons/McpPrimitives'),
+          },
+        ],
+      },
+      {
         id: 'agent-memory',
         number: '04',
         title: 'Agent Memory',
