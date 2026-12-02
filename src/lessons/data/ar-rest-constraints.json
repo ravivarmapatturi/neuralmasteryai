@@ -1,0 +1,378 @@
+{
+ "slug": "ar-rest-constraints",
+ "title": "REST and Its Constraints",
+ "summary": "What makes an API RESTful, and why the constraints help.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "03",
+ "moduleTitle": "REST APIs",
+ "moduleSummary": "Designing, versioning and securing web APIs.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A checkout that forgets who Ananya is",
+   "body": "ShopKart's old API stored the cart in one server's memory. When the load balancer sent Ananya's next request to another server, her cart was empty.",
+   "takeaway": "Server memory breaks with many servers.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Ananya",
+      "x": -3.2,
+      "y": 0
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "x": -0.6,
+      "y": 0
+     },
+     {
+      "id": "s1",
+      "label": "Server 1: cart",
+      "x": 2.6,
+      "y": 1.2
+     },
+     {
+      "id": "s2",
+      "label": "Server 2: empty",
+      "x": 2.6,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "u",
+      "lb"
+     ],
+     [
+      "lb",
+      "s1"
+     ],
+     [
+      "lb",
+      "s2"
+     ]
+    ],
+    "path": [
+     "u",
+     "lb",
+     "s2"
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "The cart lives on the wrong server"
+   ]
+  },
+  {
+   "title": "REST is a style of API, not a protocol",
+   "body": "REST (Representational State Transfer) is a set of design constraints for networked systems, usually used with HTTP. APIs that follow them are easier to scale, cache and evolve.",
+   "takeaway": "A style, built on HTTP.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Client-server"
+     },
+     {
+      "title": "Stateless",
+      "tone": "good"
+     },
+     {
+      "title": "Cacheable"
+     },
+     {
+      "title": "Uniform interface"
+     },
+     {
+      "title": "Layered"
+     },
+     {
+      "title": "Code on demand",
+      "text": "optional"
+     }
+    ]
+   },
+   "captions": [
+    "Six constraints"
+   ]
+  },
+  {
+   "title": "Client-server: the app and the API evolve apart",
+   "body": "The client handles the user interface; the server handles data and rules. As long as the API contract holds, the mobile app and the backend can change and release independently.",
+   "takeaway": "Separate concerns, independent releases.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Mobile app",
+      "sub": "UI"
+     },
+     {
+      "label": "API contract",
+      "sub": "JSON over HTTP"
+     },
+     {
+      "label": "Server",
+      "sub": "data + rules"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Clean separation"
+   ]
+  },
+  {
+   "title": "Stateless: every request carries what the server needs",
+   "body": "Each request includes everything needed: the token and the cart id. The server keeps no session in memory, so any server can handle any request. Cart data lives in a shared database.",
+   "takeaway": "Any server can answer any request.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Ananya",
+      "x": -3.2,
+      "y": 0
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "x": -0.6,
+      "y": 0
+     },
+     {
+      "id": "s1",
+      "label": "Server 1",
+      "x": 2.2,
+      "y": 1.3
+     },
+     {
+      "id": "s2",
+      "label": "Server 2",
+      "x": 2.2,
+      "y": -1.3
+     },
+     {
+      "id": "db",
+      "label": "Cart DB",
+      "x": 2.2,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "u",
+      "lb"
+     ],
+     [
+      "lb",
+      "s1"
+     ],
+     [
+      "lb",
+      "s2"
+     ],
+     [
+      "s1",
+      "db"
+     ],
+     [
+      "s2",
+      "db"
+     ]
+    ],
+    "path": [
+     "u",
+     "lb",
+     "s2",
+     "db"
+    ],
+    "packet": "token + cart id"
+   },
+   "captions": [
+    "State lives in the database"
+   ]
+  },
+  {
+   "title": "Cacheable: replies say if they can be reused",
+   "body": "Responses declare whether they can be cached and for how long. The product catalogue can be cached for minutes; the cart response is marked no-store.",
+   "takeaway": "Responses label their own cacheability.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Cacheable",
+     "items": [
+      "GET /products",
+      "max-age=300"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Not cacheable",
+     "items": [
+      "GET /cart",
+      "no-store"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Each response decides"
+   ]
+  },
+  {
+   "title": "Uniform interface: the same four rules everywhere",
+   "body": "Resources are identified by URLs, changed through representations (JSON), messages are self-descriptive (method, status, headers), and responses link to related actions. Every endpoint follows the same rules.",
+   "takeaway": "Same rules for every resource.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Resource URLs",
+      "text": "/orders/981"
+     },
+     {
+      "title": "Representations",
+      "text": "JSON"
+     },
+     {
+      "title": "Self-descriptive",
+      "text": "methods + status"
+     },
+     {
+      "title": "Links",
+      "text": "next actions"
+     }
+    ]
+   },
+   "captions": [
+    "Four parts of uniformity"
+   ]
+  },
+  {
+   "title": "HATEOAS: the reply tells you where to go next",
+   "body": "Hypermedia as the engine of application state: a response for order 981 includes links like \"cancel\" or \"track\" only when those actions are allowed, so clients follow links instead of hard-coding rules.",
+   "takeaway": "Responses guide the client.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "GET /orders/981",
+      "sub": "request"
+     },
+     {
+      "label": "Response",
+      "sub": "status: shipped"
+     },
+     {
+      "label": "Links",
+      "sub": "track only"
+     },
+     {
+      "label": "Client",
+      "sub": "shows Track"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Links drive what is possible"
+   ]
+  },
+  {
+   "title": "Layered system, and code on demand",
+   "body": "Clients cannot tell whether they talk to the server directly or through CDNs, gateways and caches, so layers can be added freely. Code on demand (servers sending scripts) is the one optional constraint.",
+   "takeaway": "Hidden layers in between.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Client",
+      "sub": "mobile app"
+     },
+     {
+      "label": "CDN",
+      "sub": "caches"
+     },
+     {
+      "label": "API gateway",
+      "sub": "auth, limits"
+     },
+     {
+      "label": "Service",
+      "sub": "business logic"
+     }
+    ],
+    "packet": "request",
+    "roundtrip": true
+   },
+   "captions": [
+    "Layers the client does not see"
+   ]
+  },
+  {
+   "title": "REST versus RPC, and the REST-ish trap",
+   "body": "RPC APIs expose actions (POST /createOrder). REST exposes resources (POST /orders). Many \"REST\" APIs are really RPC over HTTP, which is fine if done consistently; the trap is mixing styles randomly.",
+   "takeaway": "Resources vs actions.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "RPC style",
+     "items": [
+      "POST /createOrder",
+      "POST /getOrder",
+      "actions as URLs"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "REST style",
+     "items": [
+      "POST /orders",
+      "GET /orders/981",
+      "resources + methods"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two API styles"
+   ]
+  },
+  {
+   "title": "One style: six constraints, one checkout",
+   "body": "With REST, Ananya's checkout works on any server because requests are stateless, catalogue pages are cached, layers can be added, and every endpoint behaves predictably.",
+   "takeaway": "Constraints that buy scalability.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Stateless",
+      "sub": "any server"
+     },
+     {
+      "label": "Cacheable",
+      "sub": "fast reads"
+     },
+     {
+      "label": "Uniform",
+      "sub": "predictable"
+     },
+     {
+      "label": "Layered",
+      "sub": "add gateways"
+     }
+    ],
+    "packet": "benefit"
+   },
+   "captions": [
+    "What REST gives you"
+   ]
+  }
+ ]
+}

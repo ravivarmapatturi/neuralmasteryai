@@ -1,0 +1,316 @@
+{
+ "slug": "ar-pat-retry-sidecar",
+ "title": "Retries, Backoff & Jitter, and Sidecars",
+ "summary": "Retry temporary failures without causing a storm, and move helpers into sidecars.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "07",
+ "moduleTitle": "Resilience Patterns",
+ "moduleSummary": "Surviving slow and failing dependencies.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A two-second blip costs ShopKart a sale",
+   "body": "The inventory service restarts and is unavailable for two seconds. Checkout gets one error, gives up immediately, and shows Ananya \"something went wrong\". She leaves for another site.",
+   "takeaway": "Temporary failures need a second try.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "inventory restarts",
+      "tone": "warn"
+     },
+     {
+      "label": "1 error",
+      "tone": "bad"
+     },
+     {
+      "label": "no retry",
+      "tone": "bad"
+     },
+     {
+      "label": "sale lost",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Giving up too early"
+   ]
+  },
+  {
+   "title": "Retry the temporary, never the permanent",
+   "body": "Retry errors that may pass: timeouts, 503 and 429. Do not retry permanent ones: 400 bad request, 401, 404, or a declined card. Retrying those only wastes time.",
+   "takeaway": "Only retry what might succeed next time.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Retry",
+     "items": [
+      "timeout",
+      "503 unavailable",
+      "429 too many"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Do not retry",
+     "items": [
+      "400 bad request",
+      "404 not found",
+      "card declined"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Which errors to retry"
+   ]
+  },
+  {
+   "title": "Naive retries turn a blip into an outage",
+   "body": "If 10,000 clients all retry instantly and repeatedly, the recovering service gets three or four times its normal load and falls over again. This is a retry storm.",
+   "takeaway": "Instant retries can cause outages.",
+   "scene": {
+    "type": "bars",
+    "title": "requests per second",
+    "bars": [
+     {
+      "label": "normal",
+      "value": 2000
+     },
+     {
+      "label": "retry storm",
+      "value": 8000,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Retries amplify load"
+   ]
+  },
+  {
+   "title": "Exponential backoff: wait 100 ms, then 200 ms",
+   "body": "With exponential backoff each retry waits twice as long as the last: 100 ms, 200 ms, 400 ms, 800 ms, up to a maximum. This gives the service time to recover.",
+   "takeaway": "Wait longer each time.",
+   "scene": {
+    "type": "bars",
+    "title": "wait before retry (ms)",
+    "bars": [
+     {
+      "label": "try 2",
+      "value": 100
+     },
+     {
+      "label": "try 3",
+      "value": 200
+     },
+     {
+      "label": "try 4",
+      "value": 400
+     },
+     {
+      "label": "try 5",
+      "value": 800,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Doubling waits"
+   ]
+  },
+  {
+   "title": "Try 3 fails, try 4 after 400 ms succeeds",
+   "body": "Ananya's checkout: try 1 fails, wait 100 ms, try 2 fails, wait 200 ms, try 3 fails, wait 400 ms, try 4 succeeds. Total delay 0.7 seconds, and the sale is saved.",
+   "takeaway": "A short delay saves the request.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "try 1 fail",
+      "tone": "bad"
+     },
+     {
+      "label": "try 2 fail",
+      "tone": "bad"
+     },
+     {
+      "label": "try 3 fail",
+      "tone": "bad"
+     },
+     {
+      "label": "try 4 ok",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Success on the fourth try"
+   ]
+  },
+  {
+   "title": "Jitter: add randomness so clients do not retry together",
+   "body": "If all clients use the same backoff, they still retry at the same moments in waves. Jitter adds a random amount to each wait, spreading retries out evenly.",
+   "takeaway": "Randomness breaks up waves.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No jitter",
+     "items": [
+      "all retry at 100 ms",
+      "then all at 200 ms",
+      "waves of load"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With jitter",
+     "items": [
+      "retry at 0-100 ms",
+      "spread evenly",
+      "smooth load"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Spreading retries out"
+   ]
+  },
+  {
+   "title": "Retry only what is safe, and only so much",
+   "body": "Only retry idempotent calls, or use idempotency keys for POSTs. Cap attempts (say 4) and total time, and use a retry budget so retries never exceed 10% of normal traffic.",
+   "takeaway": "Limits keep retries safe.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Idempotent only",
+      "text": "or use keys",
+      "tone": "good"
+     },
+     {
+      "title": "Max 4 attempts",
+      "text": "cap tries"
+     },
+     {
+      "title": "Retry budget",
+      "text": "<= 10% extra",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Rules for retries"
+   ]
+  },
+  {
+   "title": "Sidecar: helpers that live in the same pod",
+   "body": "A sidecar is a helper container running next to the main app in the same pod: a log shipper, a proxy, a config reloader. It shares the network and lifecycle, so the app does not need that code itself.",
+   "takeaway": "Helpers next to the app, not inside it.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Checkout app",
+      "x": -1.6,
+      "y": 0.6
+     },
+     {
+      "id": "side",
+      "label": "Sidecar proxy",
+      "x": 1.6,
+      "y": 0.6
+     },
+     {
+      "id": "pod",
+      "label": "Same pod",
+      "x": 0,
+      "y": -1.4
+     }
+    ],
+    "edges": [
+     [
+      "app",
+      "side",
+      "localhost"
+     ],
+     [
+      "pod",
+      "app"
+     ],
+     [
+      "pod",
+      "side"
+     ]
+    ]
+   },
+   "captions": [
+    "A pod with two containers"
+   ]
+  },
+  {
+   "title": "A mesh sidecar retries for you",
+   "body": "In a service mesh, each pod's sidecar proxy can apply retry, backoff, timeout and circuit-breaker rules from configuration, so every service gets the same safe behaviour without writing retry code.",
+   "takeaway": "Resilience as configuration.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App",
+      "sub": "calls inventory"
+     },
+     {
+      "label": "Sidecar",
+      "sub": "retry + backoff"
+     },
+     {
+      "label": "Inventory",
+      "sub": "answers"
+     },
+     {
+      "label": "App",
+      "sub": "gets result"
+     }
+    ],
+    "packet": "call"
+   },
+   "captions": [
+    "The sidecar handles retries"
+   ]
+  },
+  {
+   "title": "Retry the temporary, spread it out, keep it safe",
+   "body": "Retry only temporary errors, with exponential backoff and jitter, limited attempts and only for idempotent operations. Sidecars and meshes can apply these rules consistently across every service.",
+   "takeaway": "Gentle, limited, consistent retries.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Classify error",
+      "sub": "temporary?"
+     },
+     {
+      "label": "Backoff + jitter",
+      "sub": "spread out"
+     },
+     {
+      "label": "Limits",
+      "sub": "attempts + budget"
+     },
+     {
+      "label": "Sidecar",
+      "sub": "applies rules"
+     }
+    ]
+   },
+   "captions": [
+    "Safe retry recipe"
+   ]
+  }
+ ]
+}

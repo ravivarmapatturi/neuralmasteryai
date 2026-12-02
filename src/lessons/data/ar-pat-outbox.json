@@ -1,0 +1,274 @@
+{
+ "slug": "ar-pat-outbox",
+ "title": "The Transactional Outbox",
+ "summary": "Save data and publish its event reliably, without losing either.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "06",
+ "moduleTitle": "Distributed Data Patterns",
+ "moduleSummary": "Keeping data consistent across many services.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "The order is saved, but shipping never hears of it",
+   "body": "The orders service saves order 981, then publishes OrderPlaced to Kafka. The service crashes between the two steps: the order exists, but shipping never learns about it.",
+   "takeaway": "Two separate writes can half succeed.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "order saved",
+      "tone": "good"
+     },
+     {
+      "label": "crash",
+      "tone": "bad"
+     },
+     {
+      "label": "event never sent",
+      "tone": "bad"
+     },
+     {
+      "label": "no shipment",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "The dual-write problem"
+   ]
+  },
+  {
+   "title": "Both orders are wrong, and the fix is one transaction",
+   "body": "Publishing first risks an event for an order that then fails to save; saving first risks the lost event above. The fix: write the event into an outbox table in the same database transaction as the order.",
+   "takeaway": "One transaction for data and event.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Two writes",
+     "items": [
+      "DB then broker",
+      "either can fail alone"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Outbox",
+     "items": [
+      "order + event rows",
+      "one transaction"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Atomic by design"
+   ]
+  },
+  {
+   "title": "The order and its event commit together",
+   "body": "In one transaction: insert into orders, insert into outbox (event OrderPlaced, payload, status pending). Either both rows exist or neither does.",
+   "takeaway": "Both rows or neither.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "BEGIN",
+      "sub": "transaction"
+     },
+     {
+      "label": "INSERT orders",
+      "sub": "order 981"
+     },
+     {
+      "label": "INSERT outbox",
+      "sub": "OrderPlaced pending"
+     },
+     {
+      "label": "COMMIT",
+      "sub": "both saved"
+     }
+    ]
+   },
+   "captions": [
+    "Atomic write"
+   ]
+  },
+  {
+   "title": "A polling relay publishes the outbox rows",
+   "body": "A relay process checks the outbox every second, publishes pending events to the broker, and marks them sent. If it crashes, it simply retries the pending rows when it restarts.",
+   "takeaway": "A relay moves events to the broker.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Outbox table",
+      "sub": "pending rows"
+     },
+     {
+      "label": "Relay",
+      "sub": "polls each second"
+     },
+     {
+      "label": "Broker",
+      "sub": "publish"
+     },
+     {
+      "label": "Mark sent",
+      "sub": "done"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "Polling publisher"
+   ]
+  },
+  {
+   "title": "Or change data capture: read the transaction log",
+   "body": "Instead of polling, a change data capture tool like Debezium reads the database's transaction log and streams new outbox rows to Kafka within milliseconds, without extra queries.",
+   "takeaway": "CDC streams changes from the log.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Outbox insert",
+      "sub": "committed"
+     },
+     {
+      "label": "Transaction log",
+      "sub": "WAL"
+     },
+     {
+      "label": "Debezium",
+      "sub": "reads log"
+     },
+     {
+      "label": "Kafka",
+      "sub": "event"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "Log-based relay"
+   ]
+  },
+  {
+   "title": "Delivery is at-least-once: duplicates will happen",
+   "body": "If the relay publishes an event and crashes before marking it sent, it publishes it again after restarting. The outbox guarantees no event is lost, not that it arrives only once.",
+   "takeaway": "No loss, but possible duplicates.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "publish event",
+      "tone": "good"
+     },
+     {
+      "label": "crash before mark",
+      "tone": "bad"
+     },
+     {
+      "label": "restart",
+      "tone": "neutral"
+     },
+     {
+      "label": "publish again",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Duplicates are expected"
+   ]
+  },
+  {
+   "title": "The consumer keeps an inbox and skips duplicates",
+   "body": "The shipping service records each processed event ID in an inbox table, in the same transaction as its own work. When the duplicate arrives, the ID is already there, so it is skipped.",
+   "takeaway": "Inbox table for idempotency.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Event 981",
+      "sub": "arrives"
+     },
+     {
+      "label": "Check inbox",
+      "sub": "seen before?"
+     },
+     {
+      "label": "New: process",
+      "sub": "and record ID"
+     },
+     {
+      "label": "Seen: skip",
+      "sub": "duplicate"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "Deduplicating consumer"
+   ]
+  },
+  {
+   "title": "Table growth, ordering and the lag you must watch",
+   "body": "Delete or archive sent outbox rows so the table stays small. Keep events for one order in sequence by keying on order ID. Monitor relay lag: if pending rows pile up, events are delayed.",
+   "takeaway": "Operate the outbox carefully.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Clean up",
+      "text": "archive sent rows"
+     },
+     {
+      "title": "Ordering",
+      "text": "key by order ID"
+     },
+     {
+      "title": "Lag",
+      "text": "alert if rows pile up",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Running it in production"
+   ]
+  },
+  {
+   "title": "One write to the database, then relay and dedup",
+   "body": "Save the data and its event in one local transaction, relay outbox rows to the broker by polling or CDC, and deduplicate on the consumer side. Events are never lost and duplicates do no harm.",
+   "takeaway": "Reliable events from a single write.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "One transaction",
+      "sub": "order + outbox"
+     },
+     {
+      "label": "Relay / CDC",
+      "sub": "publish"
+     },
+     {
+      "label": "Broker",
+      "sub": "deliver"
+     },
+     {
+      "label": "Inbox",
+      "sub": "dedupe"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "The outbox pattern"
+   ]
+  }
+ ]
+}

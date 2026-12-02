@@ -1,0 +1,271 @@
+{
+ "slug": "ar-http-requests",
+ "title": "HTTP Requests, Responses & Methods",
+ "summary": "How HTTP messages are built, and how to retry safely.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "02",
+ "moduleTitle": "HTTP & HTTPS",
+ "moduleSummary": "The request-response language of the web, and how it is secured.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Ananya taps Buy twice and is charged twice",
+   "body": "On a slow train network, Ananya taps \"Buy\" and nothing seems to happen, so she taps again. The app sends two order requests and the server creates two orders. She is charged twice.",
+   "takeaway": "Retries can repeat actions.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "tap Buy",
+      "tone": "neutral"
+     },
+     {
+      "label": "slow network",
+      "tone": "warn"
+     },
+     {
+      "label": "tap again",
+      "tone": "warn"
+     },
+     {
+      "label": "two orders",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "One purchase, two charges"
+   ]
+  },
+  {
+   "title": "HTTP is one question and one answer",
+   "body": "HTTP is a request-response protocol: the client sends a request, the server sends one response. Each exchange is independent; the server does not remember earlier ones by itself.",
+   "takeaway": "Request in, response out.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App",
+      "sub": "request"
+     },
+     {
+      "label": "Server",
+      "sub": "process"
+     },
+     {
+      "label": "App",
+      "sub": "response"
+     }
+    ],
+    "packet": "GET /cart",
+    "returnPacket": "200 OK"
+   },
+   "captions": [
+    "One question, one answer"
+   ]
+  },
+  {
+   "title": "The request: method, URI, version, headers, body",
+   "body": "A request has a method (GET, POST), a URI (/orders), the HTTP version, headers (Host, Content-Type, Authorization) and an optional body, such as JSON describing the order.",
+   "takeaway": "Five parts of a request.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Request line",
+      "sub": "POST /orders HTTP/1.1"
+     },
+     {
+      "label": "Headers",
+      "sub": "Host, Content-Type, Auth"
+     },
+     {
+      "label": "Blank line",
+      "sub": "end of headers"
+     },
+     {
+      "label": "Body",
+      "sub": "{\"item\": 42, \"qty\": 1}"
+     }
+    ]
+   },
+   "captions": [
+    "Anatomy of a request"
+   ]
+  },
+  {
+   "title": "The response: status line, headers, body",
+   "body": "A response starts with a status line (HTTP/1.1 201 Created), then headers (Content-Type, Location, Cache-Control), then a body with the created order.",
+   "takeaway": "Status, headers, body.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Status line",
+      "sub": "201 Created"
+     },
+     {
+      "label": "Headers",
+      "sub": "Location: /orders/981"
+     },
+     {
+      "label": "Body",
+      "sub": "{\"id\": 981}"
+     }
+    ]
+   },
+   "captions": [
+    "Anatomy of a response"
+   ]
+  },
+  {
+   "title": "HTTP forgets you, so cookies remind it",
+   "body": "HTTP is stateless. To remember Ananya between requests, the server sets a cookie (Set-Cookie: session=ab12) and the browser sends it back with each request, or the app sends a token in a header.",
+   "takeaway": "Cookies and tokens carry identity.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Login",
+      "sub": "response"
+     },
+     {
+      "label": "Set-Cookie",
+      "sub": "session=ab12"
+     },
+     {
+      "label": "Next request",
+      "sub": "Cookie sent"
+     },
+     {
+      "label": "Server",
+      "sub": "knows Ananya"
+     }
+    ],
+    "packet": "cookie"
+   },
+   "captions": [
+    "State through cookies"
+   ]
+  },
+  {
+   "title": "Seven methods, three levels of caution",
+   "body": "GET, HEAD and OPTIONS are safe: they only read. PUT and DELETE are idempotent: repeating them gives the same result. POST and PATCH may create or change things each time.",
+   "takeaway": "Methods signal what is safe to repeat.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Safe to repeat",
+     "items": [
+      "GET, HEAD, OPTIONS",
+      "PUT, DELETE"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Not safe to repeat",
+     "items": [
+      "POST",
+      "PATCH"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Know which methods repeat safely"
+   ]
+  },
+  {
+   "title": "Retrying a POST can create a duplicate",
+   "body": "Clients and proxies retry when a response does not arrive. For GET that is harmless, but a retried POST /orders creates a second order, exactly what happened to Ananya.",
+   "takeaway": "POST retries are dangerous.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "POST /orders",
+      "tone": "neutral"
+     },
+     {
+      "label": "response lost",
+      "tone": "bad"
+     },
+     {
+      "label": "retry POST",
+      "tone": "warn"
+     },
+     {
+      "label": "second order",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "The duplicate order"
+   ]
+  },
+  {
+   "title": "An Idempotency-Key makes the retry harmless",
+   "body": "The app sends a unique Idempotency-Key header with the order, say ord-7f3a. The server stores the result under that key; a retry with the same key gets the same response and no new order.",
+   "takeaway": "Same key, same result.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "POST + key ord-7f3a",
+      "sub": "first try"
+     },
+     {
+      "label": "Server",
+      "sub": "creates order 981"
+     },
+     {
+      "label": "Retry, same key",
+      "sub": "second try"
+     },
+     {
+      "label": "Server",
+      "sub": "returns order 981"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "The retry is deduplicated"
+   ]
+  },
+  {
+   "title": "One request, one response, and a safe retry",
+   "body": "HTTP exchanges a structured request for a structured response. Methods tell you what is safe to repeat, cookies or tokens carry identity, and idempotency keys make retries of POST safe.",
+   "takeaway": "Know your methods, protect your POSTs.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Request",
+      "text": "method, URI, headers, body"
+     },
+     {
+      "title": "Response",
+      "text": "status, headers, body"
+     },
+     {
+      "title": "Safe methods",
+      "text": "GET, PUT, DELETE",
+      "tone": "good"
+     },
+     {
+      "title": "Idempotency key",
+      "text": "safe POST retries",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "HTTP basics"
+   ]
+  }
+ ]
+}

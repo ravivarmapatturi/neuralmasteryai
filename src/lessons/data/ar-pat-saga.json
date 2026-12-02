@@ -1,0 +1,292 @@
+{
+ "slug": "ar-pat-saga",
+ "title": "The Saga Pattern",
+ "summary": "Keep a multi-service transaction consistent with local steps and compensations.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "06",
+ "moduleTitle": "Distributed Data Patterns",
+ "moduleSummary": "Keeping data consistent across many services.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Ananya is charged, but no parcel is ever shipped",
+   "body": "The order flow reserves stock, charges the card and creates a shipment, each in a different service and database. The shipment step failed, but the card had already been charged, and nothing undid it.",
+   "takeaway": "Partial failures leave a mess.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "stock reserved",
+      "tone": "good"
+     },
+     {
+      "label": "card charged",
+      "tone": "good"
+     },
+     {
+      "label": "shipment failed",
+      "tone": "bad"
+     },
+     {
+      "label": "money taken, no parcel",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Half a transaction"
+   ]
+  },
+  {
+   "title": "No two-phase commit: a chain of local transactions",
+   "body": "Distributed locking across services (two-phase commit) is slow and fragile. A saga instead runs a sequence of local transactions, each with a compensating action that undoes it if a later step fails.",
+   "takeaway": "Forward steps plus undo steps.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Two-phase commit",
+     "items": [
+      "locks across services",
+      "slow, fragile",
+      "rarely supported"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Saga",
+     "items": [
+      "local transactions",
+      "compensations to undo",
+      "eventually consistent"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A different approach"
+   ]
+  },
+  {
+   "title": "Step 1: the orchestrator reserves the stock",
+   "body": "An orchestrator (a small coordinating service) tells inventory to reserve the item. Inventory commits that locally and replies \"reserved\".",
+   "takeaway": "Step one commits locally.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Orchestrator",
+      "sub": "order 981"
+     },
+     {
+      "label": "Inventory",
+      "sub": "ReserveStock"
+     },
+     {
+      "label": "Committed",
+      "sub": "reserved"
+     }
+    ],
+    "packet": "command"
+   },
+   "captions": [
+    "First local transaction"
+   ]
+  },
+  {
+   "title": "Step 2: the card is charged",
+   "body": "Next the orchestrator tells the payments service to charge Rs 2,499 to Ananya's card. Payments commits that charge in its own database and replies \"charged\" to the orchestrator.",
+   "takeaway": "Step two commits locally.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Orchestrator",
+      "sub": "next step"
+     },
+     {
+      "label": "Payments",
+      "sub": "ChargeCard"
+     },
+     {
+      "label": "Committed",
+      "sub": "charged"
+     }
+    ],
+    "packet": "command"
+   },
+   "captions": [
+    "Second local transaction"
+   ]
+  },
+  {
+   "title": "Step 3: the shipment is created, the saga is done",
+   "body": "Finally shipping creates the shipment. All three steps succeeded, so the saga completes and the order is marked confirmed.",
+   "takeaway": "All steps done, saga complete.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "ReserveStock",
+      "tone": "good"
+     },
+     {
+      "label": "ChargeCard",
+      "tone": "good"
+     },
+     {
+      "label": "CreateShipment",
+      "tone": "good"
+     },
+     {
+      "label": "order confirmed",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The happy path"
+   ]
+  },
+  {
+   "title": "Ananya's second order: the card is declined",
+   "body": "On her next order, stock is reserved but the card is declined. The saga cannot continue forward, so it must undo what already happened.",
+   "takeaway": "A failure mid-way.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "ReserveStock",
+      "tone": "good"
+     },
+     {
+      "label": "ChargeCard",
+      "tone": "bad"
+     },
+     {
+      "label": "saga must undo",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Something must be undone"
+   ]
+  },
+  {
+   "title": "Compensations run backwards: ReleaseStock",
+   "body": "The orchestrator runs the compensations for completed steps in reverse order: here just ReleaseStock. The item goes back on sale and the order is marked failed. Nothing is left half done.",
+   "takeaway": "Undo completed steps in reverse.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "ChargeCard failed",
+      "sub": "stop"
+     },
+     {
+      "label": "ReleaseStock",
+      "sub": "compensate"
+     },
+     {
+      "label": "Order failed",
+      "sub": "clean state"
+     }
+    ],
+    "packet": "compensation"
+   },
+   "captions": [
+    "Backward recovery"
+   ]
+  },
+  {
+   "title": "Choreography: services react to each other's events",
+   "body": "Without an orchestrator, services can react to events: inventory publishes StockReserved, payments listens and charges, then publishes CardCharged, and so on. Simple for short flows; harder to follow for long ones.",
+   "takeaway": "Events instead of a coordinator.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Orchestration",
+     "items": [
+      "central coordinator",
+      "easy to follow",
+      "one more service"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Choreography",
+     "items": [
+      "services react to events",
+      "no coordinator",
+      "flow is implicit"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Two saga styles"
+   ]
+  },
+  {
+   "title": "A saga is not isolated: others see half-done work",
+   "body": "Between steps, other users can see the reserved stock or a pending charge. Use semantic states like PENDING, and design compensations that make sense to customers, such as a refund instead of a silent reversal.",
+   "takeaway": "Design for visible intermediate states.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Pending states",
+      "text": "order PENDING"
+     },
+     {
+      "title": "Customer-friendly undo",
+      "text": "refund notice",
+      "tone": "good"
+     },
+     {
+      "title": "Idempotent steps",
+      "text": "safe retries"
+     }
+    ]
+   },
+   "captions": [
+    "Handling the gaps"
+   ]
+  },
+  {
+   "title": "Local commits forward, compensations backward",
+   "body": "A saga splits one business transaction into local steps across services. If all succeed, it is done; if one fails, compensations undo the earlier steps in reverse, leaving the system consistent.",
+   "takeaway": "Consistency without global locks.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "Res",
+     "Pay",
+     "Ship"
+    ],
+    "pointers": [
+     {
+      "name": "forward",
+      "path": [
+       0,
+       1,
+       2
+      ]
+     },
+     {
+      "name": "undo",
+      "path": [
+       1,
+       0
+      ]
+     }
+    ]
+   },
+   "captions": [
+    "Forward, then backward if needed"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,290 @@
+{
+ "slug": "ar-tcp-handshake",
+ "title": "TCP Connections: Handshake & Teardown",
+ "summary": "How two machines open and close a reliable TCP connection.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "01",
+ "moduleTitle": "Transport: TCP & UDP",
+ "moduleSummary": "How data gets from one program to another across the internet.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Every call to the server starts from scratch",
+   "body": "Ananya opens the ShopKart app. Before any product data can flow, her phone and the server must agree to talk. TCP sets up a connection first, and that setup costs one full round trip, about 80 ms on mobile.",
+   "takeaway": "Connections cost time before any data moves.",
+   "scene": {
+    "type": "bars",
+    "title": "ms before first byte",
+    "bars": [
+     {
+      "label": "handshake",
+      "value": 80,
+      "highlight": true
+     },
+     {
+      "label": "request",
+      "value": 80
+     }
+    ]
+   },
+   "captions": [
+    "Setup takes a round trip"
+   ]
+  },
+  {
+   "title": "Four layers, and TCP is the transport layer",
+   "body": "The internet stack has four layers: the app (HTTP), transport (TCP or UDP), internet (IP addresses and routing) and link (Wi-Fi, Ethernet). TCP gives apps a reliable, ordered stream of bytes on top of unreliable IP packets.",
+   "takeaway": "TCP makes IP reliable.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Application",
+      "sub": "HTTP"
+     },
+     {
+      "label": "Transport",
+      "sub": "TCP / UDP"
+     },
+     {
+      "label": "Internet",
+      "sub": "IP"
+     },
+     {
+      "label": "Link",
+      "sub": "Wi-Fi, Ethernet"
+     }
+    ],
+    "packet": "data",
+    "roundtrip": true
+   },
+   "captions": [
+    "TCP sits between HTTP and IP"
+   ]
+  },
+  {
+   "title": "Step 1: the phone sends SYN",
+   "body": "The phone sends a SYN packet (\"synchronise\") with a random starting sequence number, say 1000. It means: I want to talk, and I will number my bytes from 1000.",
+   "takeaway": "SYN opens the conversation.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Phone",
+      "sub": "seq 1000"
+     },
+     {
+      "label": "SYN",
+      "sub": "let us talk"
+     },
+     {
+      "label": "Server",
+      "sub": "port 443"
+     }
+    ],
+    "packet": "SYN"
+   },
+   "captions": [
+    "SYN with a starting number"
+   ]
+  },
+  {
+   "title": "Step 2: the server answers SYN-ACK",
+   "body": "The server replies SYN-ACK: it acknowledges 1001 (the next byte it expects from the phone) and sends its own starting number, say 5000.",
+   "takeaway": "SYN-ACK says yes, and here is my number.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Server",
+      "sub": "seq 5000"
+     },
+     {
+      "label": "SYN-ACK",
+      "sub": "ack 1001"
+     },
+     {
+      "label": "Phone",
+      "sub": "got it"
+     }
+    ],
+    "packet": "SYN-ACK"
+   },
+   "captions": [
+    "The server agrees and numbers its side"
+   ]
+  },
+  {
+   "title": "Step 3: the phone sends the final ACK",
+   "body": "The phone sends ACK 5001, confirming the server's number. Both sides now know each other's starting numbers and the connection is established.",
+   "takeaway": "The third packet confirms both sides.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "SYN seq=1000",
+      "tone": "neutral"
+     },
+     {
+      "label": "SYN-ACK ack=1001",
+      "tone": "neutral"
+     },
+     {
+      "label": "ACK ack=5001",
+      "tone": "good"
+     },
+     {
+      "label": "ESTABLISHED",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three packets, connection open"
+   ]
+  },
+  {
+   "title": "Why three packets and not two, and the first request",
+   "body": "Two packets would only prove the phone can reach the server. The third proves the server's reply also arrived, so both directions work. The HTTP request can travel right after (or with) the final ACK.",
+   "takeaway": "Both directions must be proven.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Two packets",
+     "items": [
+      "phone to server proven",
+      "server to phone unproven"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Three packets",
+     "items": [
+      "both directions proven",
+      "both numbers agreed"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Why the third packet matters"
+   ]
+  },
+  {
+   "title": "Closing: the first side sends FIN and gets an ACK",
+   "body": "When the phone is done, it sends FIN (\"finished sending\"). The server acknowledges it. The server may still send its remaining data, so the connection is half closed.",
+   "takeaway": "FIN closes one direction.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Phone",
+      "sub": "done"
+     },
+     {
+      "label": "FIN",
+      "sub": "no more data"
+     },
+     {
+      "label": "Server",
+      "sub": "ACK"
+     }
+    ],
+    "packet": "FIN"
+   },
+   "captions": [
+    "One side says it is finished"
+   ]
+  },
+  {
+   "title": "The server sends its FIN, and the phone waits in TIME_WAIT",
+   "body": "The server then sends its own FIN, and the phone acknowledges it. The phone waits in TIME_WAIT for about a minute, so late stray packets from this connection cannot confuse a new one.",
+   "takeaway": "TIME_WAIT protects new connections.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "FIN from phone",
+      "tone": "neutral"
+     },
+     {
+      "label": "ACK",
+      "tone": "neutral"
+     },
+     {
+      "label": "FIN from server",
+      "tone": "neutral"
+     },
+     {
+      "label": "ACK",
+      "tone": "neutral"
+     },
+     {
+      "label": "TIME_WAIT ~60 s",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Four packets to close"
+   ]
+  },
+  {
+   "title": "Keep the connection open and pay the handshake once",
+   "body": "Opening a new connection for every request repeats the round trip. Keep-alive reuses one connection for many requests: loading 30 product images costs one handshake instead of 30.",
+   "takeaway": "Reuse connections.",
+   "scene": {
+    "type": "bars",
+    "title": "handshake time (ms) for 30 requests",
+    "bars": [
+     {
+      "label": "new each time",
+      "value": 2400,
+      "highlight": true
+     },
+     {
+      "label": "keep-alive",
+      "value": 80
+     }
+    ]
+   },
+   "captions": [
+    "One handshake instead of thirty"
+   ]
+  },
+  {
+   "title": "Three packets to open, four to close",
+   "body": "SYN, SYN-ACK, ACK open the connection and agree on byte numbers. FIN and ACK in each direction close it, followed by TIME_WAIT. Reusing connections avoids paying this cost again and again.",
+   "takeaway": "Open once, use many times.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Open",
+      "text": "SYN, SYN-ACK, ACK",
+      "tone": "good"
+     },
+     {
+      "title": "Close",
+      "text": "FIN, ACK, FIN, ACK"
+     },
+     {
+      "title": "TIME_WAIT",
+      "text": "about a minute",
+      "tone": "warn"
+     },
+     {
+      "title": "Keep-alive",
+      "text": "reuse the connection",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The connection lifecycle"
+   ]
+  }
+ ]
+}

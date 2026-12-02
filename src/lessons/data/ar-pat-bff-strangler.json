@@ -1,0 +1,362 @@
+{
+ "slug": "ar-pat-bff-strangler",
+ "title": "Backend for Frontend & Strangler Fig",
+ "summary": "Shape APIs per client, and replace a legacy system piece by piece.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "06",
+ "moduleTitle": "Distributed Data Patterns",
+ "moduleSummary": "Keeping data consistent across many services.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "One generic API makes Ananya's phone do too much",
+   "body": "To show the order screen, the mobile app calls five general-purpose APIs and downloads 180 KB of JSON, most of which it throws away. On a slow network the screen takes 4 seconds.",
+   "takeaway": "Generic APIs over-fetch for mobile.",
+   "scene": {
+    "type": "bars",
+    "title": "KB downloaded",
+    "bars": [
+     {
+      "label": "generic APIs",
+      "value": 180,
+      "highlight": true
+     },
+     {
+      "label": "tailored BFF",
+      "value": 6
+     }
+    ]
+   },
+   "captions": [
+    "Most data is wasted"
+   ]
+  },
+  {
+   "title": "A Backend for Frontend per client type",
+   "body": "A Backend for Frontend (BFF) is a small server-side layer built for one client type: one for iOS, one for Android, one for web. Each BFF calls the core services and returns exactly what its screens need.",
+   "takeaway": "One tailored backend per client.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ios",
+      "label": "iOS app",
+      "x": -3.4,
+      "y": 1.3
+     },
+     {
+      "id": "web",
+      "label": "Web app",
+      "x": -3.4,
+      "y": -1.3
+     },
+     {
+      "id": "bi",
+      "label": "iOS BFF",
+      "x": -0.6,
+      "y": 1.3
+     },
+     {
+      "id": "bw",
+      "label": "Web BFF",
+      "x": -0.6,
+      "y": -1.3
+     },
+     {
+      "id": "svc",
+      "label": "Core services",
+      "x": 2.9,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "ios",
+      "bi"
+     ],
+     [
+      "web",
+      "bw"
+     ],
+     [
+      "bi",
+      "svc"
+     ],
+     [
+      "bw",
+      "svc"
+     ]
+    ]
+   },
+   "captions": [
+    "Each client gets its own backend"
+   ]
+  },
+  {
+   "title": "The iOS BFF fans out once and returns 6 KB",
+   "body": "The iOS app makes one call. The BFF calls orders, shipping and products in parallel on the fast internal network, picks the needed fields, and returns 6 KB shaped for the screen.",
+   "takeaway": "Fan out inside, return little outside.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "iOS app",
+      "sub": "1 call"
+     },
+     {
+      "label": "iOS BFF",
+      "sub": "parallel calls"
+     },
+     {
+      "label": "3 services",
+      "sub": "internal"
+     },
+     {
+      "label": "6 KB",
+      "sub": "screen-ready"
+     }
+    ],
+    "packet": "request",
+    "returnPacket": "response"
+   },
+   "captions": [
+    "One round trip for the phone"
+   ]
+  },
+  {
+   "title": "Each client gets its own shape, and its own pace",
+   "body": "The web BFF can return richer data for big screens; the iOS BFF stays lean. Each frontend team owns its BFF and can change it without waiting for a shared API team.",
+   "takeaway": "Teams move independently.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Shared generic API",
+     "items": [
+      "one shape for all",
+      "changes need agreement",
+      "over-fetching"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "BFF per client",
+     "items": [
+      "tailored shapes",
+      "team owns its BFF",
+      "just enough data"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Independence per client"
+   ]
+  },
+  {
+   "title": "Strangler fig: grow the new system around the old",
+   "body": "ShopKart's old monolith, ShopLegacy, must be replaced without a risky big-bang rewrite. The strangler fig pattern puts a routing layer in front and moves features to new services one route at a time.",
+   "takeaway": "Replace gradually behind a router.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Users",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "r",
+      "label": "Router",
+      "x": -0.8,
+      "y": 0
+     },
+     {
+      "id": "old",
+      "label": "ShopLegacy",
+      "x": 2.6,
+      "y": 1.2
+     },
+     {
+      "id": "new",
+      "label": "New services",
+      "x": 2.6,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "u",
+      "r"
+     ],
+     [
+      "r",
+      "old",
+      "most routes"
+     ],
+     [
+      "r",
+      "new",
+      "moved routes"
+     ]
+    ],
+    "path": [
+     "u",
+     "r",
+     "old"
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Router in front of old and new"
+   ]
+  },
+  {
+   "title": "Route 1: /products moves to the new catalog service",
+   "body": "The new catalog service is built and tested. The router sends /products to it; everything else still goes to ShopLegacy. Users notice nothing except faster product pages.",
+   "takeaway": "Move one route at a time.",
+   "scene": {
+    "type": "bars",
+    "title": "routes on new system",
+    "bars": [
+     {
+      "label": "before",
+      "value": 0
+     },
+     {
+      "label": "after step 1",
+      "value": 1,
+      "highlight": true
+     },
+     {
+      "label": "total routes",
+      "value": 4
+     }
+    ]
+   },
+   "captions": [
+    "First route migrated"
+   ]
+  },
+  {
+   "title": "Route 2: /orders moves, and its data moves too",
+   "body": "Orders needs its data. The order tables are copied to the new orders service's database and kept in sync during the switch, then /orders is routed to the new service and the old tables become read-only.",
+   "takeaway": "Data moves with the feature.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "copy order data",
+      "tone": "neutral"
+     },
+     {
+      "label": "keep in sync",
+      "tone": "warn"
+     },
+     {
+      "label": "switch /orders",
+      "tone": "good"
+     },
+     {
+      "label": "old tables read-only",
+      "tone": "neutral"
+     }
+    ]
+   },
+   "captions": [
+    "Migrating data safely"
+   ]
+  },
+  {
+   "title": "Routes 3 and 4: returns and invoices move to billing",
+   "body": "Returns and invoices move to a new billing service, one at a time, each verified with real traffic before the next. A route can be switched back to ShopLegacy instantly if problems appear.",
+   "takeaway": "Each move is small and reversible.",
+   "scene": {
+    "type": "bars",
+    "title": "routes on new system",
+    "bars": [
+     {
+      "label": "step 1",
+      "value": 1
+     },
+     {
+      "label": "step 2",
+      "value": 2
+     },
+     {
+      "label": "step 3",
+      "value": 3
+     },
+     {
+      "label": "step 4",
+      "value": 4,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Steady progress"
+   ]
+  },
+  {
+   "title": "ShopLegacy is switched off",
+   "body": "With no routes left pointing to it, ShopLegacy receives no traffic. After a final data check and a quiet period, it is turned off. The migration took months but never had a big-bang moment.",
+   "takeaway": "The old system fades away safely.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "all routes moved",
+      "tone": "good"
+     },
+     {
+      "label": "no traffic to legacy",
+      "tone": "good"
+     },
+     {
+      "label": "final data check",
+      "tone": "neutral"
+     },
+     {
+      "label": "legacy off",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The end of ShopLegacy"
+   ]
+  },
+  {
+   "title": "Shape per client, replace route by route",
+   "body": "BFFs give each client exactly the data it needs from one call. The strangler fig replaces a legacy system gradually behind a router, one reversible route at a time.",
+   "takeaway": "Tailored edges, gradual replacement.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "BFF",
+     "items": [
+      "one backend per client",
+      "tailored responses",
+      "team autonomy"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Strangler fig",
+     "items": [
+      "router in front",
+      "route by route",
+      "no big bang"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two practical patterns"
+   ]
+  }
+ ]
+}

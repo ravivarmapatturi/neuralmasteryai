@@ -1,0 +1,241 @@
+{
+ "slug": "ar-micro-observability",
+ "title": "Observability for Microservices",
+ "summary": "Follow one request across many services to find what is slow or broken.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "04",
+ "moduleTitle": "Microservices",
+ "moduleSummary": "Splitting an app into services that talk, scale and fail independently.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Checkout is slow, and every service says it is fine",
+   "body": "Checkout takes 5 seconds, but each of the eight services shows normal CPU and few errors on its own dashboard. The slowness lives between them, where no single dashboard looks.",
+   "takeaway": "Problems hide between services.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds",
+    "bars": [
+     {
+      "label": "checkout total",
+      "value": 5,
+      "highlight": true
+     },
+     {
+      "label": "each alone",
+      "value": 0.3
+     }
+    ]
+   },
+   "captions": [
+    "Fine alone, slow together"
+   ]
+  },
+  {
+   "title": "Logs, metrics and traces answer different questions",
+   "body": "Metrics show that checkout is slow. Traces show which service and which call. Logs show the exact error or query. You need all three across all services.",
+   "takeaway": "What, where, why.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Metrics",
+      "text": "is it slow?"
+     },
+     {
+      "title": "Traces",
+      "text": "where?",
+      "tone": "good"
+     },
+     {
+      "title": "Logs",
+      "text": "why exactly?"
+     }
+    ]
+   },
+   "captions": [
+    "Three signals"
+   ]
+  },
+  {
+   "title": "One trace ID travels with the request",
+   "body": "The gateway creates a trace ID and passes it in the traceparent header. Every service forwards it and records spans under it, so all work for Ananya's checkout can be stitched together.",
+   "takeaway": "One ID ties everything together.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Gateway",
+      "sub": "trace 4bf9"
+     },
+     {
+      "label": "Checkout",
+      "sub": "trace 4bf9"
+     },
+     {
+      "label": "Orders",
+      "sub": "trace 4bf9"
+     },
+     {
+      "label": "Inventory",
+      "sub": "trace 4bf9"
+     }
+    ],
+    "packet": "traceparent"
+   },
+   "captions": [
+    "The ID follows the request"
+   ]
+  },
+  {
+   "title": "The waterfall points at one slow SQL query",
+   "body": "The trace waterfall shows checkout 5 s: orders 4.6 s, of which one SQL query on the inventory table takes 4.4 s because of a missing index. Adding the index brings checkout back to 0.6 s.",
+   "takeaway": "The waterfall shows the culprit.",
+   "scene": {
+    "type": "bars",
+    "title": "ms in one checkout",
+    "bars": [
+     {
+      "label": "gateway",
+      "value": 20
+     },
+     {
+      "label": "checkout",
+      "value": 180
+     },
+     {
+      "label": "orders",
+      "value": 200
+     },
+     {
+      "label": "SQL query",
+      "value": 4400,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "One query dominates"
+   ]
+  },
+  {
+   "title": "OpenTelemetry: one standard to produce telemetry",
+   "body": "OpenTelemetry provides SDKs for every language and a collector. Services emit traces, metrics and logs in one format, and you can send them to any backend without changing code.",
+   "takeaway": "One standard, any backend.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Services",
+      "sub": "OTel SDKs"
+     },
+     {
+      "label": "Collector",
+      "sub": "process"
+     },
+     {
+      "label": "Backend",
+      "sub": "Jaeger, Grafana..."
+     },
+     {
+      "label": "Engineers",
+      "sub": "investigate"
+     }
+    ],
+    "packet": "telemetry"
+   },
+   "captions": [
+    "The telemetry pipeline"
+   ]
+  },
+  {
+   "title": "Central logs, dashboards and the RED signals",
+   "body": "Send logs from all services to one place, tagged with trace IDs. For each service, dashboard the RED signals: request Rate, Errors and Duration. Alerts fire on user-facing symptoms.",
+   "takeaway": "Same signals for every service.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Rate",
+      "text": "requests/s"
+     },
+     {
+      "title": "Errors",
+      "text": "% failing",
+      "tone": "warn"
+     },
+     {
+      "title": "Duration",
+      "text": "p95 latency"
+     },
+     {
+      "title": "Central logs",
+      "text": "search by trace ID",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Standard service signals"
+   ]
+  },
+  {
+   "title": "Broken traces, sampling and cardinality",
+   "body": "A service that does not forward traceparent breaks the trace into pieces. Tracing every request is expensive, so sample (keep 10%, plus all errors). Avoid labels with millions of values, like user IDs, on metrics.",
+   "takeaway": "Three common pitfalls.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Broken traces",
+      "text": "forward traceparent",
+      "tone": "bad"
+     },
+     {
+      "title": "Sampling",
+      "text": "10% + all errors"
+     },
+     {
+      "title": "Cardinality",
+      "text": "no user IDs on metrics",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Watch out for these"
+   ]
+  },
+  {
+   "title": "Follow one request across the whole landscape",
+   "body": "With trace IDs flowing everywhere, OpenTelemetry collecting all signals, and RED dashboards per service, any slow or failing request can be followed from the gateway to the exact line or query.",
+   "takeaway": "From symptom to cause across services.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Alert",
+      "sub": "checkout p95 high"
+     },
+     {
+      "label": "Trace",
+      "sub": "slow span found"
+     },
+     {
+      "label": "Logs",
+      "sub": "same trace ID"
+     },
+     {
+      "label": "Fix",
+      "sub": "add index"
+     }
+    ]
+   },
+   "captions": [
+    "The investigation path"
+   ]
+  }
+ ]
+}

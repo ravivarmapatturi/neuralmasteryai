@@ -1,0 +1,337 @@
+{
+ "slug": "ar-http-versions",
+ "title": "HTTP/1.1, HTTP/2 and HTTP/3",
+ "summary": "Same HTTP messages, three ways to carry them, each removing a source of waiting.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "02",
+ "moduleTitle": "HTTP & HTTPS",
+ "moduleSummary": "The request-response language of the web, and how it is secured.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "The product page needs 40 files on a bad train network",
+   "body": "The product page loads HTML, CSS, scripts and 30 images: about 40 files. On Ananya's train network with 150 ms round trips and some packet loss, how they are fetched decides whether the page takes 1 second or 6.",
+   "takeaway": "Many files, slow network.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds to load",
+    "bars": [
+     {
+      "label": "HTTP/1.1",
+      "value": 6
+     },
+     {
+      "label": "HTTP/2",
+      "value": 2.4
+     },
+     {
+      "label": "HTTP/3",
+      "value": 1.6,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Protocol version matters"
+   ]
+  },
+  {
+   "title": "Same messages, three ways to carry them",
+   "body": "All three versions use the same methods, status codes and headers. What changes is how messages travel: text over TCP (1.1), binary streams over TCP (2), or streams over QUIC on UDP (3).",
+   "takeaway": "Same meaning, different transport.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "HTTP/1.1",
+      "sub": "text over TCP"
+     },
+     {
+      "label": "HTTP/2",
+      "sub": "binary streams over TCP"
+     },
+     {
+      "label": "HTTP/3",
+      "sub": "streams over QUIC/UDP"
+     }
+    ]
+   },
+   "captions": [
+    "Three generations"
+   ]
+  },
+  {
+   "title": "HTTP/1.1: one request at a time per connection",
+   "body": "Each HTTP/1.1 connection handles one request at a time. Browsers open about six connections per site, so 40 files wait in line. A slow file blocks everything behind it on its connection.",
+   "takeaway": "Requests queue up.",
+   "scene": {
+    "type": "stack",
+    "title": "one connection",
+    "items": [
+     {
+      "label": "html"
+     },
+     {
+      "label": "css"
+     },
+     {
+      "label": "app.js"
+     },
+     {
+      "label": "img1"
+     },
+     {
+      "label": "img2"
+     },
+     {
+      "label": "img3"
+     }
+    ],
+    "slots": 6
+   },
+   "captions": [
+    "Each waits for the one before"
+   ]
+  },
+  {
+   "title": "HTTP/2: many streams share one connection",
+   "body": "HTTP/2 splits messages into frames and interleaves many streams on one connection. All 40 files can be requested at once, and headers are compressed.",
+   "takeaway": "Many requests in parallel on one connection.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "c",
+      "label": "Browser",
+      "x": -3,
+      "y": 0
+     },
+     {
+      "id": "conn",
+      "label": "One TCP conn",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "a",
+      "label": "html",
+      "x": 3,
+      "y": 1.5
+     },
+     {
+      "id": "b",
+      "label": "css",
+      "x": 3,
+      "y": 0.5
+     },
+     {
+      "id": "d",
+      "label": "img 1-30",
+      "x": 3,
+      "y": -0.5
+     },
+     {
+      "id": "e",
+      "label": "app.js",
+      "x": 3,
+      "y": -1.5
+     }
+    ],
+    "edges": [
+     [
+      "c",
+      "conn"
+     ],
+     [
+      "conn",
+      "a"
+     ],
+     [
+      "conn",
+      "b"
+     ],
+     [
+      "conn",
+      "d"
+     ],
+     [
+      "conn",
+      "e"
+     ]
+    ]
+   },
+   "captions": [
+    "Multiplexed streams"
+   ]
+  },
+  {
+   "title": "HTTP/2 still stalls when one TCP packet is lost",
+   "body": "All streams share one TCP connection. If one packet is lost, TCP holds back every later byte until it is resent, even bytes belonging to other streams. This is head-of-line blocking at the TCP level.",
+   "takeaway": "One loss stalls every stream.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "packet lost",
+      "tone": "bad"
+     },
+     {
+      "label": "TCP waits",
+      "tone": "warn"
+     },
+     {
+      "label": "all streams stall",
+      "tone": "bad"
+     },
+     {
+      "label": "resend arrives",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Shared fate on TCP"
+   ]
+  },
+  {
+   "title": "HTTP/3: QUIC makes each stream independent",
+   "body": "HTTP/3 runs on QUIC, which runs over UDP and handles reliability per stream. A lost packet only delays the stream it belongs to; images keep loading while one script is resent.",
+   "takeaway": "Loss affects only one stream.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "HTTP/2 on TCP",
+     "items": [
+      "one loss stalls all",
+      "shared byte stream"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "HTTP/3 on QUIC",
+     "items": [
+      "one loss stalls one stream",
+      "independent streams"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Independent streams"
+   ]
+  },
+  {
+   "title": "One round trip to connect instead of two",
+   "body": "With TCP plus TLS, setup takes two round trips before data flows. QUIC combines transport and encryption setup into one round trip, saving 150 ms on Ananya's train.",
+   "takeaway": "Faster connection setup.",
+   "scene": {
+    "type": "bars",
+    "title": "round trips before data",
+    "bars": [
+     {
+      "label": "TCP + TLS 1.3",
+      "value": 2
+     },
+     {
+      "label": "QUIC",
+      "value": 1,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "One round trip saved"
+   ]
+  },
+  {
+   "title": "0-RTT resumption is fast but replayable",
+   "body": "When reconnecting to a known server, QUIC can send data in the very first packet (0-RTT). But an attacker could replay that packet, so only use 0-RTT for safe requests like GET, never for placing orders.",
+   "takeaway": "Zero wait, but only for safe requests.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "OK with 0-RTT",
+     "items": [
+      "GET product page",
+      "load images"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Not with 0-RTT",
+     "items": [
+      "POST /orders",
+      "payments"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Replay risk"
+   ]
+  },
+  {
+   "title": "Finding HTTP/3, and keeping it while Ananya walks",
+   "body": "Servers advertise HTTP/3 with an Alt-Svc header or DNS records, so browsers switch on later requests. QUIC connections have IDs, so when Ananya walks from Wi-Fi to mobile data, the connection survives the IP change.",
+   "takeaway": "Discovery and connection migration.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "first visit HTTP/2",
+      "tone": "neutral"
+     },
+     {
+      "label": "Alt-Svc: h3",
+      "tone": "neutral"
+     },
+     {
+      "label": "next visit HTTP/3",
+      "tone": "good"
+     },
+     {
+      "label": "Wi-Fi to 4G",
+      "tone": "warn"
+     },
+     {
+      "label": "connection survives",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Discovery and migration"
+   ]
+  },
+  {
+   "title": "Fewer waits at every layer",
+   "body": "HTTP/1.1 waits per request, HTTP/2 removes request queueing but shares TCP's loss stalls, HTTP/3 removes those too and connects faster. The messages stay the same; the waiting shrinks.",
+   "takeaway": "Each version removes a wait.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "HTTP/1.1",
+      "text": "queue per connection",
+      "tone": "bad"
+     },
+     {
+      "title": "HTTP/2",
+      "text": "multiplexed, TCP stalls",
+      "tone": "warn"
+     },
+     {
+      "title": "HTTP/3",
+      "text": "independent streams, fast setup",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Evolution of HTTP"
+   ]
+  }
+ ]
+}

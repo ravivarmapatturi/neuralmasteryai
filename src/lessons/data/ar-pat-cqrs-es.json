@@ -1,0 +1,287 @@
+{
+ "slug": "ar-pat-cqrs-es",
+ "title": "CQRS & Event Sourcing",
+ "summary": "Separate the model for writing from the model for reading, and store changes as events.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "06",
+ "moduleTitle": "Distributed Data Patterns",
+ "moduleSummary": "Keeping data consistent across many services.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Sale night: reads and writes fight over one table",
+   "body": "During the sale, thousands of people browse order history while orders are being written to the same table. Heavy reads lock and slow writes, and checkout suffers.",
+   "takeaway": "One model serving two very different jobs.",
+   "scene": {
+    "type": "bars",
+    "title": "queries per second",
+    "bars": [
+     {
+      "label": "writes",
+      "value": 400
+     },
+     {
+      "label": "reads",
+      "value": 12000,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Reads vastly outnumber writes"
+   ]
+  },
+  {
+   "title": "CQRS: one model to change, another to read",
+   "body": "Command Query Responsibility Segregation splits the system: commands change data through a write model with all the business rules; queries read from separate, read-optimised views.",
+   "takeaway": "Different models for different jobs.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Command side",
+     "items": [
+      "PlaceOrder",
+      "validates rules",
+      "normalised data"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Query side",
+     "items": [
+      "GetOrderHistory",
+      "no rules",
+      "denormalised views"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two sides"
+   ]
+  },
+  {
+   "title": "The command side validates and publishes an event",
+   "body": "PlaceOrder checks stock and limits, saves the order, and publishes OrderPlaced. It never worries about how the data will be displayed.",
+   "takeaway": "Commands enforce rules.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "PlaceOrder",
+      "sub": "command"
+     },
+     {
+      "label": "Validate",
+      "sub": "business rules"
+     },
+     {
+      "label": "Save",
+      "sub": "write model"
+     },
+     {
+      "label": "OrderPlaced",
+      "sub": "event"
+     }
+    ],
+    "packet": "command"
+   },
+   "captions": [
+    "The write path"
+   ]
+  },
+  {
+   "title": "A projector updates the read model from events",
+   "body": "A projector listens for OrderPlaced and updates a ready-made \"order history\" view with exactly the fields the screen needs. Reads become a single fast lookup.",
+   "takeaway": "Projections build read views.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "OrderPlaced",
+      "sub": "event"
+     },
+     {
+      "label": "Projector",
+      "sub": "listens"
+     },
+     {
+      "label": "History view",
+      "sub": "updated"
+     },
+     {
+      "label": "App",
+      "sub": "fast read"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "The read path"
+   ]
+  },
+  {
+   "title": "Reads scale on their own: add read replicas",
+   "body": "Because the read side is separate, it can scale independently: more replicas, a cache, or a search index, without touching the write database that checkout relies on.",
+   "takeaway": "Scale reads without risking writes.",
+   "scene": {
+    "type": "bars",
+    "title": "instances",
+    "bars": [
+     {
+      "label": "write DB",
+      "value": 1
+     },
+     {
+      "label": "read replicas",
+      "value": 6,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Scale the busy side"
+   ]
+  },
+  {
+   "title": "Event sourcing: store the events, not the row",
+   "body": "Instead of storing the current order row, store every event: OrderPlaced, ItemAdded, AddressChanged, Paid, Shipped. The current state is computed by replaying them.",
+   "takeaway": "History is the source of truth.",
+   "scene": {
+    "type": "stack",
+    "title": "order 981 events",
+    "items": [
+     {
+      "label": "Placed"
+     },
+     {
+      "label": "ItemAdded"
+     },
+     {
+      "label": "AddressChanged"
+     },
+     {
+      "label": "Paid"
+     },
+     {
+      "label": "Shipped"
+     }
+    ],
+    "vertical": true
+   },
+   "captions": [
+    "An append-only log"
+   ]
+  },
+  {
+   "title": "Rebuild state by replay, fast with snapshots",
+   "body": "Loading an order replays its events. For entities with thousands of events, save a snapshot every 100 events and replay only from the latest snapshot.",
+   "takeaway": "Snapshots keep replay fast.",
+   "scene": {
+    "type": "bars",
+    "title": "events replayed",
+    "bars": [
+     {
+      "label": "no snapshot",
+      "value": 1200,
+      "highlight": true
+     },
+     {
+      "label": "with snapshot",
+      "value": 40
+     }
+    ]
+   },
+   "captions": [
+    "Snapshots shorten replay"
+   ]
+  },
+  {
+   "title": "A free audit trail and time travel",
+   "body": "Because every change is stored, you can see exactly what happened and when, rebuild the state at any past moment, and create new read views by replaying old events.",
+   "takeaway": "History unlocks new abilities.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Audit trail",
+      "text": "every change recorded",
+      "tone": "good"
+     },
+     {
+      "title": "Time travel",
+      "text": "state on any date"
+     },
+     {
+      "title": "New views",
+      "text": "replay old events"
+     }
+    ]
+   },
+   "captions": [
+    "Benefits of event sourcing"
+   ]
+  },
+  {
+   "title": "When CQRS and event sourcing are overkill",
+   "body": "For a simple CRUD screen, these patterns add complexity: eventual consistency, projectors, event versioning. Use them where reads and writes differ hugely or where history matters, not everywhere.",
+   "takeaway": "Use where they pay off.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Good fit",
+     "items": [
+      "huge read/write imbalance",
+      "audit requirements",
+      "complex domain"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Overkill",
+     "items": [
+      "simple CRUD",
+      "small app",
+      "no history needed"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Choose wisely"
+   ]
+  },
+  {
+   "title": "Write with events, read from a view",
+   "body": "Commands validate and record changes as events; projectors build fast read views; reads scale separately. Event sourcing adds full history at the cost of extra complexity.",
+   "takeaway": "Separate paths for change and display.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Command",
+      "sub": "validate"
+     },
+     {
+      "label": "Events",
+      "sub": "stored"
+     },
+     {
+      "label": "Projector",
+      "sub": "build view"
+     },
+     {
+      "label": "Query",
+      "sub": "read view"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "CQRS with event sourcing"
+   ]
+  }
+ ]
+}

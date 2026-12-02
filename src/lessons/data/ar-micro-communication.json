@@ -1,0 +1,308 @@
+{
+ "slug": "ar-micro-communication",
+ "title": "Synchronous & Asynchronous Communication",
+ "summary": "When services should call and wait, and when they should publish events.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "04",
+ "moduleTitle": "Microservices",
+ "moduleSummary": "Splitting an app into services that talk, scale and fail independently.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Checkout waits on a slow card provider",
+   "body": "Checkout calls payments, which calls the card provider. On sale night the provider takes 6 seconds, so checkout requests pile up, threads run out, and even browsing slows down.",
+   "takeaway": "Waiting chains spread slowness.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds per checkout",
+    "bars": [
+     {
+      "label": "normal",
+      "value": 0.8
+     },
+     {
+      "label": "provider slow",
+      "value": 6.4,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "One slow link slows all"
+   ]
+  },
+  {
+   "title": "The simplest call: REST over HTTP",
+   "body": "A synchronous call sends a request and waits for the answer: cart calls GET /prices from pricing. It is easy to understand and debug, and good when the caller needs the answer right now.",
+   "takeaway": "Ask and wait.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Cart",
+      "sub": "needs prices"
+     },
+     {
+      "label": "GET /prices",
+      "sub": "HTTP"
+     },
+     {
+      "label": "Pricing",
+      "sub": "answers"
+     },
+     {
+      "label": "Cart",
+      "sub": "continues"
+     }
+    ],
+    "packet": "request",
+    "returnPacket": "response"
+   },
+   "captions": [
+    "Synchronous request-response"
+   ]
+  },
+  {
+   "title": "gRPC: a typed contract over HTTP/2",
+   "body": "gRPC defines the API in a .proto file with typed messages, generates client code in many languages, and sends compact binary messages over HTTP/2. It is fast and strict, popular between internal services.",
+   "takeaway": "Typed, fast service calls.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "REST + JSON",
+     "items": [
+      "human readable",
+      "flexible",
+      "universal"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "gRPC",
+     "items": [
+      "typed contract",
+      "binary, fast",
+      "generated clients"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two sync options"
+   ]
+  },
+  {
+   "title": "Sync calls add up in time and in failure",
+   "body": "If checkout calls three services in a row with 99.9% availability each, total availability drops to about 99.7% and latencies add up. Long sync chains are fragile.",
+   "takeaway": "Chains multiply risk.",
+   "scene": {
+    "type": "bars",
+    "title": "availability %",
+    "bars": [
+     {
+      "label": "one service",
+      "value": 99.9
+     },
+     {
+      "label": "chain of 3",
+      "value": 99.7
+     },
+     {
+      "label": "chain of 10",
+      "value": 99.0,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Longer chains, lower availability"
+   ]
+  },
+  {
+   "title": "Publish a fact, and let others react",
+   "body": "Instead of calling shipping, email and loyalty, orders publishes one event: OrderPlaced. Each interested service reacts on its own time. Orders does not wait and does not need to know who listens.",
+   "takeaway": "Announce and move on.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ord",
+      "label": "Orders",
+      "x": -3.2,
+      "y": 0
+     },
+     {
+      "id": "bus",
+      "label": "Event broker",
+      "x": -0.4,
+      "y": 0
+     },
+     {
+      "id": "ship",
+      "label": "Shipping",
+      "x": 2.9,
+      "y": 1.4
+     },
+     {
+      "id": "mail",
+      "label": "Email",
+      "x": 2.9,
+      "y": 0
+     },
+     {
+      "id": "loy",
+      "label": "Loyalty",
+      "x": 2.9,
+      "y": -1.4
+     }
+    ],
+    "edges": [
+     [
+      "ord",
+      "bus"
+     ],
+     [
+      "bus",
+      "ship"
+     ],
+     [
+      "bus",
+      "mail"
+     ],
+     [
+      "bus",
+      "loy"
+     ]
+    ],
+    "path": [
+     "ord",
+     "bus",
+     "ship"
+    ],
+    "packet": "OrderPlaced"
+   },
+   "captions": [
+    "One event, many reactions"
+   ]
+  },
+  {
+   "title": "A command asks, an event announces",
+   "body": "A command (ChargeCard) asks one specific service to do something and expects a result. An event (OrderPlaced) states that something happened; any number of services may react or ignore it.",
+   "takeaway": "Commands request, events inform.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Command",
+     "items": [
+      "ChargeCard",
+      "one receiver",
+      "expects result"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Event",
+     "items": [
+      "OrderPlaced",
+      "many listeners",
+      "fire and forget"
+     ],
+     "tone": "neutral"
+    }
+   },
+   "captions": [
+    "Two message types"
+   ]
+  },
+  {
+   "title": "Kafka, Service Bus, SNS/SQS and RabbitMQ",
+   "body": "Kafka: a durable, replayable log for high-volume events. Azure Service Bus and RabbitMQ: queues and topics for business messages. AWS SNS/SQS: fan-out topics plus queues. All decouple senders from receivers.",
+   "takeaway": "Many brokers, same idea.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Kafka",
+      "text": "replayable event log"
+     },
+     {
+      "title": "Service Bus",
+      "text": "queues + topics"
+     },
+     {
+      "title": "SNS/SQS",
+      "text": "fan-out + queues"
+     },
+     {
+      "title": "RabbitMQ",
+      "text": "flexible routing"
+     }
+    ]
+   },
+   "captions": [
+    "Common brokers"
+   ]
+  },
+  {
+   "title": "Duplicates, delay, and choosing per interaction",
+   "body": "Async messages can arrive twice or late, so consumers must be idempotent and the UI must accept eventual consistency (\"order confirmed, email coming\"). Choose sync or async per interaction, not for the whole system.",
+   "takeaway": "Async needs idempotent consumers.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Use sync",
+     "items": [
+      "need the answer now",
+      "price lookup",
+      "login check"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Use async",
+     "items": [
+      "others react later",
+      "send email",
+      "update loyalty"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Choose per interaction"
+   ]
+  },
+  {
+   "title": "Ask when you must wait, announce when you can",
+   "body": "Use synchronous calls when the caller needs an immediate answer, and events when others can react in their own time. Mixing them wisely keeps checkout fast and failures contained.",
+   "takeaway": "Right tool per interaction.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Checkout",
+      "sub": "sync: price"
+     },
+     {
+      "label": "Pay",
+      "sub": "sync: charge"
+     },
+     {
+      "label": "OrderPlaced",
+      "sub": "async event"
+     },
+     {
+      "label": "Others react",
+      "sub": "later"
+     }
+    ],
+    "packet": "order"
+   },
+   "captions": [
+    "A balanced design"
+   ]
+  }
+ ]
+}

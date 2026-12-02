@@ -1,0 +1,310 @@
+{
+ "slug": "ar-rest-design",
+ "title": "Designing Resources, Pagination & Versioning",
+ "summary": "Predictable URLs, methods, pages, versions and errors.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "03",
+ "moduleTitle": "REST APIs",
+ "moduleSummary": "Designing, versioning and securing web APIs.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "An API that breaks its callers",
+   "body": "ShopKart renamed a JSON field from \"price\" to \"amount\". The Android app, which nobody updated, showed every product as free for two hours.",
+   "takeaway": "Unplanned changes break clients.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "field renamed",
+      "tone": "warn"
+     },
+     {
+      "label": "old app reads price",
+      "tone": "bad"
+     },
+     {
+      "label": "shows free items",
+      "tone": "bad"
+     },
+     {
+      "label": "rollback",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "A breaking change"
+   ]
+  },
+  {
+   "title": "Resources are plural nouns, nested for ownership",
+   "body": "Use plural nouns: /products, /orders/981. Nest only to show ownership: /orders/981/items. Avoid verbs in URLs; methods supply the verbs.",
+   "takeaway": "Nouns in URLs, verbs in methods.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Avoid",
+     "items": [
+      "/getProducts",
+      "/order_delete?id=9",
+      "/doCheckout"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Prefer",
+     "items": [
+      "GET /products",
+      "DELETE /orders/9",
+      "POST /orders"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Clean resource names"
+   ]
+  },
+  {
+   "title": "Actions become methods and status codes",
+   "body": "Create with POST returning 201 and a Location header; read with GET returning 200; replace with PUT; update with PATCH; delete with DELETE returning 204.",
+   "takeaway": "Methods plus status codes describe actions.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "POST",
+      "text": "201 + Location"
+     },
+     {
+      "title": "GET",
+      "text": "200"
+     },
+     {
+      "title": "PATCH",
+      "text": "200"
+     },
+     {
+      "title": "DELETE",
+      "text": "204",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Method and status pairs"
+   ]
+  },
+  {
+   "title": "Filter, sort and page with query parameters",
+   "body": "GET /products?category=shoes&sort=-price&limit=20 filters, sorts by price descending and returns 20 items. Query parameters keep the URL meaning stable.",
+   "takeaway": "Query parameters shape lists.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "All products",
+      "sub": "12,000"
+     },
+     {
+      "label": "category=shoes",
+      "sub": "840"
+     },
+     {
+      "label": "sort=-price",
+      "sub": "ordered"
+     },
+     {
+      "label": "limit=20",
+      "sub": "one page"
+     }
+    ],
+    "packet": "query"
+   },
+   "captions": [
+    "Narrowing a list"
+   ]
+  },
+  {
+   "title": "Offset pagination: simple, but it slips",
+   "body": "offset=40&limit=20 means \"skip 40, return 20\". If new products are added while Ananya scrolls, items shift and she sees duplicates or misses some. Large offsets are also slow for the database.",
+   "takeaway": "Offsets slip when data changes.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "p1",
+     "p2",
+     "NEW",
+     "p3",
+     "p4",
+     "p5"
+    ],
+    "pointers": [
+     {
+      "name": "page 2 starts",
+      "path": [
+       3,
+       3
+      ]
+     }
+    ],
+    "highlight": [
+     3
+    ]
+   },
+   "captions": [
+    "A new item shifts everything"
+   ]
+  },
+  {
+   "title": "Cursor pagination: continue after the last row",
+   "body": "Cursor pagination returns a cursor for the last item seen: after=prod_812. The next page starts right after it, so inserts do not shift results and the query stays fast.",
+   "takeaway": "Cursors do not slip.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Offset",
+     "items": [
+      "skip N rows",
+      "shifts on insert",
+      "slow at high N"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Cursor",
+     "items": [
+      "after=prod_812",
+      "stable",
+      "fast"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A sturdier way to page"
+   ]
+  },
+  {
+   "title": "Versioning: three ways to say \"v2\"",
+   "body": "Put the version in the path (/v2/products), a header (API-Version: 2) or the media type. Path versions are the most visible and common. Keep v1 running until clients have moved.",
+   "takeaway": "Version visibly, retire slowly.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Path",
+      "text": "/v2/products",
+      "tone": "good"
+     },
+     {
+      "title": "Header",
+      "text": "API-Version: 2"
+     },
+     {
+      "title": "Media type",
+      "text": "vnd.shop.v2+json"
+     }
+    ]
+   },
+   "captions": [
+    "Three versioning styles"
+   ]
+  },
+  {
+   "title": "One error shape for every endpoint",
+   "body": "Return errors in one consistent format, such as RFC 9457 problem details: type, title, status, detail and the field that failed. Clients can handle all errors with one piece of code.",
+   "takeaway": "Consistent errors are easy to handle.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "status",
+      "sub": "422"
+     },
+     {
+      "label": "title",
+      "sub": "Invalid quantity"
+     },
+     {
+      "label": "detail",
+      "sub": "qty must be 1-10"
+     },
+     {
+      "label": "field",
+      "sub": "items[0].qty"
+     }
+    ]
+   },
+   "captions": [
+    "A standard error body"
+   ]
+  },
+  {
+   "title": "Breaking changes: what is safe to change",
+   "body": "Safe: adding optional fields or new endpoints. Breaking: renaming or removing fields, changing types, or making optional fields required. Breaking changes need a new version and a deprecation period.",
+   "takeaway": "Add freely; remove carefully.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Safe",
+     "items": [
+      "add optional field",
+      "add endpoint",
+      "add enum value*"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Breaking",
+     "items": [
+      "rename price",
+      "remove field",
+      "change type"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Know what breaks clients"
+   ]
+  },
+  {
+   "title": "A predictable API, from names to errors",
+   "body": "Plural noun resources, standard methods and status codes, query parameters for lists, cursor pagination, visible versions, one error shape, and additive changes keep clients working.",
+   "takeaway": "Predictable for every caller.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Resources",
+      "sub": "nouns"
+     },
+     {
+      "label": "Methods",
+      "sub": "verbs"
+     },
+     {
+      "label": "Pages",
+      "sub": "cursors"
+     },
+     {
+      "label": "Versions",
+      "sub": "/v2"
+     },
+     {
+      "label": "Errors",
+      "sub": "one shape"
+     }
+    ],
+    "packet": "design"
+   },
+   "captions": [
+    "The design checklist"
+   ]
+  }
+ ]
+}

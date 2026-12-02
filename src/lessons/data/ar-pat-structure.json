@@ -1,0 +1,316 @@
+{
+ "slug": "ar-pat-structure",
+ "title": "Monoliths, Layers & Hexagonal Architecture",
+ "summary": "Ways to shape code inside an application so changes stay local.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "05",
+ "moduleTitle": "Structural Patterns",
+ "moduleSummary": "Ways to shape code and systems so change stays easy.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "One change to checkout breaks returns",
+   "body": "In ShopKart's tangled codebase, checkout code calls returns code directly and both write the same tables. A small discount change in checkout broke refund calculations in returns.",
+   "takeaway": "Tangled code spreads breakage.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ck",
+      "label": "Checkout",
+      "x": -2.5,
+      "y": 1
+     },
+     {
+      "id": "rt",
+      "label": "Returns",
+      "x": 2.5,
+      "y": 1
+     },
+     {
+      "id": "db",
+      "label": "Shared tables",
+      "x": 0,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "ck",
+      "rt",
+      "direct calls"
+     ],
+     [
+      "ck",
+      "db"
+     ],
+     [
+      "rt",
+      "db"
+     ]
+    ]
+   },
+   "captions": [
+    "Everything touches everything"
+   ]
+  },
+  {
+   "title": "Give the code a shape with walls and doors",
+   "body": "Architecture patterns set rules about which parts may talk to which. Walls separate modules; doors (interfaces) are the only way through. Changes then stay inside one area.",
+   "takeaway": "Structure limits the blast radius.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No structure",
+     "items": [
+      "anything calls anything",
+      "changes ripple"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Structured",
+     "items": [
+      "clear modules",
+      "talk via interfaces"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Walls and doors"
+   ]
+  },
+  {
+   "title": "Modular monolith: one deploy, strict modules",
+   "body": "A modular monolith is still one deployable app, but split into modules (catalog, checkout, returns) that only talk through public interfaces and own their own tables. Tools can enforce the boundaries.",
+   "takeaway": "Microservice boundaries, monolith simplicity.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "One deployable app",
+      "sub": "single release"
+     },
+     {
+      "label": "Modules",
+      "sub": "catalog, checkout, returns"
+     },
+     {
+      "label": "Public interfaces",
+      "sub": "the only doors"
+     },
+     {
+      "label": "Own tables",
+      "sub": "per module"
+     }
+    ]
+   },
+   "captions": [
+    "Strict modules inside one app"
+   ]
+  },
+  {
+   "title": "Layered N-tier: four blocks, stacked",
+   "body": "The classic layered style stacks presentation (UI/API), application (use cases), domain (business rules) and infrastructure (database, external APIs). Each layer only calls the one below.",
+   "takeaway": "Each layer calls only downward.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Presentation",
+      "sub": "API controllers"
+     },
+     {
+      "label": "Application",
+      "sub": "use cases"
+     },
+     {
+      "label": "Domain",
+      "sub": "business rules"
+     },
+     {
+      "label": "Infrastructure",
+      "sub": "database, APIs"
+     }
+    ],
+    "packet": "request",
+    "roundtrip": true
+   },
+   "captions": [
+    "Requests travel down and back"
+   ]
+  },
+  {
+   "title": "Hexagonal: the domain in the middle, adapters around it",
+   "body": "In hexagonal architecture (ports and adapters), the business core sits in the middle and defines ports (interfaces) such as OrderRepository. Adapters plug in from outside: a REST adapter, a PostgreSQL adapter.",
+   "takeaway": "The core depends on nothing outside.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "core",
+      "label": "Domain core",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "rest",
+      "label": "REST adapter",
+      "x": -3,
+      "y": 1.2
+     },
+     {
+      "id": "cli",
+      "label": "CLI adapter",
+      "x": -3,
+      "y": -1.2
+     },
+     {
+      "id": "pg",
+      "label": "Postgres adapter",
+      "x": 3,
+      "y": 1.2
+     },
+     {
+      "id": "mail",
+      "label": "Email adapter",
+      "x": 3,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "rest",
+      "core"
+     ],
+     [
+      "cli",
+      "core"
+     ],
+     [
+      "core",
+      "pg"
+     ],
+     [
+      "core",
+      "mail"
+     ]
+    ]
+   },
+   "captions": [
+    "Adapters around a clean core"
+   ]
+  },
+  {
+   "title": "A second port: charging the card",
+   "body": "The core defines a PaymentGateway port with one method: charge(amount, card). A Razorpay adapter implements it today; switching to another provider means writing a new adapter, not changing business rules.",
+   "takeaway": "Swap providers by swapping adapters.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Checkout core",
+      "sub": "charge()"
+     },
+     {
+      "label": "PaymentGateway",
+      "sub": "port"
+     },
+     {
+      "label": "Razorpay adapter",
+      "sub": "today"
+     },
+     {
+      "label": "Other adapter",
+      "sub": "tomorrow"
+     }
+    ],
+    "packet": "charge"
+   },
+   "captions": [
+    "Ports make swaps easy"
+   ]
+  },
+  {
+   "title": "Test the whole core with fake adapters",
+   "body": "Because the core only knows ports, tests can plug in fake adapters: an in-memory repository and a fake payment gateway. Thousands of business-rule tests run in seconds without a database.",
+   "takeaway": "Fast tests without infrastructure.",
+   "scene": {
+    "type": "bars",
+    "title": "test suite time (s)",
+    "bars": [
+     {
+      "label": "with real DB",
+      "value": 420
+     },
+     {
+      "label": "with fakes",
+      "value": 9,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Much faster tests"
+   ]
+  },
+  {
+   "title": "Which one for which team?",
+   "body": "Small team, simple app: layered. Growing team in one codebase: modular monolith. Complex business rules or many integrations: hexagonal. These can combine, such as hexagonal modules inside a modular monolith.",
+   "takeaway": "Pick by team size and complexity.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Layered",
+      "text": "simple apps"
+     },
+     {
+      "title": "Modular monolith",
+      "text": "growing teams",
+      "tone": "good"
+     },
+     {
+      "title": "Hexagonal",
+      "text": "complex rules, many integrations"
+     }
+    ]
+   },
+   "captions": [
+    "Matching patterns to needs"
+   ]
+  },
+  {
+   "title": "Walls, floors, or a core with sockets",
+   "body": "Modular monoliths add walls between modules, layers stack floors, and hexagonal puts the business core in the middle with sockets for adapters. All three keep changes local and code testable.",
+   "takeaway": "Shape the code so changes stay local.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Without structure",
+     "items": [
+      "changes ripple",
+      "slow tests",
+      "hard to swap tools"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With structure",
+     "items": [
+      "changes stay local",
+      "fast tests",
+      "easy to swap"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Why structure pays"
+   ]
+  }
+ ]
+}

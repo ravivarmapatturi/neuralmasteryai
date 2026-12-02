@@ -1,0 +1,293 @@
+{
+ "slug": "ar-https-tls",
+ "title": "HTTPS & the TLS Handshake",
+ "summary": "How HTTPS encrypts traffic and proves you are talking to the real server.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "02",
+ "moduleTitle": "HTTP & HTTPS",
+ "moduleSummary": "The request-response language of the web, and how it is secured.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Ananya's card number crosses the café Wi-Fi in plain text",
+   "body": "Over plain HTTP, anyone on the same café Wi-Fi can read Ananya's card number and even change the page she sees. HTTPS prevents both reading and tampering.",
+   "takeaway": "Plain HTTP is readable and changeable.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "HTTP",
+     "items": [
+      "readable by anyone nearby",
+      "can be modified",
+      "no proof of server"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "HTTPS",
+     "items": [
+      "encrypted",
+      "tamper detected",
+      "server proven"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Why HTTPS matters"
+   ]
+  },
+  {
+   "title": "HTTPS is HTTP inside a TLS tunnel",
+   "body": "HTTPS is ordinary HTTP carried inside a TLS connection. TLS provides encryption, integrity checks and server authentication using certificates.",
+   "takeaway": "HTTP wrapped in TLS.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "HTTP",
+      "sub": "same messages"
+     },
+     {
+      "label": "TLS",
+      "sub": "encrypt + verify"
+     },
+     {
+      "label": "TCP",
+      "sub": "reliable bytes"
+     },
+     {
+      "label": "IP",
+      "sub": "routing"
+     }
+    ]
+   },
+   "captions": [
+    "TLS sits under HTTP"
+   ]
+  },
+  {
+   "title": "Handshake 1: the browser says hello and offers keys",
+   "body": "The browser sends ClientHello: the TLS versions and cipher suites it supports, a random number, and a key share for key exchange (an ephemeral Diffie-Hellman public key).",
+   "takeaway": "The client opens with options and a key share.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Browser",
+      "sub": "ClientHello"
+     },
+     {
+      "label": "Offers",
+      "sub": "suites + key share"
+     },
+     {
+      "label": "Server",
+      "sub": "receives"
+     }
+    ],
+    "packet": "hello"
+   },
+   "captions": [
+    "Step 1"
+   ]
+  },
+  {
+   "title": "Handshake 2: the server picks a suite and its key share",
+   "body": "The server replies ServerHello with its chosen cipher suite and its own key share. Both sides can now compute the same shared secret without ever sending it.",
+   "takeaway": "Both sides derive the same secret.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Server",
+      "sub": "ServerHello"
+     },
+     {
+      "label": "Chosen suite",
+      "sub": "AES-GCM"
+     },
+     {
+      "label": "Key share",
+      "sub": "server DH"
+     },
+     {
+      "label": "Shared secret",
+      "sub": "both compute"
+     }
+    ],
+    "packet": "hello"
+   },
+   "captions": [
+    "Step 2"
+   ]
+  },
+  {
+   "title": "Handshake 3: the encrypted certificate and Finished",
+   "body": "Already encrypted, the server sends its certificate (shop.example.com), a signature proving it owns the private key, and a Finished message checking the handshake was not tampered with.",
+   "takeaway": "The server proves its identity.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Certificate",
+      "sub": "shop.example.com"
+     },
+     {
+      "label": "Signature",
+      "sub": "proves key"
+     },
+     {
+      "label": "Finished",
+      "sub": "handshake check"
+     }
+    ],
+    "packet": "proof"
+   },
+   "captions": [
+    "Step 3"
+   ]
+  },
+  {
+   "title": "Why the browser trusts the certificate",
+   "body": "The certificate is signed by an intermediate CA, which is signed by a root CA built into the browser. The browser checks the chain, the domain name, the dates and revocation.",
+   "takeaway": "Trust flows from a root the browser already has.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Root CA",
+      "sub": "built into the browser"
+     },
+     {
+      "label": "Intermediate CA",
+      "sub": "signed by root"
+     },
+     {
+      "label": "shop.example.com",
+      "sub": "signed by intermediate"
+     }
+    ]
+   },
+   "captions": [
+    "The chain of trust"
+   ]
+  },
+  {
+   "title": "Handshake 4: client Finished, then encrypted HTTP",
+   "body": "The browser sends its own Finished message. The whole TLS 1.3 handshake took one round trip; now HTTP requests flow encrypted with the shared key.",
+   "takeaway": "One round trip, then encrypted data.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "ClientHello",
+      "tone": "neutral"
+     },
+     {
+      "label": "ServerHello + cert",
+      "tone": "neutral"
+     },
+     {
+      "label": "client Finished",
+      "tone": "good"
+     },
+     {
+      "label": "encrypted HTTP",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Step 4 and done"
+   ]
+  },
+  {
+   "title": "Asymmetric to agree, symmetric to carry the data",
+   "body": "Public-key cryptography (Diffie-Hellman, signatures) is used briefly to agree on a key and prove identity. The actual data is encrypted with a fast symmetric cipher like AES-GCM.",
+   "takeaway": "Slow crypto once, fast crypto for data.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Asymmetric",
+     "items": [
+      "key agreement",
+      "signatures",
+      "slow, used once"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Symmetric",
+     "items": [
+      "AES-GCM",
+      "encrypts all data",
+      "very fast"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two kinds of crypto"
+   ]
+  },
+  {
+   "title": "HSTS, TLS termination and mTLS",
+   "body": "HSTS tells browsers to always use HTTPS for the site. TLS termination decrypts at the load balancer so backends need not. Mutual TLS (mTLS) makes both sides present certificates, common between internal services.",
+   "takeaway": "Extra TLS tools.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "HSTS",
+      "text": "always use HTTPS",
+      "tone": "good"
+     },
+     {
+      "title": "Termination",
+      "text": "decrypt at edge"
+     },
+     {
+      "title": "mTLS",
+      "text": "both sides prove identity"
+     }
+    ]
+   },
+   "captions": [
+    "Beyond the basic handshake"
+   ]
+  },
+  {
+   "title": "One round trip makes HTTP private and trusted",
+   "body": "A TLS 1.3 handshake agrees on keys and proves the server's identity in one round trip. Then every HTTP message is encrypted and tamper-proof.",
+   "takeaway": "Private and authentic.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Hello",
+      "sub": "offer keys"
+     },
+     {
+      "label": "Agree",
+      "sub": "shared secret"
+     },
+     {
+      "label": "Verify",
+      "sub": "certificate"
+     },
+     {
+      "label": "Encrypt",
+      "sub": "all HTTP"
+     }
+    ],
+    "packet": "handshake"
+   },
+   "captions": [
+    "TLS in one picture"
+   ]
+  }
+ ]
+}

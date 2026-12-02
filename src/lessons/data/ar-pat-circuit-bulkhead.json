@@ -1,0 +1,309 @@
+{
+ "slug": "ar-pat-circuit-bulkhead",
+ "title": "Circuit Breakers & Bulkheads",
+ "summary": "Stop a slow dependency from taking the whole system down.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "07",
+ "moduleTitle": "Resilience Patterns",
+ "moduleSummary": "Surviving slow and failing dependencies.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "The courier API slows down, and the whole shop stops",
+   "body": "The courier-rates API starts taking 30 seconds to answer. Checkout threads wait on it, the thread pool fills, and soon even product pages, which never call the courier, stop responding.",
+   "takeaway": "One slow dependency can freeze everything.",
+   "scene": {
+    "type": "bars",
+    "title": "busy threads (of 200)",
+    "bars": [
+     {
+      "label": "normal",
+      "value": 40
+     },
+     {
+      "label": "courier slow",
+      "value": 200,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Threads all stuck waiting"
+   ]
+  },
+  {
+   "title": "Cut the wire before it burns the house",
+   "body": "A circuit breaker sits in front of a dependency. When too many calls fail or time out, it opens and fails new calls immediately, instead of letting them wait and pile up.",
+   "takeaway": "Fail fast instead of waiting.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No breaker",
+     "items": [
+      "every call waits 30 s",
+      "threads pile up",
+      "everything slows"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Breaker",
+     "items": [
+      "fails fast after errors",
+      "threads stay free",
+      "rest of shop works"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Like a fuse for calls"
+   ]
+  },
+  {
+   "title": "Closed: calls pass and the breaker counts",
+   "body": "In the closed state, calls go through normally. The breaker counts results over a window, such as the last 10 calls, and tracks how many failed or exceeded the 2-second timeout.",
+   "takeaway": "Closed means normal, but counting.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "ok",
+     "ok",
+     "ok",
+     "X",
+     "ok",
+     "X",
+     "ok",
+     "X",
+     "X",
+     "X"
+    ],
+    "pointers": [
+     {
+      "name": "window",
+      "path": [
+       0,
+       3,
+       6,
+       9
+      ]
+     }
+    ]
+   },
+   "captions": [
+    "Counting recent failures"
+   ]
+  },
+  {
+   "title": "Open: 5 of 10 failed, so calls fail fast",
+   "body": "Five of the last ten calls failed, crossing the 50% threshold. The breaker opens: for 30 seconds every call returns an error instantly, and checkout uses a fallback, such as a standard shipping fee.",
+   "takeaway": "Open means fail fast with a fallback.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "5/10 failed",
+      "tone": "bad"
+     },
+     {
+      "label": "breaker opens",
+      "tone": "warn"
+     },
+     {
+      "label": "instant errors",
+      "tone": "neutral"
+     },
+     {
+      "label": "fallback fee used",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Protecting the caller"
+   ]
+  },
+  {
+   "title": "Half-Open: three trial calls after 30 seconds",
+   "body": "After 30 seconds the breaker becomes half-open and lets a few trial calls, say three, through to see whether the courier API has recovered.",
+   "takeaway": "Half-open tests the water.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Open",
+      "sub": "30 s wait"
+     },
+     {
+      "label": "Half-open",
+      "sub": "3 trial calls"
+     },
+     {
+      "label": "Courier API",
+      "sub": "test"
+     },
+     {
+      "label": "Decide",
+      "sub": "close or reopen"
+     }
+    ],
+    "packet": "trial"
+   },
+   "captions": [
+    "Carefully trying again"
+   ]
+  },
+  {
+   "title": "Three good trials close the circuit",
+   "body": "All three trial calls succeed in under 2 seconds, so the breaker closes and normal traffic resumes. If any had failed, it would open again for another 30 seconds.",
+   "takeaway": "Recovery is automatic.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "closed",
+      "tone": "good"
+     },
+     {
+      "label": "open",
+      "tone": "bad"
+     },
+     {
+      "label": "half-open",
+      "tone": "warn"
+     },
+     {
+      "label": "3 trials ok",
+      "tone": "good"
+     },
+     {
+      "label": "closed",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The full breaker cycle"
+   ]
+  },
+  {
+   "title": "The breaker is not enough: one shared pool",
+   "body": "Even with a breaker, during the first seconds before it opens, courier calls can grab every thread in a shared pool. Payments and product pages, using the same pool, still starve.",
+   "takeaway": "A shared pool spreads the damage.",
+   "scene": {
+    "type": "stack",
+    "title": "shared thread pool",
+    "items": [
+     {
+      "label": "courier"
+     },
+     {
+      "label": "courier"
+     },
+     {
+      "label": "courier"
+     },
+     {
+      "label": "courier"
+     },
+     {
+      "label": "courier"
+     },
+     {
+      "label": "payments?"
+     }
+    ],
+    "slots": 5
+   },
+   "captions": [
+    "Courier calls fill the pool"
+   ]
+  },
+  {
+   "title": "Bulkheads: a separate pool for each dependency",
+   "body": "Like watertight compartments in a ship, bulkheads give each dependency its own limited pool: courier 20 threads, payments 50, catalog 100. A flooded courier pool cannot sink the others.",
+   "takeaway": "Isolate resources per dependency.",
+   "scene": {
+    "type": "bars",
+    "title": "threads per pool",
+    "bars": [
+     {
+      "label": "courier",
+      "value": 20,
+      "highlight": true
+     },
+     {
+      "label": "payments",
+      "value": 50
+     },
+     {
+      "label": "catalog",
+      "value": 100
+     }
+    ]
+   },
+   "captions": [
+    "Separate compartments"
+   ]
+  },
+  {
+   "title": "Tuning mistakes: flapping, no fallback, no timeout",
+   "body": "A threshold that is too sensitive makes the breaker flap open and closed. A breaker without a fallback just returns errors to users. Without a timeout, slow calls never count as failures at all.",
+   "takeaway": "Tune carefully.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Flapping",
+      "text": "thresholds too tight",
+      "tone": "warn"
+     },
+     {
+      "title": "No fallback",
+      "text": "users see errors",
+      "tone": "bad"
+     },
+     {
+      "title": "No timeout",
+      "text": "slow never fails",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Common mistakes"
+   ]
+  },
+  {
+   "title": "Breaker for the dependency, bulkhead for the pool",
+   "body": "Timeouts make slow calls fail, circuit breakers stop calling a failing dependency and offer a fallback, and bulkheads keep each dependency's problems in its own compartment.",
+   "takeaway": "Contain failures.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Timeout",
+      "sub": "2 s limit"
+     },
+     {
+      "label": "Circuit breaker",
+      "sub": "fail fast + fallback"
+     },
+     {
+      "label": "Bulkhead",
+      "sub": "separate pools"
+     },
+     {
+      "label": "Rest of system",
+      "sub": "keeps working"
+     }
+    ]
+   },
+   "captions": [
+    "Layers of protection"
+   ]
+  }
+ ]
+}

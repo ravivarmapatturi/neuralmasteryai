@@ -1,0 +1,309 @@
+{
+ "slug": "ar-tcp-ports-udp",
+ "title": "Ports, Multiplexing & TCP vs UDP",
+ "summary": "How ports separate conversations, and when to use UDP instead of TCP.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "01",
+ "moduleTitle": "Transport: TCP & UDP",
+ "moduleSummary": "How data gets from one program to another across the internet.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "One address, many conversations",
+   "body": "Ananya's phone has one IP address but runs the ShopKart app, a music app and email at the same time. The operating system needs a way to deliver each incoming packet to the right app.",
+   "takeaway": "One IP, many programs.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ip",
+      "label": "Phone IP",
+      "x": -2.8,
+      "y": 0
+     },
+     {
+      "id": "shop",
+      "label": "ShopKart",
+      "x": 1.6,
+      "y": 1.5
+     },
+     {
+      "id": "music",
+      "label": "Music app",
+      "x": 1.6,
+      "y": 0
+     },
+     {
+      "id": "mail",
+      "label": "Email",
+      "x": 1.6,
+      "y": -1.5
+     }
+    ],
+    "edges": [
+     [
+      "ip",
+      "shop"
+     ],
+     [
+      "ip",
+      "music"
+     ],
+     [
+      "ip",
+      "mail"
+     ]
+    ]
+   },
+   "captions": [
+    "Which app gets the packet?"
+   ]
+  },
+  {
+   "title": "Ports: the flat number inside the building",
+   "body": "If the IP address is a building, the port is the flat number. Servers listen on well-known ports (443 for HTTPS, 53 for DNS); clients use temporary ports chosen by the operating system, like 51034.",
+   "takeaway": "Ports pick the program.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "443",
+      "text": "HTTPS",
+      "tone": "good"
+     },
+     {
+      "title": "80",
+      "text": "HTTP"
+     },
+     {
+      "title": "53",
+      "text": "DNS"
+     },
+     {
+      "title": "5432",
+      "text": "PostgreSQL"
+     }
+    ]
+   },
+   "captions": [
+    "Well-known ports"
+   ]
+  },
+  {
+   "title": "Ananya's phone connects: a source port and a 5-tuple",
+   "body": "Each TCP connection is identified by five values: protocol, source IP, source port, destination IP and destination port. For example TCP, 10.0.0.7:51034 to 203.0.113.5:443.",
+   "takeaway": "Five values name a connection.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "TCP",
+     "src",
+     "5103",
+     "dst",
+     "443"
+    ]
+   },
+   "captions": [
+    "The 5-tuple"
+   ]
+  },
+  {
+   "title": "Thousands of connections share port 443",
+   "body": "The server has thousands of connections all on its port 443. They differ in the client's IP and port, so each 5-tuple is unique and the server can tell them apart.",
+   "takeaway": "Different clients, same server port.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "Ananya :51034",
+      "x": -3,
+      "y": 1.4
+     },
+     {
+      "id": "b",
+      "label": "Ravi :49210",
+      "x": -3,
+      "y": 0
+     },
+     {
+      "id": "c",
+      "label": "Meera :60111",
+      "x": -3,
+      "y": -1.4
+     },
+     {
+      "id": "srv",
+      "label": "Server :443",
+      "x": 2.2,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "a",
+      "srv"
+     ],
+     [
+      "b",
+      "srv"
+     ],
+     [
+      "c",
+      "srv"
+     ]
+    ]
+   },
+   "captions": [
+    "Unique by client address and port"
+   ]
+  },
+  {
+   "title": "UDP: send a datagram, no connection",
+   "body": "UDP skips the handshake, ordering and resending. Each datagram is sent on its own with just ports and a checksum. It is fast and simple but gives no delivery guarantees.",
+   "takeaway": "UDP: fire and forget.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "TCP",
+     "items": [
+      "handshake first",
+      "ordered, reliable",
+      "congestion control"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "UDP",
+     "items": [
+      "no handshake",
+      "may lose or reorder",
+      "app decides"
+     ],
+     "tone": "neutral"
+    }
+   },
+   "captions": [
+    "Two transport styles"
+   ]
+  },
+  {
+   "title": "TCP repairs loss, UDP lets it go",
+   "body": "If a packet is lost, TCP waits and resends it, delaying everything after it. UDP simply moves on. For a live video call, a missing frame is better than a frozen picture.",
+   "takeaway": "Waiting can be worse than losing.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "packet 7 lost",
+      "tone": "bad"
+     },
+     {
+      "label": "TCP: wait + resend",
+      "tone": "warn"
+     },
+     {
+      "label": "UDP: skip to 8",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Two reactions to loss"
+   ]
+  },
+  {
+   "title": "When to choose UDP",
+   "body": "UDP suits live audio and video, online games, DNS lookups and QUIC (which builds its own reliability on top). TCP suits web pages, files, payments: anything that must arrive complete and in order.",
+   "takeaway": "Live and small: UDP. Complete and ordered: TCP.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Use UDP",
+     "items": [
+      "video calls",
+      "games",
+      "DNS",
+      "QUIC / HTTP/3"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Use TCP",
+     "items": [
+      "web pages",
+      "file downloads",
+      "payments",
+      "databases"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Pick by need"
+   ]
+  },
+  {
+   "title": "TCP vs UDP side by side, and the traps",
+   "body": "TCP: reliable, ordered, slower to start. UDP: fast, unordered, unreliable. Traps: firewalls often block UDP, and apps using UDP must handle loss, ordering and congestion themselves.",
+   "takeaway": "Know the trade-offs.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "TCP",
+      "text": "reliable, ordered"
+     },
+     {
+      "title": "UDP",
+      "text": "fast, best effort"
+     },
+     {
+      "title": "Firewalls",
+      "text": "may block UDP",
+      "tone": "warn"
+     },
+     {
+      "title": "UDP apps",
+      "text": "must handle loss",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Summary and traps"
+   ]
+  },
+  {
+   "title": "Ports pick the program, the 5-tuple picks the conversation",
+   "body": "Ports deliver data to the right program; the 5-tuple separates every connection. TCP gives reliability with some delay; UDP gives speed and leaves reliability to the app.",
+   "takeaway": "Address, port, protocol.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Application",
+      "sub": "chooses TCP or UDP"
+     },
+     {
+      "label": "Port",
+      "sub": "which program"
+     },
+     {
+      "label": "5-tuple",
+      "sub": "which conversation"
+     },
+     {
+      "label": "IP",
+      "sub": "which machine"
+     }
+    ]
+   },
+   "captions": [
+    "The addressing layers"
+   ]
+  }
+ ]
+}

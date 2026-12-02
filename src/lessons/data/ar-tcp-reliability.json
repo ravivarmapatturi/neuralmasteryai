@@ -1,0 +1,304 @@
+{
+ "slug": "ar-tcp-reliability",
+ "title": "Reliability, Sequencing & Flow Control",
+ "summary": "How TCP numbers bytes, confirms them, resends losses and avoids overwhelming the receiver.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "01",
+ "moduleTitle": "Transport: TCP & UDP",
+ "moduleSummary": "How data gets from one program to another across the internet.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "An order arrives with a hole in the middle",
+   "body": "IP packets can be lost, duplicated or arrive out of order. If Ananya's order details arrived as bytes 1-1000 and 2001-3000 without the middle, the server would read a broken order.",
+   "takeaway": "IP alone gives no guarantees.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "1k",
+     "????",
+     "3k"
+    ]
+   },
+   "captions": [
+    "A gap in the data"
+   ]
+  },
+  {
+   "title": "Number every byte, confirm what you received",
+   "body": "TCP gives every byte a sequence number. The receiver sends back ACKs saying which bytes have arrived. Anything not acknowledged in time is sent again.",
+   "takeaway": "Numbers plus confirmations.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Sender",
+      "sub": "bytes 1-1000"
+     },
+     {
+      "label": "Network",
+      "sub": "may lose"
+     },
+     {
+      "label": "Receiver",
+      "sub": "checks numbers"
+     },
+     {
+      "label": "ACK",
+      "sub": "got up to 1000"
+     }
+    ],
+    "packet": "segment",
+    "returnPacket": "ACK"
+   },
+   "captions": [
+    "Send, check, confirm"
+   ]
+  },
+  {
+   "title": "ACKs are cumulative: \"everything before n\"",
+   "body": "An ACK of 3001 means \"I have every byte up to 3000; send 3001 next\". One ACK confirms many segments at once, so losing an ACK is not a problem if a later one arrives.",
+   "takeaway": "One ACK confirms everything before it.",
+   "scene": {
+    "type": "array",
+    "values": [
+     1000,
+     2000,
+     3000,
+     4000
+    ],
+    "pointers": [
+     {
+      "name": "ACK",
+      "path": [
+       0,
+       1,
+       2
+      ]
+     }
+    ],
+    "highlight": [
+     0,
+     1,
+     2
+    ]
+   },
+   "captions": [
+    "ACK moves past all received data"
+   ]
+  },
+  {
+   "title": "Segments arrive out of order and are put back",
+   "body": "Segment 3 arrives before segment 2. The receiver holds segment 3 in a buffer, waits for 2, and then gives the app all bytes in the right order.",
+   "takeaway": "The receiver reorders.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "s1",
+     "s3",
+     "s2",
+     "s4"
+    ],
+    "swaps": [
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "captions": [
+    "Out-of-order segments are sorted"
+   ]
+  },
+  {
+   "title": "Nothing comes back: corruption, then the timeout",
+   "body": "If a segment is corrupted, its checksum fails and it is dropped. The sender never gets an ACK for it, so after a retransmission timeout (about 200 ms to 1 s), it sends the segment again.",
+   "takeaway": "No ACK means resend.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "segment sent",
+      "tone": "neutral"
+     },
+     {
+      "label": "corrupted, dropped",
+      "tone": "bad"
+     },
+     {
+      "label": "no ACK",
+      "tone": "warn"
+     },
+     {
+      "label": "timeout",
+      "tone": "warn"
+     },
+     {
+      "label": "resent",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Timeouts recover losses"
+   ]
+  },
+  {
+   "title": "Three duplicate ACKs trigger a fast retransmit",
+   "body": "If segment 2 is lost but 3, 4 and 5 arrive, the receiver keeps sending \"ACK 2\" three extra times. The sender treats three duplicate ACKs as a sign of loss and resends segment 2 at once, without waiting for the timeout.",
+   "takeaway": "Duplicate ACKs speed up recovery.",
+   "scene": {
+    "type": "bars",
+    "title": "ms to recover",
+    "bars": [
+     {
+      "label": "timeout",
+      "value": 1000,
+      "highlight": true
+     },
+     {
+      "label": "fast resend",
+      "value": 40
+     }
+    ]
+   },
+   "captions": [
+    "Much faster than waiting"
+   ]
+  },
+  {
+   "title": "Flow control: the receiver sets the window",
+   "body": "The receiver advertises a window: how many bytes it can accept right now, say 64 KB. The sender never has more than that in flight, so a slow receiver is not flooded.",
+   "takeaway": "The receiver says how much it can take.",
+   "scene": {
+    "type": "stack",
+    "title": "receiver window (64 KB)",
+    "items": [
+     {
+      "label": "16 KB"
+     },
+     {
+      "label": "16 KB"
+     },
+     {
+      "label": "16 KB"
+     },
+     {
+      "label": "16 KB"
+     },
+     {
+      "label": "16 KB"
+     }
+    ],
+    "slots": 4
+   },
+   "captions": [
+    "No more than the window in flight"
+   ]
+  },
+  {
+   "title": "Each ACK slides the window forward",
+   "body": "When the app reads data and the receiver ACKs it, the window moves forward and the sender may send new bytes. Data flows continuously as long as ACKs keep coming.",
+   "takeaway": "The window slides with each ACK.",
+   "scene": {
+    "type": "array",
+    "values": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "pointers": [
+     {
+      "name": "window",
+      "path": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    ],
+    "highlight": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   "captions": [
+    "The window moves right"
+   ]
+  },
+  {
+   "title": "Zero window: the receiver says stop",
+   "body": "If the receiving app is busy and its buffer fills, the receiver advertises a window of zero. The sender pauses and occasionally probes until the window opens again.",
+   "takeaway": "A full receiver pauses the sender.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "window 64 KB",
+      "tone": "good"
+     },
+     {
+      "label": "app slow",
+      "tone": "warn"
+     },
+     {
+      "label": "window 0",
+      "tone": "bad"
+     },
+     {
+      "label": "sender waits",
+      "tone": "warn"
+     },
+     {
+      "label": "window opens",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Pause, then resume"
+   ]
+  },
+  {
+   "title": "Numbered bytes, ACKs and a window make IP reliable",
+   "body": "Sequence numbers allow reordering and gap detection, ACKs confirm delivery, timeouts and duplicate ACKs trigger resends, and the window protects the receiver.",
+   "takeaway": "Reliable delivery on an unreliable network.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Sequence numbers",
+      "text": "order + gaps"
+     },
+     {
+      "title": "ACKs",
+      "text": "confirm delivery",
+      "tone": "good"
+     },
+     {
+      "title": "Retransmits",
+      "text": "timeout or 3 dup ACKs"
+     },
+     {
+      "title": "Window",
+      "text": "protect receiver"
+     }
+    ]
+   },
+   "captions": [
+    "The reliability toolkit"
+   ]
+  }
+ ]
+}

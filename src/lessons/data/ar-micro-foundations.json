@@ -1,0 +1,314 @@
+{
+ "slug": "ar-micro-foundations",
+ "title": "Microservices Fundamentals",
+ "summary": "Split an app into small services that own their data and deploy independently.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "04",
+ "moduleTitle": "Microservices",
+ "moduleSummary": "Splitting an app into services that talk, scale and fail independently.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "One codebase, one deploy, one bad Friday",
+   "body": "ShopKart's whole app is one codebase deployed together. A small bug in the reviews feature crashed the process on Friday evening and took down checkout, search and login with it.",
+   "takeaway": "In a monolith, one bug can stop everything.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Monolith",
+     "items": [
+      "one deploy",
+      "one bug stops all",
+      "scale everything together"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Microservices",
+     "items": [
+      "deploy per service",
+      "failures contained",
+      "scale what is busy"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Shared fate"
+   ]
+  },
+  {
+   "title": "Many small services, each doing one job",
+   "body": "Microservices split the app into small services such as catalog, cart, orders, payments and reviews. Each runs separately, has its own team, and talks to others over the network.",
+   "takeaway": "Small services, clear jobs.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "gw",
+      "label": "Gateway",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "cat",
+      "label": "Catalog",
+      "x": 0,
+      "y": 1.5
+     },
+     {
+      "id": "cart",
+      "label": "Cart",
+      "x": 0,
+      "y": 0.5
+     },
+     {
+      "id": "ord",
+      "label": "Orders",
+      "x": 0,
+      "y": -0.5
+     },
+     {
+      "id": "rev",
+      "label": "Reviews",
+      "x": 0,
+      "y": -1.5
+     },
+     {
+      "id": "pay",
+      "label": "Payments",
+      "x": 3.4,
+      "y": -0.5
+     }
+    ],
+    "edges": [
+     [
+      "gw",
+      "cat"
+     ],
+     [
+      "gw",
+      "cart"
+     ],
+     [
+      "gw",
+      "ord"
+     ],
+     [
+      "gw",
+      "rev"
+     ],
+     [
+      "ord",
+      "pay"
+     ]
+    ],
+    "path": [
+     "gw",
+     "ord",
+     "pay"
+    ],
+    "packet": "order"
+   },
+   "captions": [
+    "Services with one job each"
+   ]
+  },
+  {
+   "title": "Cut along bounded contexts, not along layers",
+   "body": "Split by business capability (catalog, ordering, payments), not by technical layer (all the controllers, all the databases). Each bounded context has its own language and rules.",
+   "takeaway": "Split by business area.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Split by layer",
+     "items": [
+      "UI service",
+      "logic service",
+      "data service"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Split by context",
+     "items": [
+      "catalog",
+      "orders",
+      "payments"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "The right cut"
+   ]
+  },
+  {
+   "title": "Each service owns its data, and nobody reads it directly",
+   "body": "Orders has its own database. Other services ask Orders through its API or listen to its events; they never query its tables directly, so Orders can change its schema freely.",
+   "takeaway": "Private data, public API.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ord",
+      "label": "Orders",
+      "x": -1.5,
+      "y": 0.8
+     },
+     {
+      "id": "odb",
+      "label": "Orders DB",
+      "x": -1.5,
+      "y": -1.0
+     },
+     {
+      "id": "ship",
+      "label": "Shipping",
+      "x": 2.5,
+      "y": 0.8
+     }
+    ],
+    "edges": [
+     [
+      "ord",
+      "odb"
+     ],
+     [
+      "ship",
+      "ord",
+      "API"
+     ]
+    ],
+    "path": [
+     "ship",
+     "ord",
+     "odb"
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Only Orders touches its database"
+   ]
+  },
+  {
+   "title": "Deploy and scale each service by itself",
+   "body": "During the sale, search gets 20 times more traffic than reviews. With microservices, search scales to 40 instances while reviews stays at 2, and each team deploys whenever it is ready.",
+   "takeaway": "Scale and release independently.",
+   "scene": {
+    "type": "bars",
+    "title": "instances on sale night",
+    "bars": [
+     {
+      "label": "search",
+      "value": 40,
+      "highlight": true
+     },
+     {
+      "label": "cart",
+      "value": 12
+     },
+     {
+      "label": "orders",
+      "value": 10
+     },
+     {
+      "label": "reviews",
+      "value": 2
+     }
+    ]
+   },
+   "captions": [
+    "Scale only what is busy"
+   ]
+  },
+  {
+   "title": "What you pay: network, split data, operations",
+   "body": "Network calls are slower and can fail. Data split across services needs patterns like sagas for consistency. You need CI/CD, monitoring and tracing for dozens of services.",
+   "takeaway": "Microservices have real costs.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Network",
+      "text": "latency + failures",
+      "tone": "warn"
+     },
+     {
+      "title": "Data",
+      "text": "no cross-service joins",
+      "tone": "warn"
+     },
+     {
+      "title": "Operations",
+      "text": "many deploys to watch",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "The price of microservices"
+   ]
+  },
+  {
+   "title": "When a monolith is the better choice",
+   "body": "For a small team or a new product whose boundaries are still unclear, a well-structured monolith is faster to build and easier to run. Split later, when teams and boundaries are clear.",
+   "takeaway": "Start simple; split with reason.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Monolith fits",
+     "items": [
+      "small team",
+      "new product",
+      "unclear boundaries"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Microservices fit",
+     "items": [
+      "many teams",
+      "clear domains",
+      "different scaling needs"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Choose for your situation"
+   ]
+  },
+  {
+   "title": "Small services, own data, shared contracts",
+   "body": "Microservices are split by business context, own their data, communicate through APIs and events, and deploy and scale independently, at the cost of more network and operational complexity.",
+   "takeaway": "Independence with a price.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Contracts",
+      "sub": "APIs + events"
+     },
+     {
+      "label": "Services",
+      "sub": "one job each"
+     },
+     {
+      "label": "Data",
+      "sub": "owned per service"
+     },
+     {
+      "label": "Platform",
+      "sub": "CI/CD, monitoring"
+     }
+    ]
+   },
+   "captions": [
+    "The microservice stack"
+   ]
+  }
+ ]
+}

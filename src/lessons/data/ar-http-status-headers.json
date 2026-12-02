@@ -1,0 +1,252 @@
+{
+ "slug": "ar-http-status-headers",
+ "title": "Status Codes, Headers & Caching",
+ "summary": "Use the right status code, the right headers, and cache only what is safe.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "02",
+ "moduleTitle": "HTTP & HTTPS",
+ "moduleSummary": "The request-response language of the web, and how it is secured.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Every error looks the same to the app",
+   "body": "ShopKart's API returns 500 for everything: wrong password, missing product, too many requests. The app cannot tell whether to show a login screen, a \"not found\" page or a \"try again\" message.",
+   "takeaway": "Vague errors make bad apps.",
+   "scene": {
+    "type": "bars",
+    "title": "API responses",
+    "bars": [
+     {
+      "label": "500 for all",
+      "value": 100,
+      "highlight": true
+     },
+     {
+      "label": "precise codes",
+      "value": 0
+     }
+    ]
+   },
+   "captions": [
+    "One code for every problem"
+   ]
+  },
+  {
+   "title": "Five classes: the first digit tells who is at fault",
+   "body": "1xx: information. 2xx: success. 3xx: redirect. 4xx: the client made a mistake. 5xx: the server failed. The first digit alone tells the app how to react.",
+   "takeaway": "The first digit tells the story.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "2xx",
+      "text": "success",
+      "tone": "good"
+     },
+     {
+      "title": "3xx",
+      "text": "go elsewhere"
+     },
+     {
+      "title": "4xx",
+      "text": "client error",
+      "tone": "warn"
+     },
+     {
+      "title": "5xx",
+      "text": "server error",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Status classes"
+   ]
+  },
+  {
+   "title": "Getting 401, 403 and 404 right",
+   "body": "401 Unauthorized: we do not know who you are, log in. 403 Forbidden: we know who you are, but you may not do this. 404 Not Found: no such resource.",
+   "takeaway": "Unknown, not allowed, not there.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "401",
+     "items": [
+      "no or bad login",
+      "show login screen"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "403",
+     "items": [
+      "logged in, no permission",
+      "show access denied"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Two easily confused codes"
+   ]
+  },
+  {
+   "title": "409 for conflicts, 429 when Ananya is too fast",
+   "body": "409 Conflict: the request clashes with the current state, such as buying the last item someone else just bought. 429 Too Many Requests: slow down, with a Retry-After header saying how long.",
+   "takeaway": "Conflicts and rate limits.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "409 Conflict",
+      "text": "item just sold out",
+      "tone": "warn"
+     },
+     {
+      "title": "429 Too Many",
+      "text": "Retry-After: 30",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Two useful 4xx codes"
+   ]
+  },
+  {
+   "title": "502, 503 and 504: which side of the gateway failed",
+   "body": "502 Bad Gateway: the gateway got a broken answer from the backend. 503 Service Unavailable: the service is overloaded or down. 504 Gateway Timeout: the backend did not answer in time.",
+   "takeaway": "Different 5xx codes point to different failures.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App",
+      "sub": "request"
+     },
+     {
+      "label": "Gateway",
+      "sub": "502 / 504 here"
+     },
+     {
+      "label": "Backend",
+      "sub": "503 here"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Where each 5xx comes from"
+   ]
+  },
+  {
+   "title": "Negotiating content, proving identity, crossing origins",
+   "body": "Accept and Content-Type agree on formats like JSON. Authorization carries the token. CORS headers (Access-Control-Allow-Origin) tell browsers which other websites may call the API.",
+   "takeaway": "Headers carry the rules.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Accept / Content-Type",
+      "text": "JSON format"
+     },
+     {
+      "title": "Authorization",
+      "text": "Bearer token"
+     },
+     {
+      "title": "CORS",
+      "text": "which sites may call",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Important headers"
+   ]
+  },
+  {
+   "title": "A CDN and ETags save the product images",
+   "body": "Product images rarely change. With Cache-Control: max-age=86400 a CDN serves them from nearby edges for a day. After that, an ETag lets the browser ask \"has it changed?\" and get a tiny 304 Not Modified if not.",
+   "takeaway": "Cache what rarely changes.",
+   "scene": {
+    "type": "bars",
+    "title": "ms to load an image",
+    "bars": [
+     {
+      "label": "from origin",
+      "value": 220
+     },
+     {
+      "label": "from CDN",
+      "value": 18,
+      "highlight": true
+     },
+     {
+      "label": "304 check",
+      "value": 25
+     }
+    ]
+   },
+   "captions": [
+    "Much faster from cache"
+   ]
+  },
+  {
+   "title": "Cache the images, never the private pages",
+   "body": "Ananya's cart and order history are private. They must use Cache-Control: private, no-store, or a shared cache could show her cart to someone else.",
+   "takeaway": "Private data must not be shared-cached.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Cache publicly",
+     "items": [
+      "product images",
+      "CSS and JS",
+      "public prices"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Never cache publicly",
+     "items": [
+      "cart",
+      "order history",
+      "account page"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "What to cache"
+   ]
+  },
+  {
+   "title": "Precise codes, honest headers, cached where safe",
+   "body": "Use the most precise status code, send headers that describe format, identity and permissions, cache public static content aggressively and keep private data out of shared caches.",
+   "takeaway": "Clear signals for clients and caches.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Status code",
+      "sub": "what happened"
+     },
+     {
+      "label": "Headers",
+      "sub": "format, auth, caching"
+     },
+     {
+      "label": "Body",
+      "sub": "data or error details"
+     }
+    ]
+   },
+   "captions": [
+    "A good response"
+   ]
+  }
+ ]
+}

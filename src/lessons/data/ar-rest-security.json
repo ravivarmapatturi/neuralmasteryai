@@ -1,0 +1,298 @@
+{
+ "slug": "ar-rest-security",
+ "title": "Securing APIs",
+ "summary": "Authenticate callers with OAuth, limit them, and make retries safe.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "03",
+ "moduleTitle": "REST APIs",
+ "moduleSummary": "Designing, versioning and securing web APIs.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "One API key, copied out of the app",
+   "body": "ShopKart shipped one API key inside its mobile app. Someone extracted it in an afternoon and used it to scrape every price and stock level, because the key worked for everyone and never expired.",
+   "takeaway": "Shared static keys leak.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "key in app",
+      "tone": "warn"
+     },
+     {
+      "label": "app decompiled",
+      "tone": "bad"
+     },
+     {
+      "label": "key extracted",
+      "tone": "bad"
+     },
+     {
+      "label": "API scraped",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "One key, no control"
+   ]
+  },
+  {
+   "title": "Who are you, and what may you do?",
+   "body": "Authentication proves who the caller is. Authorization decides what they may do. Ananya may read her own orders but not other people's.",
+   "takeaway": "Identity first, then permissions.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Authentication",
+     "items": [
+      "who are you?",
+      "login, tokens"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Authorization",
+     "items": [
+      "what may you do?",
+      "roles, scopes, ownership"
+     ],
+     "tone": "neutral"
+    }
+   },
+   "captions": [
+    "Two questions"
+   ]
+  },
+  {
+   "title": "Sign in, step 1: send a challenge",
+   "body": "The app uses OAuth 2.0 with PKCE. It creates a random secret (code verifier), sends its hash (code challenge) with a redirect to the login page.",
+   "takeaway": "PKCE protects the login flow.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App",
+      "sub": "makes verifier"
+     },
+     {
+      "label": "Challenge",
+      "sub": "hash of verifier"
+     },
+     {
+      "label": "Auth server",
+      "sub": "login page"
+     }
+    ],
+    "packet": "challenge"
+   },
+   "captions": [
+    "Step 1"
+   ]
+  },
+  {
+   "title": "Sign in, step 2: Ananya logs in, a code comes back",
+   "body": "Ananya enters her password (and OTP) on the auth server, not in the app. The auth server redirects back to the app with a short-lived authorization code.",
+   "takeaway": "The app never sees the password.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Ananya",
+      "sub": "password + OTP"
+     },
+     {
+      "label": "Auth server",
+      "sub": "verifies"
+     },
+     {
+      "label": "Redirect",
+      "sub": "auth code"
+     },
+     {
+      "label": "App",
+      "sub": "receives code"
+     }
+    ],
+    "packet": "login"
+   },
+   "captions": [
+    "Step 2"
+   ]
+  },
+  {
+   "title": "Sign in, step 3: trade the code for tokens",
+   "body": "The app sends the code plus the original verifier. The auth server checks the verifier matches the challenge, then returns an access token (valid 15 minutes) and a refresh token.",
+   "takeaway": "Code plus verifier buys tokens.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App",
+      "sub": "code + verifier"
+     },
+     {
+      "label": "Auth server",
+      "sub": "checks PKCE"
+     },
+     {
+      "label": "Tokens",
+      "sub": "access + refresh"
+     }
+    ],
+    "packet": "exchange"
+   },
+   "captions": [
+    "Step 3"
+   ]
+  },
+  {
+   "title": "Call the API with the token, and validate it",
+   "body": "Each API call sends Authorization: Bearer <token>. The API checks the signature, expiry, audience and scopes (orders:read), and that order 981 belongs to Ananya.",
+   "takeaway": "Validate every token, every time.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Signature",
+      "sub": "issued by our auth server"
+     },
+     {
+      "label": "Expiry",
+      "sub": "not expired"
+     },
+     {
+      "label": "Audience + scope",
+      "sub": "orders:read"
+     },
+     {
+      "label": "Ownership",
+      "sub": "order belongs to user"
+     }
+    ]
+   },
+   "captions": [
+    "What the API checks"
+   ]
+  },
+  {
+   "title": "Services use client credentials; bots hit 429",
+   "body": "Backend services authenticate with the client credentials flow (their own id and secret or certificate). A rate limiter gives each caller a budget, such as 100 requests a minute, and answers 429 beyond it.",
+   "takeaway": "Machines get their own identity; everyone gets limits.",
+   "scene": {
+    "type": "bars",
+    "title": "requests per minute",
+    "bars": [
+     {
+      "label": "normal user",
+      "value": 30
+     },
+     {
+      "label": "limit",
+      "value": 100
+     },
+     {
+      "label": "scraper bot",
+      "value": 4000,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Bots get 429"
+   ]
+  },
+  {
+   "title": "A retried payment charges Ananya twice",
+   "body": "The payment call times out, the app retries, and the payment provider receives two charge requests. Without protection, Ananya pays twice.",
+   "takeaway": "Retries of non-idempotent calls duplicate effects.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "charge sent",
+      "tone": "neutral"
+     },
+     {
+      "label": "timeout",
+      "tone": "warn"
+     },
+     {
+      "label": "retry",
+      "tone": "warn"
+     },
+     {
+      "label": "charged twice",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "The double charge"
+   ]
+  },
+  {
+   "title": "An Idempotency-Key makes the retry safe",
+   "body": "The app sends Idempotency-Key: pay-58c1 with the charge. The server stores the result for that key; the retry returns the stored result instead of charging again.",
+   "takeaway": "One key, one charge.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Charge + key",
+      "sub": "first try"
+     },
+     {
+      "label": "Server",
+      "sub": "charges once"
+     },
+     {
+      "label": "Retry + same key",
+      "sub": "second try"
+     },
+     {
+      "label": "Server",
+      "sub": "returns stored result"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Safe retries"
+   ]
+  },
+  {
+   "title": "Know the caller, limit the caller, retry safely",
+   "body": "Use OAuth with PKCE for users and client credentials for services, validate tokens and ownership on every call, rate-limit every caller, and use idempotency keys for anything that changes money or data.",
+   "takeaway": "Identity, limits, safe retries.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "OAuth + PKCE",
+      "text": "users",
+      "tone": "good"
+     },
+     {
+      "title": "Client credentials",
+      "text": "services"
+     },
+     {
+      "title": "Rate limits",
+      "text": "429 + Retry-After"
+     },
+     {
+      "title": "Idempotency keys",
+      "text": "safe retries",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "API security checklist"
+   ]
+  }
+ ]
+}

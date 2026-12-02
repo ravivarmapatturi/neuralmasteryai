@@ -1,0 +1,352 @@
+{
+ "slug": "ar-pat-eda-microkernel",
+ "title": "Event-Driven & Microkernel Architectures",
+ "summary": "React to events instead of calling everyone, and extend apps with plug-ins.",
+ "minutes": 8,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "05",
+ "moduleTitle": "Structural Patterns",
+ "moduleSummary": "Ways to shape code and systems so change stays easy.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Checkout waits for everyone, one by one",
+   "body": "After payment, checkout calls inventory, shipping, email and loyalty in turn. If email is slow, Ananya waits; if loyalty is down, the whole checkout fails.",
+   "takeaway": "Sequential calls make checkout fragile.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "pay",
+      "tone": "good"
+     },
+     {
+      "label": "inventory",
+      "tone": "neutral"
+     },
+     {
+      "label": "shipping",
+      "tone": "neutral"
+     },
+     {
+      "label": "email slow",
+      "tone": "warn"
+     },
+     {
+      "label": "loyalty down",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Each step can block the next"
+   ]
+  },
+  {
+   "title": "Announce what happened instead of asking for work",
+   "body": "In an event-driven design, checkout publishes OrderPlaced and returns to Ananya immediately. Other services subscribe and react independently; checkout does not even know they exist.",
+   "takeaway": "Publish facts; let others react.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Request-driven",
+     "items": [
+      "checkout calls 4 services",
+      "waits for all",
+      "tightly coupled"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Event-driven",
+     "items": [
+      "publish 1 event",
+      "returns at once",
+      "loosely coupled"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two styles"
+   ]
+  },
+  {
+   "title": "Publish once, three services react",
+   "body": "OrderPlaced goes to the broker. Inventory reserves stock, email sends a receipt, loyalty adds points, each in parallel and at its own pace.",
+   "takeaway": "One event, parallel reactions.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "ck",
+      "label": "Checkout",
+      "x": -3.3,
+      "y": 0
+     },
+     {
+      "id": "br",
+      "label": "Broker",
+      "x": -0.6,
+      "y": 0
+     },
+     {
+      "id": "inv",
+      "label": "Inventory",
+      "x": 2.8,
+      "y": 1.4
+     },
+     {
+      "id": "em",
+      "label": "Email",
+      "x": 2.8,
+      "y": 0
+     },
+     {
+      "id": "loy",
+      "label": "Loyalty",
+      "x": 2.8,
+      "y": -1.4
+     }
+    ],
+    "edges": [
+     [
+      "ck",
+      "br"
+     ],
+     [
+      "br",
+      "inv"
+     ],
+     [
+      "br",
+      "em"
+     ],
+     [
+      "br",
+      "loy"
+     ]
+    ],
+    "path": [
+     "ck",
+     "br",
+     "loy"
+    ],
+    "packet": "OrderPlaced"
+   },
+   "captions": [
+    "Fan-out through the broker"
+   ]
+  },
+  {
+   "title": "The same event arrives twice",
+   "body": "Brokers deliver at least once, so the loyalty service may receive OrderPlaced for order 981 twice. It records processed event IDs and skips duplicates, so Ananya does not get double points.",
+   "takeaway": "Consumers must be idempotent.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "event 981",
+      "tone": "neutral"
+     },
+     {
+      "label": "points added",
+      "tone": "good"
+     },
+     {
+      "label": "event 981 again",
+      "tone": "warn"
+     },
+     {
+      "label": "ID seen: skip",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Deduplicate by event ID"
+   ]
+  },
+  {
+   "title": "Order is kept per key, not across keys",
+   "body": "Kafka keeps order within a partition. Using the order ID as the key means all events for order A stay in order (A1 placed, A2 paid, A3 shipped), while order B is processed in parallel.",
+   "takeaway": "Key by what must stay in order.",
+   "scene": {
+    "type": "array",
+    "values": [
+     "A1",
+     "B1",
+     "A2",
+     "A3",
+     "B2"
+    ],
+    "pointers": [
+     {
+      "name": "order A",
+      "path": [
+       0,
+       2,
+       3
+      ]
+     }
+    ],
+    "highlight": [
+     0,
+     2,
+     3
+    ]
+   },
+   "captions": [
+    "Order 981 events stay in sequence"
+   ]
+  },
+  {
+   "title": "Microkernel: a small core and plug-ins",
+   "body": "A microkernel (plug-in) architecture keeps a minimal core and adds features as plug-ins that implement a known interface. Browsers, IDEs and payment platforms use this style.",
+   "takeaway": "Small core, extensible edges.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "core",
+      "label": "Checkout core",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "upi",
+      "label": "UPI plug-in",
+      "x": -3,
+      "y": 1.2
+     },
+     {
+      "id": "card",
+      "label": "Card plug-in",
+      "x": -3,
+      "y": -1.2
+     },
+     {
+      "id": "wal",
+      "label": "Wallet plug-in",
+      "x": 3,
+      "y": 1.2
+     },
+     {
+      "id": "emi",
+      "label": "EMI plug-in",
+      "x": 3,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "upi",
+      "core"
+     ],
+     [
+      "card",
+      "core"
+     ],
+     [
+      "wal",
+      "core"
+     ],
+     [
+      "emi",
+      "core"
+     ]
+    ]
+   },
+   "captions": [
+    "Plug-ins around a core"
+   ]
+  },
+  {
+   "title": "A new payment method, with no change to the core",
+   "body": "Adding \"pay later\" means writing a new plug-in that implements the PaymentMethod interface and registering it. The checkout core is not touched, tested again or redeployed.",
+   "takeaway": "Extend without modifying the core.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "New plug-in",
+      "sub": "pay later"
+     },
+     {
+      "label": "Implements",
+      "sub": "PaymentMethod"
+     },
+     {
+      "label": "Register",
+      "sub": "config"
+     },
+     {
+      "label": "Live",
+      "sub": "core unchanged"
+     }
+    ],
+    "packet": "plug-in"
+   },
+   "captions": [
+    "Adding a feature safely"
+   ]
+  },
+  {
+   "title": "Lag, duplicates and plug-ins that crash the core",
+   "body": "Events: consumers can fall behind (lag), so monitor it; duplicates need idempotency. Plug-ins: a buggy plug-in can crash the core unless it is isolated and given timeouts.",
+   "takeaway": "Know each style's failure modes.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Consumer lag",
+      "text": "monitor it",
+      "tone": "warn"
+     },
+     {
+      "title": "Duplicates",
+      "text": "idempotent handlers"
+     },
+     {
+      "title": "Bad plug-in",
+      "text": "isolate + timeouts",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Risks to manage"
+   ]
+  },
+  {
+   "title": "React to events, extend with plug-ins",
+   "body": "Event-driven architecture decouples services through published facts and parallel reactions. Microkernel architecture keeps a stable core and adds features as plug-ins. Both make change easier.",
+   "takeaway": "Loose coupling, easy extension.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Event-driven",
+     "items": [
+      "publish facts",
+      "react independently",
+      "handle duplicates"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Microkernel",
+     "items": [
+      "small stable core",
+      "plug-in features",
+      "isolate plug-ins"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two patterns, one goal"
+   ]
+  }
+ ]
+}

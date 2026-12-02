@@ -1,0 +1,295 @@
+{
+ "slug": "ar-tcp-congestion",
+ "title": "Congestion Control",
+ "summary": "How TCP finds a safe sending speed and shares the network fairly.",
+ "minutes": 9,
+ "track": "Networking, APIs & Architecture",
+ "trackOrder": 7,
+ "moduleNumber": "01",
+ "moduleTitle": "Transport: TCP & UDP",
+ "moduleSummary": "How data gets from one program to another across the internet.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Everyone sends at full speed into one router",
+   "body": "If every phone in a stadium sends as fast as it can, the router's queue overflows, packets are dropped, everyone resends, and the network collapses with little useful data getting through.",
+   "takeaway": "Unchecked senders overload the network.",
+   "scene": {
+    "type": "bars",
+    "title": "useful throughput %",
+    "bars": [
+     {
+      "label": "controlled",
+      "value": 90
+     },
+     {
+      "label": "all full speed",
+      "value": 15,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Congestion collapse"
+   ]
+  },
+  {
+   "title": "Congestion control vs flow control: two limits",
+   "body": "Flow control protects the receiver (its window). Congestion control protects the network (the sender's congestion window, cwnd). TCP sends no more than the smaller of the two.",
+   "takeaway": "Two windows; the smaller wins.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Flow control",
+     "items": [
+      "protects receiver",
+      "receiver window",
+      "set by receiver"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Congestion control",
+     "items": [
+      "protects network",
+      "congestion window",
+      "estimated by sender"
+     ],
+     "tone": "neutral"
+    }
+   },
+   "captions": [
+    "Two different limits"
+   ]
+  },
+  {
+   "title": "Slow start: double the window every round trip",
+   "body": "A new connection starts with about 10 segments and doubles its congestion window every round trip while ACKs come back: 10, 20, 40, 80. It finds the available speed quickly.",
+   "takeaway": "Start small, grow fast.",
+   "scene": {
+    "type": "bars",
+    "title": "cwnd (segments) per round trip",
+    "bars": [
+     {
+      "label": "RTT 1",
+      "value": 10
+     },
+     {
+      "label": "RTT 2",
+      "value": 20
+     },
+     {
+      "label": "RTT 3",
+      "value": 40
+     },
+     {
+      "label": "RTT 4",
+      "value": 80,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Exponential growth"
+   ]
+  },
+  {
+   "title": "Congestion avoidance: add one segment per round",
+   "body": "After reaching a threshold, growth becomes careful: one extra segment per round trip. TCP slowly probes for more bandwidth without causing loss.",
+   "takeaway": "Grow gently near the limit.",
+   "scene": {
+    "type": "bars",
+    "title": "cwnd per round trip",
+    "bars": [
+     {
+      "label": "RTT 5",
+      "value": 81
+     },
+     {
+      "label": "RTT 6",
+      "value": 82
+     },
+     {
+      "label": "RTT 7",
+      "value": 83
+     },
+     {
+      "label": "RTT 8",
+      "value": 84,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Linear growth"
+   ]
+  },
+  {
+   "title": "Loss means congestion: halve the window",
+   "body": "When three duplicate ACKs show a lost packet, TCP assumes the network is congested and halves its window, then continues growing gently. This is the sawtooth pattern.",
+   "takeaway": "Loss halves the speed.",
+   "scene": {
+    "type": "bars",
+    "title": "cwnd",
+    "bars": [
+     {
+      "label": "before loss",
+      "value": 84
+     },
+     {
+      "label": "after loss",
+      "value": 42,
+      "highlight": true
+     },
+     {
+      "label": "later",
+      "value": 50
+     }
+    ]
+   },
+   "captions": [
+    "The sawtooth drop"
+   ]
+  },
+  {
+   "title": "A timeout is much worse: back to one segment",
+   "body": "A retransmission timeout means nothing is getting through at all. TCP resets the window to about one segment and starts slow start again.",
+   "takeaway": "Timeouts reset to the start.",
+   "scene": {
+    "type": "bars",
+    "title": "cwnd",
+    "bars": [
+     {
+      "label": "before",
+      "value": 84
+     },
+     {
+      "label": "after timeout",
+      "value": 1,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Back to the beginning"
+   ]
+  },
+  {
+   "title": "The whole cycle, and how to read it on Linux",
+   "body": "Slow start, then congestion avoidance, halving on loss, resetting on timeout. On Linux, ss -ti shows a connection's cwnd, round-trip time and retransmissions.",
+   "takeaway": "A repeating cycle you can observe.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "slow start",
+      "tone": "good"
+     },
+     {
+      "label": "avoidance",
+      "tone": "good"
+     },
+     {
+      "label": "loss: halve",
+      "tone": "warn"
+     },
+     {
+      "label": "avoidance",
+      "tone": "good"
+     },
+     {
+      "label": "timeout: reset",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "The full cycle"
+   ]
+  },
+  {
+   "title": "Reno, CUBIC and BBR: how the window is steered",
+   "body": "Reno grows linearly and halves on loss. CUBIC, the Linux default, grows along a cubic curve and recovers faster on fast links. BBR measures bandwidth and round-trip time directly instead of waiting for loss.",
+   "takeaway": "Different algorithms, different strategies.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Reno",
+      "text": "classic sawtooth"
+     },
+     {
+      "title": "CUBIC",
+      "text": "Linux default",
+      "tone": "good"
+     },
+     {
+      "title": "BBR",
+      "text": "measures bandwidth"
+     }
+    ]
+   },
+   "captions": [
+    "Three algorithms"
+   ]
+  },
+  {
+   "title": "Short downloads, Wi-Fi loss and parallel connections",
+   "body": "Small files finish during slow start and never reach full speed. Wi-Fi drops packets for reasons other than congestion, wrongly slowing loss-based TCP. Apps that open many parallel connections take more than their fair share.",
+   "takeaway": "Real-world wrinkles.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Short transfers",
+      "text": "stuck in slow start",
+      "tone": "warn"
+     },
+     {
+      "title": "Wi-Fi loss",
+      "text": "not congestion",
+      "tone": "warn"
+     },
+     {
+      "title": "Parallel connections",
+      "text": "unfair share",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Known limits"
+   ]
+  },
+  {
+   "title": "TCP finds its own speed, and shares the link fairly",
+   "body": "Each TCP connection probes for bandwidth, backs off on loss and grows again, so many connections end up sharing a link roughly fairly without any central coordinator.",
+   "takeaway": "Self-regulating and fair.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Probe",
+      "sub": "grow window"
+     },
+     {
+      "label": "Loss",
+      "sub": "back off"
+     },
+     {
+      "label": "Grow again",
+      "sub": "gently"
+     },
+     {
+      "label": "Fair share",
+      "sub": "for everyone"
+     }
+    ],
+    "packet": "cwnd"
+   },
+   "captions": [
+    "A self-balancing loop"
+   ]
+  }
+ ]
+}
