@@ -1,0 +1,259 @@
+{
+  "slug": "sd-queues",
+  "title": "Message Queues",
+  "summary": "Decouple slow background tasks from user checkouts using queues, absorb burst spikes cleanly, and handle failures via acks, visibility timeouts, and DLQs.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "05",
+  "moduleTitle": "Asynchronous & Event-Driven Systems",
+  "moduleSummary": "Decouple slow side work with queues, replay shared facts through streams, and choose batch or stream windows.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Checkout waits for the slowest step",
+      "body": "When Maya clicks Place Order on Contoso, the checkout API authorizes her card (90 ms), saves order #4821 to PostgreSQL (25 ms), sends a receipt email (600 ms), generates a PDF invoice (800 ms), and pings the warehouse API (400 ms).\n\nShoppers sit staring at a spinning wheel for 1,915 ms! Worse, if the email SMTP server slows down, every checkout across the entire store stalls or fails.",
+      "takeaway": "Synchronous chains force users to wait for slow side tasks and couple checkout uptime to every email server.",
+      "captions": [
+        "Checkout runs payment, DB save, email, PDF, and warehouse in line.",
+        "Every slow background step adds hundreds of milliseconds.",
+        "Maya waits nearly two seconds just to see her confirmation."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Pay (90ms)", "sub": "Must be sync" },
+          { "label": "Save DB (25ms)", "sub": "Order #4821" },
+          { "label": "Email (600ms)", "sub": "SMTP wait" },
+          { "label": "PDF (800ms)", "sub": "Heavy render" },
+          { "label": "Ship (400ms)", "sub": "Total: 1,915 ms", "color": "#fca5a5" }
+        ],
+        "packet": "waiting..."
+      }
+    },
+    {
+      "title": "Hand the work to a queue and move on",
+      "body": "Emailing receipts and building PDFs does not have to finish before Maya sees \"Order #4821 Confirmed!\" After saving the order to PostgreSQL, Checkout drops a tiny JSON message into a durable message queue and immediately returns 201 Created.\n\nSeparate background workers pull jobs off the queue at their own pace to send emails and render invoices safely.",
+      "takeaway": "A message queue splits fast user-facing confirmation from slow asynchronous background work.",
+      "captions": [
+        "Checkout API saves order #4821 and pushes one message to the queue.",
+        "Shopper gets instant confirmation without waiting on PDFs.",
+        "Email and PDF workers drain jobs independently behind the queue."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "c", "label": "Maya", "x": -3.2, "y": 0, "sub": "Gets fast 201" },
+          { "id": "api", "label": "Checkout API", "x": -1.0, "y": 0, "sub": "115 ms total" },
+          { "id": "q", "label": "Order Queue", "x": 1.2, "y": 0, "sub": "Durable jobs" },
+          { "id": "ew", "label": "Email Worker", "x": 3.3, "y": 1.3, "sub": "600 ms async" },
+          { "id": "pw", "label": "PDF Worker", "x": 3.3, "y": -1.3, "sub": "800 ms async" }
+        ],
+        "edges": [
+          ["c", "api"],
+          ["api", "q", "enqueue"],
+          ["q", "ew"],
+          ["q", "pw"]
+        ],
+        "path": ["c", "api", "q", "ew"],
+        "packet": "#4821"
+      }
+    },
+    {
+      "title": "A fast reply for users, a buffer for spikes",
+      "body": "Queues do more than trim latency: they act as shock absorbers during traffic spikes. Suppose a Friday flash sale dumps 5,000 orders in ten seconds while PDF workers can only render 100 invoices per second.\n\nInstead of crashing the PDF servers, the queue smoothly buffers the extra orders in durable storage. Workers stay at steady 70% CPU and drain the backlog cleanly over 50 seconds.",
+      "takeaway": "Queues smooth sharp traffic bursts into steady worker load instead of letting downstream servers melt.",
+      "captions": [
+        "Flash sale orders arrive faster than PDF workers can render.",
+        "The queue holds the burst safely without dropping any order.",
+        "Workers drain jobs at their steady sustainable pace."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Durable Queue Spike Buffer",
+        "slots": 6,
+        "items": [
+          { "label": "Ord #4821" },
+          { "label": "Ord #4822" },
+          { "label": "Ord #4823" },
+          { "label": "Ord #4824" },
+          { "label": "Ord #4825" },
+          { "label": "Ord #4826" }
+        ]
+      }
+    },
+    {
+      "title": "Ack and visibility timeout: lose nothing",
+      "body": "What if Worker 1 pulls job #4821 and crashes mid-render before sending the email? If the queue deleted the message upon delivery, that email would be lost forever.\n\nInstead, the queue uses an acknowledgment (ACK) and a visibility timeout (say 30s). The job stays invisible while Worker 1 works. If Worker 1 crashes and 30s passes with no ACK, the message reappears automatically for Worker 2.",
+      "takeaway": "Keep messages hidden only during a visibility timeout and delete only after explicit worker ACK.",
+      "captions": [
+        "Worker 1 pops job #4821, starting a 30s visibility timer.",
+        "Worker 1 crashes mid-PDF without sending an ACK.",
+        "After 30s, the queue re-delivers #4821 to Worker 2 for completion."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Worker 1 pops", "tone": "neutral" },
+          { "label": "Hidden 30s", "tone": "neutral" },
+          { "label": "Worker 1 dies!", "tone": "bad" },
+          { "label": "Timeout -> visible", "tone": "warn" },
+          { "label": "W2 ACKs & deletes", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "At-most, at-least and exactly-once",
+      "body": "Visibility timeouts guarantee at-least-once delivery: every order gets processed even if workers crash. The catch? If Worker 1 finishes emailing Maya right as the 30s timer expires before its ACK arrives, Worker 2 could email Maya a second time!\n\nTrue exactly-once delivery across separate servers is hard, so use at-least-once queues plus idempotent workers (record emailed_orders.#4821 before sending).",
+      "takeaway": "Pair at-least-once queues with idempotent workers so redeliveries never cause duplicate actions.",
+      "captions": [
+        "Left: compare the three message delivery semantics.",
+        "Right: checkout pairs at-least-once queues with dedupe keys.",
+        "Checking order_id #4821 turns retries into zero duplicates."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Delivery Semantics",
+          "tone": "neutral",
+          "items": [
+            "At-most-once: no retry (lossy)",
+            "At-least-once: retries until ACK",
+            "Duplicates possible on timeouts",
+            "Exactly-once: needs dedupe state"
+          ]
+        },
+        "right": {
+          "title": "Idempotent Worker Fix",
+          "tone": "good",
+          "items": [
+            "Use durable at-least-once queue",
+            "Check sent_receipts(#4821) first",
+            "Skip safely if already recorded",
+            "Zero lost AND zero double emails"
+          ]
+        }
+      }
+    },
+    {
+      "title": "A poison message goes to the dead-letter queue",
+      "body": "Suppose one malformed order payload contains invalid UTF-8 that crashes every worker that touches it. Without a guard, that poison message bounces back into the queue endlessly, crashing worker after worker.\n\nSet max_receive_count = 3. After three failed attempts, the broker automatically moves the poison message into a Dead-Letter Queue (DLQ) so engineers can inspect it while healthy orders keep moving.",
+      "takeaway": "Configure max retries and a dead-letter queue so one poison message never blocks the whole pipeline.",
+      "captions": [
+        "Malformed message #99 crashes the PDF worker three times.",
+        "Broker spots max_receive_count=3 reached and diverts it.",
+        "The Dead-Letter Queue isolates #99 while healthy orders flow."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Bad Job #99", "sub": "Corrupt payload" },
+          { "label": "Worker x3 Fails", "sub": "Hits retry cap" },
+          { "label": "Dead-Letter Q", "sub": "Isolated for alert", "color": "#fca5a5" }
+        ],
+        "packet": "poison"
+      }
+    },
+    {
+      "title": "Competing consumers and the price of ordering",
+      "body": "Need more email throughput? Just boot ten competing consumer workers reading the same queue—each job goes to one free worker, scaling throughput 10x smoothly.\n\nBeware strict global FIFO ordering: forcing messages to finish strictly one-by-one blocks Worker 2 whenever Worker 1 pauses. Only enforce ordering per entity key (like one customer or one order_id) so other orders still run in parallel.",
+      "takeaway": "Competing consumers scale horizontally; enforce ordering per partition key, never globally.",
+      "captions": [
+        "One queue feeds three competing consumer workers in parallel.",
+        "Each incoming order goes to whichever worker is free next.",
+        "Parallel consumers scale throughput cleanly without global stalls."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "q", "label": "Order Queue", "x": -2.8, "y": 0, "sub": "1,000 jobs/s" },
+          { "id": "w1", "label": "Worker 1", "x": 0.4, "y": 1.4, "sub": "333/s" },
+          { "id": "w2", "label": "Worker 2", "x": 0.4, "y": 0, "sub": "333/s" },
+          { "id": "w3", "label": "Worker 3", "x": 0.4, "y": -1.4, "sub": "333/s" },
+          { "id": "out", "label": "Done Pool", "x": 3.2, "y": 0, "sub": "Fast parallel" }
+        ],
+        "edges": [
+          ["q", "w1"],
+          ["q", "w2"],
+          ["q", "w3"],
+          ["w1", "out"],
+          ["w2", "out"],
+          ["w3", "out"]
+        ],
+        "path": ["q", "w2", "out"],
+        "packet": "job"
+      }
+    },
+    {
+      "title": "SQS or RabbitMQ: pick the broker",
+      "body": "Two popular queue families serve different operational tastes. Managed cloud queues like Amazon SQS expose a simple HTTP pull API, scale invisibly to any spike, and require zero cluster patching.\n\nRabbitMQ runs as a dedicated AMQP broker offering rich exchange routing rules, message priorities, and sub-millisecond push delivery, at the cost of managing disk alarms and clustered broker RAM yourself.",
+      "takeaway": "Pick managed SQS for hands-off horizontal buffering, or RabbitMQ for complex routing and low-latency push.",
+      "captions": [
+        "Left: managed SQS trades sub-ms latency for zero cluster maintenance.",
+        "Right: RabbitMQ gives rich topic routing and push delivery.",
+        "Match broker choice to ops budget and routing complexity."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Amazon SQS (Managed)",
+          "tone": "good",
+          "items": [
+            "Zero servers or brokers to patch",
+            "Absorbs huge spikes smoothly",
+            "Simple HTTP poll + visibility",
+            "Optional per-group FIFO queues"
+          ]
+        },
+        "right": {
+          "title": "RabbitMQ (AMQP Broker)",
+          "tone": "neutral",
+          "items": [
+            "Rich topic & header exchanges",
+            "Sub-ms push to active workers",
+            "Built-in priority queues",
+            "Must size RAM & mirror disks"
+          ]
+        }
+      }
+    },
+    {
+      "title": "What a queue costs you",
+      "body": "Queues trade immediate simplicity for eventual completion. Users might reach their order page 100 ms before the PDF worker finishes, so your UI should show \"Generating invoice...\" cleanly.\n\nYou must also run worker fleets, handle duplicate deliveries idempotently, monitor queue lag (oldest message age), and build alerts for items landing in the Dead-Letter Queue.",
+      "takeaway": "Budget for eventual UI states, idempotent workers, queue-age alerts, and DLQ triage before adding queues.",
+      "captions": [
+        "Four operational costs appear once background queues enter production.",
+        "Design UIs for brief async lag and make every worker idempotent.",
+        "Monitor queue age and dead-letter counts continuously."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Eventual UI State", "text": "Show 'Invoice preparing' until worker finishes.", "tone": "neutral" },
+          { "title": "Idempotent Workers", "text": "Track completed job IDs to ignore rare redeliveries.", "tone": "warn" },
+          { "title": "Monitor Queue Age", "text": "Alert on oldest message seconds, not just count.", "tone": "warn" },
+          { "title": "DLQ Replay Tooling", "text": "Fix bug in poison handler, then replay DLQ safely.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Checkout is fast and failures stay local",
+      "body": "Moving email, PDF generation, and warehouse dispatch behind a durable queue slices Contoso's checkout latency from 1,915 ms down to 115 ms (just card auth plus one local SQL commit).\n\nEven when the external email provider goes down for twenty minutes, shoppers keep buying smoothly while jobs queue safely and drain the moment email recovers.",
+      "takeaway": "Keep only critical transactional steps synchronous; push slow side effects to resilient queues.",
+      "captions": [
+        "Synchronous checkout stalled shoppers for nearly two full seconds.",
+        "Queueing slow tasks cuts checkout latency to just 115 ms.",
+        "Downstream outages now delay emails, never revenue."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Checkout Latency",
+        "unit": " ms",
+        "bars": [
+          { "label": "Before (Sync)", "value": 1915 },
+          { "label": "After (Queue)", "value": 115, "highlight": true }
+        ]
+      }
+    }
+  ]
+}

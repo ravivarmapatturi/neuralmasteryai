@@ -1,0 +1,252 @@
+{
+  "slug": "sd-dns-cdn",
+  "title": "DNS & CDNs",
+  "summary": "Follow how a domain name turns into the nearest IP address and how a network of edge caches serves media fast without overloading your origin.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "02",
+  "moduleTitle": "Getting Requests In",
+  "moduleSummary": "Turn domain names into nearby routes, spread load over healthy servers, enforce edge policy, and pick the right API style.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Tokyo shoppers wait for Frankfurt",
+      "body": "Contoso runs one origin cluster in Frankfurt. When a shopper in Tokyo opens a product page, the browser requests a 450 KB sneaker photo across 9,300 km of undersea fiber.\n\nEach round trip across Europe and Asia takes about 240 ms. TCP handshakes, TLS negotiation, and packet transfers push that single photo past 900 ms, while Frankfurt's disks pay every byte.",
+      "takeaway": "Distance across continents puts a physical speed limit on every uncached request.",
+      "captions": [
+        "A shopper in Tokyo asks for a 450 KB product photo.",
+        "Packets cross 9,300 km of fiber to Frankfurt at 240 ms per hop.",
+        "Handshakes and transfers stretch one photo load near 900 ms."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Tokyo Shopper", "sub": "Needs shoe.jpg" },
+          { "label": "Undersea Link", "sub": "9,300 km (240 ms)" },
+          { "label": "Frankfurt Origin", "sub": "Sends 450 KB" }
+        ],
+        "packet": "GET /shoe.jpg",
+        "returnPacket": "900 ms"
+      }
+    },
+    {
+      "title": "A phone book, plus shops near every customer",
+      "body": "Speeding up global delivery needs two halves. DNS (Domain Name System) acts like an internet phone book, turning contoso.shop into the IP address of the nearest entry point.\n\nA CDN (Content Delivery Network) acts like local warehouse shops in 100+ cities. It keeps copies of popular photos, CSS, and videos close to every customer so requests stay local.",
+      "takeaway": "DNS directs shoppers to the closest door; CDNs keep copies right behind that door.",
+      "captions": [
+        "Left: DNS translates human names into nearby IP addresses.",
+        "Right: CDNs hold cached copies close to every city.",
+        "Together they replace ocean crossings with local hops."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "DNS (Phone Book)",
+          "tone": "neutral",
+          "items": [
+            "Maps contoso.shop -> IP",
+            "Picks closest region via GeoDNS",
+            "Tiny lookup, cached locally",
+            "Points browser to edge IP"
+          ]
+        },
+        "right": {
+          "title": "CDN (Local Shops)",
+          "tone": "good",
+          "items": [
+            "Holds copies in 100+ cities",
+            "Serves shoe.jpg in ~18 ms",
+            "Absorbs 90%+ of static traffic",
+            "Shields origin from spikes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "A lookup walks down a tree of name servers",
+      "body": "When a Tokyo user visits img.contoso.shop with an empty cache, their ISP recursive resolver walks a hierarchy from right to left. First it asks a Root server where .shop lives.\n\nNext the .shop TLD (Top-Level Domain) server points to Contoso's authoritative name server. That server finally returns the exact IP address for img.contoso.shop, which the resolver caches.",
+      "takeaway": "Recursive resolvers walk Root, TLD, and Authoritative servers only when caches miss.",
+      "captions": [
+        "Lookup begins at the top root name server.",
+        "Root directs the resolver down through .shop to Contoso.",
+        "The authoritative node returns the IP for img.contoso.shop."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "root", "label": "root" },
+          { "id": "com", "label": ".com", "parent": "root" },
+          { "id": "shop", "label": "shop", "parent": "root" },
+          { "id": "net", "label": ".net", "parent": "root" },
+          { "id": "ctso", "label": "ctso", "parent": "shop" },
+          { "id": "www", "label": "www", "parent": "ctso" },
+          { "id": "img", "label": "img", "parent": "ctso" }
+        ],
+        "path": ["root", "shop", "ctso", "img"]
+      }
+    },
+    {
+      "title": "Records say what a name means, TTL says how long",
+      "body": "DNS stores answers in typed records. An A record maps a domain to a 32-bit IPv4 address like 203.0.113.10, while AAAA maps to a 128-bit IPv6 address. A CNAME points one hostname to another, such as aliasing img.contoso.shop to a CDN endpoint.\n\nEvery record carries a TTL (Time To Live) in seconds, like 300 seconds, telling resolvers how long to reuse the cached answer.",
+      "takeaway": "A/AAAA give IP addresses, CNAME creates hostname aliases, and TTL sets cache lifetime.",
+      "captions": [
+        "Four core DNS fields control routing and caching.",
+        "A and AAAA return IPs; CNAME delegates to a CDN domain.",
+        "TTL decides how long resolvers cache each lookup."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "A Record (IPv4)", "text": "contoso.shop -> 203.0.113.10", "tone": "neutral" },
+          { "title": "AAAA Record (IPv6)", "text": "contoso.shop -> 2001:db8::10", "tone": "neutral" },
+          { "title": "CNAME Alias", "text": "img.contoso.shop -> edge.cdn.net", "tone": "good" },
+          { "title": "TTL = 300s", "text": "Cache answer for 5 min before re-asking.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "GeoDNS answers differently depending on who asks",
+      "body": "Authoritative DNS does not have to return the same IP to everyone. With GeoDNS, the name server checks the requester's region and sends Berlin shoppers to the Frankfurt edge (198.51.100.20) while sending Tokyo shoppers to the Tokyo edge (198.51.100.5).\n\nAlternatively, CDNs pair Anycast IPs with BGP routing so the internet itself carries packets to the closest edge node.",
+      "takeaway": "GeoDNS and Anycast route each shopper automatically to their nearest healthy edge.",
+      "captions": [
+        "Tokyo and Berlin shoppers query GeoDNS for img.contoso.shop.",
+        "GeoDNS inspects location and routes Tokyo to the Tokyo edge.",
+        "Berlin shoppers stay in Europe instead of crossing oceans."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "tok", "label": "Tokyo Shopper", "x": -3.1, "y": 1.3, "sub": "Japan IP" },
+          { "id": "ber", "label": "Berlin Shopper", "x": -3.1, "y": -1.3, "sub": "Germany IP" },
+          { "id": "dns", "label": "GeoDNS", "x": -0.3, "y": 0, "sub": "Region lookup" },
+          { "id": "tedge", "label": "Tokyo Edge", "x": 2.7, "y": 1.3, "sub": "198.51.100.5" },
+          { "id": "fedge", "label": "Frankfurt Edge", "x": 2.7, "y": -1.3, "sub": "203.0.113.10" }
+        ],
+        "edges": [
+          ["tok", "dns", "ask"],
+          ["ber", "dns", "ask"],
+          ["dns", "tedge", "18 ms"],
+          ["dns", "fedge", "14 ms"]
+        ],
+        "path": ["tok", "dns", "tedge"],
+        "packet": "198.51.100.5"
+      }
+    },
+    {
+      "title": "The CDN serves popular files from the edge",
+      "body": "Once Tokyo shoppers connect to the local Tokyo edge POP (Point of Presence), the first request for shoe.jpg misses the cache and fetches from Frankfurt in ~260 ms.\n\nEvery later shopper in Tokyo hits warm edge RAM or NVMe storage and downloads the exact same 450 KB photo in 18 ms. If 96% of requests hit the edge, Contoso's origin handles 25x fewer file transfers.",
+      "takeaway": "A high CDN hit ratio turns 240 ms origin fetches into 18 ms local replies.",
+      "captions": [
+        "Direct origin downloads from Frankfurt take around 900 ms.",
+        "A cold CDN edge miss still drops to 260 ms via warm links.",
+        "Once cached, Tokyo edge hits deliver the photo in 18 ms."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Photo Load Time from Tokyo",
+        "unit": " ms",
+        "bars": [
+          { "label": "Origin direct", "value": 900 },
+          { "label": "CDN miss", "value": 260 },
+          { "label": "CDN edge hit", "value": 18, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A miss goes through an origin shield",
+      "body": "Suppose Contoso launches a new homepage banner and 80 global CDN edge POPs receive requests at the same second. Without protection, all 80 edges would fetch the image directly from Frankfurt simultaneously.\n\nAn origin shield places one regional middle-tier cache directly in front of Frankfurt. All 80 edge POPs ask the shield, which collapses duplicate misses into a single origin fetch.",
+      "takeaway": "An origin shield collapses misses from dozens of edge POPs into one origin request.",
+      "captions": [
+        "Multiple edge POPs miss on a brand-new product image.",
+        "All misses funnel through one shared origin shield tier.",
+        "Frankfurt serves the file once instead of eighty times."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "80 Edge POPs", "sub": "Cache misses" },
+          { "label": "Origin Shield", "sub": "Collapses misses" },
+          { "label": "Frankfurt Origin", "sub": "Serves 1 fetch" }
+        ],
+        "packet": "1 miss",
+        "returnPacket": "450 KB"
+      }
+    },
+    {
+      "title": "Pull or push, static or dynamic",
+      "body": "Most CDNs use pull mode: you deploy assets to your origin and the edge caches each URL on first request. Pull requires zero upload scripts and works well for millions of product photos.\n\nPush mode pre-loads massive static files, like 4 GB game updates, straight onto edges before launch. Dynamic pages like /checkout bypass the edge cache or carry tiny 5-second TTLs.",
+      "takeaway": "Use pull CDNs for normal web assets, push for huge pre-staged releases, and bypass personal data.",
+      "captions": [
+        "Left: pull CDNs fetch assets automatically on first miss.",
+        "Right: push CDNs pre-stage large media while APIs bypass.",
+        "Never cache private user carts inside shared public edges."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Pull CDN (Default)",
+          "tone": "good",
+          "items": [
+            "Fetches from origin on 1st hit",
+            "Only caches popular files",
+            "Zero extra upload pipeline",
+            "Best for photos, CSS, JS"
+          ]
+        },
+        "right": {
+          "title": "Push & Dynamic Rules",
+          "tone": "neutral",
+          "items": [
+            "Pre-upload huge video sets",
+            "Cache-Control: private on cart",
+            "Short 5s TTL for price tickers",
+            "Avoids cold-start origin spikes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Stale answers: TTLs and cached files",
+      "body": "Caching creates one classic headache: Contoso uploads an updated shoe.jpg, yet Tokyo shoppers keep seeing yesterday's version because the CDN has a 24-hour TTL.\n\nFor DNS migrations, lower TTL from 86400s down to 60s a day before switching IPs. For CDN assets, embed content hashes in filenames like shoe.a8f31.jpg with long 1-year caching, or send a purge call on urgent edits.",
+      "takeaway": "Version asset URLs with file hashes so updates bypass old CDN entries immediately.",
+      "captions": [
+        "Old shoe.jpg sits cached with a long 24-hour expiry.",
+        "Updating the origin file leaves edge users seeing stale images.",
+        "Publishing shoe.v2.jpg or purging delivers fresh content at once."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "12:00 Cache 24h", "tone": "neutral" },
+          { "label": "12:05 Origin edits", "tone": "warn" },
+          { "label": "12:10 Stale hit", "tone": "bad" },
+          { "label": "Use shoe.v2.jpg", "tone": "good" },
+          { "label": "12:12 Instant fresh", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Find the nearest server, and serve from the edge",
+      "body": "Contoso's Tokyo shoppers now enjoy local speed without building a full datacenter in Japan. GeoDNS hands out the nearest edge IP, and the CDN edge serves cached product pages and images in 18 ms.\n\nOnly personalized cart actions and rare cache misses travel through the origin shield back to Frankfurt, cutting origin bandwidth by over 90%.",
+      "takeaway": "Combine GeoDNS, edge POPs, origin shields, and hashed URLs for fast global delivery.",
+      "captions": [
+        "Requests check browser cache, GeoDNS, and the nearest CDN edge.",
+        "Warm static assets return directly from Tokyo in 18 ms.",
+        "Only rare misses cross the shield back to Frankfurt."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Browser Cache (0 ms)", "sub": "Immutable hashed assets" },
+          { "label": "GeoDNS Nearest POP", "sub": "Routes to edge 198.51.100.5" },
+          { "label": "Tokyo CDN Edge (18 ms)", "sub": "Serves 95% of catalog media" },
+          { "label": "Origin Shield", "sub": "Merges duplicate cache misses" },
+          { "label": "Frankfurt Origin (240 ms)", "sub": "Handles carts and cold reads" }
+        ],
+        "packet": "GET",
+        "roundtrip": true
+      }
+    }
+  ]
+}

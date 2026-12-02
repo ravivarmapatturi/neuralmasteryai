@@ -1,0 +1,239 @@
+{
+  "slug": "sd-search",
+  "title": "Search Systems",
+  "summary": "Replace slow SQL wildcard scans with inverted indexes, text normalization, BM25 relevance ranking, distributed shards, CDC sync, and prefix-trie typeahead.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "08",
+  "moduleTitle": "Storage, Search & Security",
+  "moduleSummary": "Store massive media safely in object buckets, power fast full-text search with inverted indexes, and defend identity and data across every layer.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "LIKE '%red shoes%' melts the database",
+      "body": "Contoso's catalog reaches 5 million products. When shoppers type \"red shoes\" into the search bar, the naive app runs SELECT * FROM products WHERE title LIKE '%red shoes%'.\n\nBecause of the leading % wildcard, PostgreSQL cannot use its B-tree index! Every search scans all 5 million product descriptions for 4,200 ms and burns 100% CPU—whereas an inverted search index answers in 12 ms.",
+      "takeaway": "SQL wildcard queries force full table scans and collapse under real search traffic.",
+      "captions": [
+        "SQL LIKE '%red%' skips B-trees and scans 5 million rows in 4,200 ms.",
+        "An inverted search index maps words straight to matching IDs.",
+        "Search latency plunges 350x down to 12 milliseconds."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Catalog Search Time (5M Products)",
+        "unit": " ms",
+        "bars": [
+          { "label": "SQL LIKE '%'", "value": 4200 },
+          { "label": "Inverted Index", "value": 12, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "An inverted index: look up words, not rows",
+      "body": "A normal database table maps Doc ID -> Words. An inverted index flips that map upside down like a textbook glossary: Word -> Sorted List of Doc IDs (postings list).\n\nLooking up \"red\" jumps straight to [104, 219, 512], and looking up \"shoe\" jumps straight to [104, 219, 405, 512] without reading the other 4,999,996 products at all.",
+      "takeaway": "An inverted index maps every normalized word directly to the sorted list of matching document IDs.",
+      "captions": [
+        "Each normalized keyword owns a row of matching product IDs.",
+        "Looking up 'red' yields 104, 219, and 512 immediately.",
+        "Millions of non-matching products are skipped completely."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 4,
+        "rowLabels": ["red", "run", "shoe"],
+        "colLabels": ["Match1", "Match2", "Match3", "Match4"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "104" }, { "r": 0, "c": 1, "label": "219" }, { "r": 0, "c": 2, "label": "512" },
+          { "r": 1, "c": 0, "label": "104" }, { "r": 1, "c": 1, "label": "380" },
+          { "r": 2, "c": 0, "label": "104" }, { "r": 2, "c": 1, "label": "219" }, { "r": 2, "c": 2, "label": "405" }, { "r": 2, "c": 3, "label": "512" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [2, 0], [2, 1], [2, 2], [2, 3]]
+      }
+    },
+    {
+      "title": "Tokenising and stemming: make words comparable",
+      "body": "What if a product is titled \"Red Running Shoes!\" while a shopper types \"red run shoe\"? An analysis pipeline transforms both index documents and user queries through the exact same steps.\n\nFirst tokenize and strip punctuation, lowercase everything, drop common filler stopwords (\"the\", \"for\"), and stem variants (\"running\" -> \"run\", \"shoes\" -> \"shoe\") so variants match cleanly.",
+      "takeaway": "Run identical lowercasing, stopword removal, and stemming at both index time and query time.",
+      "captions": [
+        "Raw title text enters the text analysis pipeline.",
+        "Lowercasing and punctuation splitting create clean word tokens.",
+        "Stemming folds 'running' and 'shoes' into 'run' and 'shoe'."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Red Running Shoes", "sub": "Raw title text" },
+          { "label": "Lower + Split", "sub": "red, running, shoes" },
+          { "label": "Drop Stopwords", "sub": "Remove 'for', 'the'" },
+          { "label": "Stem Tokens", "sub": "red, run, shoe" }
+        ],
+        "packet": "analyze"
+      }
+    },
+    {
+      "title": "Looking up a query in the inverted index",
+      "body": "When someone searches \"red run\", the search engine fetches the sorted postings lists for \"red\" ([104, 219, 512]) and \"run\" ([104, 380]) and walks two sorted pointers forward to intersect them.\n\nBecause posting lists sit sorted by document ID, intersection runs in linear scan or uses skip pointers to leap over millions of mismatched IDs—pinpointing Doc 104 in single-digit milliseconds.",
+      "takeaway": "Sorted posting lists let search engines intersect multi-word queries fast without scanning unrelated products.",
+      "captions": [
+        "Sorted candidate IDs for red and run align along one axis.",
+        "Two pointers advance through the sorted lists looking for shared IDs.",
+        "Both red and run converge cleanly on Doc 104."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [104, 219, 380, 405, 512],
+        "highlight": [0],
+        "pointers": [
+          { "name": "red", "path": [4, 1, 0], "color": "#dc2626" },
+          { "name": "run", "path": [2, 0], "color": "#2563eb" }
+        ]
+      }
+    },
+    {
+      "title": "Ranking: which match comes first",
+      "body": "Finding 2,000 matching red shoes is only half the job—shoppers only look at the top 10 results. Ranking scores every candidate by relevance. Classic TF-IDF boosts products repeating query words often (Term Frequency) while weighting rare terms higher than common words like \"shoe\" (IDF).\n\nModern engines like Elasticsearch use BM25, which caps word-stuffing returns cleanly and adjusts for title length.",
+      "takeaway": "Rank matching docs with BM25 so rare terms and concise accurate titles beat keyword-stuffed pages.",
+      "captions": [
+        "Left: TF-IDF rewards rare words but lets long keyword spam climb.",
+        "Right: BM25 saturates repeated terms and normalizes title length.",
+        "Combine BM25 text relevance with business signals like stock & rating."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "TF-IDF (Classic)",
+          "tone": "neutral",
+          "items": [
+            "More hits = linearly higher score",
+            "Rare words beat common words",
+            "Long spammy descriptions win",
+            "Good intuition, simple formula"
+          ]
+        },
+        "right": {
+          "title": "BM25 (Modern Ranker)",
+          "tone": "good",
+          "items": [
+            "Diminishing return on repetition",
+            "Penalizes bloated description text",
+            "Tunable length & weight params",
+            "Core ranker inside Lucene/ES"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Shards and replicas: scale and survive",
+      "body": "When 5 million (or 500 million) products exceed one search server's RAM, split the inverted index into Shards (Shard 0 holds docs 0-2.5M, Shard 1 holds 2.5M-5M) plus Replicas of each shard for read capacity and failover.\n\nA coordinator fans the query out to one replica of every shard (scatter-gather), collects each shard's top 10 BM25 hits, and merges the global top 10.",
+      "takeaway": "Shard inverted indexes to fit memory and use replicas plus scatter-gather merging for fast read scale.",
+      "captions": [
+        "Coordinator broadcasts the search query to all index shards.",
+        "Each shard scores its local documents and returns its top 10.",
+        "Coordinator merges shard winners into one ranked global page."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "coord", "label": "Coordinator", "x": -3.1, "y": 0, "sub": "Fans out query" },
+          { "id": "s0", "label": "Shard 0 (2.5M)", "x": 0, "y": 1.3, "sub": "Returns top 10" },
+          { "id": "s1", "label": "Shard 1 (2.5M)", "x": 0, "y": -1.3, "sub": "Returns top 10" },
+          { "id": "mrg", "label": "Merge Top 10", "x": 3.1, "y": 0, "sub": "Global ranking" }
+        ],
+        "edges": [
+          ["coord", "s0"],
+          ["coord", "s1"],
+          ["s0", "mrg"],
+          ["s1", "mrg"]
+        ],
+        "path": ["coord", "s0", "mrg"],
+        "packet": "top 10"
+      }
+    },
+    {
+      "title": "Keeping the index in sync with the database",
+      "body": "Contoso sellers continuously edit prices and mark out-of-stock shoes in PostgreSQL. Never write to Postgres and Elasticsearch in one fragile HTTP endpoint—one timeout leaves search lying about price or stock!\n\nInstead, stream Postgres changes via CDC (Change Data Capture) or a transactional outbox through Kafka into a dedicated search indexer, keeping search within ~1 second of SQL truth.",
+      "takeaway": "Sync your search index asynchronously from PostgreSQL via CDC and Kafka rather than fragile dual writes.",
+      "captions": [
+        "Seller updates product price inside PostgreSQL as source of truth.",
+        "CDC captures the WAL commit and publishes an update to Kafka.",
+        "Search indexer updates the inverted index within one second."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Postgres Edit", "sub": "Source of truth" },
+          { "label": "CDC / Outbox", "sub": "Captures change" },
+          { "label": "Kafka Stream", "sub": "Ordered updates" },
+          { "label": "Search Indexer", "sub": "~1s fresh index" }
+        ],
+        "packet": "sku:9042"
+      }
+    },
+    {
+      "title": "Typeahead: suggestions as you type",
+      "body": "As Maya types s -> sh -> sho -> shoe into the search bar, she expects top query suggestions within 15 ms per keystroke. Storing popular queries in a Prefix Trie lets the server descend character by character to the node \"sho\" and return pre-computed top completions.\n\nAt scale, cache popular 1-to-4-letter prefixes directly in Redis or CDN edges, debounce client keystrokes (150 ms), and never query SQL per letter.",
+      "takeaway": "Power sub-15 ms typeahead using a prefix trie with pre-computed top hits cached at the edge or Redis.",
+      "captions": [
+        "Maya types letters s, sh, sho into Contoso's search box.",
+        "Prefix trie walks down s -> sh -> sho character by character.",
+        "Pre-ranked completions for 'shoe' return in under 15 ms."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "root", "label": "*" },
+          { "id": "r", "label": "r", "parent": "root" },
+          { "id": "s", "label": "s", "parent": "root" },
+          { "id": "re", "label": "re", "parent": "r" },
+          { "id": "red", "label": "red", "parent": "re" },
+          { "id": "sh", "label": "sh", "parent": "s" },
+          { "id": "sho", "label": "sho", "parent": "sh" },
+          { "id": "shoe", "label": "shoe", "parent": "sho" }
+        ],
+        "path": ["root", "s", "sh", "sho", "shoe"]
+      }
+    },
+    {
+      "title": "Not a database, and other traps",
+      "body": "Treat search engines as derived read indexes, never your primary database. They trade away strict ACID transactions and cross-document joins, and Lucene segment refreshes introduce ~1 second of eventual consistency.\n\nAlso avoid deep page=1000 offsets (use search_after cursors instead) and size shards sensibly around 10-50 GB so cluster RAM never fragments across thousands of tiny shards.",
+      "takeaway": "Keep source of truth in SQL, use search_after cursors for deep results, and size search shards 10-50 GB.",
+      "captions": [
+        "Four operational habits keep production search clusters healthy.",
+        "Always treat Elasticsearch as rebuildable from PostgreSQL.",
+        "Use search_after cursors and sensible shard counts."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Not Primary Storage", "text": "Keep source truth in SQL so search can rebuild anytime.", "tone": "warn" },
+          { "title": "1s Refresh Lag", "text": "Read newly created items from SQL, not search index.", "tone": "neutral" },
+          { "title": "Use search_after", "text": "Deep offset=50000 forces sorting across every shard.", "tone": "bad" },
+          { "title": "Size Shards 10-50 GB", "text": "Too many tiny shards waste heap memory and CPU.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Search is an index built ahead of time",
+      "body": "Contoso replaces painful 4-second SQL wildcard scans with a full search pipeline: typeahead tries answer keystrokes in 15 ms, text analyzers normalize words, sharded inverted indexes score candidates with BM25 in 12 ms, and CDC keeps every price change fresh within one second.\n\nDoing index work ahead of time at write time makes read-time search feel instant.",
+      "takeaway": "Do the work at index time so query time only intersects sorted postings and merges top BM25 scores.",
+      "captions": [
+        "Keystrokes hit fast edge-cached prefix tries for instant hints.",
+        "Full queries analyze text and score sharded inverted indexes.",
+        "PostgreSQL plus CDC continuously keeps search fresh."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Typeahead Trie + Redis", "sub": "Prefix completions in < 15 ms" },
+          { "label": "Text Analyzer", "sub": "Tokenize, lowercase, stem words" },
+          { "label": "Sharded Inverted Index", "sub": "BM25 scoring in 12 ms" },
+          { "label": "Postgres + CDC Sync", "sub": "Source of truth streamed in ~1s" }
+        ],
+        "packet": "search",
+        "roundtrip": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,231 @@
+{
+  "slug": "sd-object-storage",
+  "title": "Object Storage & Media",
+  "summary": "Move large photos and videos off app server disks into durable object buckets with presigned uploads, lifecycle tiers, and CDN edge delivery.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "08",
+  "moduleTitle": "Storage, Search & Security",
+  "moduleSummary": "Store massive media safely in object buckets, power fast full-text search with inverted indexes, and defend identity and data across every layer.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Photos and videos fill the web server disk",
+      "body": "Contoso sellers upload 8 MB product photos and 120 MB product demo clips straight onto the web server's 100 GB local disk. Within weeks, OS files, logs, photos, and videos push disk usage to 100%.\n\nEven worse, when auto-scaling launches a second web server, that new box has none of the photos uploaded to Server 1! Large binary media never belongs on stateless app server disks.",
+      "takeaway": "Storing user uploads on local web-server disks breaks horizontal scaling and exhausts finite disk space.",
+      "captions": [
+        "App server disk fills rapidly with OS logs, photos, and videos.",
+        "Once full, new uploads crash with out-of-space errors.",
+        "Stateless web servers cannot share local uploads across an auto-scaled fleet."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "App Server Local Disk (100 GB)",
+        "vertical": true,
+        "slots": 4,
+        "items": [
+          { "label": "OS + Runtime" },
+          { "label": "Logs 15 GB" },
+          { "label": "Photos 40 GB" },
+          { "label": "Videos 35 GB" }
+        ]
+      }
+    },
+    {
+      "title": "Block, file and object storage",
+      "body": "Cloud infrastructure offers three storage models. Block storage (like EBS) acts as fast raw hard-drive volumes mounted to one virtual machine—ideal for PostgreSQL.\n\nFile storage (like EFS/NFS) gives shared directories for legacy team apps. Object storage (like S3 or Azure Blob) replaces folders with flat buckets and HTTP URLs, scaling to exabytes of photos and videos cheaply.",
+      "takeaway": "Use block storage for databases, file storage for shared POSIX folders, and object storage for media blobs.",
+      "captions": [
+        "Three cloud storage models solve completely different jobs.",
+        "Block volumes attach fast raw SSD chunks to database VMs.",
+        "Object buckets hold billions of media files accessible over HTTP."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Block Storage (EBS)", "text": "Fast raw disk attached to 1 VM; powers databases.", "tone": "neutral" },
+          { "title": "File Storage (NFS)", "text": "Shared POSIX directory tree mounted across servers.", "tone": "neutral" },
+          { "title": "Object Storage (S3)", "text": "Buckets + keys over HTTP; scales virtually forever.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Buckets, keys and a simple HTTP API",
+      "body": "In object storage, you create a bucket named contoso-media and store each file under a unique string key like products/9042/hero.jpg. Although slashes look like folders, the store is actually a giant distributed hash map.\n\nClients talk to it via standard HTTP: PUT stores the blob, GET fetches bytes, DELETE removes it, and immutable objects receive content checksums (ETags).",
+      "takeaway": "Object storage organizes immutable blobs in flat buckets addressed by string keys over simple HTTP APIs.",
+      "captions": [
+        "Seller uploads hero.jpg via an HTTP PUT to bucket contoso-media.",
+        "Object router hashes the key across distributed storage nodes.",
+        "Storage confirms durability and returns a checksum ETag."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "PUT /9042/hero.jpg", "sub": "8 MB photo" },
+          { "label": "Object Router", "sub": "Flat key lookup" },
+          { "label": "Blob Cluster", "sub": "Saved + ETag" }
+        ],
+        "packet": "PUT 8 MB",
+        "returnPacket": "200 + ETag"
+      }
+    },
+    {
+      "title": "How the data survives: copies and erasure coding",
+      "body": "Object stores advertise 99.999999999% (11 nines) yearly durability by spreading shards across multiple independent buildings. Saving 3 full copies of 6 GB of media uses 18 GB (200% overhead).\n\nFor larger warm objects, stores use erasure coding (like Reed-Solomon 6+3): split 6 GB into 6 data pieces + 3 parity pieces (9 GB total). Any 3 buildings can burn down and all 6 GB rebuild cleanly at half the cost!",
+      "takeaway": "Erasure coding achieves 11-nines durability at 1.5x overhead instead of expensive 3x full replication.",
+      "captions": [
+        "Raw source media takes 6 GB across seller product pages.",
+        "Storing 3 full replicas triples disk usage to 18 GB.",
+        "Erasure coding (6+3) survives 3 node losses using only 9 GB."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Space Used for 6 GB Durable Media",
+        "unit": " GB",
+        "bars": [
+          { "label": "Raw 6 GB", "value": 6 },
+          { "label": "Erasure 6+3", "value": 9, "highlight": true },
+          { "label": "3x Replicas", "value": 18 }
+        ]
+      }
+    },
+    {
+      "title": "Presigned URL: let the browser upload directly",
+      "body": "Routing 120 MB video uploads through Contoso's API servers burns app bandwidth and ties up HTTP workers. Instead, ask Contoso's API for a Presigned URL (takes 5 ms): a cryptographically signed URL valid for 5 minutes to PUT products/9042/clip.mp4.\n\nThe seller's browser then uploads all 120 MB straight into the object bucket, leaving Contoso app servers totally untouched!",
+      "takeaway": "Use short-lived presigned URLs so client browsers stream big media straight to object storage.",
+      "captions": [
+        "Browser asks Contoso API for a signed 5-minute upload URL.",
+        "API generates the cryptographic signature in 5 ms and returns it.",
+        "Browser uploads all 120 MB directly into the object bucket."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "brw", "label": "Seller Browser", "x": -3.1, "y": 0, "sub": "Has 120 MB clip" },
+          { "id": "api", "label": "Contoso API", "x": 0.4, "y": 1.3, "sub": "Signs URL (5ms)" },
+          { "id": "s3", "label": "Object Bucket", "x": 2.8, "y": -0.6, "sub": "Direct PUT 120MB" }
+        ],
+        "edges": [
+          ["brw", "api", "1. sign"],
+          ["brw", "s3", "2. upload"]
+        ],
+        "path": ["brw", "api", "brw", "s3"],
+        "packet": "direct PUT"
+      }
+    },
+    {
+      "title": "Multipart upload, then save the metadata",
+      "body": "Uploading a single 120 MB clip over coffee-shop Wi-Fi risks dropping at 98%. Multipart uploads slice the video into twelve 10 MB parts and upload multiple chunks in parallel.\n\nIf Part 7 fails, the browser retries just Part 7 instead of starting over! Once CompleteMultipart joins the parts, the browser notifies Contoso's API to record the key, file size, and product_id=9042 in PostgreSQL.",
+      "takeaway": "Use multipart uploads to parallelize big files, retry single failed chunks, and finalize DB metadata last.",
+      "captions": [
+        "Browser splits the 120 MB clip into twelve 10 MB chunks.",
+        "Chunks upload in parallel; only failed Part 7 retries.",
+        "After completion, Postgres saves the verified media key."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Split 12 parts", "tone": "neutral" },
+          { "label": "2. Upload parallel", "tone": "good" },
+          { "label": "3. Retry part 7", "tone": "warn" },
+          { "label": "4. Merge object", "tone": "good" },
+          { "label": "5. Save DB row", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Lifecycle tiers: pay less for cold data",
+      "body": "Old holiday campaign videos rarely get watched after January, yet storing petabytes in hot Standard storage ($0.023/GB/month) drains cloud budgets.\n\nObject lifecycle rules move objects automatically as they age: 0-30 days stay in Standard, 30-365 days drop to Infrequent Access (~50% cheaper), and >1 year move to Glacier cold archive (~80% cheaper), while abandoned temp uploads auto-delete after 7 days.",
+      "takeaway": "Configure lifecycle policies to transition aging files down to colder storage tiers automatically.",
+      "captions": [
+        "Fresh product media starts in fast Standard hot storage.",
+        "After 30 days and 1 year, rules step files down to cheaper tiers.",
+        "Stale temporary uploads expire cleanly without manual scripts."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Standard Hot ($0.023/GB)", "sub": "0-30 days: active product pages" },
+          { "label": "Infrequent Access ($0.012/GB)", "sub": "30-365 days: older seasonal items" },
+          { "label": "Cold Archive ($0.004/GB)", "sub": ">1 year: legal & compliance media" },
+          { "label": "Auto-Expire Temp Uploads", "sub": "Clean orphaned files after 7 days" }
+        ],
+        "packet": "age",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Serve media through a CDN",
+      "body": "Never expose raw object bucket URLs directly to millions of shoppers. Put a CDN in front of your private bucket using Origin Access Control so only the CDN can read from S3.\n\nThe CDN caches popular hero.jpg photos near shoppers in Tokyo and Berlin for 18 ms loads, compresses headers, and protects you from paying high direct object-storage egress fees.",
+      "takeaway": "Put a CDN in front of a private bucket to cut latency, shrink egress bills, and lock down bucket access.",
+      "captions": [
+        "Shoppers request product photos through the edge CDN domain.",
+        "The CDN fetches rare misses privately from the locked bucket.",
+        "Cached 8 MB photos stream cleanly from nearby edge POPs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Shopper", "sub": "img.contoso.shop" },
+          { "label": "CDN Edge POP", "sub": "Caches hero.jpg" },
+          { "label": "Private Bucket", "sub": "CDN-only access" }
+        ],
+        "packet": "GET hero.jpg",
+        "returnPacket": "18 ms edge"
+      }
+    },
+    {
+      "title": "Public buckets, drift and hot prefixes",
+      "body": "Four common object-storage bugs hurt production shops. Leaving a bucket wide-open public exposes private seller invoices; keep buckets private and serve via CDN or short signed URLs.\n\nClean up aborted multipart chunks via lifecycle rules so hidden incomplete parts do not leak money, sweep deleted DB references periodically, and avoid chronological keys at >5,000 writes/sec.",
+      "takeaway": "Keep buckets private, purge abandoned multipart fragments, and reconcile DB metadata drift.",
+      "captions": [
+        "Four practical traps trip up real media storage pipelines.",
+        "Block public bucket flags and auto-abort stalled multiparts.",
+        "Reconcile orphaned uploads whose database write failed."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Private Buckets Always", "text": "Allow reads only via CDN OAC or signed URLs.", "tone": "bad" },
+          { "title": "Abort Stale Multiparts", "text": "Auto-delete incomplete part chunks after 48 hours.", "tone": "warn" },
+          { "title": "Sweep Orphan Files", "text": "Temp prefix expires unlinked uploads after 7 days.", "tone": "neutral" },
+          { "title": "Spread Hot Prefixes", "text": "Start keys with hash/UUID under massive write rates.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Bytes in the bucket, facts in the database",
+      "body": "Contoso splits storage responsibilities cleanly: heavy 8 MB photos and 120 MB videos stream straight from seller browsers into private object storage via presigned multipart uploads and reach shoppers via the CDN.\n\nMeanwhile, PostgreSQL stays lean and fast, storing only lightweight metadata rows (product_id, object_key, bytes, content_type) rather than bloated binary blobs.",
+      "takeaway": "Keep large binary bytes in object storage + CDN, and store only compact keys and metadata in SQL.",
+      "captions": [
+        "Left: object storage and CDNs own durable bytes and edge speed.",
+        "Right: PostgreSQL tracks only compact keys, sizes, and permissions.",
+        "Stateless app servers never store a single uploaded byte on disk."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Object Bucket + CDN",
+          "tone": "good",
+          "items": [
+            "8 MB photos & 120 MB videos",
+            "11-nines erasure durability",
+            "Direct browser presigned PUT",
+            "18 ms global CDN delivery"
+          ]
+        },
+        "right": {
+          "title": "Postgres Metadata",
+          "tone": "good",
+          "items": [
+            "Stores sku, bucket key, bytes",
+            "Fast indexed product joins",
+            "Zero heavy BLOB bloat",
+            "Small quick DB backups"
+          ]
+        }
+      }
+    }
+  ]
+}

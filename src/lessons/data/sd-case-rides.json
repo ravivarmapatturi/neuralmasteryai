@@ -1,0 +1,260 @@
+{
+  "slug": "sd-case-rides",
+  "title": "Design Courier Matching",
+  "summary": "Build Contoso Deliver to ingest 25,000 live GPS pings/sec into a geospatial index, prevent double-booking with atomic locks, and shard cleanly by city.",
+  "minutes": 10,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "09",
+  "moduleTitle": "Design Case Studies",
+  "moduleSummary": "Apply scale, caching, queues, and storage trade-offs to six end-to-end production systems.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Contoso Deliver: couriers on bikes, orders on phones",
+      "body": "Contoso Deliver dispatches local bike couriers to deliver sneaker orders in under 45 minutes. One hundred thousand active couriers ping their GPS coordinates every 4 seconds while shoppers submit 500,000 delivery orders per day.\n\nYou must track moving riders in real time, find nearby free bikes fast, and guarantee two shoppers NEVER book the exact same courier.",
+      "takeaway": "Real-time dispatch pairs massive ephemeral location writes with strict single-winner courier assignment.",
+      "captions": [
+        "100,000 bike couriers stream live GPS coordinates every 4 seconds.",
+        "Geo Matcher locates nearby available riders for incoming orders.",
+        "One courier is atomically locked to each new shopper order."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "100k Couriers", "sub": "GPS every 4s" },
+          { "label": "Geo Matcher", "sub": "Nearby index" },
+          { "label": "Shopper Order", "sub": "Needs 1 rider" },
+          { "label": "Atomic Lock", "sub": "1 courier wins" }
+        ],
+        "packet": "lat, lon"
+      }
+    },
+    {
+      "title": "Back-of-envelope: locations dwarf orders",
+      "body": "Check the imbalance: 100,000 bikes pinging every 4 seconds generate 25,000 location writes/sec constantly! By contrast, 500,000 daily orders average only ~6 orders/sec (~30 orders/sec at evening dinner/shopping peaks).\n\nEven factoring 10 candidate lookups per order (~300 reads/s), raw location writes outnumber order writes by nearly 1,000 to 1—demanding completely separate storage.",
+      "takeaway": "GPS ingestion (25,000 writes/sec) dwarfs order creation (30 peak/sec) and belongs in memory, not SQL.",
+      "captions": [
+        "Order creation averages 6 writes/s and peaks around 30/s.",
+        "Matching searches hit roughly 300 geo lookups per second.",
+        "Courier GPS updates storm in at 25,000 writes every second."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Deliver Load Comparison",
+        "unit": " /s",
+        "bars": [
+          { "label": "Orders peak", "value": 30 },
+          { "label": "Geo lookups", "value": 300 },
+          { "label": "GPS writes", "value": 25000, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "API and data model: two worlds, two stores",
+      "body": "Split the architecture cleanly into two stores. Ephemeral live positions arrive at PUT /v1/couriers/location and write straight into in-memory Redis (with a 30-second TTL—if a phone dies, stale dots vanish automatically).\n\nDurable trips (POST /v1/orders) live in PostgreSQL with an explicit state machine: NEW -> MATCHING -> OFFERED -> ASSIGNED -> DELIVERED.",
+      "takeaway": "Keep volatile 4-second GPS positions in expiring RAM and durable trip state machines in ACID SQL.",
+      "captions": [
+        "Left: ephemeral courier pings live strictly in fast expiring RAM.",
+        "Right: durable trips, states, and payouts live in ACID PostgreSQL.",
+        "Never hammer relational disks with 25,000 overwrite GPS rows/sec."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Live Locations (RAM)",
+          "tone": "good",
+          "items": [
+            "PUT /couriers/location (4s)",
+            "25,000 writes/sec in Redis",
+            "30s TTL evicts offline bikes",
+            "Last-known coord overwrites"
+          ]
+        },
+        "right": {
+          "title": "Orders & Trips (SQL)",
+          "tone": "neutral",
+          "items": [
+            "POST /orders (30 peak/sec)",
+            "ACID Postgres trip history",
+            "NEW -> OFFERED -> ASSIGNED",
+            "Accurate courier pay audit"
+          ]
+        }
+      }
+    },
+    {
+      "title": "High level: live positions live in memory",
+      "body": "Follow the two paths. Couriers ping Location Ingest gateways every 4 seconds, updating their current coordinates and status (free vs busy) inside the In-Memory Geo Index.\n\nWhen Maya places an order, Matcher queries the Geo Index for free couriers within 3 km, ranks top candidates, and records a durable atomic assignment in the Trips DB.",
+      "takeaway": "Location ingest feeds RAM continuously while Matching bridges fast geo reads to durable trip locks.",
+      "captions": [
+        "100k couriers stream coordinates continuously into Redis Geo.",
+        "Shopper order asks Matcher to scan nearby available riders.",
+        "Confirmed matches write durably into the Trips SQL store."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "cr", "label": "100k Couriers", "x": -3.1, "y": 1.3, "sub": "Ping 4s" },
+          { "id": "ing", "label": "Loc Ingest", "x": -0.3, "y": 1.3, "sub": "25k writes/s" },
+          { "id": "geo", "label": "In-Mem Geo", "x": 2.7, "y": 1.3, "sub": "30s TTL index" },
+          { "id": "sh", "label": "Shopper Order", "x": -3.1, "y": -1.3, "sub": "30 peak/s" },
+          { "id": "mat", "label": "Matcher Svc", "x": -0.3, "y": -1.3, "sub": "Find & lock" },
+          { "id": "db", "label": "Trips DB", "x": 2.7, "y": -1.3, "sub": "Durable ACID" }
+        ],
+        "edges": [
+          ["cr", "ing"],
+          ["ing", "geo"],
+          ["sh", "mat"],
+          ["mat", "geo", "nearby"],
+          ["mat", "db", "assign"]
+        ],
+        "path": ["sh", "mat", "geo", "mat", "db"],
+        "packet": "match"
+      }
+    },
+    {
+      "title": "Geospatial index for moving couriers",
+      "body": "Scanning 100,000 rows in SQL with BETWEEN lat AND lon is slow and fails around 2D borders. Instead, divide the map into spatial grid buckets using Geohash prefixes, Uber H3 hexagons, or a Quadtree (or Redis GEOSEARCH).\n\nOrder ORD falls inside cell (1,1). Checking just that cell plus its 8 surrounding neighbor cells instantly finds couriers C1, C2, and C3 in ~2 ms while ignoring 99,985 distant bikes!",
+      "takeaway": "Index 2D rider positions with Geohash/H3 cells and query the center cell plus its 8 neighbors.",
+      "captions": [
+        "City map divides cleanly into indexed spatial grid cells.",
+        "Order ORD lands at cell (1,1), surrounded by nearby couriers.",
+        "Scanning only adjacent neighbor cells yields C1, C2, C3 in 2 ms."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 4,
+        "rowLabels": ["Lat 3", "Lat 2", "Lat 1", "Lat 0"],
+        "colLabels": ["Lon0", "Lon1", "Lon2", "Lon3"],
+        "cells": [
+          { "r": 0, "c": 1, "label": "C3" },
+          { "r": 1, "c": 1, "label": "ORD" },
+          { "r": 1, "c": 2, "label": "C1" },
+          { "r": 2, "c": 1, "label": "C2" },
+          { "r": 2, "c": 2, "label": "free" }
+        ],
+        "order": [[1, 1], [1, 2], [2, 1], [0, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Matching: find nearby, rank, then offer",
+      "body": "Finding 15 couriers within 3 km is just step one—straight-line distance ignores one-way bridges and river crossings! Matcher filters out busy couriers, calls a lightweight ETA service for street travel time and courier acceptance score, and ranks the top 3.\n\nInstead of blasting 3 riders at once, send an exclusive 15-second push offer to Courier C1 first.",
+      "takeaway": "Narrow candidates with fast spatial cells, rank by street ETA, and dispatch sequential 15-second offers.",
+      "captions": [
+        "Matcher pulls candidates from the order's 9-cell geohash ring.",
+        "Scoring ranks top 3 riders by real street ETA rather than crow flies.",
+        "Top candidate C1 receives an exclusive 15-second acceptance offer."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Order Cell #9q8", "sub": "Scan 9 cells" },
+          { "label": "15 Candidates", "sub": "Free riders" },
+          { "label": "Rank Top 3", "sub": "Street ETA + score" },
+          { "label": "15s Offer -> C1", "sub": "Exclusive lock" }
+        ],
+        "packet": "offer 15s"
+      }
+    },
+    {
+      "title": "Never double-book a courier",
+      "body": "Suppose two orders near Main Street pick Courier C1 in the exact same millisecond! Matcher prevents double-booking by acquiring an atomic lock: Redis SET lock:courier:C1 order_A NX PX 15000 (plus a DB unique partial index on active trips).\n\nOrder A wins the atomic compare-and-set; Order B immediately fails NX, skips C1 without waiting, and offers to Courier C2 cleanly.",
+      "takeaway": "Use atomic compare-and-set locks (SET NX + DB uniqueness) so two matchers never assign the same courier.",
+      "captions": [
+        "Two simultaneous orders both pick top-ranked Courier C1.",
+        "Atomic Redis SET NX grants the 15s lock strictly to Order A.",
+        "Order B sees the failure immediately and moves on to Courier C2."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Ord A & B pick C1", "tone": "warn" },
+          { "label": "SET lock:C1 NX", "tone": "neutral" },
+          { "label": "Ord A locks C1!", "tone": "good" },
+          { "label": "Ord B fails fast", "tone": "good" },
+          { "label": "Ord B offers C2", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Scale it: shard by city and price the surge",
+      "body": "Couriers in Tokyo never deliver sneakers in New York! Sharding both Redis Geo clusters and Matcher instances cleanly by city (or region ID) keeps every spatial lookup local to one small in-memory shard.\n\nMeanwhile, a streaming Flink job counts active orders vs idle couriers inside each H3 hexagon every 60 seconds to publish live delivery surge multipliers cleanly.",
+      "takeaway": "Shard geo-dispatch clusters by city and compute surge ratios per hexagon on a 60-second stream.",
+      "captions": [
+        "Incoming pings and orders route immediately by city shard.",
+        "NYC, London, and Tokyo each run isolated in-memory geo indexes.",
+        "Cross-city independence lets Contoso Deliver scale smoothly."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "cr", "label": "City Router", "x": -3.0, "y": 0, "sub": "Route by city" },
+          { "id": "nyc", "label": "NYC Shard", "x": 1.8, "y": 1.4, "sub": "Local Geo + Match" },
+          { "id": "lon", "label": "London Shard", "x": 1.8, "y": 0, "sub": "Local Geo + Match" },
+          { "id": "tok", "label": "Tokyo Shard", "x": 1.8, "y": -1.4, "sub": "Local Geo + Match" }
+        ],
+        "edges": [
+          ["cr", "nyc"],
+          ["cr", "lon"],
+          ["cr", "tok"]
+        ],
+        "path": ["cr", "tok"],
+        "packet": "city=TYO"
+      }
+    },
+    {
+      "title": "Ghost couriers, ignored offers and crashed matchers",
+      "body": "Real dispatch handles messy phone edge cases. A rider entering a dead tunnel stops pinging—their 30-second location TTL clears ghost dots automatically. If C1 ignores an offer, the 15-second lock expires and Matcher offers to C2.\n\nIf a Matcher pod crashes mid-dispatch, a background sweeper re-queues any order stuck in MATCHING past 20 seconds, and checking 9 cells covers geohash borders.",
+      "takeaway": "Expire ghost riders via 30s TTLs, timeout ignored 15s offers, and rescue stalled orders via sweepers.",
+      "captions": [
+        "Four resilience guards keep real-world deliveries moving smoothly.",
+        "Expiring TTLs automatically clear dropped phone connections.",
+        "Nine-cell queries prevent missing riders right across grid borders."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "30s Ghost TTL", "text": "Drop offline bikes from geo index if no ping in 30s.", "tone": "good" },
+          { "title": "15s Offer Expiry", "text": "Auto-release ignored offer locks and advance to C2.", "tone": "good" },
+          { "title": "Stuck-Order Sweeper", "text": "Re-match orders lingering in MATCHING past 20s.", "tone": "warn" },
+          { "title": "9-Cell Border Scan", "text": "Always check center geohash plus 8 surrounding cells.", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Contoso Deliver: fast reads of now, careful writes of who",
+      "body": "Contoso Deliver thrives by treating live coordinates and legal trip assignments as two completely different classes of truth.\n\nTwenty-five thousand location pings per second flow cheaply into city-sharded expiring RAM indexes for 2 ms spatial reads, while durable ACID trip locks ensure no bike courier ever gets double-booked.",
+      "takeaway": "Separate high-rate ephemeral spatial RAM from low-rate atomic database locks sharded by city.",
+      "captions": [
+        "Left: live locations optimize for 25,000 RAM writes and fast 2 ms scans.",
+        "Right: trip assignments optimize for atomic locks and ACID auditability.",
+        "Matching both cleanly powers reliable sub-45-minute deliveries."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Fast Reads of 'Now'",
+          "tone": "good",
+          "items": [
+            "25,000 GPS pings/sec in RAM",
+            "Geohash 9-cell scan in 2 ms",
+            "30s TTL cleans ghost bikes",
+            "Sharded cleanly by city"
+          ]
+        },
+        "right": {
+          "title": "Careful Writes of 'Who'",
+          "tone": "good",
+          "items": [
+            "Atomic SET NX prevents double-book",
+            "15s offer lock + retry fallback",
+            "ACID Postgres trip state history",
+            "Accurate courier payout audit"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "slug": "sd-transactions",
+  "title": "Distributed Transactions",
+  "summary": "Keep multi-service checkouts consistent without cross-service ACID by comparing two-phase commit against sagas, compensating actions, outboxes, and dedupe.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "07",
+  "moduleTitle": "Distributed Systems Core",
+  "moduleSummary": "Reason about replica consistency promises, majority consensus, cross-service sagas, and causal ordering without shared clocks.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Charged for an order that was never created",
+      "body": "Maya checks out an $89 pair of Runner M9 shoes across three Contoso microservices: Orders creates pending order #4821, Payments charges her card $89, and then Inventory responds \"0 left in stock!\"\n\nBecause each service owns its own separate database, Inventory's failure does not roll back Payments automatically. Maya gets charged $89 while receiving zero shoes.",
+      "takeaway": "When workflows span multiple service databases, mid-flight failures leave half-completed state.",
+      "captions": [
+        "Orders inserts pending order #4821 into its own database.",
+        "Payments bills Maya's card $89 on a separate payment store.",
+        "Inventory fails with 0 stock, leaving Maya charged without shoes."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Orders DB", "sub": "Saved #4821" },
+          { "label": "Payments DB", "sub": "Charged $89 OK" },
+          { "label": "Inventory DB", "sub": "0 stock! Fails", "color": "#fca5a5" },
+          { "label": "Broken State", "sub": "Paid, no shoes!", "color": "#fca5a5" }
+        ],
+        "packet": "checkout"
+      }
+    },
+    {
+      "title": "A transaction cannot span services, so we coordinate",
+      "body": "Inside one PostgreSQL server, BEGIN ... COMMIT locks rows and rolls back cleanly in milliseconds. Across independent microservices—possibly using Postgres, Stripe APIs, and Redis—there is no single transaction manager.\n\nTo keep workflows consistent across boundaries, engineers coordinate using either synchronous locking (Two-Phase Commit) or asynchronous multi-step workflows (Sagas).",
+      "takeaway": "Since single-DB ACID stops at service boundaries, cross-service workflows require explicit coordination.",
+      "captions": [
+        "Left: single databases handle atomic rollback internally.",
+        "Right: separate microservices require explicit cross-step protocols.",
+        "Choose between blocking locks (2PC) or compensating sagas."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Single DB (Local ACID)",
+          "tone": "neutral",
+          "items": [
+            "All tables on one engine",
+            "BEGIN / ROLLBACK built in",
+            "Locks clear in milliseconds"
+          ]
+        },
+        "right": {
+          "title": "Across Microservices",
+          "tone": "good",
+          "items": [
+            "Separate private databases",
+            "External HTTP/API calls",
+            "Need 2PC or Saga patterns"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Two-phase commit, phase 1: prepare and vote",
+      "body": "Two-Phase Commit (2PC) tries to keep strict ACID across nodes using a Coordinator. In Phase 1 (Prepare), the Coordinator asks Orders, Payments, and Inventory: \"Lock your rows, write undo logs to disk, and tell me if you can commit.\"\n\nIf all three reply YES, success is guaranteed. If even one replies NO (out of stock!), Phase 2 tells all participants to abort cleanly.",
+      "takeaway": "Phase 1 of 2PC asks every database to lock rows and vote YES or NO before anyone commits.",
+      "captions": [
+        "Coordinator sends Prepare to Orders, Payments, and Inventory.",
+        "Each database acquires locks, logs changes, and votes YES.",
+        "All participants stay frozen holding locks waiting for Phase 2."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "coord", "label": "Coordinator", "x": -2.8, "y": 0, "sub": "Phase 1: Prepare" },
+          { "id": "ord", "label": "Orders DB", "x": 2.1, "y": 1.4, "sub": "Locked -> YES" },
+          { "id": "pay", "label": "Payments DB", "x": 2.1, "y": 0, "sub": "Locked -> YES" },
+          { "id": "inv", "label": "Inventory DB", "x": 2.1, "y": -1.4, "sub": "Locked -> YES" }
+        ],
+        "edges": [
+          ["coord", "ord", "prepare"],
+          ["coord", "pay", "prepare"],
+          ["coord", "inv", "prepare"]
+        ],
+        "path": ["coord", "ord", "coord", "pay", "coord", "inv"],
+        "packet": "prepare"
+      }
+    },
+    {
+      "title": "Phase 2: commit, and the blocking problem",
+      "body": "In Phase 2, the Coordinator logs COMMIT and sends Commit commands to every participant so they apply changes and release locks.\n\nHere is the fatal catch: if the Coordinator crashes right after collecting YES votes before broadcasting Commit, participants dare not unilaterally abort or commit! Locks stay frozen across all three databases until the Coordinator reboots—blocking unrelated shoppers.",
+      "takeaway": "Two-Phase Commit holds cross-service locks hostage if the coordinator fails between phases.",
+      "captions": [
+        "All databases voted YES and hold live row locks.",
+        "Coordinator logs Commit, then crashes before notifying peers.",
+        "Participants stay blocked indefinitely until the coordinator recovers."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Phase 1: All YES", "tone": "good" },
+          { "label": "Locks held tight", "tone": "warn" },
+          { "label": "Coordinator dies!", "tone": "bad" },
+          { "label": "Peers stuck open", "tone": "bad" },
+          { "label": "Shop blocked", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Saga 1: services react to each other’s events",
+      "body": "Modern microservices avoid 2PC locks by using Sagas: a sequence of independent local ACID transactions linked by messages. In a Choreography Saga, there is no central boss.\n\nOrders saves #4821 and emits OrderCreated. Payments listens, charges $89, and emits PaymentSucceeded. Inventory listens, reserves 1 pair, and emits StockReserved, letting Orders mark #4821 Confirmed.",
+      "takeaway": "A Choreography Saga chains local transactions via domain events with zero central coordinator.",
+      "captions": [
+        "Orders commits locally and emits OrderCreated.",
+        "Payments charges $89 and emits PaymentSucceeded.",
+        "Inventory reserves stock without holding cross-service locks."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "OrderCreated", "sub": "Orders local TX" },
+          { "label": "PaySucceeded", "sub": "Payments ($89)" },
+          { "label": "StockReserved", "sub": "Inventory (-1)" },
+          { "label": "OrderConfirmed", "sub": "Zero held locks!" }
+        ],
+        "packet": "event"
+      }
+    },
+    {
+      "title": "Saga 2: one orchestrator drives the steps",
+      "body": "When a checkout saga grows to seven or eight steps, choreography events turn into spaghetti that is hard to trace. An Orchestration Saga puts one dedicated Checkout Orchestrator in charge of the state machine.\n\nThe orchestrator explicitly commands Step 1 (Orders: Pending), waits for reply, commands Step 2 (Payments: Charge $89), then Step 3 (Inventory: Reserve). All workflow logic sits clearly in one file.",
+      "takeaway": "Use an Orchestration Saga when workflows grow beyond three steps so state stays visible in one place.",
+      "captions": [
+        "Checkout Orchestrator owns the full workflow state machine.",
+        "It directs Orders, Payments, and Inventory step by step.",
+        "Each service still commits fast local ACID transactions only."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "orch", "label": "Saga Engine", "x": -2.9, "y": 0, "sub": "Drives steps 1-3" },
+          { "id": "s1", "label": "1. Orders", "x": 2.0, "y": 1.4, "sub": "Pending #4821" },
+          { "id": "s2", "label": "2. Payments", "x": 2.0, "y": 0, "sub": "Charge $89" },
+          { "id": "s3", "label": "3. Inventory", "x": 2.0, "y": -1.4, "sub": "Reserve 1" }
+        ],
+        "edges": [
+          ["orch", "s1", "step 1"],
+          ["orch", "s2", "step 2"],
+          ["orch", "s3", "step 3"]
+        ],
+        "path": ["orch", "s1", "orch", "s2", "orch", "s3"],
+        "packet": "cmd"
+      }
+    },
+    {
+      "title": "A step fails: run the compensations backwards",
+      "body": "Since Payments already committed $89 before Inventory noticed 0 stock, you cannot database-ROLLBACK Payments. Instead, Sagas undo completed steps by executing explicit compensating actions in reverse order.\n\nStep 3 fails -> Orchestrator calls Undo 2 (Refund $89 via Payments) -> Undo 1 (Mark Order #4821 Canceled). Compensating events preserve a complete audit trail too!",
+      "takeaway": "Sagas recover from mid-workflow failures by running explicit undo actions backwards over completed steps.",
+      "captions": [
+        "Steps 1 and 2 commit Order Pending and Charge $89.",
+        "Step 3 finds 0 shoes in stock and triggers rollback mode.",
+        "Orchestrator runs Refund $89 and Cancel Order in reverse."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Order Pending", "tone": "good" },
+          { "label": "2. Charge $89", "tone": "good" },
+          { "label": "3. Stock = 0!", "tone": "bad" },
+          { "label": "Undo: Refund $89", "tone": "warn" },
+          { "label": "Undo: Cancel #4821", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "The transactional outbox: save and publish atomically",
+      "body": "Consider a subtle crash bug: Orders saves #4821 to PostgreSQL, then crashes 1 ms before sending OrderCreated to Kafka—leaving the saga stalled forever!\n\nFix it with the Transactional Outbox: inside the exact same SQL transaction, insert order #4821 into orders AND insert the event row into an outbox table. A background relay (or Debezium CDC) reads outbox rows and publishes them safely to Kafka.",
+      "takeaway": "Write business state and an outbox event row inside one single SQL commit so events never vanish.",
+      "captions": [
+        "Checkout writes both the order row and outbox row in one SQL TX.",
+        "Because both commit atomically, crashes cannot drop the event.",
+        "A relay worker reads the outbox table and publishes to Kafka."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "1 SQL BEGIN", "sub": "Orders + Outbox" },
+          { "label": "Atomic COMMIT", "sub": "Both saved safely" },
+          { "label": "Outbox Relay", "sub": "Polls or CDC" },
+          { "label": "Kafka Topic", "sub": "Guaranteed emit" }
+        ],
+        "packet": "outbox"
+      }
+    },
+    {
+      "title": "Idempotent consumers: duplicates are normal",
+      "body": "What if the Outbox Relay publishes message m101 to Kafka, crashes right before marking m101 sent, and publishes m101 again on restart? Every Saga consumer MUST treat duplicate deliveries as normal.\n\nKeep a processed_messages table inside each service's database. On receiving m101, check and insert m101 in the same transaction—if m101 already exists, skip safely!",
+      "takeaway": "Store processed message IDs in each consumer's local database so duplicate deliveries do zero harm.",
+      "captions": [
+        "Consumer logs each processed event ID beside its business update.",
+        "Event m101 and m102 commit once and record Done.",
+        "When duplicate m101 arrives again, the consumer safely skips it."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Ev 1", "Ev 2", "Ev 3"],
+        "colLabels": ["Msg", "Act", "Res"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "m101" }, { "r": 0, "c": 1, "label": "Pay" }, { "r": 0, "c": 2, "label": "Done" },
+          { "r": 1, "c": 0, "label": "m102" }, { "r": 1, "c": 1, "label": "Ship" }, { "r": 1, "c": 2, "label": "Done" },
+          { "r": 2, "c": 0, "label": "m101" }, { "r": 2, "c": 1, "label": "Skip" }, { "r": 2, "c": 2, "label": "Same" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Local transactions, events and undo steps",
+      "body": "Contoso retires fragile cross-service locking in favour of an Orchestrated Checkout Saga backed by Outbox tables and Idempotent consumers.\n\nEven when stock runs dry mid-checkout, the orchestrator automatically refunds Maya's $89 and cancels order #4821 without holding a single global database lock. Notice too that reserving stock first often avoids even charging cards when empty!",
+      "takeaway": "Combine Sagas, compensating undos, transactional outboxes, and idempotent consumers for safe scale.",
+      "captions": [
+        "Four building blocks replace risky distributed locks cleanly.",
+        "Sagas and undo steps recover cleanly from business failures.",
+        "Outboxes and idempotent receivers keep message delivery rock solid."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Skip Cross-Service 2PC", "text": "Avoid blocking locks across separate service DBs.", "tone": "warn" },
+          { "title": "Saga + Undo Actions", "text": "Run explicit reverse refunds when later steps fail.", "tone": "good" },
+          { "title": "Transactional Outbox", "text": "Save entity + event inside one local DB commit.", "tone": "good" },
+          { "title": "Idempotent Consumers", "text": "Deduplicate event IDs so at-least-once stays exact.", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

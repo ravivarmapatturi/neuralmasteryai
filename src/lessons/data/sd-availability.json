@@ -1,0 +1,258 @@
+{
+  "slug": "sd-availability",
+  "title": "Availability, Redundancy & CAP",
+  "summary": "Convert availability nines into real downtime budgets, eliminate single points of failure with redundancy, and handle CAP and PACELC trade-offs.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "01",
+  "moduleTitle": "Thinking at Scale",
+  "moduleSummary": "Estimate traffic, measure tail latency, scale out cleanly, and design for failure from day one.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "One failure takes the whole shop down",
+      "body": "Contoso runs two app servers behind a single load balancer, all reading from a single primary database. One Tuesday afternoon, the database SSD controller fails.\n\nEven though both web servers are healthy and sitting idle at 5% CPU, not a single shopper can browse products or place an order. One broken link in a serial chain brings down the entire storefront.",
+      "takeaway": "A system is only as available as its weakest unbacked single component.",
+      "captions": [
+        "Shoppers pass through the load balancer to the app tier.",
+        "The lone database suffers a disk failure.",
+        "Because nothing backs it up, the whole shop goes dark."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Shoppers", "sub": "Ready to buy" },
+          { "label": "App Fleet", "sub": "Healthy (5% CPU)" },
+          { "label": "1 Database", "sub": "Disk failed!", "color": "#fca5a5" },
+          { "label": "Shop Offline", "sub": "503 Errors", "color": "#fca5a5" }
+        ],
+        "packet": "order"
+      }
+    },
+    {
+      "title": "Availability and the nines",
+      "body": "Availability is uptime divided by total time, usually expressed in \"nines.\" Adding one nine shrinks your yearly downtime budget by a factor of ten.\n\nTwo nines (99%) allows 3.65 days offline per year. Three nines (99.9%) cuts that to 526 minutes (8.8 hours), four nines (99.99%) gives just 53 minutes, and five nines (99.999%) leaves barely 5.3 minutes for the entire year.",
+      "takeaway": "Every extra nine of availability cuts your yearly downtime budget tenfold.",
+      "captions": [
+        "99.9% permits almost nine hours of outage each year.",
+        "99.99% shrinks that budget down to just 53 minutes.",
+        "99.999% leaves barely five minutes per year for recovery."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Downtime Budget per Year (Minutes)",
+        "unit": "m",
+        "bars": [
+          { "label": "99.9%", "value": 526 },
+          { "label": "99.95%", "value": 263 },
+          { "label": "99.99%", "value": 53, "highlight": true },
+          { "label": "99.999%", "value": 5, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "SLI, SLO and SLA",
+      "body": "Reliability targets come in three nested layers. An SLI (Service Level Indicator) is the raw metric you observe, such as 99.97% of HTTP requests returning non-5xx codes under 200 ms.\n\nAn SLO (Service Level Objective) is your internal engineering target, like 99.95% uptime, which triggers fixes before customers notice. An SLA (Service Level Agreement) is the external legal promise with refunds, set looser at 99.9%.",
+      "takeaway": "Keep your internal SLO stricter than your external SLA so you fix issues before penalties hit.",
+      "captions": [
+        "SLI measures live reality right at the service boundary.",
+        "SLO is the stricter internal target engineers alert on.",
+        "SLA is the external contract sitting above the error buffer."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "SLA: 99.9% External Contract", "sub": "Customer refund if breached" },
+          { "label": "SLO: 99.95% Internal Goal", "sub": "Tighter target with safety buffer" },
+          { "label": "SLI: 99.97% Live Metric", "sub": "Measured success rate & latency" }
+        ],
+        "packet": "metric",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Hunt the single points of failure",
+      "body": "Trace Contoso's request path from browser to disk and highlight every component that has no backup. Even with two app servers, the single load balancer and the single database are single points of failure (SPOFs).\n\nReal systems also hide quieter SPOFs: a lone DNS provider, one shared NAT gateway, one TLS certificate script, or putting every redundant machine in the exact same power rack.",
+      "takeaway": "Walk the full request path end to end and eliminate every component without a live backup.",
+      "captions": [
+        "App servers are doubled, yet traffic funnels through bottlenecks.",
+        "The single load balancer and single DB glow as points of failure.",
+        "Every critical hop needs redundancy across isolated zones."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "dns", "label": "DNS", "x": -3.4, "y": 0, "sub": "Entry" },
+          { "id": "lb", "label": "Single LB", "x": -1.2, "y": 0, "color": "#fca5a5", "sub": "SPOF!" },
+          { "id": "a1", "label": "App 1", "x": 1.2, "y": 1.3, "sub": "Redundant" },
+          { "id": "a2", "label": "App 2", "x": 1.2, "y": -1.3, "sub": "Redundant" },
+          { "id": "db", "label": "Single DB", "x": 3.4, "y": 0, "color": "#fca5a5", "sub": "SPOF!" }
+        ],
+        "edges": [
+          ["dns", "lb"],
+          ["lb", "a1"],
+          ["lb", "a2"],
+          ["a1", "db"],
+          ["a2", "db"]
+        ],
+        "path": ["dns", "lb", "a1", "db"],
+        "packet": "SPOF"
+      }
+    },
+    {
+      "title": "Availability maths: serial vs parallel",
+      "body": "Two 99.9% components wired in series must both stay up for requests to work. Their combined uptime multiplies: 0.999 x 0.999 = 99.80%, nearly doubling your yearly downtime to 17.5 hours.\n\nWiring two independent 99.9% components in parallel means both must fail simultaneously (0.001 x 0.001), raising theoretical availability to 99.9999%. Redundancy turns multiplication against failure in your favour.",
+      "takeaway": "Serial hops multiply downtime; parallel independent copies multiply uptime.",
+      "captions": [
+        "Serial parts require every hop to stay up, lowering total uptime.",
+        "Parallel backups only fail when all copies go down together.",
+        "Keep redundant pairs in separate zones so faults stay independent."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Serial (Multiply)",
+          "tone": "bad",
+          "items": [
+            "LB (99.9%) -> DB (99.9%)",
+            "0.999 x 0.999 = 99.80%",
+            "17.5 hours down per year",
+            "Longer chains hurt uptime"
+          ]
+        },
+        "right": {
+          "title": "Parallel (Redundant)",
+          "tone": "good",
+          "items": [
+            "DB1 (99.9%) || DB2 (99.9%)",
+            "1 - (0.001 x 0.001)",
+            "99.9999% uptime (~32s/yr)",
+            "Needs independent failure"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Active-passive: a standby takes over",
+      "body": "In an active-passive setup, one primary server handles all traffic while a warm standby waits quietly, receiving continuous state copies. A heartbeat signal checks health every few seconds.\n\nIf the primary dies, health checks miss three beats, a failover script promotes the standby to primary, and traffic shifts over. It is simple and avoids conflicting writes, though failover takes 10 to 60 seconds.",
+      "takeaway": "Active-passive trades a brief failover pause for clean single-leader simplicity.",
+      "captions": [
+        "Primary handles traffic while copying changes to standby.",
+        "Primary crashes and misses heartbeat checks.",
+        "Standby is promoted and resumes traffic within seconds."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Primary active", "tone": "good" },
+          { "label": "Primary crashes", "tone": "bad" },
+          { "label": "3 missed beats", "tone": "warn" },
+          { "label": "Standby promoted", "tone": "good" },
+          { "label": "Traffic restored", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Active-active: every copy serves traffic",
+      "body": "Active-active runs live traffic on every node or region simultaneously. US shoppers hit US-East while European shoppers hit EU-Central, using every server dollar instead of keeping a standby idle.\n\nIf US-East goes down, DNS routes everyone to EU-Central with almost zero failover delay. The cost is complexity: because both regions accept writes, you must synchronize data across regions and resolve conflicting edits.",
+      "takeaway": "Active-active maximises utilisation and fast failover, at the cost of multi-writer sync.",
+      "captions": [
+        "Traffic routes simultaneously to both live regions.",
+        "Each region serves shoppers and syncs updates across the link.",
+        "If one region fails, the sibling absorbs traffic immediately."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "dns", "label": "GeoDNS", "x": -3.1, "y": 0, "sub": "Splits traffic" },
+          { "id": "east", "label": "US-East Active", "x": 0.1, "y": 1.3, "sub": "50% live" },
+          { "id": "west", "label": "EU Active", "x": 0.1, "y": -1.3, "sub": "50% live" },
+          { "id": "sync", "label": "Async Sync", "x": 3.1, "y": 0, "sub": "Cross-region" }
+        ],
+        "edges": [
+          ["dns", "east", "US"],
+          ["dns", "west", "EU"],
+          ["east", "sync"],
+          ["west", "sync"]
+        ],
+        "path": ["dns", "east", "sync", "west"],
+        "packet": "write"
+      }
+    },
+    {
+      "title": "CAP: what a network partition forces",
+      "body": "When a network cable cuts between two database nodes, you hit a partition (P). The CAP theorem proves a distributed store can no longer guarantee both Consistency (every read sees the latest write) and Availability (every node answers every request).\n\nA CP system refuses writes on the isolated side to protect balances. An AP system keeps answering both sides and reconciles differing values once the link heals.",
+      "takeaway": "During a network split, choose CP (stop stale writes) or AP (stay online and merge later).",
+      "captions": [
+        "A network split forces a choice between consistency and uptime.",
+        "CP systems block isolated writes to protect strict truth.",
+        "AP systems stay writable and reconcile differences later."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "CP (Consistency first)",
+          "tone": "neutral",
+          "items": [
+            "Rejects minority-side writes",
+            "Never returns stale values",
+            "Best for payments & locks",
+            "Examples: etcd, Spanner"
+          ]
+        },
+        "right": {
+          "title": "AP (Availability first)",
+          "tone": "good",
+          "items": [
+            "Always answers read/write",
+            "May serve brief stale reads",
+            "Best for carts & feeds",
+            "Examples: Dynamo, Cassandra"
+          ]
+        }
+      }
+    },
+    {
+      "title": "PACELC, and the traps of redundancy",
+      "body": "Network partitions are rare, so PACELC completes CAP: if there is a Partition (P), choose A or C; Else (E) during normal days, trade Latency (L) against Consistency (C). Waiting for a cross-ocean copy on every write gives strong consistency, at higher latency.\n\nRedundancy also fails in real life if backups share one power breaker, one bad config deployment, or a failover script nobody has tested.",
+      "takeaway": "In normal operation trade latency vs consistency, and test that backups never share one fault.",
+      "captions": [
+        "PACELC covers both rare partitions and everyday latency.",
+        "Normal days still trade fast local replies for sync waits.",
+        "Hidden shared dependencies defeat untested backups."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "P -> A or C", "text": "During a split, pick availability or strict truth.", "tone": "neutral" },
+          { "title": "E -> L or C", "text": "Normal days: fast local writes (L) vs sync copies (C).", "tone": "good" },
+          { "title": "Correlated Faults", "text": "Bad deploy or one power grid kills both copies at once.", "tone": "bad" },
+          { "title": "Untested Failover", "text": "An unpractised standby often fails right when needed.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "No single point of failure, and a number to prove it",
+      "body": "Contoso removes every single point of failure: two load balancers across zones, stateless app servers, and replicated primary-standby databases across separate power grids. They set an internal SLO of 99.99% and rehearse failover quarterly.\n\nWhen a database disk dies next quarter, health checks promote the standby in 18 seconds, keeping yearly downtime well inside their 53-minute budget.",
+      "takeaway": "Redundancy across independent failure zones turns hardware crashes into non-events.",
+      "captions": [
+        "Multi-region DNS feeds a redundant load balancer pair.",
+        "App nodes and cross-zone DB replicas isolate any single crash.",
+        "Total availability clears the 99.99% target with margin."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Redundant DNS", "sub": "Multi-provider" },
+          { "label": "LB Pair", "sub": "Zones A & B" },
+          { "label": "App Fleet", "sub": "Stateless auto" },
+          { "label": "Replicated DB", "sub": "18s failover" },
+          { "label": "99.99% SLO", "sub": "< 53 min/year" }
+        ],
+        "packet": "req",
+        "returnPacket": "200 OK"
+      }
+    }
+  ]
+}

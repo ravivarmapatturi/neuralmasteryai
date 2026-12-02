@@ -1,0 +1,244 @@
+{
+  "slug": "sd-security",
+  "title": "Security Across the System",
+  "summary": "Enforce both authentication and ownership checks, trace OpenID Connect login, encrypt data everywhere, vault secrets, and filter edge abuse.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "08",
+  "moduleTitle": "Storage, Search & Security",
+  "moduleSummary": "Store massive media safely in object buckets, power fast full-text search with inverted indexes, and defend identity and data across every layer.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Anyone can read anyone's orders",
+      "body": "Contoso's security audit spots a critical bug on GET /v1/orders/4821: the endpoint checks that the caller is logged in, yet never checks whether order #4821 actually belongs to that user!\n\nAttacker user #12 changes the URL from 4820 to 4821 and reads Maya's (#99) shipping address and phone number. That classic flaw—Broken Object Level Authorization (IDOR)—leaks entire databases through valid accounts.",
+      "takeaway": "Logging in proves who the caller is, not which rows or actions they are authorized to touch.",
+      "captions": [
+        "Logged-in attacker user #12 requests GET /orders/4821.",
+        "API verifies login cookie only and skips owner_id check.",
+        "Maya's private order #4821 leaks straight to user #12."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "User #12", "sub": "Logged in OK" },
+          { "label": "Orders API", "sub": "Skips owner check!", "color": "#fca5a5" },
+          { "label": "Order #4821", "sub": "Leaks Maya's data!", "color": "#fca5a5" }
+        ],
+        "packet": "IDOR bug"
+      }
+    },
+    {
+      "title": "Authentication vs authorization",
+      "body": "Every request must pass two distinct gates. Authentication (AuthN) verifies identity—proving \"this caller is Maya (user=99)\" via passkey, password, or OpenID Connect, returning 401 Unauthorized when missing.\n\nAuthorization (AuthZ) checks permissions—asking \"may user=99 read order #4821 or refund payments?\" using Role-Based Access Control (RBAC) plus record ownership, returning 403 Forbidden if denied.",
+      "takeaway": "AuthN proves identity (401 if unknown); AuthZ checks roles and ownership (403 if forbidden).",
+      "captions": [
+        "Left: AuthN proves who the user or service is.",
+        "Right: AuthZ enforces roles and resource ownership per row.",
+        "Every endpoint needs both gates, never AuthN alone."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "AuthN (Who are you?)",
+          "tone": "neutral",
+          "items": [
+            "Passkeys, passwords, OIDC SSO",
+            "Verifies user_id=99 safely",
+            "Fails with HTTP 401 Unauthorized",
+            "Runs at login or token check"
+          ]
+        },
+        "right": {
+          "title": "AuthZ (Allowed to act?)",
+          "tone": "good",
+          "items": [
+            "RBAC roles: buyer, seller, admin",
+            "Ownership: order.user_id == 99",
+            "Fails with HTTP 403 Forbidden",
+            "Checked on every single endpoint"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Sessions or tokens: where is the state?",
+      "body": "After login, how do future requests prove identity? Stateful server sessions set an opaque HTTPOnly cookie (sid=s91a) pointing to Redis. Calling DEL sid:s91a revokes a stolen session instantly, at the cost of one Redis lookup per request.\n\nStateless JWT tokens sign user_id and role inside a short-lived payload (e.g. 10 min) so gateways verify locally with zero DB calls—yet cannot revoke before expiry without a blocklist.",
+      "takeaway": "Use Redis sessions for instant logout control, or short-lived JWTs plus refresh tokens for stateless verify.",
+      "captions": [
+        "Left: opaque cookies look up central Redis state for instant revoke.",
+        "Right: signed JWTs carry verified claims without a central call.",
+        "Pair short 10-minute JWTs with revocable refresh tokens."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Stateful Session (Redis)",
+          "tone": "neutral",
+          "items": [
+            "Cookie holds random ID s91a",
+            "Instant kick-out via Redis DEL",
+            "Hides all user claims off browser",
+            "1 sub-ms Redis check per call"
+          ]
+        },
+        "right": {
+          "title": "Signed JWT (Stateless)",
+          "tone": "good",
+          "items": [
+            "Gateway verifies crypto locally",
+            "Zero central lookup on reads",
+            "Keep lifetime short (5-15 min)",
+            "Never put secrets in JWT claims"
+          ]
+        }
+      }
+    },
+    {
+      "title": "OpenID Connect login, step 1: redirect to the IdP",
+      "body": "Modern apps offload passwords using OAuth 2.0 (delegated permissions) + OpenID Connect (OIDC identity layer). When Maya clicks \"Sign in,\" Contoso never asks for her Google or corporate password.\n\nInstead, Contoso generates a random PKCE code_verifier, hashes it into a code_challenge, and redirects Maya's browser (HTTP 302) to the trusted Identity Provider (IdP) login screen.",
+      "takeaway": "OIDC step 1 redirects the user to a dedicated Identity Provider with a PKCE challenge, keeping passwords away from apps.",
+      "captions": [
+        "Maya clicks Sign In on contoso.shop.",
+        "Contoso builds a random PKCE challenge and redirects her browser.",
+        "Maya authenticates safely at the dedicated Identity Provider."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Maya Browser", "sub": "Clicks Sign In" },
+          { "label": "Contoso App", "sub": "Builds PKCE hash" },
+          { "label": "302 Redirect", "sub": "Sends challenge" },
+          { "label": "Identity Provider", "sub": "Verifies login" }
+        ],
+        "packet": "login"
+      }
+    },
+    {
+      "title": "Step 2: the code comes back and is exchanged",
+      "body": "Once Maya approves login, the IdP redirects her browser back to contoso.shop/callback with a short, single-use authorization code (never sending the secret access token through the browser URL!).\n\nContoso's backend immediately makes a private server-to-server POST to the IdP sending that code, Contoso's client secret, and the original PKCE verifier, receiving signed ID and Access JWTs safely.",
+      "takeaway": "Exchange the one-time browser auth code for tokens on a private backend-to-IdP HTTPS channel.",
+      "captions": [
+        "IdP redirects Maya's browser back with a short-lived auth code.",
+        "Browser hands that temporary code to Contoso's backend.",
+        "Contoso exchanges code + PKCE + secret directly with IdP for JWTs."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "brw", "label": "Maya Browser", "x": -3.0, "y": 0, "sub": "Carries temp code" },
+          { "id": "idp", "label": "Identity IdP", "x": 0.4, "y": 1.3, "sub": "Issues JWTs" },
+          { "id": "api", "label": "Contoso Backend", "x": 2.8, "y": -0.6, "sub": "Back-channel swap" }
+        ],
+        "edges": [
+          ["idp", "brw", "auth code"],
+          ["brw", "api", "callback"],
+          ["api", "idp", "code+secret"]
+        ],
+        "path": ["idp", "brw", "api", "idp"],
+        "packet": "exchange"
+      }
+    },
+    {
+      "title": "Step 3: call the API with the token, check the role",
+      "body": "Now Maya's app sends GET /v1/orders/4821 with Authorization: Bearer <JWT>. The Orders API verifies the JWT signature against the IdP's public JWKS keys, checks expiry, and extracts user_id=99 and role=buyer.\n\nFinally it executes the ownership guard: order.user_id == 99. If user #12 calls /orders/4821, ownership fails and the API cleanly denies access with HTTP 403.",
+      "takeaway": "Verify JWT signature and expiry on every call, then enforce explicit role and record ownership checks.",
+      "captions": [
+        "API receives GET /orders/4821 carrying a Bearer JWT.",
+        "Gateway verifies signature and extracts user=12, role=buyer.",
+        "Ownership check fails against Maya's order #4821, returning 403."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "GET /4821 + JWT", "tone": "neutral" },
+          { "label": "Verify JWT sig", "tone": "good" },
+          { "label": "Read user=12", "tone": "neutral" },
+          { "label": "Owner=99 != 12", "tone": "warn" },
+          { "label": "Return 403 Safe", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "TLS in transit, encryption at rest",
+      "body": "Tokens and orders must stay unreadable even if an attacker sniffs Wi-Fi or steals an old hard drive. Encryption in transit uses TLS 1.3 HTTPS between browser and gateway, and mutual TLS (mTLS) between internal services.\n\nEncryption at rest encrypts database volumes, backups, and object storage buckets with AES-256 using KMS envelope keys managed separately from the disks.",
+      "takeaway": "Encrypt data everywhere: TLS 1.3 and mTLS over the wire, plus AES-256 with KMS keys on disk.",
+      "captions": [
+        "Public traffic encrypts under TLS 1.3 to the gateway edge.",
+        "Internal service traffic encrypts under mutual TLS sidecars.",
+        "Disks, buckets, and backups lock under AES-256 KMS keys."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Browser <-> Edge (TLS 1.3)", "sub": "HTTPS blocks Wi-Fi sniffing" },
+          { "label": "Service <-> Service (mTLS)", "sub": "Every pod proves cryptographic ID" },
+          { "label": "Disk & Buckets (AES-256)", "sub": "Protects stolen drives & snapshots" },
+          { "label": "KMS Root Key Management", "sub": "Keys rotated outside data disks" }
+        ],
+        "packet": "cipher",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Secrets in a vault, least privilege between services",
+      "body": "Hardcoding database passwords or Stripe keys inside Git repositories guarantees eventual leaks. Store credentials in a Secrets Vault (like AWS Secrets Manager or HashiCorp Vault) injected into memory at startup and rotated regularly.\n\nApply Least Privilege across service accounts: Catalog only gets READ permission on catalog tables and zero access to payment keys or customer order rows.",
+      "takeaway": "Keep secrets in rotating vaults rather than code, and grant every service only the minimum access needed.",
+      "captions": [
+        "Four core operational practices lock down credentials and services.",
+        "Vaults inject rotating secrets without touching Git history.",
+        "Least privilege limits blast radius if one service is breached."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Secrets Vault", "text": "Never commit API keys to Git; inject rotating creds at boot.", "tone": "good" },
+          { "title": "Dynamic DB Leases", "text": "Auto-expire short-lived service DB passwords regularly.", "tone": "neutral" },
+          { "title": "Least Privilege IAM", "text": "Catalog reads products only; zero access to Payments.", "tone": "good" },
+          { "title": "Private VPC Subnets", "text": "Keep databases and caches off public internet IPs.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "WAF, rate limits and the usual traps",
+      "body": "At the outer edge, put a Web Application Firewall (WAF) and rate limiter in front of your gateways to block common SQL injection, XSS payloads, DDoS floods, and credential-stuffing bots hitting /login.\n\nAvoid four common mistakes: skipping ownership checks on IDs (IDOR), logging Bearer tokens or card numbers in plaintext logs, trusting client-supplied role fields, and keeping long-lived unrevocable JWTs.",
+      "takeaway": "Combine edge WAF filtering and login rate limits with zero-trust backend authorization and log redaction.",
+      "captions": [
+        "Edge WAFs and login limits stop attacks before app servers run.",
+        "Redact Bearer tokens and PII from application log pipelines.",
+        "Always check permissions inside backend handlers, never trust UI flags."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Edge WAF + DDoS", "text": "Filter SQLi, XSS, and bad bots before hitting APIs.", "tone": "good" },
+          { "title": "Login Rate Caps", "text": "Throttle /login at 5 tries/min to block credential stuffing.", "tone": "warn" },
+          { "title": "Redact Logs Always", "text": "Scrub JWTs, passwords, and PII out of log streams.", "tone": "bad" },
+          { "title": "Verify Every ID", "text": "Never skip row ownership checks on /orders/{id}.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Layers: identity, permission, privacy, keys, edge",
+      "body": "Security works as defense in depth rather than one magic firewall. Edge WAF and rate limits filter junk, TLS 1.3 and mTLS encrypt wires, OIDC authenticates Maya cleanly, per-row AuthZ blocks user #12's IDOR probe, and KMS-encrypted storage plus vaults guard data at rest.\n\nIf any single control fails, the layers behind it still hold the line.",
+      "takeaway": "Stack edge filtering, encrypted transport, OIDC AuthN, strict row AuthZ, and vault secrets for defense in depth.",
+      "captions": [
+        "Requests cross edge WAF and TLS encryption into the gateway.",
+        "OIDC identity and row-ownership AuthZ guard every API action.",
+        "Secrets vaults and AES-256 disks protect data all the way down."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Edge WAF + Limits", "sub": "Blocks floods & bots" },
+          { "label": "TLS + OIDC AuthN", "sub": "Proves identity" },
+          { "label": "RBAC + Owner AuthZ", "sub": "Blocks IDOR (403)" },
+          { "label": "Vault + AES-256", "sub": "Safe keys & disks" }
+        ],
+        "packet": "verified",
+        "returnPacket": "safe 200"
+      }
+    }
+  ]
+}

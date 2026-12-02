@@ -1,0 +1,238 @@
+{
+  "slug": "sd-batch-stream",
+  "title": "Batch vs Stream Processing",
+  "summary": "Separate heavy analytics from live shop databases using data lakes, warehouses, MapReduce stages, and windowed streaming with watermarks.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "05",
+  "moduleTitle": "Asynchronous & Event-Driven Systems",
+  "moduleSummary": "Decouple slow side work with queues, replay shared facts through streams, and choose batch or stream windows.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The nightly report slows down the shop",
+      "body": "Every night at midnight, Contoso's finance script connects directly to the live PostgreSQL orders database and runs huge analytical GROUP BY queries over 50 million historical rows.\n\nThat single scan pushes disk reads to 100% and evicts hot checkout indexes from RAM. Shoppers in late-evening time zones hit 6-second checkout stalls because analytics and live traffic share one database.",
+      "takeaway": "Never run heavy analytical full-table scans on your live OLTP shop database.",
+      "captions": [
+        "Nightly BI reports query the live transactional PostgreSQL primary.",
+        "Huge table scans evict hot checkout pages from DB memory.",
+        "Live shoppers suffer slowdowns while the report runs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "BI Report", "sub": "Scan 50M rows" },
+          { "label": "Live Postgres", "sub": "Disk 100% busy!", "color": "#fca5a5" },
+          { "label": "Shop Checkout", "sub": "Stalls 6 seconds", "color": "#fca5a5" }
+        ],
+        "packet": "GROUP BY"
+      }
+    },
+    {
+      "title": "Batch: a big pile at once. Stream: as it arrives",
+      "body": "Analytics splits into two styles based on freshness needs. Batch processing reads a fixed, bounded pile of data (yesterday's 20 million clicks) on a schedule and computes exact reports in minutes or hours using massive parallel workers.\n\nStream processing analyzes unbounded events continuously within seconds of arrival, powering live fraud alarms or flash-sale counters.",
+      "takeaway": "Choose batch processing for exact historical totals and stream processing for second-by-second reactions.",
+      "captions": [
+        "Left: batch jobs crunch complete daily files on a schedule.",
+        "Right: stream engines compute rolling results as events arrive.",
+        "Most real companies combine both based on latency needs."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Batch (Bounded Pile)",
+          "tone": "neutral",
+          "items": [
+            "Runs on yesterday's full files",
+            "High throughput, cheap compute",
+            "Results in minutes to hours",
+            "Billing, ML training, daily KPIs"
+          ]
+        },
+        "right": {
+          "title": "Stream (Live Flow)",
+          "tone": "good",
+          "items": [
+            "Processes events as they land",
+            "Continuous stateful operators",
+            "Sub-second to few-second lag",
+            "Fraud alerts, live surge tickers"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Data lake for raw files, warehouse for SQL",
+      "body": "Before processing, Contoso copies shop updates via CDC (Change Data Capture) and click logs off the live database. Raw JSON and Parquet files land cheaply in a Data Lake on object storage (like S3) for any future analysis.\n\nCleaned, typed, aggregated tables load into a Columnar Data Warehouse (like BigQuery or Snowflake) where analysts run fast SQL dashboards without touching PostgreSQL.",
+      "takeaway": "Land raw logs cheaply in an object data lake, then model clean SQL tables inside a columnar warehouse.",
+      "captions": [
+        "Live Postgres changes and click streams flow into an analytical pipe.",
+        "Raw Parquet archives land in the cheap object Data Lake.",
+        "Cleaned columnar tables feed fast SQL dashboards cleanly."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Shop + Clicks", "sub": "CDC + Kafka" },
+          { "label": "Data Lake", "sub": "Cheap raw Parquet" },
+          { "label": "SQL Warehouse", "sub": "Columnar tables" },
+          { "label": "BI Dashboards", "sub": "Fast SQL queries" }
+        ],
+        "packet": "20M rows"
+      }
+    },
+    {
+      "title": "MapReduce word count, step 1: map",
+      "body": "How do batch engines like MapReduce or Spark process terabytes across hundreds of machines? Start with search query word counts across 20 million Contoso searches.\n\nIn the Map phase, each worker reads its local chunk of search logs and emits simple (word, 1) pairs: (\"red\", 1), (\"shoe\", 1), (\"red\", 1). Mapping runs completely independently on every machine with zero cross-network chatter.",
+      "takeaway": "The Map phase turns raw records on each worker into (key, value) pairs with zero cross-node coordination.",
+      "captions": [
+        "Search query log lines distribute across parallel mappers.",
+        "Mappers read local lines and emit raw (word, 1) tuples.",
+        "No network transfer happens during the parallel Map step."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 2,
+        "rowLabels": ["Line 1", "Line 2", "Line 3"],
+        "colLabels": ["Key", "Count"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "red" }, { "r": 0, "c": 1, "label": "1" },
+          { "r": 1, "c": 0, "label": "shoe" }, { "r": 1, "c": 1, "label": "1" },
+          { "r": 2, "c": 0, "label": "red" }, { "r": 2, "c": 1, "label": "1" }
+        ],
+        "order": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]
+      }
+    },
+    {
+      "title": "Step 2: shuffle groups equal keys together",
+      "body": "Next comes the heaviest phase: Shuffle. Every \"red\" tuple scattered across 100 mapper servers must travel over the network to the exact same reducer server, while \"shoe\" tuples route together to their reducer.\n\nNotice how the array swaps matching words into contiguous groups below: three \"red\" items gather together, then \"blue\", then \"shoe\". Grouping equal keys makes summing trivial next.",
+      "takeaway": "Shuffle routes all identical keys across the network onto the same reducer node before aggregation.",
+      "captions": [
+        "Scattered map outputs hold red, shoe, and blue mixed together.",
+        "The shuffle exchanges keys over the network so matching words meet.",
+        "All three 'red' entries sit grouped together ready for reduce."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["red", "shoe", "red", "blue", "shoe", "red"],
+        "highlight": [0, 1, 2],
+        "swaps": [[1, 2], [2, 5]]
+      }
+    },
+    {
+      "title": "Step 3: reduce adds up each key and writes out",
+      "body": "Once Shuffle groups identical keys onto each reducer, the Reduce step receives (\"red\", [1, 1, 1...]) and simply sums the counts.\n\nOut of Contoso's 20 million daily search queries, Red hits 9 million, Shoe hits 6 million, and Blue hits 3 million. Reducers write final summary rows cleanly back to the data warehouse in minutes.",
+      "takeaway": "Reduce aggregates each grouped key list locally and writes compact final totals out to storage.",
+      "captions": [
+        "Reducers receive grouped streams for each unique search term.",
+        "Each reducer sums the counts in a single sequential pass.",
+        "Final counts land cleanly for marketing dashboards."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Reduced Daily Search Totals",
+        "unit": "M",
+        "bars": [
+          { "label": "red", "value": 9, "highlight": true },
+          { "label": "shoe", "value": 6 },
+          { "label": "blue", "value": 3 }
+        ]
+      }
+    },
+    {
+      "title": "Streaming: count orders in windows",
+      "body": "Because a live event stream never ends, you cannot wait for \"all data\" before counting. Streaming engines slice time into windows. Tumbling windows chop time into fixed non-overlapping 1-minute buckets (12:00-12:01, 12:01-12:02).\n\nSliding windows overlap (e.g. a 3-minute window stepping forward every 1 minute) to smooth sudden flash-sale spikes as the window marches continuously across incoming order buckets.",
+      "takeaway": "Use tumbling windows for fixed interval buckets and sliding windows for smooth rolling averages.",
+      "captions": [
+        "Live 1-minute order counts stream endlessly across time.",
+        "The active 3-minute sliding window steps forward each minute.",
+        "Sudden flash-sale surges show up immediately inside the window."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [12, 18, 15, 40, 52, 48, 22, 19],
+        "highlight": [3, 4, 5],
+        "pointers": [
+          { "name": "winL", "path": [0, 1, 2, 3], "color": "#2563eb" },
+          { "name": "winR", "path": [2, 3, 4, 5], "color": "#db2777" }
+        ]
+      }
+    },
+    {
+      "title": "Late events and watermarks",
+      "body": "Maya adds an item in the subway at 12:00:50 (event time), loses cellular signal, and her phone uploads the event at 12:03:10 (processing time). Should that order count in the 12:00 window?\n\nAlways group by event time, and use a watermark (e.g. \"wait 60 seconds past 12:01 before closing the window\"). Events arriving within the grace period update the window cleanly; ultra-late events go to a side output.",
+      "takeaway": "Group by event time and tune watermarks to balance fast window emission against late mobile arrivals.",
+      "captions": [
+        "Event occurs on Maya's phone at 12:00 before tunnel drop.",
+        "Window waits until the 12:02 watermark passes before emitting.",
+        "Ultra-late packets arriving at 12:03 route to a late side log."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "12:00 Event made", "tone": "neutral" },
+          { "label": "12:01 Window end", "tone": "warn" },
+          { "label": "12:02 Watermark", "tone": "good" },
+          { "label": "12:03 Subway sync", "tone": "bad" },
+          { "label": "Side late update", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Lambda vs kappa, and when to pick which",
+      "body": "How do you get both real-time speed and exact historical accuracy? Lambda architecture runs two separate pipelines: a fast streaming job for live approximations plus a nightly batch job that overwrites yesterday accurately—requiring two codebases.\n\nKappa architecture keeps one streaming codebase (like Apache Flink) reading a long-retention Kafka log; to recompute history, you simply replay the stream.",
+      "takeaway": "Lambda combines separate batch and stream jobs; Kappa keeps one stream codebase backed by replayable logs.",
+      "captions": [
+        "Left: Lambda merges fast approximate streams with nightly batch fixes.",
+        "Right: Kappa simplifies to one streaming engine over Kafka logs.",
+        "Choose Kappa when long log retention covers your replay needs."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Lambda (Batch + Stream)",
+          "tone": "neutral",
+          "items": [
+            "Speed layer for seconds lag",
+            "Batch layer fixes exact truth",
+            "Two codebases to maintain",
+            "Proven for multi-year archives"
+          ]
+        },
+        "right": {
+          "title": "Kappa (Stream Only)",
+          "tone": "good",
+          "items": [
+            "Single Flink/Spark job logic",
+            "Kafka retains weeks of history",
+            "Replay log for backfills",
+            "Half the code maintenance"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Hours for the big picture, seconds for the alerts",
+      "body": "Contoso leaves PostgreSQL completely free for live checkouts. Changes and click events land in Kafka, where streaming windows raise live fraud and inventory-low alerts within two seconds.\n\nMeanwhile, raw events sink cheaply to a Parquet data lake, and nightly batch SQL populates clean warehouse reports for finance without slowing a single shopper.",
+      "takeaway": "Keep OLTP pure, stream alerts in seconds via windowed logs, and crunch cheap batch history in a warehouse.",
+      "captions": [
+        "Shop changes stream cleanly via Kafka out of PostgreSQL.",
+        "Streaming windows power sub-second alerts and dashboards.",
+        "Parquet lakes and SQL warehouses handle nightly business totals."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Kafka + CDC Stream", "sub": "Decouples live shop from analytics" },
+          { "label": "Stream Windows (2s)", "sub": "Fraud alerts & flash-sale tickers" },
+          { "label": "Object Data Lake", "sub": "Raw Parquet archive at low cost" },
+          { "label": "Batch SQL Warehouse", "sub": "Exact nightly revenue reports" }
+        ],
+        "packet": "20M/day",
+        "roundtrip": false
+      }
+    }
+  ]
+}

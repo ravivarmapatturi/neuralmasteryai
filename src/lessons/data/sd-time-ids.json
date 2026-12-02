@@ -1,0 +1,254 @@
+{
+  "slug": "sd-time-ids",
+  "title": "Clocks, Ordering & Unique IDs",
+  "summary": "See why server wall clocks misorder events, track causality with Lamport and vector clocks, and generate lock-free sorted 64-bit Snowflake IDs.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "07",
+  "moduleTitle": "Distributed Systems Core",
+  "moduleSummary": "Reason about replica consistency promises, majority consensus, cross-service sagas, and causal ordering without shared clocks.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "The newer update loses because its clock is slow",
+      "body": "Maya adds a shoe to her Contoso cart via Node A, whose server clock runs 40 ms fast (timestamp .040). Ten milliseconds later, she adds a hat on her phone hitting Node B, whose clock runs 30 ms slow (timestamp .020).\n\nThe cart database uses Last-Write-Wins (LWW) on timestamps: .040 beats .020, so the database silently discards Maya's brand-new hat update!",
+      "takeaway": "Physical wall clocks across servers disagree by milliseconds, making timestamp ordering drop newer writes.",
+      "captions": [
+        "Maya writes a shoe on Node A, stamped .040 by a fast clock.",
+        "Ten milliseconds later she writes a hat, stamped .020 on slow Node B.",
+        "Last-Write-Wins keeps .040 and drops her newer hat edit."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "A writes (t=.040)", "tone": "neutral" },
+          { "label": "Later: B writes (.020)", "tone": "warn" },
+          { "label": "Compare .040 > .020", "tone": "bad" },
+          { "label": "Newer B lost!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "There is no one clock, so order by cause and effect",
+      "body": "No shared master clock ticks inside a distributed network. Two machines on different racks experience quartz crystal drift and network delays that make wall time unreliable for ordering sub-second events.\n\nInstead of asking \"what time did the clock say?\", distributed algorithms ask \"did event A cause event B?\" Logical counters track true cause-and-effect order without trusting physical time.",
+      "takeaway": "Order distributed events by causal counters rather than mismatched physical wall-clock times.",
+      "captions": [
+        "Left: wall clocks drift and jump, failing fast causal comparisons.",
+        "Right: logical clocks use simple integer counters for cause and effect.",
+        "Causal counters never drift or jump backward."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Wall Clocks (Physical)",
+          "tone": "bad",
+          "items": [
+            "Quartz drifts 10-50 ms easily",
+            "NTP adjustments jump backward",
+            "Fails on millisecond races",
+            "Cannot tell concurrent edits"
+          ]
+        },
+        "right": {
+          "title": "Logical Clocks (Causal)",
+          "tone": "good",
+          "items": [
+            "Integer counters, never clocks",
+            "Proves A happened before B",
+            "Monotonic: never ticks back",
+            "Spots true concurrent conflicts"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Clock skew: what NTP can and cannot do",
+      "body": "NTP (Network Time Protocol) periodically syncs servers against atomic time servers over the internet. Because network paths fluctuate asymmetrically, ordinary NTP still leaves 10 to 50 milliseconds of skew between servers—Node A reads 140 ms while Node B reads 70 ms at true time 100 ms.\n\nWorse, NTP can jump a fast clock backward, breaking latency timers (use monotonic clocks for elapsed durations).",
+      "takeaway": "NTP keeps wall clocks within tens of milliseconds, never accurate enough for tight distributed ordering.",
+      "captions": [
+        "True atomic reference sits at 100 ms while servers drift around it.",
+        "Node A runs 40 ms fast and Node B runs 30 ms slow.",
+        "Never use wall clocks to order cross-node writes or time durations."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Clock Skew Across Servers (True=100)",
+        "unit": " ms",
+        "bars": [
+          { "label": "Node B (slow)", "value": 70 },
+          { "label": "True UTC", "value": 100 },
+          { "label": "Node A (fast)", "value": 140, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Lamport clocks: a counter instead of a time",
+      "body": "Leslie Lamport showed how to order events using one integer counter per node. Every local action increments the counter by 1, and every outgoing message carries the sender's counter.\n\nWhen Node B receives Node A's message carrying c=2 while B's counter is 0, B sets its counter to max(0, 2) + 1 = 3. If A caused B, then c(A) < c(B) always holds—though equal or larger numbers alone do not prove causality.",
+      "takeaway": "Lamport clocks preserve happens-before ordering with one integer updated via max(local, msg) + 1.",
+      "captions": [
+        "Node A advances its local counter and sends a message at c=2.",
+        "Node B wakes with old counter 0 and sees incoming c=2.",
+        "B updates its counter to max(0, 2) + 1 = 3, strictly after A."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Node A (c=1)", "sub": "Local edit -> c=2" },
+          { "label": "Send (c=2)", "sub": "Carries counter" },
+          { "label": "Node B (c=0)", "sub": "max(0, 2) + 1" },
+          { "label": "Node B (c=3)", "sub": "Strictly after A" }
+        ],
+        "packet": "c=2"
+      }
+    },
+    {
+      "title": "Vector clocks: spot truly concurrent updates",
+      "body": "A single Lamport integer cannot tell whether two edits happened concurrently. Vector clocks fix this by keeping an array of counters—one slot per node, like [A, B].\n\nMaya updates Node A to [1,0]. Without seeing [1,0], her tablet hits Node B, creating [0,1]. Because neither [1,0] nor [0,1] is larger in every slot, the store detects true concurrency and merges both items ([2,1]) instead of losing her hat!",
+      "takeaway": "Vector clocks detect concurrent edits when neither version vector dominates all slots of the other.",
+      "captions": [
+        "Node A records Maya's shoe at vector [1,0].",
+        "Concurrent tablet write on Node B creates [0,1] without seeing A.",
+        "Neither vector dominates, so the store preserves and merges both."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Edit A", "Edit B", "Merge"],
+        "colLabels": ["Vec A", "Vec B", "State"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "1,0" }, { "r": 0, "c": 1, "label": "0,0" }, { "r": 0, "c": 2, "label": "Shoe" },
+          { "r": 1, "c": 0, "label": "1,0" }, { "r": 1, "c": 1, "label": "0,1" }, { "r": 1, "c": 2, "label": "Conc" },
+          { "r": 2, "c": 0, "label": "2,1" }, { "r": 2, "c": 1, "label": "2,1" }, { "r": 2, "c": 2, "label": "Both" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Last-write-wins: fast, simple, and lossy",
+      "body": "Despite silent data loss under skew, some databases (like Cassandra) default to Last-Write-Wins (LWW) because keeping zero conflict lists keeps storage fast and simple.\n\nUse LWW only where overwriting safely drops nothing vital, such as GPS coordinates or temperature sensor snapshots. For shopping carts, collaborative edits, and bank balances, use version vectors or CRDTs that never drop concurrent writes.",
+      "takeaway": "Use LWW only when dropping stale overwrites is harmless; use vector clocks or CRDTs for carts.",
+      "captions": [
+        "Left: Last-Write-Wins keeps schemas simple by discarding losers.",
+        "Right: Vector clocks and CRDTs detect and preserve both items.",
+        "Pick the policy matching whether silent drops are acceptable."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Last-Write-Wins (Lossy)",
+          "tone": "warn",
+          "items": [
+            "Compares wall timestamps only",
+            "Zero merge code required",
+            "Drops slow-clock edits silently",
+            "OK for latest sensor pings"
+          ]
+        },
+        "right": {
+          "title": "Vector Clocks / CRDTs",
+          "tone": "good",
+          "items": [
+            "Spots [1,0] vs [0,1] conflicts",
+            "Keeps both Shoe + Hat in cart",
+            "CRDTs auto-merge sets cleanly",
+            "Slightly larger metadata bytes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Unique IDs without one central counter",
+      "body": "Sharded Contoso orders cannot share one PostgreSQL AUTO_INCREMENT counter without creating a central bottleneck. Generating random 128-bit UUID v4 IDs locally removes coordination, yet random bits scatter inserts across B-tree pages and double storage size.\n\nModern time-sortable IDs—64-bit Snowflake IDs and 128-bit UUID v7—generate locally without locks while keeping B-trees append-friendly.",
+      "takeaway": "Generate unique IDs locally with time-sorted formats (Snowflake or UUID v7) to avoid central locks and B-tree thrash.",
+      "captions": [
+        "Left: single DB sequences bottleneck writes; UUID v4 shreds indexes.",
+        "Right: time-prefixed Snowflake and UUID v7 keep B-trees sequential.",
+        "Every shard generates globally unique IDs independently."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Sequence / UUID v4",
+          "tone": "warn",
+          "items": [
+            "1 DB counter = write bottleneck",
+            "UUID v4 is 128-bit pure random",
+            "Random keys thrash B-tree pages"
+          ]
+        },
+        "right": {
+          "title": "Snowflake / UUID v7",
+          "tone": "good",
+          "items": [
+            "Zero network lock to generate",
+            "Time prefix sorts chronologically",
+            "Sequential B-tree page appends"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Snowflake IDs: timestamp + machine + sequence",
+      "body": "A 64-bit Snowflake ID packs four fields cleanly into one standard integer. Bit 1 is an unused sign bit (0). The next 41 bits store milliseconds since a custom epoch (~69 years).\n\nNext, 10 bits store the unique Machine/Worker ID (1,024 generators), and the final 12 bits store a per-millisecond sequence counter—letting each machine mint 4,096 unique sorted IDs every single millisecond!",
+      "takeaway": "Snowflake packs 41 timestamp bits, 10 machine bits, and 12 sequence bits into one 64-bit sorted ID.",
+      "captions": [
+        "One unused sign bit keeps every 64-bit integer positive.",
+        "41 millisecond bits ensure IDs sort roughly by creation time.",
+        "10 machine bits and 12 sequence bits yield 4M IDs/sec per node."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "64-Bit Snowflake Layout (Bits)",
+        "unit": "b",
+        "bars": [
+          { "label": "Sign (0)", "value": 1 },
+          { "label": "Timestamp ms", "value": 41, "highlight": true },
+          { "label": "Machine ID", "value": 10 },
+          { "label": "Sequence", "value": 12 }
+        ]
+      }
+    },
+    {
+      "title": "Clock going backwards, duplicate machine ids",
+      "body": "Snowflake generators fail subtly if you ignore four details. First, if NTP pulls a server clock backward by 5 ms, wait until current_ms catches up to last_ms or reject generation so IDs never duplicate.\n\nSecond, assign the 10-bit machine ID dynamically via etcd at boot so clones never collide. Third, spin-wait 1 ms if sequence hits 4,096. Fourth, serialize 64-bit IDs as strings in JSON because JavaScript rounds past 53 bits!",
+      "takeaway": "Guard Snowflake IDs against NTP backward jumps, duplicate worker IDs, sequence wrap, and JS 53-bit truncation.",
+      "captions": [
+        "Four practical pitfalls affect Snowflake ID generators in production.",
+        "Guard against backward NTP clock steps and duplicate machine IDs.",
+        "Always serialize 64-bit IDs as strings inside web JSON APIs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "NTP Backward Step", "text": "Refuse or wait if system clock drops below last_ms.", "tone": "bad" },
+          { "title": "Unique Worker ID", "text": "Lease 10-bit machine IDs from etcd; never hardcode.", "tone": "warn" },
+          { "title": "Sequence Overflow", "text": "If > 4,096 IDs in 1 ms, wait cleanly for next tick.", "tone": "neutral" },
+          { "title": "JSON Stringify IDs", "text": "JavaScript Number loses precision above 2^53 - 1!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Do not trust wall clocks; use counters and local IDs",
+      "body": "Contoso fixes Maya's disappearing cart by switching cart updates from wall-clock LWW to vector clocks / add-wins sets, keeping both Shoe and Hat safely.\n\nMeanwhile, every checkout server mints 64-bit Snowflake order IDs (sent as strings in JSON) locally with zero central counter lock—keeping B-tree indexes sequential and fast at 50,000 orders per minute.",
+      "takeaway": "Order causality with logical clocks, merge carts safely, and mint time-sorted local Snowflake IDs.",
+      "captions": [
+        "Keep physical wall clocks strictly for human display labels.",
+        "Use Lamport and vector clocks when causal order matters.",
+        "Mint lock-free Snowflake or UUID v7 IDs across all shards."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Display Wall Clocks", "sub": "Human UI timestamps & logs only" },
+          { "label": "Lamport & Vector Clocks", "sub": "Causal order & conflict detection" },
+          { "label": "Snowflake / UUID v7", "sub": "Lock-free time-sorted unique IDs" },
+          { "label": "Safe Merge Rules", "sub": "CRDTs keep Maya's cart intact" }
+        ],
+        "packet": "order",
+        "roundtrip": false
+      }
+    }
+  ]
+}

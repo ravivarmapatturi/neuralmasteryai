@@ -1,0 +1,253 @@
+{
+  "slug": "sd-gateways",
+  "title": "Reverse Proxies, API Gateways & Service Mesh",
+  "summary": "Separate edge proxies, policy-enforcing API gateways, client-tailored BFFs, and sidecar service meshes so traffic stays clean and secure.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "02",
+  "moduleTitle": "Getting Requests In",
+  "moduleSummary": "Turn domain names into nearby routes, spread load over healthy servers, enforce edge policy, and pick the right API style.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Every client talks to every service",
+      "body": "Contoso splits its backend into Auth, Catalog, Cart, and Orders services, each running on its own port. Now the iPhone app and web browser both call all four endpoints directly.\n\nSoon every service has to verify JWT signatures, rate limit bots, and handle CORS differently. Changing one internal hostname breaks mobile apps stuck on old releases.",
+      "takeaway": "Exposing raw internal microservices directly to clients duplicates security and couples deployments.",
+      "captions": [
+        "Mobile and web clients wire directly into four separate services.",
+        "Every backend repeats auth, rate limiting, and routing rules.",
+        "Moving one internal service risks breaking live client apps."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "mob", "label": "Mobile App", "x": -3.1, "y": 1.1, "sub": "Calls 4 hosts" },
+          { "id": "web", "label": "Web App", "x": -3.1, "y": -1.1, "sub": "Calls 4 hosts" },
+          { "id": "auth", "label": "Auth", "x": 2.4, "y": 1.65 },
+          { "id": "cat", "label": "Catalog", "x": 2.4, "y": 0.55 },
+          { "id": "cart", "label": "Cart", "x": 2.4, "y": -0.55 },
+          { "id": "ord", "label": "Orders", "x": 2.4, "y": -1.65 }
+        ],
+        "edges": [
+          ["mob", "auth"], ["mob", "cat"], ["mob", "cart"], ["mob", "ord"],
+          ["web", "auth"], ["web", "cat"], ["web", "cart"], ["web", "ord"]
+        ],
+        "path": ["mob", "ord"],
+        "packet": "tangled"
+      }
+    },
+    {
+      "title": "A proxy stands in for someone else",
+      "body": "A proxy sits in the middle of a network conversation and acts on one party's behalf. A forward proxy stands next to clients, like a corporate filter that checks outbound traffic and hides user IPs from external websites.\n\nA reverse proxy stands in front of your servers. Shoppers talk only to contoso.shop, never knowing which internal server answers behind it.",
+      "takeaway": "Forward proxies shield and govern clients; reverse proxies shield and distribute traffic for servers.",
+      "captions": [
+        "Left: a forward proxy stands beside users going out to the web.",
+        "Right: a reverse proxy shields backend servers from direct access.",
+        "System design relies on reverse proxies at the service edge."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Forward Proxy (Client)",
+          "tone": "neutral",
+          "items": [
+            "Sits in front of client browsers",
+            "Filters outbound corporate sites",
+            "Hides real client IP addresses",
+            "Server sees only proxy IP"
+          ]
+        },
+        "right": {
+          "title": "Reverse Proxy (Server)",
+          "tone": "good",
+          "items": [
+            "Sits in front of your servers",
+            "Hides private backend host IPs",
+            "Handles TLS and compression",
+            "Client sees only contoso.shop"
+          ]
+        }
+      }
+    },
+    {
+      "title": "What a reverse proxy does for the services",
+      "body": "A reverse proxy such as NGINX or HAProxy handles transport chores so app services stay focused on business code. It terminates TLS 1.3 once at the door, compresses JSON payloads with gzip or Brotli, and caches static pages.\n\nIt also absorbs slow mobile uploads into memory buffers before handing clean, fast requests to your backend worker threads.",
+      "takeaway": "Offload TLS, compression, caching, and slow-client buffering to a reverse proxy.",
+      "captions": [
+        "Browser opens an encrypted connection to the reverse proxy.",
+        "The proxy terminates TLS, unzips headers, and buffers slow links.",
+        "Clean internal HTTP passes through to the backend service."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Browser", "sub": "Slow 4G + TLS" },
+          { "label": "Reverse Proxy", "sub": "TLS, Brotli, buffer" },
+          { "label": "App Service", "sub": "Clean fast HTTP" }
+        ],
+        "packet": "HTTPS",
+        "returnPacket": "Brotli JSON"
+      }
+    },
+    {
+      "title": "An API gateway adds the API-specific jobs",
+      "body": "An API gateway builds on a reverse proxy by understanding application identity and rules. At Contoso's gateway, every request is routed by path (/catalog -> Catalog, /orders -> Orders), checked for valid JWT tokens, and measured against per-key rate limits.\n\nThe gateway can also translate protocols or aggregate two backend lookups into one single response.",
+      "takeaway": "An API gateway centralises routing, authentication, rate limiting, and request translation.",
+      "captions": [
+        "Shoppers hit a single Contoso API gateway endpoint.",
+        "Gateway checks JWT auth and rate limits, then inspects the URL.",
+        "Orders traffic routes cleanly to the internal Orders cluster."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "cli", "label": "Clients", "x": -3.1, "y": 0, "sub": "api.contoso.shop" },
+          { "id": "gw", "label": "API Gateway", "x": -0.4, "y": 0, "sub": "Auth + Rate Limit" },
+          { "id": "cat", "label": "Catalog", "x": 2.7, "y": 1.4, "sub": "/catalog/*" },
+          { "id": "cart", "label": "Cart", "x": 2.7, "y": 0, "sub": "/cart/*" },
+          { "id": "ord", "label": "Orders", "x": 2.7, "y": -1.4, "sub": "/orders/*" }
+        ],
+        "edges": [
+          ["cli", "gw", "Bearer JWT"],
+          ["gw", "cat"],
+          ["gw", "cart"],
+          ["gw", "ord"]
+        ],
+        "path": ["cli", "gw", "ord"],
+        "packet": "POST /orders"
+      }
+    },
+    {
+      "title": "A rejected request never reaches a service",
+      "body": "Consider a credential-stuffing bot firing 500 requests per second with expired tokens. Because authentication and rate limiting happen inside the API gateway, invalid requests are stopped right at the door with HTTP 401 or 429.\n\nYour Orders service and PostgreSQL database never spend a single millisecond parsing bad packets or burning database connections.",
+      "takeaway": "Stopping bad auth and abusive traffic at the gateway shields every downstream database.",
+      "captions": [
+        "Abusive bot traffic arrives at 500 requests per second.",
+        "Gateway verifies signatures and counters before routing.",
+        "Rejected 429 replies protect backend services completely."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Bot: 500 req/s", "tone": "bad" },
+          { "label": "Gateway inspects", "tone": "neutral" },
+          { "label": "Quota exceeded", "tone": "warn" },
+          { "label": "Return 429 edge", "tone": "good" },
+          { "label": "DB untouched", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "One gateway per kind of client",
+      "body": "Contoso's web storefront displays 20-item comparison tables, while its iOS app wants compact 3-field cards to save battery and mobile data. Stuffing both rules into one giant gateway turns it into a tangle.\n\nThe Backend-for-Frontend (BFF) pattern gives each client type its own lightweight gateway: a Mobile BFF trims payloads and shapes screens, while a Web BFF serves desktop needs.",
+      "takeaway": "Use separate BFF gateways when mobile and web clients need very different response shapes.",
+      "captions": [
+        "iPhone and Desktop Web talk to separate dedicated BFFs.",
+        "Mobile BFF stitches compact payloads from core services.",
+        "Core services stay clean without client-specific hacks."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "mob", "label": "iOS App", "x": -3.1, "y": 1.3, "sub": "Needs compact" },
+          { "id": "web", "label": "Desktop Web", "x": -3.1, "y": -1.3, "sub": "Needs full view" },
+          { "id": "mbff", "label": "Mobile BFF", "x": -0.2, "y": 1.3, "sub": "Slim JSON" },
+          { "id": "wbff", "label": "Web BFF", "x": -0.2, "y": -1.3, "sub": "Rich aggregate" },
+          { "id": "core", "label": "Core Services", "x": 2.9, "y": 0, "sub": "Catalog + Cart" }
+        ],
+        "edges": [
+          ["mob", "mbff"],
+          ["web", "wbff"],
+          ["mbff", "core"],
+          ["wbff", "core"]
+        ],
+        "path": ["mob", "mbff", "core"],
+        "packet": "3 fields"
+      }
+    },
+    {
+      "title": "A service mesh secures traffic between services",
+      "body": "Gateways protect north-south traffic entering from the internet, yet inside the cluster Cart still calls Orders (east-west traffic). How do you encrypt and trace service-to-service hops without editing every language library?\n\nA service mesh pairs each app container with a tiny sidecar proxy like Envoy. Sidecars handle mutual TLS (mTLS), automatic retries, timeouts, and distributed trace IDs transparently.",
+      "takeaway": "A service mesh puts mTLS, retries, and metrics into sidecar proxies for internal service calls.",
+      "captions": [
+        "Cart calls localhost, and its Envoy sidecar intercepts traffic.",
+        "Sidecars establish encrypted mTLS between Cart and Orders.",
+        "Orders sidecar checks identity and hands plain HTTP to Orders."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Cart App", "sub": "Plain localhost" },
+          { "label": "Sidecar Proxy", "sub": "Adds mTLS + trace" },
+          { "label": "Network Link", "sub": "Encrypted wire" },
+          { "label": "Orders Sidecar", "sub": "Verifies identity" },
+          { "label": "Orders App", "sub": "Zero TLS code" }
+        ],
+        "packet": "mTLS",
+        "returnPacket": "200 OK"
+      }
+    },
+    {
+      "title": "Three layers, three jobs",
+      "body": "Keep these three components clearly separated in your architecture. The reverse proxy sits outermost to handle TCP, TLS, and static caching. The API gateway sits behind it for edge auth, rate limits, and routing.\n\nInside the datacenter, the service mesh governs east-west calls between services. Smaller apps often skip a service mesh entirely and combine proxy plus gateway into one layer.",
+      "takeaway": "Proxies handle transport, gateways handle north-south API policy, and meshes handle east-west calls.",
+      "captions": [
+        "Requests step down through three focused infrastructure layers.",
+        "Proxy handles TLS, gateway checks API rules, mesh handles east-west.",
+        "Only verified calls reach core business logic."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Reverse Proxy", "sub": "TLS 1.3, compression, edge cache" },
+          { "label": "API Gateway / BFF", "sub": "Auth, rate limit, path routing" },
+          { "label": "Service Mesh (Sidecars)", "sub": "East-west mTLS, retries, tracing" },
+          { "label": "Microservices", "sub": "Pure business domain code" }
+        ],
+        "packet": "call",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "The gateway must not become the bottleneck",
+      "body": "Centralising everything into an API gateway creates real hazards if you overstuff it. Putting heavy SQL joins or 200 ms transforms inside the gateway starves every unrelated route.\n\nKeep gateways thin and stateless, scale them horizontally behind an L4 balancer, set strict downstream timeouts, and decide upfront whether rate limits fail open or closed if Redis blips.",
+      "takeaway": "Keep gateways stateless and thin so they never turn into a single bottleneck or monolith.",
+      "captions": [
+        "Four engineering rules prevent gateways from becoming bottlenecks.",
+        "Keep heavy business code out of the gateway tier.",
+        "Scale gateway nodes out and isolate timeouts per route."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Stay Thin", "text": "No complex domain logic or loops inside gateway scripts.", "tone": "warn" },
+          { "title": "Scale Horizontally", "text": "Run multiple stateless gateways across availability zones.", "tone": "good" },
+          { "title": "Isolate Timeouts", "text": "Cap slow backend routes so Orders cannot stall Catalog.", "tone": "good" },
+          { "title": "Plan Failure Mode", "text": "Fail open or closed deliberately if rate Redis drops.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "One front door, policy in one place",
+      "body": "Contoso now shields all internal services behind clean gateways and BFFs. Shoppers get one public domain with unified auth and rate limiting, while internal teams deploy Cart and Orders independently.\n\nInside the cluster, sidecars encrypt and trace every call without forcing developers to re-implement TLS or retry loops in every codebase.",
+      "takeaway": "Combine a thin API gateway at the edge with sidecars inside for clean, secure boundaries.",
+      "captions": [
+        "Traffic enters through client-friendly BFFs and the gateway.",
+        "Approved requests cross encrypted sidecars to internal services.",
+        "Clean responses flow back while policies live in one place."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Clients", "sub": "Web & iOS" },
+          { "label": "API Gateway", "sub": "Auth & quotas" },
+          { "label": "Service Mesh", "sub": "mTLS & retries" },
+          { "label": "Core Services", "sub": "Clean domain code" }
+        ],
+        "packet": "Bearer JWT",
+        "returnPacket": "200 JSON"
+      }
+    }
+  ]
+}

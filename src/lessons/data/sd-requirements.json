@@ -1,0 +1,240 @@
+{
+  "slug": "sd-requirements",
+  "title": "Requirements & Back-of-the-Envelope Estimates",
+  "summary": "Ask what a system must do and how big it will grow, then estimate traffic, storage, and bandwidth before drawing any architecture.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "01",
+  "moduleTitle": "Thinking at Scale",
+  "moduleSummary": "Estimate traffic, measure tail latency, scale out cleanly, and design for failure from day one.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Contoso builds first and counts later",
+      "body": "Contoso launches a new photo-rich shop without doing any capacity math first. On opening morning, ten million shoppers click product pages and sellers upload thousands of high-resolution photos.\n\nWithin an hour, one database falls behind on read queries and the web server disk runs out of space. A two-minute napkin estimate before coding would have predicted both bottlenecks.",
+      "takeaway": "Estimate load and storage first so your architecture matches the real problem.",
+      "captions": [
+        "Launch morning starts normally for Contoso.",
+        "Ten million shoppers and photo uploads hit one server.",
+        "Database overload and full disks take the site down."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Ship code fast", "tone": "neutral" },
+          { "label": "10M users arrive", "tone": "warn" },
+          { "label": "DB slows to 8s", "tone": "bad" },
+          { "label": "Photo disk 100%", "tone": "bad" },
+          { "label": "Shop goes offline", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Functional vs non-functional requirements",
+      "body": "Functional requirements describe what the software does for users, like uploading product photos, browsing catalog pages, and placing orders. They define your endpoints and database tables.\n\nNon-functional requirements describe how well the system runs under load: sub-200 ms reads, 99.9% uptime, five-year durability, and surviving three-times flash-sale spikes. These numbers decide caches, replicas, and queues.",
+      "takeaway": "Features shape your APIs; speed, uptime, and scale shape your architecture.",
+      "captions": [
+        "Left side lists what shoppers can do on Contoso.",
+        "Right side lists the speed, uptime, and scale targets.",
+        "Both sides together define a complete system design."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Functional (What)",
+          "tone": "neutral",
+          "items": [
+            "Browse product catalog",
+            "Upload seller photos",
+            "Add items to cart",
+            "Complete order checkout"
+          ]
+        },
+        "right": {
+          "title": "Non-functional (Scale)",
+          "tone": "good",
+          "items": [
+            "Catalog read under 200 ms",
+            "99.9% yearly availability",
+            "Keep 5 years of media",
+            "Survive 3x sale spikes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Ask clarifying questions first",
+      "body": "A vague prompt like \"design an online shop\" hides tenfold differences in scale. Designing for ten thousand neighborhood buyers looks nothing like designing for ten million daily shoppers.\n\nBefore sketching boxes, spend three minutes asking four questions: how many daily users, what read-to-write ratio, how large each item is, and how fast pages must respond.",
+      "takeaway": "Four clarifying questions turn an open-ended prompt into concrete engineering numbers.",
+      "captions": [
+        "The architect connects with four core requirement areas.",
+        "Questions clarify users, read/write mix, size, and latency.",
+        "Clear answers lock down the real design constraints."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "arch", "label": "Architect", "x": 0, "y": 0, "sub": "Ask first" },
+          { "id": "users", "label": "Users", "x": -2.6, "y": 1.3, "sub": "10M daily?" },
+          { "id": "rw", "label": "Traffic Mix", "x": 2.6, "y": 1.3, "sub": "10:1 reads?" },
+          { "id": "size", "label": "Data Size", "x": 2.6, "y": -1.3, "sub": "200 KB photo?" },
+          { "id": "lat", "label": "Latency", "x": -2.6, "y": -1.3, "sub": "< 200 ms?" }
+        ],
+        "edges": [
+          ["arch", "users", "DAU"],
+          ["arch", "rw", "ratio"],
+          ["arch", "size", "bytes"],
+          ["arch", "lat", "SLO"]
+        ],
+        "path": ["arch", "users", "arch", "rw", "arch", "size", "arch", "lat"],
+        "packet": "ask"
+      }
+    },
+    {
+      "title": "From daily users to requests per second",
+      "body": "Suppose Contoso has 10 million daily active users (DAU), and each shopper views 20 product pages per day. That equals 200 million read requests every 24 hours.\n\nThere are 86,400 seconds in a day (roughly 100,000 for fast mental math), giving an average of about 2,300 requests per second (QPS). Peak evening hours often hit 3x the average, or roughly 7,000 QPS.",
+      "takeaway": "Divide daily actions by 86,400 for average QPS, then multiply by 3 for peak load.",
+      "captions": [
+        "Ten million daily shoppers each load twenty pages.",
+        "Dividing by 86,400 seconds yields 2,300 requests per second.",
+        "Evening traffic spikes push peak load near 7,000 QPS."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "10M DAU", "sub": "20 pages each" },
+          { "label": "200M / day", "sub": "Total page loads" },
+          { "label": "2,300 QPS", "sub": "Divided by 86,400s" },
+          { "label": "7,000 QPS", "sub": "3x peak load" }
+        ],
+        "packet": "traffic"
+      }
+    },
+    {
+      "title": "Read/write ratio: who hits the database",
+      "body": "Shoppers browse far more often than they update carts or place orders. Along with those 20 page reads per user, assume each shopper makes 2 write actions per day, giving a 10:1 read-to-write ratio.\n\nThat means 20 million daily writes average 230 QPS (about 700 QPS at peak). Because reads outnumber writes ten to one, read caches and read replicas pay off immediately.",
+      "takeaway": "A 10:1 or 100:1 read-heavy workload points directly toward caching and read replicas.",
+      "captions": [
+        "Compare Contoso read traffic against write traffic.",
+        "Reads average 2,300 QPS and peak around 7,000 QPS.",
+        "Writes stay ten times smaller, pointing to read caching."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Read vs Write Load",
+        "unit": " rps",
+        "bars": [
+          { "label": "Reads avg", "value": 2300, "highlight": true },
+          { "label": "Reads peak", "value": 7000, "highlight": true },
+          { "label": "Writes avg", "value": 230 },
+          { "label": "Writes peak", "value": 700 }
+        ]
+      }
+    },
+    {
+      "title": "Storage per year and bandwidth",
+      "body": "Now size the disks and network pipe. If sellers upload 20,000 product photos a day at 200 KB each, Contoso stores 4 GB of new images daily, or roughly 1.46 TB per year and 7.3 TB over five years.\n\nFor bandwidth, 2,300 average page image fetches per second at 200 KB equals 460 MB/s (about 3.7 Gbps), rising past 11 Gbps at peak. That volume immediately justifies a CDN.",
+      "takeaway": "Multiply daily items by size for 5-year storage, and QPS by payload for bandwidth.",
+      "captions": [
+        "Yearly uploads stack up at 1.46 TB per year.",
+        "Five years of product images reach roughly 7.3 TB.",
+        "Outbound bandwidth hits 3.7 Gbps average, 11 Gbps peak."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "5-Year Contoso Photo Storage",
+        "vertical": true,
+        "slots": 5,
+        "items": [
+          { "label": "Yr 1: 1.5 TB" },
+          { "label": "Yr 2: 2.9 TB" },
+          { "label": "Yr 3: 4.4 TB" },
+          { "label": "Yr 4: 5.8 TB" },
+          { "label": "Yr 5: 7.3 TB" }
+        ]
+      }
+    },
+    {
+      "title": "Powers of two and latency numbers to memorise",
+      "body": "Quick estimates rely on a handful of numbers. Powers of two give units: 2^10 is 1 KB (about a thousand bytes), 2^20 is 1 MB (million), 2^30 is 1 GB (billion), and 2^40 is 1 TB (trillion).\n\nHardware speed jumps orders of magnitude at every layer: memory reads take ~100 nanoseconds, SSD reads ~100 microseconds, disk seeks ~10 milliseconds, and cross-ocean packets ~150 milliseconds.",
+      "takeaway": "Memory is a thousand times faster than SSDs and a million times faster than continents.",
+      "captions": [
+        "Data speed drops steeply as requests travel farther.",
+        "A cache hit stays in memory at sub-microsecond speed.",
+        "Disk seeks and cross-ocean trips dominate slow requests."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "CPU L1 / L2 Cache", "sub": "1 - 10 ns (instant)" },
+          { "label": "Main Memory (RAM)", "sub": "100 ns (Redis / in-process)" },
+          { "label": "NVMe SSD Read", "sub": "100 us (database index)" },
+          { "label": "Spinning Disk Seek", "sub": "10 ms (100x slower)" },
+          { "label": "Cross-Ocean Packet", "sub": "150 ms (US to Europe)" }
+        ],
+        "packet": "fetch",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "The five-step design framework",
+      "body": "In any design interview or architecture review, follow five steps in order. First clarify scope and goals. Second run back-of-the-envelope numbers for QPS, storage, and bandwidth.\n\nThird sketch API endpoints and data tables. Fourth draw the high-level architecture from client to database. Fifth find bottlenecks and add caching, sharding, queues, or replicas to fix them.",
+      "takeaway": "Follow a steady five-step order so you never build before sizing the problem.",
+      "captions": [
+        "Start by clarifying features and non-functional targets.",
+        "Size traffic, storage, and bandwidth before picking boxes.",
+        "Sketch APIs and data, draw core flow, then solve bottlenecks."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "1. Clarify", "sub": "Goals & limits" },
+          { "label": "2. Estimate", "sub": "QPS, TB, Gbps" },
+          { "label": "3. API & Data", "sub": "Endpoints & schema" },
+          { "label": "4. Core Flow", "sub": "Happy path boxes" },
+          { "label": "5. Scale Up", "sub": "Fix bottlenecks" }
+        ],
+        "packet": "design"
+      }
+    },
+    {
+      "title": "Common estimation mistakes",
+      "body": "Four slips ruin otherwise good estimates. First, sizing only for the 24-hour average and forgetting 3x to 5x evening or sale spikes. Second, confusing megabytes per second (MB/s) with megabits per second (Mbps), which are eight times smaller.\n\nThird, forgetting that three database replicas triple your disk bill. Fourth, writing fake six-digit precision instead of clean rounded numbers.",
+      "takeaway": "Round aggressively, separate bits from bytes, and always budget for peaks and replicas.",
+      "captions": [
+        "Four traps silently break back-of-the-envelope math.",
+        "Watch out for averages, bit/byte mix-ups, and replicas.",
+        "Clean round numbers beat misleading decimal precision."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Sizing for averages", "text": "Traffic spikes 3x-5x at peak hours or flash sales.", "tone": "warn" },
+          { "title": "Bits vs Bytes (8x)", "text": "400 MB/s of images needs 3.2 Gbps network bandwidth.", "tone": "bad" },
+          { "title": "Forgetting replicas", "text": "3x database copies turn 7 TB of data into 21 TB on disk.", "tone": "warn" },
+          { "title": "Fake precision", "text": "Use 100k sec/day and round cleanly to 1-2 digits.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Count first, then design",
+      "body": "Before Contoso writes a single line of code next time, the team knows their targets: 2,300 average QPS, 7,000 peak QPS, a 10:1 read ratio, 7.3 TB of five-year photo storage, and 11 Gbps peak egress.\n\nThose five numbers instantly rule out a single web server and point straight to a CDN, read caching, and object storage. Numbers turn guesses into engineering decisions.",
+      "takeaway": "When you know QPS, ratio, storage, and bandwidth, the right architecture picks itself.",
+      "captions": [
+        "Every estimate points directly to a concrete component.",
+        "7,000 read QPS calls for caching and multiple app servers.",
+        "11 Gbps of photos calls for object storage plus a CDN."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "7,000 Peak Read QPS", "text": "Add a Redis cache and stateless app servers.", "tone": "good" },
+          { "title": "700 Peak Write QPS", "text": "Easily fits one primary DB with indexed tables.", "tone": "good" },
+          { "title": "7.3 TB Photo Storage", "text": "Store media in object storage, not web server disks.", "tone": "good" },
+          { "title": "11 Gbps Peak Egress", "text": "Put a CDN in front so origins serve mostly misses.", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

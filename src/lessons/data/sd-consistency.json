@@ -1,0 +1,252 @@
+{
+  "slug": "sd-consistency",
+  "title": "Consistency Models",
+  "summary": "Explore what replicated databases promise readers—from strict linearizability to eventual convergence—and match consistency strength to latency cost.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "07",
+  "moduleTitle": "Distributed Systems Core",
+  "moduleSummary": "Reason about replica consistency promises, majority consensus, cross-service sagas, and causal ordering without shared clocks.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Maya changes her address and sees the old one",
+      "body": "Maya logs into Contoso and updates her delivery street from \"Apt 2A\" to \"Apt 4B\" on the US-East primary database. Half a second later, her page reloads and queries an async replica in Europe that has not received the replication packet yet.\n\nSeeing \"Apt 2A\" makes Maya re-submit her form three times. When data lives on multiple machines, your consistency model decides what readers are allowed to see.",
+      "takeaway": "Replicas copy writes over real networks, creating brief moments where copies temporarily disagree.",
+      "captions": [
+        "Maya saves her new address Apt 4B onto the US-East primary.",
+        "Async replication takes tens of milliseconds to cross the ocean.",
+        "An immediate page refresh on a lagging replica returns old Apt 2A."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Maya Edits", "sub": "Save Apt 4B" },
+          { "label": "US-East Primary", "sub": "Stores Apt 4B" },
+          { "label": "Async Delay", "sub": "In flight (85 ms)" },
+          { "label": "EU Replica", "sub": "Still Apt 2A!", "color": "#fca5a5" }
+        ],
+        "packet": "GET addr",
+        "returnPacket": "old Apt 2A!"
+      }
+    },
+    {
+      "title": "A consistency model is a promise about reads",
+      "body": "A consistency model is simply a contract between a replicated store and the programmers reading from it. Stronger contracts make distributed code feel like one single database, while weaker contracts avoid cross-ocean coordination delays.\n\nFrom strictest to loosest, models step down: Linearizable (strong), Sequential, Causal, and Eventual consistency.",
+      "takeaway": "Stronger consistency models feel simpler to program while weaker ones trade strict sync for lower latency.",
+      "captions": [
+        "Consistency models form a clear ladder of guarantees.",
+        "Strong linearizability sits at the top, behaving like one box.",
+        "Causal and eventual models sit below for speed and availability."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Linearizable (Strong)", "sub": "Reads always see latest write" },
+          { "label": "Sequential Consistency", "sub": "Nodes agree on one global order" },
+          { "label": "Causal Consistency", "sub": "Causes appear before effects" },
+          { "label": "Eventual Consistency", "sub": "Replicas converge after writes" }
+        ],
+        "packet": "read",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Strong (linearizable): behave like one copy",
+      "body": "Linearizability (often called strong consistency) gives the cleanest promise: the moment any write returns OK at t=70 ms, EVERY subsequent read anywhere in the world must return that new value or newer—never an old Apt 2A.\n\nTo pull this off across regions, the writer must wait for a majority quorum or synchronous replicas (taking ~70 ms cross-coast) before acknowledging success.",
+      "takeaway": "Linearizability makes a replicated cluster act as one single copy by syncing before acknowledging writes.",
+      "captions": [
+        "Maya submits Apt 4B and waits for synchronous quorum sync.",
+        "At 70 ms, the write completes and locks in globally.",
+        "Every read anywhere afterward is guaranteed to see Apt 4B."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "0ms Write Apt 4B", "tone": "neutral" },
+          { "label": "Sync across nodes", "tone": "warn" },
+          { "label": "70ms Write OK", "tone": "good" },
+          { "label": "75ms Global Read", "tone": "neutral" },
+          { "label": "Always Apt 4B!", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Eventual: acknowledge fast, converge later",
+      "body": "Eventual consistency makes the opposite trade-off: accept Maya's write on the closest US-East node in 4 ms and reply OK immediately, then copy Apt 4B asynchronously to US-West (+35 ms) and EU-Central (+85 ms).\n\nIf everyone stops writing for a moment, all copies eventually hold the exact same value. Reads stay blazingly fast at 4 ms locally, yet may glimpse stale values briefly.",
+      "takeaway": "Eventual consistency replies in single-digit milliseconds locally while replicas catch up asynchronously.",
+      "captions": [
+        "Writer updates US-East locally and gets an instant 4 ms reply.",
+        "Background replication propagates Apt 4B to US-West and EU.",
+        "After roughly 85 ms, all global replicas converge to Apt 4B."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "w", "label": "App Writer", "x": -3.1, "y": 0, "sub": "ACK in 4 ms!" },
+          { "id": "use", "label": "US-East", "x": -0.3, "y": 0, "sub": "Primary (Apt 4B)" },
+          { "id": "usw", "label": "US-West", "x": 2.7, "y": 1.3, "sub": "+35 ms lag" },
+          { "id": "eu", "label": "EU-Central", "x": 2.7, "y": -1.3, "sub": "+85 ms lag" }
+        ],
+        "edges": [
+          ["w", "use", "4 ms"],
+          ["use", "usw", "async"],
+          ["use", "eu", "async"]
+        ],
+        "path": ["w", "use", "usw"],
+        "packet": "async"
+      }
+    },
+    {
+      "title": "In between: sequential and causal consistency",
+      "body": "Two useful middle-ground models live between linearizable and eventual. Sequential consistency guarantees every reader sees the exact same order of operations, even if a reader lags a few milliseconds behind wall time.\n\nCausal consistency only enforces ordering between related events (questions always appear before answers), while unrelated concurrent updates can arrive in different orders—and stay available even during partitions!",
+      "takeaway": "Causal consistency preserves cause-and-effect ordering while keeping local latency low during splits.",
+      "captions": [
+        "Left: sequential enforces one shared order without real-time locks.",
+        "Right: causal enforces cause-before-effect order across readers.",
+        "Causal consistency is the strongest model achievable during splits."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Sequential Consistency",
+          "tone": "neutral",
+          "items": [
+            "Single global order for all",
+            "May trail real clock slightly",
+            "Needs cross-node ordering",
+            "Blocks during network splits"
+          ]
+        },
+        "right": {
+          "title": "Causal Consistency",
+          "tone": "good",
+          "items": [
+            "Question before reply always",
+            "Unrelated edits may swap",
+            "Fast local reads & writes",
+            "Stays available if partitioned"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Cheap fixes: read-your-writes, monotonic reads",
+      "body": "You rarely need expensive global linearizability just to stop Maya from seeing her old Apt 2A. Read-your-writes routes Maya's reads to the leader (or carries her write token) for 5 seconds after she edits her profile.\n\nMonotonic reads pin Maya's session to a single replica so her view never jumps backward in time from Apt 4B back to Apt 2A on consecutive refreshes.",
+      "takeaway": "Session guarantees like read-your-writes and monotonic reads fix UX glitches without global sync locks.",
+      "captions": [
+        "Left: read-your-writes lets every user see their own fresh edits.",
+        "Right: monotonic reads stop time from appearing to run backward.",
+        "Both cost almost zero global latency compared to linearizability."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Read-Your-Writes",
+          "tone": "good",
+          "items": [
+            "Maya sees Apt 4B immediately",
+            "Route self-reads to leader 5s",
+            "Other shoppers wait 85 ms OK",
+            "Zero global consensus overhead"
+          ]
+        },
+        "right": {
+          "title": "Monotonic Reads",
+          "tone": "good",
+          "items": [
+            "Reads never step backward",
+            "Pin session to one replica",
+            "Or track last_seen version",
+            "Kills flickering UI bugs"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Tunable consistency: choose W and R per request",
+      "body": "Leaderless stores like Cassandra and Dynamo let callers pick consistency per request with N replicas, write quorum W, and read quorum R. Setting W=2, R=2 on N=3 forces write and read sets to overlap (2 + 2 > 3), delivering fresh reads.\n\nFor low-stakes product click counters, drop to W=1, R=1 on the exact same cluster for 4 ms single-node speed.",
+      "takeaway": "Tune W and R per operation: use W + R > N for strong reads, or W=1, R=1 for maximum speed.",
+      "captions": [
+        "Write quorum W=2 updates US-East and US-West to v2.",
+        "Read quorum R=2 queries US-West and EU-Central.",
+        "Overlapping node US-West guarantees fresh v2 beats stale v1."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 2,
+        "cols": 3,
+        "rowLabels": ["W=2", "R=2"],
+        "colLabels": ["US-E", "US-W", "EU"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "v2" },
+          { "r": 0, "c": 1, "label": "v2" },
+          { "r": 0, "c": 2, "label": "v1" },
+          { "r": 1, "c": 0, "label": "-" },
+          { "r": 1, "c": 1, "label": "v2!" },
+          { "r": 1, "c": 2, "label": "v1" }
+        ],
+        "order": [[0, 0], [0, 1], [1, 1], [1, 2]]
+      }
+    },
+    {
+      "title": "Where each model is worth the latency",
+      "body": "Compare real latency prices across models. An eventual local read finishes in 4 ms. A session-pinned causal read takes ~8 ms locally.\n\nBy contrast, a linearizable cross-coast quorum read/write pays a 70 ms network trip. Reserve linearizability for financial balances, inventory locks, and leader leases; let feeds and view counts run fast and eventual.",
+      "takeaway": "Pay the 70 ms linearizable latency tax only for money, stock locks, and unique constraints.",
+      "captions": [
+        "Eventual local replica reads answer in roughly 4 ms.",
+        "Session-guaranteed causal reads stay fast around 8 ms.",
+        "Global linearizable sync jumps to 70 ms across coasts."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Typical Cross-Coast Latency",
+        "unit": " ms",
+        "bars": [
+          { "label": "Eventual", "value": 4 },
+          { "label": "Causal/Session", "value": 8 },
+          { "label": "Linearizable", "value": 70, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Latency, partitions and false assumptions",
+      "body": "Four traps trip up teams choosing consistency. First, putting a 60-second Redis cache in front of a strongly consistent database still gives shoppers 60-second eventual reads! Second, W + R > N overlap still is not strictly linearizable without read-repair before return.\n\nThird, session pinning breaks if Maya switches from Wi-Fi to 5G. Fourth, confusing SQL ACID Consistency with distributed linearizability leads to flawed schemas.",
+      "takeaway": "End-to-end consistency equals the weakest link across your database, replicas, and caches.",
+      "captions": [
+        "Four subtle traps break assumed consistency guarantees.",
+        "A stale cache erases strict consistency from the database below.",
+        "Always trace the full path from browser to storage."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Caches Reset Guarantees", "text": "A 60s Redis cache turns strong SQL reads into eventual.", "tone": "warn" },
+          { "title": "Speed of Light Floor", "text": "Cross-ocean fiber adds 70-150 ms; you cannot bypass it.", "tone": "neutral" },
+          { "title": "Mobile IP Switching", "text": "Client-sticky replicas break when users jump Wi-Fi to 5G.", "tone": "warn" },
+          { "title": "Two 'C' Meanings", "text": "ACID C is schema invariants; CAP C is linearizable reads.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Choose the weakest promise your feature can live with",
+      "body": "Contoso assigns consistency explicitly per feature instead of paying 70 ms everywhere. Gift card balances and sneaker stock checks use linearizable PostgreSQL or Raft locks.\n\nMaya's address profile uses read-your-writes, customer review threads use causal ordering, and homepage view counters run fast eventual writes. Right-sizing guarantees buys both correctness and speed.",
+      "takeaway": "Match every feature to the weakest consistency model that preserves user trust and correctness.",
+      "captions": [
+        "Four Contoso features mapped to their right consistency level.",
+        "Only balances and stock counts pay for linearizable sync.",
+        "Profiles, reviews, and counters stay snappy with lighter promises."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Balances & Stock", "text": "Linearizable: zero oversells or double-spends.", "tone": "good" },
+          { "title": "Maya Profile Edits", "text": "Read-your-writes: instant self-confirmation.", "tone": "good" },
+          { "title": "Review Replies", "text": "Causal: answers never appear before questions.", "tone": "neutral" },
+          { "title": "Page View Counters", "text": "Eventual: fast 4 ms local writes everywhere.", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

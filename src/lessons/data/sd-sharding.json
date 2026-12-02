@@ -1,0 +1,247 @@
+{
+  "slug": "sd-sharding",
+  "title": "Sharding & Consistent Hashing",
+  "summary": "Partition growing tables across multiple database shards, avoid hot-key bottlenecks, and rebalance gracefully with a consistent-hashing ring.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "03",
+  "moduleTitle": "Storing Data at Scale",
+  "moduleSummary": "Pick the right database family, trace B-tree and LSM indexes, replicate across nodes, and shard data cleanly.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "One primary can no longer keep up",
+      "body": "Read replicas helped Contoso scale catalog views, yet all writes still funnel through one primary database. By year three, orders cross 4 TB on disk and peak flash-sale writes hit 24,000 inserts per second, exceeding the 15,000/s limit of one giant machine.\n\nWrite queues back up and old pending writes get dropped or time out. You cannot scale writes past one box without splitting the data.",
+      "takeaway": "Read replicas do not scale writes; once one primary saturates, you must partition the dataset.",
+      "captions": [
+        "All Contoso order writes funnel into one primary queue.",
+        "At 24,000 writes/sec, incoming batches exceed box capacity.",
+        "Overloaded buffers stall or drop waiting checkout writes."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Primary DB Write Buffer (15k max)",
+        "slots": 4,
+        "items": [
+          { "label": "Batch 1 (4k)" },
+          { "label": "Batch 2 (4k)" },
+          { "label": "Batch 3 (4k)" },
+          { "label": "Batch 4 (4k)" },
+          { "label": "Spike 5 (4k)" },
+          { "label": "Spike 6 (4k)" }
+        ]
+      }
+    },
+    {
+      "title": "Split the data into shards",
+      "body": "Sharding (horizontal partitioning) splits a 4 TB table into smaller chunks called shards, placing each shard on its own independent primary server. With four shards, each database stores 1 TB and accepts 6,000 writes per second.\n\nA lightweight routing layer inspects the shard key on every query and forwards the request straight to the one shard owning that record.",
+      "takeaway": "Sharding divides rows across independent primary servers so both storage and write throughput scale.",
+      "captions": [
+        "Router inspects the query's customer shard key.",
+        "Traffic splits across four 1 TB shards instead of hitting one box.",
+        "Each shard handles only 25% of total writes and disk space."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "r", "label": "Shard Router", "x": -3.0, "y": 0, "sub": "4 TB total" },
+          { "id": "s0", "label": "Shard 0 (1 TB)", "x": 2.0, "y": 1.65, "sub": "Keys A-F" },
+          { "id": "s1", "label": "Shard 1 (1 TB)", "x": 2.0, "y": 0.55, "sub": "Keys G-M" },
+          { "id": "s2", "label": "Shard 2 (1 TB)", "x": 2.0, "y": -0.55, "sub": "Keys N-S" },
+          { "id": "s3", "label": "Shard 3 (1 TB)", "x": 2.0, "y": -1.65, "sub": "Keys T-Z" }
+        ],
+        "edges": [
+          ["r", "s0"],
+          ["r", "s1"],
+          ["r", "s2"],
+          ["r", "s3"]
+        ],
+        "path": ["r", "s1"],
+        "packet": "cust=4821"
+      }
+    },
+    {
+      "title": "Vertical vs horizontal partitioning",
+      "body": "Teams often confuse two ways to split data. Vertical partitioning moves whole tables or rarely used columns into separate databases, such as separating Users from Orders or moving heavy 20 KB product descriptions out.\n\nHorizontal partitioning (sharding) keeps the exact same table columns on every machine while splitting rows across shards. Vertical hits a wall once one single table exceeds one server.",
+      "takeaway": "Vertical partitioning splits tables or columns; horizontal sharding splits rows of one massive table.",
+      "captions": [
+        "Left: vertical partitioning separates tables by feature or column.",
+        "Right: horizontal sharding spreads one huge table's rows across boxes.",
+        "Use vertical splits first, then shard horizontally when needed."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Vertical Partition",
+          "tone": "neutral",
+          "items": [
+            "Splits tables or columns apart",
+            "Users DB separate from Orders",
+            "Simpler: zero routing keys",
+            "Stops helping if 1 table explodes"
+          ]
+        },
+        "right": {
+          "title": "Horizontal Sharding",
+          "tone": "good",
+          "items": [
+            "Same schema on every shard",
+            "Rows split by shard key",
+            "Scales storage & writes linearly",
+            "Adds routing & join complexity"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Range sharding vs hash sharding",
+      "body": "How do you pick which shard owns row #4821? Range sharding groups contiguous values, such as January-March orders on Shard 0 and October-December orders on Shard 3. Range queries stay fast, yet every new order today hammers Shard 3 alone.\n\nHash sharding computes hash(customer_id) to scatter consecutive customers evenly across all four shards. Randomization spreads write load evenly, though date ranges must query every shard.",
+      "takeaway": "Range sharding supports fast range scans but creates hot spots; hash sharding spreads writes evenly.",
+      "captions": [
+        "Left: range sharding clusters sequential keys and creates hot today shards.",
+        "Right: hash sharding spreads writes uniformly across every server.",
+        "Pick hash sharding on customer_id for balanced OLTP writes."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Range Sharding",
+          "tone": "warn",
+          "items": [
+            "Shard 3 holds Q4 / today",
+            "Fast date-range scans",
+            "All new writes hit 1 hot shard",
+            "Uneven disk fill over time"
+          ]
+        },
+        "right": {
+          "title": "Hash Sharding",
+          "tone": "good",
+          "items": [
+            "Map key via hash(customer_id)",
+            "Even 25% writes per shard",
+            "Avoids chronological hot spots",
+            "Must scatter-gather range reads"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Hot keys and the celebrity problem",
+      "body": "Even with perfect hash sharding, skew can strike. If one viral sneaker merchant generates 70% of all Black Friday orders, hashing merchant_id sends 70% of writes straight to Shard 1 while Shards 0, 2, and 3 sit mostly idle.\n\nTo break up celebrity hot keys, salt the key by appending a small random suffix like merchant_42_0 through merchant_42_9, spreading one merchant across all shards (then summing on reads).",
+      "takeaway": "Hash sharding cannot balance one overloaded key; split hot keys across shards with random suffixes.",
+      "captions": [
+        "One viral brand pushes 74% of Black Friday writes onto Shard 1.",
+        "Shards 0, 2, and 3 sit underutilized under 10% load.",
+        "Salting hot keys with _0.._9 spreads that spike evenly."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Shard Write Share (Celebrity Key)",
+        "unit": "%",
+        "bars": [
+          { "label": "Shard 0", "value": 8 },
+          { "label": "Shard 1 (Hot)", "value": 74, "highlight": true },
+          { "label": "Shard 2", "value": 9 },
+          { "label": "Shard 3", "value": 9 }
+        ]
+      }
+    },
+    {
+      "title": "Consistent hashing: keys and nodes on a ring",
+      "body": "Naive modulo hashing (hash(key) % 4) works until Contoso grows and adds a 5th shard: changing % 4 to % 5 moves roughly 80% of all 4 TB across the network at once!\n\nConsistent hashing fixes this by hashing both server IDs and data keys onto a fixed 0..2^32 ring. To store or read key k2, walk clockwise around the ring until you hit the first server node (S1).",
+      "takeaway": "Place keys and servers on a shared hash ring and walk clockwise to locate the owning node.",
+      "captions": [
+        "Servers S0..S3 and keys k1..k4 sit along the hash ring.",
+        "To place key k2, walk clockwise along the ring positions.",
+        "k2 stops at the very next server node, S1."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["S0", "k1", "k2", "S1", "k3", "S2", "k4", "S3"],
+        "highlight": [3],
+        "pointers": [
+          { "name": "walk", "path": [2, 3] }
+        ]
+      }
+    },
+    {
+      "title": "Adding a node moves only a slice of keys",
+      "body": "Watch what happens when Contoso adds a 5th shard (S4) onto the consistent-hashing ring between S1 and S2. Only the keys sitting in that single slice between S1 and S4 switch to S4.\n\nEvery other key on the ring stays untouched on its original shard! Moving from 4 nodes to 5 migrates only about 1/5 (20%) of data instead of 80% under modulo hashing.",
+      "takeaway": "Adding a node to a consistent-hashing ring moves only ~1/N of keys rather than reshuffling the cluster.",
+      "captions": [
+        "Modulo hash%N reshuffles around 80% of keys when adding shard 5.",
+        "Consistent hashing only migrates keys in the new neighbor slice.",
+        "Data movement drops from 80% down to roughly 20%."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Keys Moved Adding 5th Shard",
+        "unit": "%",
+        "bars": [
+          { "label": "hash(k) % N", "value": 80 },
+          { "label": "Hash Ring", "value": 20, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Virtual nodes even out the load",
+      "body": "With only four physical shards on a ring, random hashes might leave S0 owning a huge 45% arc while S2 owns 10%. Worse, if S0 crashes, S1 inherits S0's entire load and collapses too.\n\nGive each physical shard 100 to 200 virtual nodes (S0a, S0b, S0c...) scattered around the ring. Now ownership interleaves evenly, and a failed node's work spreads across every survivor.",
+      "takeaway": "Virtual nodes scatter each physical shard into dozens of small ring slices for balanced load.",
+      "captions": [
+        "Physical shards S0, S1, and S2 each take multiple ring slots.",
+        "Highlighted S0 virtual nodes weave evenly around the circle.",
+        "Even distribution prevents any single shard from overloading."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["S0a", "S1a", "S2a", "S0b", "S1b", "S2b", "S0c", "S1c"],
+        "highlight": [0, 3, 6],
+        "pointers": [
+          { "name": "vnode", "path": [0, 3, 6] }
+        ]
+      }
+    },
+    {
+      "title": "Rebalancing and cross-shard queries",
+      "body": "Sharding introduces four operational headaches you must design around. Joins across different shards fail or crawl, so co-locate a customer's profile and orders on the same customer_id shard.\n\nQueries missing the shard key trigger scatter-gather across all shards. Move shards safely by copying snapshots first, streaming tail changes, and flipping the router atomically.",
+      "takeaway": "Pick a shard key present in your hottest queries so cross-shard joins and scatter-gather stay rare.",
+      "captions": [
+        "Four essential practices keep sharded databases fast and maintainable.",
+        "Co-locate customer orders together by sharding on customer_id.",
+        "Rebalance live shards in background phases before flipping reads."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Co-Locate Joins", "text": "Shard orders by customer_id so user history stays local.", "tone": "good" },
+          { "title": "Avoid Scatter-Gather", "text": "Queries lacking the shard key must fan out to every node.", "tone": "warn" },
+          { "title": "Online Rebalance", "text": "Snapshot + CDC catch-up before switching shard ownership.", "tone": "neutral" },
+          { "title": "Salt Celebrity Keys", "text": "Add _0.._9 suffixes when one tenant dominates writes.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Divide the data, keep the queries local",
+      "body": "Contoso shards its 4 TB orders table by customer_id across four database clusters routed via consistent hashing with virtual nodes. Every customer's orders sit on one shard for fast 4 ms joins.\n\nWhen orders double next year, Contoso adds shards 5 through 8 and migrates clean 1/N slices in the background without taking checkout offline.",
+      "takeaway": "Choose a high-cardinality shard key, use consistent hashing with virtual nodes, and keep joins on one shard.",
+      "captions": [
+        "Customer query carries shard key cust=4821 into the ring router.",
+        "Consistent hashing maps directly to Shard 2 in one hop.",
+        "Local B-tree join returns Maya's orders in 4 ms."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Query cust=4821", "sub": "Has shard key" },
+          { "label": "Hash Ring Router", "sub": "Virtual nodes" },
+          { "label": "Shard 2 Only", "sub": "1 TB local B-tree" },
+          { "label": "4 ms Result", "sub": "Zero cross-shard" }
+        ],
+        "packet": "cust=4821",
+        "returnPacket": "orders"
+      }
+    }
+  ]
+}

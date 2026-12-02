@@ -1,0 +1,245 @@
+{
+  "slug": "sd-rate-limiting",
+  "title": "Rate Limiting",
+  "summary": "Shield APIs from scrapers and bursts with token buckets, sliding windows, shared Redis counters, and clear HTTP 429 Retry-After responses.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "06",
+  "moduleTitle": "Reliability & Resilience",
+  "moduleSummary": "Protect services with rate limits, strict timeouts, jittered retries, circuit breakers, and tested multi-region disaster recovery.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "One scraper takes down checkout on Black Friday",
+      "body": "On Black Friday morning, one aggressive price-scraping bot from IP 198.51.100.44 hits Contoso's /api/search endpoint at 4,200 requests per second.\n\nMeanwhile, a thousand real shoppers send only 400 requests per second combined. Because the API accepts every request blindly, search databases lock up and honest buyers face timeouts at checkout.",
+      "takeaway": "One unthrottled client can starve thousands of genuine shoppers of shared backend capacity.",
+      "captions": [
+        "A thousand real shoppers generate a calm 400 requests/sec.",
+        "One scraper bot floods /api/search with 4,200 requests/sec.",
+        "Combined traffic crashes past the 3,000 rps server limit."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Black Friday API Traffic Share",
+        "unit": " rps",
+        "bars": [
+          { "label": "1k Shoppers", "value": 400 },
+          { "label": "API Limit", "value": 3000 },
+          { "label": "1 Scraper Bot", "value": 4200, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A rate limiter is a doorman for your API",
+      "body": "A rate limiter sits inside the API gateway like a bouncer checking IDs at the door. It identifies each caller—by API key, user ID, or IP address—and counts recent requests against a rule like 100 requests per minute.\n\nLegitimate shoppers pass through untouched, while excess scraper traffic gets rejected at the edge before burning a single millisecond of backend search CPU.",
+      "takeaway": "Enforce rate limits at the edge gateway per user, key, or IP before requests hit your app tier.",
+      "captions": [
+        "Incoming request from 198.51.100.44 hits the gateway doorman.",
+        "The limiter checks the caller's running quota in memory.",
+        "Approved requests reach Search; excess calls stop right at the door."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "198.51.100.44", "sub": "Incoming HTTP" },
+          { "label": "Rate Limiter", "sub": "100/min quota" },
+          { "label": "Search API", "sub": "Protected backend" }
+        ],
+        "packet": "check",
+        "returnPacket": "pass / 429"
+      }
+    },
+    {
+      "title": "Token bucket: each request spends a token",
+      "body": "The token bucket is the most versatile rate-limiting algorithm. Imagine a bucket per user holding up to 5 tokens, refilled steadily at 2 tokens per second (never overflowing above 5).\n\nEach incoming API call spends 1 token. Because a full bucket holds 5 tokens, normal shoppers clicking several filters in one second enjoy smooth zero-delay bursts, while sustained abuse gets capped at 2 per second.",
+      "takeaway": "Token buckets permit short natural bursts up to bucket capacity while enforcing a steady refill rate.",
+      "captions": [
+        "A user's bucket fills steadily at 2 tokens per second.",
+        "Capacity caps at 5 tokens so idle users cannot hoard millions.",
+        "Each arriving request removes 1 token from the bucket."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Token Bucket (Cap 5, +2/sec)",
+        "vertical": true,
+        "slots": 5,
+        "items": [
+          { "label": "Token 1" },
+          { "label": "Token 2" },
+          { "label": "Token 3" },
+          { "label": "Token 4" },
+          { "label": "Token 5" }
+        ]
+      }
+    },
+    {
+      "title": "A burst drains the bucket, then 429s begin",
+      "body": "Watch the scraper hit a 5-token bucket at t=0.0s. Its first 5 requests arrive in 50 ms, spend all 5 tokens, and succeed.\n\nRequest 6 arrives immediately at t=0.06s when 0 tokens remain, so the gateway rejects it with HTTP 429. Half a second later at t=0.5s, the refiller drops 1 fresh token in, letting Request 7 pass cleanly.",
+      "takeaway": "Once a burst drains the token bucket, new requests fail immediately until refills arrive.",
+      "captions": [
+        "Five quick burst requests consume every token in the bucket.",
+        "Request 6 hits an empty bucket and gets rejected with 429.",
+        "Half a second later, a refilled token allows Request 7 through."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "t=0s: 5 tokens", "tone": "good" },
+          { "label": "5 burst -> 0 left", "tone": "warn" },
+          { "label": "Req 6 -> 429", "tone": "bad" },
+          { "label": "t=0.5s: +1 token", "tone": "good" },
+          { "label": "Req 7 passes", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Leaky bucket and fixed window",
+      "body": "Two simpler algorithms solve different problems. A leaky bucket queues bursts into a fixed FIFO buffer and drips them out at an exact constant pace (e.g. 10/sec), smoothing spikes before fragile legacy backends.\n\nA fixed window counts requests inside clock minutes like 12:00-12:01 with one simple Redis key, yet suffers a boundary flaw: 100 calls at 12:00:55 plus 100 at 12:01:05 bursts 200 calls inside 10 seconds!",
+      "takeaway": "Leaky buckets smooth outbound bursts; fixed windows are cheap but allow 2x boundary spikes.",
+      "captions": [
+        "Left: leaky buckets enforce a constant smooth outflow rate.",
+        "Right: fixed windows are simple but leak double bursts at minute edges.",
+        "Pick based on whether downstream stability or simplicity matters more."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Leaky Bucket (Smooth)",
+          "tone": "neutral",
+          "items": [
+            "FIFO buffer drips at fixed rate",
+            "Shields fragile legacy servers",
+            "Drops excess when queue full",
+            "Can add queue latency on burst"
+          ]
+        },
+        "right": {
+          "title": "Fixed Window (1-min)",
+          "tone": "warn",
+          "items": [
+            "1 counter per clock minute",
+            "Fast Redis INCR + EXPIRE",
+            "2x spike at :59 to :01 border",
+            "Zero state across window flips"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Sliding window: count the last 60 seconds",
+      "body": "Fix the minute-boundary loophole with a sliding window. Keep six 10-second sub-buckets (or a rolling timestamp log) and sum the past 60 seconds relative to right now.\n\nAs the 60-second window slides right across buckets [10, 15, 20, 12, 25, 30, 18, 10], there is never an abrupt midnight reset that lets a bot fire double quota across two adjacent seconds.",
+      "takeaway": "Sliding windows track a true rolling interval so callers cannot game clock-minute edges.",
+      "captions": [
+        "Traffic counts live in small 10-second buckets across time.",
+        "The active 60-second window slides forward continuously.",
+        "Rolling sums prevent double bursts across minute boundaries."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [10, 15, 20, 12, 25, 30, 18, 10],
+        "highlight": [2, 3, 4, 5, 6, 7],
+        "pointers": [
+          { "name": "winL", "path": [0, 1, 2], "color": "#2563eb" },
+          { "name": "winR", "path": [5, 6, 7], "color": "#db2777" }
+        ]
+      }
+    },
+    {
+      "title": "Three gateways must share one count",
+      "body": "Contoso runs three API gateways behind a load balancer. If each gateway counts requests in its own local RAM, the scraper gets 3x the allowance (300/min instead of 100/min) simply by hitting all three gateways.\n\nInstead, all gateways share counters in a centralized Redis cluster. Run the check-and-decrement inside an atomic Redis Lua script so concurrent requests never race past the limit.",
+      "takeaway": "Store distributed rate counters centrally in Redis using atomic Lua scripts to prevent races.",
+      "captions": [
+        "Bot requests spread across three stateless gateway servers.",
+        "All three gateways read and decrement one shared Redis key.",
+        "Atomic Lua updates keep the global limit exact at 100/min."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "bot", "label": "Bot .44", "x": -3.1, "y": 0, "sub": "Hits all GWs" },
+          { "id": "g1", "label": "Gateway 1", "x": -0.2, "y": 1.4 },
+          { "id": "g2", "label": "Gateway 2", "x": -0.2, "y": 0 },
+          { "id": "g3", "label": "Gateway 3", "x": -0.2, "y": -1.4 },
+          { "id": "rd", "label": "Shared Redis", "x": 2.9, "y": 0, "sub": "Atomic Lua" }
+        ],
+        "edges": [
+          ["bot", "g1"], ["bot", "g2"], ["bot", "g3"],
+          ["g1", "rd"], ["g2", "rd"], ["g3", "rd"]
+        ],
+        "path": ["bot", "g2", "rd"],
+        "packet": "INCR"
+      }
+    },
+    {
+      "title": "Say no politely: HTTP 429 and Retry-After",
+      "body": "When a client exceeds its quota, do not drop the TCP socket silently or return a confusing 500 Internal Error. Return HTTP 429 Too Many Requests.\n\nInclude clear rate-limit headers: X-RateLimit-Remaining: 0 and Retry-After: 5 (seconds until tokens refill). Well-behaved partner SDKs pause for 5 seconds automatically instead of pounding your gateway harder.",
+      "takeaway": "Always answer blocked requests with HTTP 429 and a Retry-After header so good clients back off.",
+      "captions": [
+        "Request 101 arrives after the client drains its minute quota.",
+        "Gateway stops the request immediately without calling Search.",
+        "Client receives HTTP 429 with a 5-second Retry-After hint."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Caller", "sub": "Req #101/min" },
+          { "label": "Gateway Limiter", "sub": "Quota 0 left", "color": "#fca5a5" },
+          { "label": "Search API", "sub": "Never touched" }
+        ],
+        "packet": "GET #101",
+        "returnPacket": "429 (5s)"
+      }
+    },
+    {
+      "title": "Shared IPs, a dead Redis and abusive retries",
+      "body": "Four real-world edges catch teams off guard. First, university campuses and mobile carriers put thousands of real shoppers behind one NAT IP—so limit logged-in user ID or API key before falling back to tighter IP limits.\n\nSecond, decide whether a dead Redis fails open (allow traffic briefly) or fails closed (protect fragile login routes). Third, set stricter rules on costly endpoints like /login (5/min) than /search (100/min).",
+      "takeaway": "Rate limit by user or key over NAT IPs, tune per-endpoint tiers, and plan Redis failure behavior.",
+      "captions": [
+        "Four edge cases shape production rate limiting rules.",
+        "Prefer user IDs over shared campus or mobile carrier IPs.",
+        "Tune strict limits for expensive endpoints like login."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "NAT Shared IPs", "text": "Key by user_id or API key first; avoid blocking offices.", "tone": "warn" },
+          { "title": "Fail-Open Default", "text": "If rate Redis blips, let checkout continue briefly.", "tone": "neutral" },
+          { "title": "Endpoint Tiers", "text": "Cap /login at 5/min, /checkout 10/min, /search 100/min.", "tone": "good" },
+          { "title": "Drop Retry Floods", "text": "Add edge WAF blocks if bad bots ignore 429 headers.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Fair use for every caller",
+      "body": "With a token-bucket limiter backed by shared Redis across all three gateways, Contoso absorbs natural shopper bursts while stopping scraper 198.51.100.44 cold at the edge with HTTP 429.\n\nSearch latency holds steady at 35 ms throughout Black Friday, proving that protecting shared capacity keeps the shop fast for everyone.",
+      "takeaway": "Rate limiting turns chaotic floods into bounded, predictable traffic for healthy backend services.",
+      "captions": [
+        "Left: unprotected APIs let one bot crash every honest buyer.",
+        "Right: shared token buckets and 429s keep Black Friday fast.",
+        "Backend capacity stays reserved for legitimate shoppers."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Unprotected API",
+          "tone": "bad",
+          "items": [
+            "1 bot hogs 90% of CPU",
+            "Checkout times out for shoppers",
+            "Brute-force hits /login freely"
+          ]
+        },
+        "right": {
+          "title": "Rate-Limited Gateway",
+          "tone": "good",
+          "items": [
+            "Token bucket allows fair bursts",
+            "Shared Redis caps bots at 429",
+            "Search holds steady at 35 ms"
+          ]
+        }
+      }
+    }
+  ]
+}

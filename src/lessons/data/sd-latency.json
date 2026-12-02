@@ -1,0 +1,236 @@
+{
+  "slug": "sd-latency",
+  "title": "Latency, Throughput & Percentiles",
+  "summary": "Separate response time from throughput, inspect p95 and p99 tail latencies, and apply Little's law and queueing to prevent overload.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "01",
+  "moduleTitle": "Thinking at Scale",
+  "moduleSummary": "Estimate traffic, measure tail latency, scale out cleanly, and design for failure from day one.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The dashboard says 120 ms, shoppers say slow",
+      "body": "Contoso's monitoring screen displays a healthy green number: average response time is 120 milliseconds. Yet support tickets pile up complaining that product pages stall for nearly two seconds.\n\nBoth are true. When 95% of requests finish in 70 ms and 1% drag out to 1,900 ms, the arithmetic mean hides the pain. Averages blend fast hits and disastrous stalls into one comforting lie.",
+      "takeaway": "An average response time hides slow tail requests that frustrate your real users.",
+      "captions": [
+        "Fast requests sit around 65 ms and pull the average to 120 ms.",
+        "The slowest 5% climb to 480 ms.",
+        "The slowest 1% stall shoppers for nearly two full seconds."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Page Response Distribution",
+        "unit": " ms",
+        "bars": [
+          { "label": "p50 median", "value": 75 },
+          { "label": "Average", "value": 120 },
+          { "label": "p95", "value": 480 },
+          { "label": "p99", "value": 1900, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Latency, throughput and bandwidth",
+      "body": "Engineers often blur three distinct metrics. Latency is the time one request takes from start to finish, measured in milliseconds. Throughput is how many requests complete each second (QPS or RPS).\n\nBandwidth is the raw pipe capacity in bits or bytes per second. You can increase throughput by running ten servers in parallel without making any single shopper's page load faster.",
+      "takeaway": "Latency is time per task; throughput is tasks per second; bandwidth is pipe capacity.",
+      "captions": [
+        "Latency measures how long one shopper waits.",
+        "Throughput and bandwidth measure total system capacity.",
+        "Adding servers raises throughput, not single-call latency."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Latency (Speed)",
+          "tone": "neutral",
+          "items": [
+            "Time for one single call",
+            "Units: ms or seconds",
+            "Felt directly by each user",
+            "Example: 75 ms page load"
+          ]
+        },
+        "right": {
+          "title": "Throughput & Bandwidth",
+          "tone": "good",
+          "items": [
+            "Work completed per second",
+            "Units: req/s and Mbps",
+            "Measures total fleet scale",
+            "Example: 2,000 rps, 400 Mbps"
+          ]
+        }
+      }
+    },
+    {
+      "title": "p50, p95, p99: why averages lie",
+      "body": "Sort a hundred response times from fastest to slowest. The 50th value is p50 (the median): half of requests are faster, half slower. The 95th value is p95, and the 99th value is p99 (tail latency).\n\nIn our ten-request sample below, eight finish under 130 ms, yet the tenth hits 1,900 ms. Your highest-value shoppers load many pages per visit, so hitting p99 once per session becomes almost guaranteed.",
+      "takeaway": "Track p50 for typical speed and p95/p99 to catch the worst stalls users actually feel.",
+      "captions": [
+        "Sorted sample of ten Contoso page response times (ms).",
+        "The p50 pointer sits at fast responses around 90 ms.",
+        "The p99 pointer reaches the 1,900 ms outlier at the tail."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [40, 55, 65, 80, 90, 100, 115, 130, 480, 1900],
+        "highlight": [9],
+        "pointers": [
+          { "name": "p50", "path": [0, 2, 4] },
+          { "name": "p99", "path": [6, 8, 9], "color": "#dc2626" }
+        ]
+      }
+    },
+    {
+      "title": "Tail latency: fan-out multiplies slow calls",
+      "body": "Loading one Contoso product page calls five backend services in parallel: auth, inventory, recommendations, pricing, and reviews. The browser must wait for the slowest of the five before rendering.\n\nIf each service has a 1% chance of a slow p99 call independently, the page suffers at least one slow call 1 - 0.99^5 = 4.9% of the time. With ten services, nearly 10% of page loads hit the tail!",
+      "takeaway": "Parallel fan-out amplifies tail latency because a page is only as fast as its slowest call.",
+      "captions": [
+        "One product page fans out to five backend services.",
+        "Four services respond quickly, in 30 to 50 ms.",
+        "One slow Recommendations call stalls the entire page."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "page", "label": "Page" },
+          { "id": "auth", "label": "Auth", "parent": "page" },
+          { "id": "inv", "label": "Inv", "parent": "page" },
+          { "id": "rec", "label": "Rec", "parent": "page" },
+          { "id": "cost", "label": "Cost", "parent": "page" },
+          { "id": "rev", "label": "Rev", "parent": "page" }
+        ],
+        "path": ["page", "rec"]
+      }
+    },
+    {
+      "title": "Little's law: how many requests are in flight",
+      "body": "Little's law gives a simple invariant for any steady system: L = lambda * W, where L is requests currently in flight, lambda is arrival rate, and W is average latency.\n\nAt 2,000 requests per second and 50 ms (0.05 s) latency, Contoso holds 2,000 * 0.05 = 100 concurrent requests. If a slow database pushes W to 500 ms (0.5 s), in-flight requests jump 10x to 1,000, exhausting server memory.",
+      "takeaway": "Higher latency multiplies how many requests stack up inside your servers at once.",
+      "captions": [
+        "Requests arrive steadily at 2,000 per second.",
+        "At 50 ms latency, 100 requests sit inside the server.",
+        "If latency rises 10x, active requests also jump 10x."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "2,000 req/s", "sub": "Arrival rate" },
+          { "label": "50 ms (0.05s)", "sub": "Processing time" },
+          { "label": "100 in flight", "sub": "L = 2000 x 0.05" }
+        ],
+        "packet": "in-flight"
+      }
+    },
+    {
+      "title": "Queueing: latency explodes near 100% utilisation",
+      "body": "Why not run servers at 95% CPU to save cloud money? Because real traffic arrives in random bursts rather than smooth clockwork. Once utilisation passes roughly 75%, incoming requests begin waiting in queues.\n\nBy 95% utilisation, queue wait time dominates execution time, and at 99% latency shoots upward toward infinity. Keeping normal load near 60% to 70% buys cheap insurance against tail spikes.",
+      "takeaway": "Leave CPU headroom around 60-70% because queueing wait explodes near 100%.",
+      "captions": [
+        "Latency stays flat and calm up to 70% server load.",
+        "Past 85%, random bursts form queues and delay replies.",
+        "At 95-99% load, queue wait explodes upward."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Latency vs Server CPU Load",
+        "unit": " ms",
+        "bars": [
+          { "label": "30% load", "value": 15 },
+          { "label": "50% load", "value": 22 },
+          { "label": "70% load", "value": 40 },
+          { "label": "85% load", "value": 110 },
+          { "label": "95% load", "value": 480, "highlight": true },
+          { "label": "99% load", "value": 1850, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Where the time goes in one request",
+      "body": "To cut latency, measure every hop from browser to database. In one typical 132 ms uncached Contoso page load: DNS lookup takes 15 ms, TCP plus TLS handshake takes 35 ms, gateway routing takes 8 ms, app code takes 22 ms, the database query takes 40 ms, and JSON rendering takes 12 ms.\n\nOptimising app code from 22 ms to 15 ms barely helps if connection reuse or SQL tuning can cut 75 ms.",
+      "takeaway": "Break latency down hop by hop so you optimise the biggest slice first.",
+      "captions": [
+        "Request starts with DNS lookup and TCP/TLS handshake.",
+        "Gateway passes the call to app code and the database.",
+        "TLS reuse and DB indexing cut the biggest time slices."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "DNS 15 ms", "tone": "neutral" },
+          { "label": "TCP+TLS 35 ms", "tone": "warn" },
+          { "label": "Gateway 8 ms", "tone": "neutral" },
+          { "label": "App code 22 ms", "tone": "neutral" },
+          { "label": "DB query 40 ms", "tone": "bad" },
+          { "label": "Render 12 ms", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Taming the tail: hedging, timeouts, fewer calls",
+      "body": "Once you isolate slow hops, three techniques tame tail latency. First, cut unnecessary fan-out or load secondary widgets asynchronously. Second, set strict timeouts so stalled dependencies fail cleanly instead of holding worker threads.\n\nThird, for idempotent reads like product details, use hedged requests: if Replica A has not replied after 40 ms (your p95 threshold), send a backup request to Replica B and take whichever arrives first.",
+      "takeaway": "Reduce fan-out, enforce timeouts, and hedge slow reads across replicas.",
+      "captions": [
+        "App calls Replica A and starts a short 40 ms timer.",
+        "When Replica A stalls, a hedged call goes to Replica B.",
+        "Replica B answers immediately and cuts off the p99 tail."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "App Server", "x": -2.8, "y": 0, "sub": "40ms hedge timer" },
+          { "id": "r1", "label": "Replica A", "x": 0.6, "y": 1.3, "sub": "Stalled (GC)" },
+          { "id": "r2", "label": "Replica B", "x": 0.6, "y": -1.3, "sub": "Fast: 18 ms" },
+          { "id": "fast", "label": "First Reply", "x": 3.2, "y": 0, "sub": "Tail avoided" }
+        ],
+        "edges": [
+          ["app", "r1", "t=0ms"],
+          ["app", "r2", "t=40ms"],
+          ["r2", "fast", "wins"]
+        ],
+        "path": ["app", "r1", "app", "r2", "fast"],
+        "packet": "hedge"
+      }
+    },
+    {
+      "title": "Measuring badly gives comfortable lies",
+      "body": "Bad metrics disguise real outages. Averaging already-computed averages across servers weights quiet overnight nodes the same as busy peak nodes. Recording server CPU time instead of end-to-end user wait hides network queues.\n\nEven worse, dropping timed-out requests from your latency chart makes your p99 look great precisely when users face 504 errors.",
+      "takeaway": "Always measure end-to-end histograms including errors and timeouts, never averages of averages.",
+      "captions": [
+        "Four common telemetry bugs make broken systems look healthy.",
+        "Averaging percentiles or skipping errors corrupts your graphs.",
+        "Collect raw latency histograms at the outermost edge."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Mean of Percentiles", "text": "Never average p99 values across servers; merge histograms.", "tone": "bad" },
+          { "title": "Dropping Timeouts", "text": "Errors and 504 timeouts must still count in tail latency.", "tone": "bad" },
+          { "title": "Server-Only Timers", "text": "Measure from edge load balancer, not inside app handler.", "tone": "warn" },
+          { "title": "Coordinated Omission", "text": "If client stops sending during stalls, tail looks better.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Measure the tail, not the average",
+      "body": "Contoso replaces its single green average widget with p50, p95, and p99 charts measured at the edge gateway. They trim product page fan-out from ten calls to four, cap server load at 65%, and add hedged reads on replicas.\n\nAverage latency moves slightly, yet p99 drops from 1,900 ms to 140 ms. Shoppers stop complaining because the worst 1% experience was fixed.",
+      "takeaway": "Set targets on p95 and p99, keep CPU headroom, and cut fan-out to keep every visit crisp.",
+      "captions": [
+        "Four concrete habits turn tail spikes into predictable speed.",
+        "Watch p99 at the gateway and leave CPU room for bursts.",
+        "Fewer downstream calls keep the entire page fast."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Alert on p95 / p99", "text": "Protect the slowest 1% of user page loads, not just median.", "tone": "good" },
+          { "title": "Stay Under 70% CPU", "text": "Keep spare capacity so queues never form on bursts.", "tone": "good" },
+          { "title": "Cut Fan-Out Calls", "text": "Fewer parallel dependencies mean lower tail multiplier.", "tone": "good" },
+          { "title": "Timeouts & Hedging", "text": "Abort hung calls early and race backup read replicas.", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

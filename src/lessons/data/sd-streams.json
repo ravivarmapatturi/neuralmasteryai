@@ -1,0 +1,253 @@
+{
+  "slug": "sd-streams",
+  "title": "Pub/Sub & Event Streams",
+  "summary": "Broadcast domain events once to many consumers, organize Kafka topics into keyed partitions with tracked offsets, and replay history for new readers.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "05",
+  "moduleTitle": "Asynchronous & Event-Driven Systems",
+  "moduleSummary": "Decouple slow side work with queues, replay shared facts through streams, and choose batch or stream windows.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Every new service means changing checkout",
+      "body": "Contoso adds a Loyalty Points service, an Analytics pipeline, and a Fraud monitor. Each team asks the Checkout team to push a copy of every new order into their own queue.\n\nSoon Checkout maintains four separate clients and retry loops. Every time a new consumer joins Contoso, engineers have to modify and redeploy the critical Checkout service.",
+      "takeaway": "Point-to-point queues couple producers tightly to every consumer added over time.",
+      "captions": [
+        "Checkout directly pushes events to four separate downstream services.",
+        "Adding one new analytics consumer forces Checkout code edits.",
+        "Producer complexity grows with every subscribing team."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "chk", "label": "Checkout", "x": -2.9, "y": 0, "color": "#fde68a", "sub": "Must edit code!" },
+          { "id": "em", "label": "Email", "x": 2.4, "y": 1.65 },
+          { "id": "inv", "label": "Inventory", "x": 2.4, "y": 0.55 },
+          { "id": "loy", "label": "Loyalty", "x": 2.4, "y": -0.55 },
+          { "id": "ana", "label": "Analytics", "x": 2.4, "y": -1.65 }
+        ],
+        "edges": [
+          ["chk", "em"], ["chk", "inv"], ["chk", "loy"], ["chk", "ana"]
+        ],
+        "path": ["chk", "loy"],
+        "packet": "coupled"
+      }
+    },
+    {
+      "title": "Publish once, many subscribers",
+      "body": "Flip the dependency with Publish/Subscribe (Pub/Sub). Checkout simply publishes one immutable fact—order.placed for #4821—to a shared topic named orders, and knows nothing about who listens.\n\nEmail, Inventory, Loyalty, and Analytics each subscribe independently. When Fraud joins next quarter, Checkout does not change a single line of code.",
+      "takeaway": "Pub/Sub lets a producer emit an event once while unlimited services subscribe independently.",
+      "captions": [
+        "Checkout emits order.placed just once to the shared orders topic.",
+        "Four separate subscribers read the exact same published event.",
+        "New teams plug into the topic without touching Checkout."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "chk", "label": "Checkout", "x": -3.2, "y": 0, "sub": "Publishes 1x" },
+          { "id": "top", "label": "orders Topic", "x": -0.4, "y": 0, "sub": "order.placed" },
+          { "id": "em", "label": "Email", "x": 2.7, "y": 1.65 },
+          { "id": "inv", "label": "Inventory", "x": 2.7, "y": 0.55 },
+          { "id": "loy", "label": "Loyalty", "x": 2.7, "y": -0.55 },
+          { "id": "ana", "label": "Analytics", "x": 2.7, "y": -1.65 }
+        ],
+        "edges": [
+          ["chk", "top", "emit"],
+          ["top", "em"], ["top", "inv"], ["top", "loy"], ["top", "ana"]
+        ],
+        "path": ["chk", "top", "ana"],
+        "packet": "order.placed"
+      }
+    },
+    {
+      "title": "A Kafka topic is partitions of numbered records",
+      "body": "An event stream like Apache Kafka keeps messages in an append-only log instead of deleting them on read. A topic like orders is split into partitions (Part 0, Part 1, Part 2) across brokers so it scales horizontally.\n\nWithin each partition, every new event appends strictly at the end with an ever-increasing integer offset (0, 1, 2, 3...) like numbered lines in a ledger.",
+      "takeaway": "Kafka topics scale across ordered append-only partitions where every record gets a sequential offset.",
+      "captions": [
+        "Topic orders splits into three parallel append-only partitions.",
+        "New order events append sequentially at offsets 0, 1, 2, 3, 4.",
+        "Partitions allow multiple brokers to store and serve the stream."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 5,
+        "rowLabels": ["Part 0", "Part 1", "Part 2"],
+        "colLabels": ["Off 0", "Off 1", "Off 2", "Off 3", "Off 4"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "#10" }, { "r": 0, "c": 1, "label": "#14" }, { "r": 0, "c": 2, "label": "#18" }, { "r": 0, "c": 3, "label": "#21" },
+          { "r": 1, "c": 0, "label": "#11" }, { "r": 1, "c": 1, "label": "#15" }, { "r": 1, "c": 2, "label": "#19" },
+          { "r": 2, "c": 0, "label": "#12" }, { "r": 2, "c": 1, "label": "#13" }, { "r": 2, "c": 2, "label": "#16" }, { "r": 2, "c": 3, "label": "#20" }, { "r": 2, "c": 4, "label": "#24" }
+        ]
+      }
+    },
+    {
+      "title": "The key picks the partition, so order is kept",
+      "body": "Suppose Maya places order #4821 and immediately cancels it one second later. If Place landed on Partition 0 and Cancel landed on Partition 2, a consumer reading Partition 2 first would process Cancel before Place!\n\nSet the Kafka record key to order_id (or customer_id). Hashing key #4821 always picks the exact same partition (e.g. Part 1), guaranteeing strict event order per order without throttling the whole cluster.",
+      "takeaway": "Always set a meaningful partition key so related events stay strictly ordered in one partition.",
+      "captions": [
+        "Events for order #4821 carry key=#4821 into the partitioner.",
+        "Consistent hash(4821) % 3 maps reliably to Partition 1.",
+        "Placed, Paid, and Shipped stay strictly ordered in Partition 1."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Events #4821", "sub": "Placed -> Paid" },
+          { "label": "hash(4821) % 3", "sub": "Deterministic key" },
+          { "label": "Partition 1", "sub": "Strict per-key order" }
+        ],
+        "packet": "key=4821"
+      }
+    },
+    {
+      "title": "Consumer groups split the work and keep their place",
+      "body": "Inside one service like Email, you run a Consumer Group of three workers: Kafka assigns one partition to each worker so they never duplicate work within the group. Each group stores its own current offset bookmark.\n\nMeanwhile, the Loyalty group tracks its own independent offset in the exact same log, reading slower or faster without ever interfering with Email.",
+      "takeaway": "Consumer groups balance partitions across workers internally while letting different teams track separate offsets.",
+      "captions": [
+        "Records e0 through e7 sit permanently in Partition 1.",
+        "The fast Email group has already advanced to offset 5.",
+        "The slower Loyalty group reads at offset 2 on its own schedule."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7"],
+        "highlight": [5, 2],
+        "pointers": [
+          { "name": "Email", "path": [3, 4, 5], "color": "#16a34a" },
+          { "name": "Loyalty", "path": [0, 1, 2], "color": "#2563eb" }
+        ]
+      }
+    },
+    {
+      "title": "Retention lets Analytics replay yesterday",
+      "body": "Unlike queues that delete messages upon ACK, Kafka retains logs on disk for a configured retention window (e.g. 7 days, or compacted forever). Reading is non-destructive.\n\nWhen Analytics discovers a tax rounding bug from Tuesday morning, engineers fix the consumer code, reset the Analytics offset back to Tuesday 02:00, and replay every single event accurately without asking Checkout for anything.",
+      "takeaway": "Retained event logs let teams fix consumer bugs or bootstrap brand-new services via clean replay.",
+      "captions": [
+        "Analytics bug corrupts Tuesday morning revenue totals.",
+        "Team deploys a clean fix and resets its consumer offset.",
+        "Replaying the retained 7-day Kafka log repairs all dashboards."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Tue 02:00 Bug", "tone": "bad" },
+          { "label": "10:00 Fix pushed", "tone": "good" },
+          { "label": "Reset offset -> 0", "tone": "warn" },
+          { "label": "Replay 7-day log", "tone": "good" },
+          { "label": "Reports repaired", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Event-driven architecture: services react to facts",
+      "body": "In event-driven architecture, services communicate by broadcasting domain facts that already happened (order.placed, payment.captured, shipment.dispatched) rather than issuing imperative commands.\n\nPayment reacts to order.placed and emits payment.captured; Warehouse reacts to payment.captured and reserves shelf stock. Each service owns its own local database and evolves independently.",
+      "takeaway": "Broadcast immutable past-tense facts so downstream services react autonomously without tight RPC chains.",
+      "captions": [
+        "Checkout records and emits the order.placed domain fact.",
+        "Payment reacts and emits payment.captured onto the stream.",
+        "Warehouse listens and schedules fulfillment asynchronously."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "order.placed", "sub": "Checkout fact" },
+          { "label": "Kafka Stream", "sub": "Event backbone" },
+          { "label": "pay.captured", "sub": "Payments reacts" },
+          { "label": "ship.ready", "sub": "Warehouse reacts" }
+        ],
+        "packet": "fact"
+      }
+    },
+    {
+      "title": "Event sourcing and CQRS",
+      "body": "Two advanced patterns pair closely with streams. Event sourcing stores the log of state-changing events itself as your primary source of truth, deriving an order's current status by folding its history (Created + Paid + Shipped).\n\nCQRS (Command Query Responsibility Segregation) separates the write model (append events fast) from specialized read views (Elasticsearch or SQL tables built asynchronously for fast searching).",
+      "takeaway": "Event sourcing keeps history as truth; CQRS splits fast writes from purpose-built read projections.",
+      "captions": [
+        "Left: event sourcing records every state change as an audit log.",
+        "Right: CQRS feeds dedicated read models asynchronously.",
+        "Together they handle complex audits and heavy search reads cleanly."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Event Sourcing",
+          "tone": "neutral",
+          "items": [
+            "Log of events IS the database",
+            "Never overwrites prior states",
+            "Replay log to build any view",
+            "Full regulatory audit trail"
+          ]
+        },
+        "right": {
+          "title": "CQRS (Read/Write Split)",
+          "tone": "good",
+          "items": [
+            "Write side logs fast commands",
+            "Read side maintains fast tables",
+            "Zero lock contention on reads",
+            "Small async projection lag"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Choose a queue or a stream, and mind the traps",
+      "body": "Do not put Kafka everywhere just because it is popular. If only one worker pool needs to resize images or email receipts with zero replay needed, a simple queue like SQS is vastly easier to operate.\n\nWhen you choose a stream, guard against three traps: breaking schema formats (use a Schema Registry), consumer rebalance storms, and forgetting partition skew when one hot customer key dominates.",
+      "takeaway": "Pick a queue for single-consumer task work; pick an event stream for multi-consumer fan-out and replay.",
+      "captions": [
+        "Left: simple queues delete finished jobs for one worker group.",
+        "Right: event streams retain logs for many independent groups.",
+        "Watch schema evolution and hot partition keys in streams."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Message Queue (SQS)",
+          "tone": "neutral",
+          "items": [
+            "1 job goes to 1 worker",
+            "Deleted once worker ACKs",
+            "Per-item retry & DLQ built in",
+            "Simple ops for async tasks"
+          ]
+        },
+        "right": {
+          "title": "Event Stream (Kafka)",
+          "tone": "good",
+          "items": [
+            "1 event -> N consumer groups",
+            "Retains log days for replay",
+            "Ordered per partition key",
+            "Use schemas to prevent drift"
+          ]
+        }
+      }
+    },
+    {
+      "title": "One log, many readers, history on tap",
+      "body": "Contoso places Checkout events onto one durable partitioned stream. Checkout stays slim and fast, writing order.placed once.\n\nEmail, Inventory, Loyalty, and Analytics advance at their own speeds using independent offsets, while 7-day retention lets any team replay history cleanly after deploys or bug fixes.",
+      "takeaway": "A keyed, retained event stream decouples publishers, scales consumers, and preserves replayable history.",
+      "captions": [
+        "Producers write keyed order events once to Kafka partitions.",
+        "Multiple consumer groups process the log at separate offsets.",
+        "Retained history feeds read views and clean bug replays."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Producers (Checkout)", "sub": "Emit order.placed once by key" },
+          { "label": "Partitioned Log (Kafka)", "sub": "Ordered offsets + 7-day retention" },
+          { "label": "Consumer Groups", "sub": "Email, Loyalty, Analytics isolated" },
+          { "label": "Projections & Replay", "sub": "Reset offset anytime to rebuild" }
+        ],
+        "packet": "stream",
+        "roundtrip": false
+      }
+    }
+  ]
+}

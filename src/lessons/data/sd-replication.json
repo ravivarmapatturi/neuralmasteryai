@@ -1,0 +1,249 @@
+{
+  "slug": "sd-replication",
+  "title": "Replication & Quorums",
+  "summary": "Copy data across machines for fault tolerance and read capacity, manage replication lag, and configure leaderless quorums using W + R > N.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "03",
+  "moduleTitle": "Storing Data at Scale",
+  "moduleSummary": "Pick the right database family, trace B-tree and LSM indexes, replicate across nodes, and shard data cleanly.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "One database, one very bad Friday",
+      "body": "Contoso runs a single database server holding all customer orders. At 2:00 PM on Friday, a power supply fails and corrupts the local controller.\n\nNightly backups are six hours old, and restoring 400 GB takes three hours. Even after recovery, six hours of paid Friday orders have vanished permanently. One machine cannot hold your only live copy.",
+      "takeaway": "Backups alone cannot prevent hours of downtime or recent data loss when a sole primary fails.",
+      "captions": [
+        "A single database holds all live Contoso orders.",
+        "Hardware failure strikes and leaves the primary unbootable.",
+        "Restoring an older backup takes hours and loses recent orders."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "14:00 1 DB only", "tone": "neutral" },
+          { "label": "14:05 Power dies", "tone": "bad" },
+          { "label": "6h old backup", "tone": "warn" },
+          { "label": "3h restore wait", "tone": "bad" },
+          { "label": "Orders lost!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Keep the same data on several machines",
+      "body": "Replication keeps identical copies of your data on multiple machines across separate racks or availability zones. It buys three wins at once: surviving hardware crashes, keeping copies physically closer to users, and spreading heavy read traffic across replicas.\n\nThe core engineering tension is keeping every copy aligned when writes keep arriving continuously.",
+      "takeaway": "Replication gives you fault tolerance, geo-proximity, and read scale, at the cost of syncing writes.",
+      "captions": [
+        "Incoming writes land on the primary database node.",
+        "Replication streams every committed change to two replica nodes.",
+        "Three live copies protect against any single hardware loss."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "w", "label": "Checkout App", "x": -3.1, "y": 0, "sub": "Writes order" },
+          { "id": "p", "label": "Primary DB", "x": -0.4, "y": 0, "sub": "Copy 1 (Leader)" },
+          { "id": "r1", "label": "Replica A", "x": 2.6, "y": 1.3, "sub": "Copy 2 (Zone B)" },
+          { "id": "r2", "label": "Replica B", "x": 2.6, "y": -1.3, "sub": "Copy 3 (Zone C)" }
+        ],
+        "edges": [
+          ["w", "p", "write"],
+          ["p", "r1", "replicate"],
+          ["p", "r2", "replicate"]
+        ],
+        "path": ["w", "p", "r1", "p", "r2"],
+        "packet": "WAL"
+      }
+    },
+    {
+      "title": "Leader-follower: sync or async copies",
+      "body": "In leader-follower replication, one Leader accepts all writes and streams its Write-Ahead Log to followers. Synchronous replication waits until at least one follower confirms saving the log before telling the client OK, guaranteeing zero data loss if the leader explodes.\n\nAsynchronous replication replies immediately for speed, copying to followers milliseconds later, risking recent writes if the leader crashes first.",
+      "takeaway": "Synchronous replication prevents data loss on failover; asynchronous replication keeps writes fast.",
+      "captions": [
+        "Left: synchronous replication waits for follower durability.",
+        "Right: asynchronous replication returns fast before copies land.",
+        "Many systems pair 1 local sync standby with async read replicas."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Synchronous Copy",
+          "tone": "neutral",
+          "items": [
+            "Waits for follower disk ACK",
+            "Zero data loss on crash",
+            "Higher write latency (+RTT)",
+            "Stalls if sync follower drops"
+          ]
+        },
+        "right": {
+          "title": "Asynchronous Copy",
+          "tone": "good",
+          "items": [
+            "Leader acknowledges at once",
+            "Fast across distant regions",
+            "Brief lag between copies",
+            "May lose latest uncopied tx"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Replication lag and read-your-writes",
+      "body": "Maya updates her Contoso delivery address to \"Apt 4B\" on the leader, clicks Refresh, and sees her old \"Apt 2A\" because the read hit an async follower lagging by 300 ms. She thinks the save failed!\n\nFix this with read-your-writes consistency: route a user's reads to the leader for a few seconds after they edit their own profile, or send a timestamp token so replicas wait until caught up.",
+      "takeaway": "Route a user's immediate reads to the leader or track write timestamps so edits never seem to vanish.",
+      "captions": [
+        "Maya writes her new address Apt 4B to the leader.",
+        "Async replication takes 300 ms to reach the read replica.",
+        "Refreshing immediately from the lagging replica shows old Apt 2A."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Maya Writes", "sub": "Set Apt 4B" },
+          { "label": "Leader DB", "sub": "Has Apt 4B" },
+          { "label": "300 ms Lag", "sub": "Async link", "color": "#fde68a" },
+          { "label": "Read Replica", "sub": "Still shows Apt 2A", "color": "#fca5a5" }
+        ],
+        "packet": "refresh?",
+        "returnPacket": "old Apt 2A!"
+      }
+    },
+    {
+      "title": "Scale reads with replicas, then fail over",
+      "body": "Adding read replicas scales read-heavy catalogs cleanly: one primary handles 1,000 writes/sec while four followers share 12,000 catalog reads/sec. When the primary crashes, failover promotes the freshest follower to become the new leader.\n\nFailover requires care: ensure the old leader cannot come back online accepting stray writes (split brain), and expect brief write pauses while apps reconnect.",
+      "takeaway": "Read replicas multiply read capacity and provide ready standbys for leader failover.",
+      "captions": [
+        "One primary server handles around 3,000 catalog reads per second.",
+        "Adding two read replicas triples total read throughput.",
+        "Four read replicas push read capacity to 15,000 requests/sec."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Catalog Read Throughput Scaling",
+        "unit": "k",
+        "bars": [
+          { "label": "1 Primary", "value": 3 },
+          { "label": "+2 Replicas", "value": 9 },
+          { "label": "+4 Replicas", "value": 15, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Multi-leader: a leader in every region",
+      "body": "If Contoso operates warehouses in New York and Frankfurt, routing every European inventory update across the Atlantic adds 120 ms per write. Multi-leader replication places one writable leader in each region.\n\nEach region handles local writes quickly and exchanges updates asynchronously. The big challenge is write conflicts: if US and EU edit the same SKU at once, you must detect and merge them with CRDTs or custom rules.",
+      "takeaway": "Multi-leader setups give fast local writes across regions, at the cost of resolving concurrent write conflicts.",
+      "captions": [
+        "US and EU users write rapidly to their local regional leader.",
+        "Leaders exchange replication batches across the ocean.",
+        "Concurrent edits to the same key require conflict resolution."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "us", "label": "US Shoppers", "x": -3.1, "y": 1.3, "sub": "10 ms write" },
+          { "id": "eu", "label": "EU Shoppers", "x": -3.1, "y": -1.3, "sub": "10 ms write" },
+          { "id": "usl", "label": "US Leader", "x": -0.3, "y": 1.3, "sub": "Write Copy A" },
+          { "id": "eul", "label": "EU Leader", "x": -0.3, "y": -1.3, "sub": "Write Copy B" },
+          { "id": "mrg", "label": "Conflict Merge", "x": 2.8, "y": 0, "sub": "Resolve A vs B" }
+        ],
+        "edges": [
+          ["us", "usl"],
+          ["eu", "eul"],
+          ["usl", "eul", "async"],
+          ["usl", "mrg"],
+          ["eul", "mrg"]
+        ],
+        "path": ["usl", "eul", "mrg"],
+        "packet": "conflict"
+      }
+    },
+    {
+      "title": "Leaderless replication and quorums",
+      "body": "Systems like Cassandra and DynamoDB drop leaders entirely: any client writes directly to N=3 replicas in parallel. How do you guarantee reads always see the latest write? Use quorum math: W + R > N.\n\nWith N=3 nodes, set write quorum W=2 and read quorum R=2 (2 + 2 = 4 > 3). Because any 2 write nodes and any 2 read nodes must overlap on at least one node (Node 2 below), the reader always retrieves the latest version.",
+      "takeaway": "Set write and read quorums so W + R > N; overlapping sets guarantee at least one fresh copy.",
+      "captions": [
+        "Write v2 succeeds after landing on a quorum of W=2 nodes.",
+        "Read queries R=2 nodes and returns the newest version seen.",
+        "Node 2 sits in both sets, ensuring v2 is always discovered."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 2,
+        "cols": 3,
+        "rowLabels": ["Write", "Read"],
+        "colLabels": ["Node 1", "Node 2", "Node 3"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "v2" },
+          { "r": 0, "c": 1, "label": "v2" },
+          { "r": 0, "c": 2, "label": "v1" },
+          { "r": 1, "c": 0, "label": "-" },
+          { "r": 1, "c": 1, "label": "v2!" },
+          { "r": 1, "c": 2, "label": "v1" }
+        ],
+        "order": [[0, 0], [0, 1], [1, 1], [1, 2]]
+      }
+    },
+    {
+      "title": "Stale replicas catch up: read repair",
+      "body": "During that quorum read (N=3, R=2), Node 2 returned fresh v2 while Node 3 returned stale v1 because Node 3 missed an earlier write packet.\n\nThe client returns v2 to the user and fires an asynchronous read repair write to update Node 3 to v2. Behind the scenes, anti-entropy background tasks compare Merkle trees across nodes to fix quiet cold rows that nobody reads.",
+      "takeaway": "Read repair heals stale replicas during live reads; background anti-entropy syncs cold rows.",
+      "captions": [
+        "Client queries replicas and gets v2 from Node 2 and v1 from Node 3.",
+        "Client picks the highest version v2 and answers the user.",
+        "Background read repair pushes v2 back to stale Node 3."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Read N=3, R=2", "tone": "neutral" },
+          { "label": "N2 returns v2", "tone": "good" },
+          { "label": "N3 stale v1", "tone": "warn" },
+          { "label": "App returns v2", "tone": "good" },
+          { "label": "Repair N3 -> v2", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Choosing a replication model",
+      "body": "Each model fits a different failure and latency tolerance. Single-leader handles most business apps cleanly because one leader avoids write conflicts completely.\n\nUse multi-leader only when multiple distant regions must write locally even if links cut. Pick leaderless quorums when extreme write uptime across commodity racks outweighs relational joins.",
+      "takeaway": "Default to single-leader replication unless multi-region local writes or leaderless uptime demand more.",
+      "captions": [
+        "Four practical guidelines help pick a replication strategy.",
+        "Single-leader keeps relational transactions conflict-free.",
+        "Multi-leader and quorums trade complexity for regional uptime."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Single-Leader", "text": "Best default: simple ACID, read replicas, clean failover.", "tone": "good" },
+          { "title": "Read-Your-Writes", "text": "Send Maya to leader briefly after profile edits.", "tone": "good" },
+          { "title": "Multi-Leader", "text": "Fast regional writes, but forces conflict merge logic.", "tone": "warn" },
+          { "title": "Quorum (W + R > N)", "text": "Leaderless tolerance for crashing nodes during bursts.", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Copies for safety and for speed",
+      "body": "Contoso replaces its fragile single database with a replicated setup: one primary writer, one synchronous standby in an adjacent availability zone for zero-loss failover, and two async read replicas serving catalog pages.\n\nNow a blown power supply triggers a clean 20-second promotion with zero lost customer orders and 3x higher read capacity.",
+      "takeaway": "Pair a sync standby for zero-loss durability with async read replicas for fast catalog reads.",
+      "captions": [
+        "Writes hit the leader and sync cleanly to Zone B standby.",
+        "Async replicas absorb heavy product catalog read traffic.",
+        "Contoso survives hardware crashes with zero lost orders."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Checkout Write", "sub": "Needs safety" },
+          { "label": "Primary Leader", "sub": "Zone A" },
+          { "label": "Sync Standby", "sub": "Zone B (0 loss)" },
+          { "label": "Read Replicas", "sub": "3x read scale" }
+        ],
+        "packet": "write",
+        "returnPacket": "safe OK"
+      }
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "slug": "sd-load-balancing",
+  "title": "Load Balancers",
+  "summary": "Distribute incoming requests across healthy backend servers using L4 or L7 routing, selection algorithms, connection draining, and redundant balancer pairs.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "02",
+  "moduleTitle": "Getting Requests In",
+  "moduleSummary": "Turn domain names into nearby routes, spread load over healthy servers, enforce edge policy, and pick the right API style.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "One server, 50,000 requests a second",
+      "body": "Contoso expects 50,000 requests per second during its annual holiday sale. Even a beefy single app server tops out around 2,000 dynamic requests per second before CPU saturation.\n\nNo browser wants to memorize twenty-five separate server IPs like 10.0.1.11 through 10.0.1.35. You need one stable front door that automatically splits those 50,000 requests across healthy workers.",
+      "takeaway": "Fifty thousand requests per second exceeds any single app box and demands traffic splitting.",
+      "captions": [
+        "One app server handles roughly 2,000 requests per second.",
+        "Two servers reach 4,000, still far short of peak demand.",
+        "A 50,000 rps holiday sale needs dozens of servers behind one door."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Holiday Load vs App Boxes",
+        "unit": "k",
+        "bars": [
+          { "label": "1 app box", "value": 2 },
+          { "label": "5 app boxes", "value": 10 },
+          { "label": "25 app boxes", "value": 50, "highlight": true },
+          { "label": "Sale target", "value": 50, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "One front door, many workers behind it",
+      "body": "A load balancer sits at a single public virtual IP (VIP) such as 203.0.113.10. Shoppers connect to that single IP, unaware of how many private servers live behind it.\n\nThe balancer forwards each request over fast private VPC links to app servers 10.0.1.11, 10.0.1.12, and 10.0.1.13. You can add, upgrade, or replace workers behind the scenes without changing DNS.",
+      "takeaway": "Clients see one virtual IP while the balancer distributes work across private backend pools.",
+      "captions": [
+        "Incoming traffic hits one public VIP at 203.0.113.10.",
+        "The load balancer routes requests onto private 10.0.1.x servers.",
+        "Replies return cleanly through the same front door."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "c", "label": "Shoppers", "x": -3.2, "y": 0, "sub": "50,000 rps" },
+          { "id": "lb", "label": "Load Balancer", "x": -0.8, "y": 0, "sub": "203.0.113.10" },
+          { "id": "s1", "label": "10.0.1.11", "x": 2.3, "y": 1.4, "sub": "App Node 1" },
+          { "id": "s2", "label": "10.0.1.12", "x": 2.3, "y": 0, "sub": "App Node 2" },
+          { "id": "s3", "label": "10.0.1.13", "x": 2.3, "y": -1.4, "sub": "App Node 3" }
+        ],
+        "edges": [
+          ["c", "lb", "HTTPS"],
+          ["lb", "s1"],
+          ["lb", "s2"],
+          ["lb", "s3"]
+        ],
+        "path": ["c", "lb", "s2", "lb", "c"],
+        "packet": "GET"
+      }
+    },
+    {
+      "title": "Layer 4 sees connections, layer 7 sees requests",
+      "body": "Balancers operate at two network layers. A Layer 4 (transport) balancer only inspects IP addresses and TCP ports, forwarding raw TCP streams without decrypting HTTPS. That makes it fast enough for millions of packets per second.\n\nA Layer 7 (application) balancer terminates TLS, reads HTTP paths and headers, and sends /api/pay to payment nodes while sending /search to search nodes.",
+      "takeaway": "Use Layer 4 for raw TCP throughput and Layer 7 when you need HTTP path or header routing.",
+      "captions": [
+        "Left: Layer 4 routes raw TCP streams by IP and port.",
+        "Right: Layer 7 decrypts HTTP to route by URL and header.",
+        "Large sites often put Layer 4 in front of Layer 7 fleets."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Layer 4 (TCP / Port)",
+          "tone": "neutral",
+          "items": [
+            "Reads IP + port only",
+            "No TLS decryption overhead",
+            "Ultra-fast packet forwarding",
+            "Cannot inspect URLs or headers"
+          ]
+        },
+        "right": {
+          "title": "Layer 7 (HTTP / gRPC)",
+          "tone": "good",
+          "items": [
+            "Terminates TLS & reads HTTP",
+            "Routes /pay vs /search paths",
+            "Can inspect cookies & headers",
+            "Adds small parsing CPU cost"
+          ]
+        }
+      }
+    },
+    {
+      "title": "An nginx upstream spreads the load",
+      "body": "In practice, a Layer 7 reverse proxy like NGINX or Envoy maps a named upstream group to backend sockets: server 10.0.1.11:8080, 10.0.1.12:8080, and 10.0.1.13:8080.\n\nWhen a shopper requests GET /api/cart, the upstream module picks an available server, reuses a warm keepalive TCP socket to that backend, and streams back the JSON response.",
+      "takeaway": "Upstreams keep pools of warm backend connections ready so requests never wait on new TCP handshakes.",
+      "captions": [
+        "Shopper sends GET /api/cart to the NGINX front door.",
+        "Upstream selector picks healthy backend 10.0.1.12:8080.",
+        "A keepalive connection speeds back the 200 OK payload."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Client", "sub": "GET /api/cart" },
+          { "label": "NGINX Upstream", "sub": "Picks .12 keepalive" },
+          { "label": "10.0.1.12:8080", "sub": "Cart Worker" }
+        ],
+        "packet": "/api/cart",
+        "returnPacket": "200 OK"
+      }
+    },
+    {
+      "title": "Choosing how the next server is picked",
+      "body": "How should the balancer pick the next server? Round robin cycles evenly through S11, S12, S13, assuming equal requests. Weighted round robin sends twice as much work to an 8-vCPU box as a 4-vCPU box.\n\nLeast connections routes to whichever server currently holds the fewest active requests, avoiding piles on slow endpoints. Consistent IP or key hashing pins matching requests to the same cache-warm node.",
+      "takeaway": "Pick round robin for uniform work, least connections for uneven calls, and hashing for cache affinity.",
+      "captions": [
+        "Incoming requests cycle sequentially across S11, S12, and S13.",
+        "Weighted or least-connections algorithms adjust for uneven loads.",
+        "Consistent hashing pins matching keys to the same warm node."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["S11", "S12", "S13", "S11", "S12", "S13"],
+        "highlight": [1, 4],
+        "pointers": [
+          { "name": "next", "path": [0, 1, 2, 3, 4, 5] }
+        ]
+      }
+    },
+    {
+      "title": "Pull sick servers out of rotation",
+      "body": "If 10.0.1.12 runs out of memory and starts returning 500 errors, blind round robin would still fail a third of all shoppers. Active health checks probe GET /healthz every 5 seconds.\n\nWhen a server fails two or three consecutive probes, the balancer automatically ejects it from the pool. Once the server restarts and passes probes again, the balancer returns it cleanly to service.",
+      "takeaway": "Health checks detect broken workers automatically and pull them out before users hit errors.",
+      "captions": [
+        "Backend 10.0.1.12 crashes and returns 500 on health probes.",
+        "After consecutive failed checks, the balancer pulls it out.",
+        "Healthy nodes 10.0.1.11 and .13 take all live traffic."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": ".12 crashes", "tone": "bad" },
+          { "label": "Probe 1: 500", "tone": "warn" },
+          { "label": "Probe 2: fail", "tone": "warn" },
+          { "label": "Eject .12", "tone": "good" },
+          { "label": "Route to .11/.13", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Draining connections and terminating TLS",
+      "body": "During a deploy, killing 10.0.1.11 mid-request drops active checkouts. Connection draining marks the server as retiring: no new requests arrive, while in-flight requests get up to 30 seconds to finish cleanly.\n\nLoad balancers also handle TLS termination at the edge. They manage certificates and decrypt HTTPS once, sending fast plain or mTLS HTTP over the private network.",
+      "takeaway": "Drain in-flight connections before shutting down nodes, and centralise TLS certificates at the balancer.",
+      "captions": [
+        "TLS encryption terminates cleanly at the balancer boundary.",
+        "Connection draining shields active checkouts during deploys.",
+        "Backend app nodes run leaner without managing edge certs."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Public HTTPS (TLS 1.3)", "sub": "Encrypted from shopper browser" },
+          { "label": "TLS Termination", "sub": "Balancer holds certs & decrypts" },
+          { "label": "Connection Draining", "sub": "Graceful 30s finish on deploys" },
+          { "label": "Private VPC Backend", "sub": "Fast pooled HTTP to workers" }
+        ],
+        "packet": "TLS",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "The load balancer is now a single point of failure",
+      "body": "Adding twenty-five app servers eliminates server failure as a single point of failure, yet pushes that exact risk onto the load balancer itself.\n\nIf that lone load balancer hardware card fails or needs a reboot, all twenty-five healthy backend servers sit completely unreachable behind a dead front door. You simply moved the bottleneck one hop forward.",
+      "takeaway": "One load balancer in front of twenty servers is still a single point of failure.",
+      "captions": [
+        "All 50,000 requests funnel through a single load balancer.",
+        "When that single balancer fails, backend workers sit idle.",
+        "Shoppers get outages even though twenty-five servers are healthy."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "50k req/s", "sub": "Sale traffic" },
+          { "label": "Single LB", "sub": "Hardware fault!", "color": "#fca5a5" },
+          { "label": "25 Healthy Apps", "sub": "Unreachable" }
+        ],
+        "packet": "blocked"
+      }
+    },
+    {
+      "title": "Two balancers: a standby pair, or many behind DNS",
+      "body": "Fix that risk in one of two ways. An active-passive pair shares one floating VIP: if LB-A misses heartbeats, LB-B grabs the IP in seconds.\n\nFor massive scale past one box's bandwidth, run an active-active fleet of Layer 4 balancers behind DNS or Anycast BGP (ECMP). Each DNS query hands out multiple balancer IPs, scaling the front door horizontally just like your app tier.",
+      "takeaway": "Run load balancers as an active-passive VIP pair or scale horizontally behind DNS/Anycast.",
+      "captions": [
+        "DNS distributes traffic across two active load balancers.",
+        "Each balancer routes to all healthy backend app servers.",
+        "If one balancer fails, the other absorbs every request."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "dns", "label": "DNS / Anycast", "x": -3.2, "y": 0, "sub": "Multi-IP" },
+          { "id": "lba", "label": "Balancer A", "x": -0.4, "y": 1.3, "sub": "203.0.113.10" },
+          { "id": "lbb", "label": "Balancer B", "x": -0.4, "y": -1.3, "sub": "203.0.113.11" },
+          { "id": "a1", "label": "App Pool 1", "x": 2.7, "y": 1.3, "sub": "10.0.1.11-22" },
+          { "id": "a2", "label": "App Pool 2", "x": 2.7, "y": -1.3, "sub": "10.0.1.23-35" }
+        ],
+        "edges": [
+          ["dns", "lba"],
+          ["dns", "lbb"],
+          ["lba", "a1"],
+          ["lba", "a2"],
+          ["lbb", "a1"],
+          ["lbb", "a2"]
+        ],
+        "path": ["dns", "lbb", "a2"],
+        "packet": "req"
+      }
+    },
+    {
+      "title": "One address in front, many healthy servers behind",
+      "body": "With redundant balancers, L4/L7 routing, smart server selection, health probes, and graceful connection draining, Contoso rides out its 50,000 rps holiday sale without a single dropped checkout.\n\nAny app server can crash or deploy silently in the background while shoppers see one fast, unbroken storefront.",
+      "takeaway": "A redundant load-balancing tier hides failures, enables zero-downtime deploys, and scales smoothly.",
+      "captions": [
+        "Four core practices make the front door rock-solid.",
+        "Redundant balancers and smart routing handle 50k rps.",
+        "Health checks and draining keep deploys invisible to users."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Redundant Front Door", "text": "Pair standby VIPs or scale multiple LBs via DNS/ECMP.", "tone": "good" },
+          { "title": "Right Routing Layer", "text": "Use L4 for raw TCP scale and L7 for smart HTTP paths.", "tone": "good" },
+          { "title": "Active Health Probes", "text": "Evict failing backends automatically before errors spread.", "tone": "good" },
+          { "title": "Graceful Draining", "text": "Let active checkouts finish cleanly during every deploy.", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

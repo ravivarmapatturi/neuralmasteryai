@@ -1,0 +1,245 @@
+{
+  "slug": "sd-case-shortener",
+  "title": "Design a URL Shortener",
+  "summary": "Design ctso.link from 100:1 read capacity math and Base62 key allocation to low-latency Redis redirects, queued click counting, and abuse protection.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "09",
+  "moduleTitle": "Design Case Studies",
+  "moduleSummary": "Apply scale, caching, queues, and storage trade-offs to six end-to-end production systems.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "ctso.link: a short link for every campaign email",
+      "body": "Contoso's marketing emails break ugly 140-character campaign links across text lines. You need ctso.link: paste https://contoso.shop/deals/runner-m9?utm=fall and get back https://ctso.link/a7K9pQ2.\n\nWhen a shopper taps that 7-character link anywhere on Earth, ctso.link must redirect straight to the product page in under 20 ms and accurately count campaign clicks.",
+      "takeaway": "A URL shortener turns verbose addresses into compact keys that resolve and redirect in milliseconds.",
+      "captions": [
+        "Marketing sends a long 140-byte campaign URL to POST /links.",
+        "Service returns compact short link ctso.link/a7K9pQ2.",
+        "Every shopper click resolves quickly to a 302 redirect."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "140B Long URL", "sub": "contoso.shop/..." },
+          { "label": "POST /links", "sub": "Mint short code" },
+          { "label": "ctso.link/a7K9", "sub": "7-char Base62" },
+          { "label": "Shopper Click", "sub": "Fast 302 redirect" }
+        ],
+        "packet": "shorten",
+        "returnPacket": "302 Shop"
+      }
+    },
+    {
+      "title": "Back-of-envelope: reads dominate by 100 to 1",
+      "body": "Size ctso.link before choosing boxes. Suppose teams and users create 10 million new links per month (~4 writes/sec average) and shoppers click links 1 billion times per month (~400 reads/sec average, ~2,000 reads/sec peak during email blasts)—a steep 100:1 read-to-write ratio.\n\nAt 500 bytes per link record over 5 years (600 million links), total data sits comfortably near 300 GB, easy to fit in RAM and sharded SQL.",
+      "takeaway": "At 100:1 read dominance and 300 GB total 5-year data, aggressive caching makes reads fast.",
+      "captions": [
+        "New link creation stays low around 4 writes per second.",
+        "Redirects average 400 per second across global campaigns.",
+        "Email blasts spike redirect traffic to 2,000 QPS, favouring Redis."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "ctso.link Traffic (Reads vs Writes)",
+        "unit": " qps",
+        "bars": [
+          { "label": "Writes avg", "value": 4 },
+          { "label": "Reads avg", "value": 400 },
+          { "label": "Reads peak", "value": 2000, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Two endpoints and one table",
+      "body": "Start with a razor-sharp API. POST /v1/links accepts {long_url, expires_at} and returns 201 Created with {short_code: \"a7K9pQ2\"}. GET /{short_code} resolves the code and replies with an HTTP redirect.\n\nOne relational table suffices: links(short_code PK, long_url, user_id, created_at, expires_at). Indexing short_code directly as the primary key makes every point lookup an instant O(log N) B-tree read.",
+      "takeaway": "Keep the core contract minimal: one POST create endpoint, one GET redirect, and a primary-keyed table.",
+      "captions": [
+        "Every short link sits keyed cleanly by its unique 7-char code.",
+        "Table stores owner user_id alongside hit tracking and expiry.",
+        "Point lookups hit the primary index directly without joins."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Row 1", "Row 2", "Row 3"],
+        "colLabels": ["Code", "User", "Hits"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "a7K9" }, { "r": 0, "c": 1, "label": "u12" }, { "r": 0, "c": 2, "label": "14k" },
+          { "r": 1, "c": 0, "label": "b3X1" }, { "r": 1, "c": 1, "label": "u44" }, { "r": 1, "c": 2, "label": "820" },
+          { "r": 2, "c": 0, "label": "m9Q2" }, { "r": 2, "c": 1, "label": "u12" }, { "r": 2, "c": 2, "label": "55" }
+        ]
+      }
+    },
+    {
+      "title": "First design: gateway, stateless API, cache, database",
+      "body": "Wire the pieces together cleanly. Shoppers tap ctso.link and pass through the API gateway to stateless shortener servers.\n\nOn GET /a7K9pQ2, the server checks Redis first. If hot campaign link a7K9pQ2 sits in RAM, the server responds in 1 ms without touching PostgreSQL; only long-tail misses read PostgreSQL and backfill Redis.",
+      "takeaway": "Put stateless redirect servers behind a gateway with Redis in front of the durable link database.",
+      "captions": [
+        "Incoming link clicks travel through the gateway to stateless APIs.",
+        "Hot campaign codes resolve straight out of Redis in 1 ms.",
+        "Cold links fall back to PostgreSQL and fill the cache."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "c", "label": "Shoppers", "x": -3.2, "y": 0, "sub": "2,000 peak qps" },
+          { "id": "gw", "label": "API Gateway", "x": -1.0, "y": 0, "sub": "TLS + Rate limit" },
+          { "id": "api", "label": "Link API", "x": 1.2, "y": 0, "sub": "Stateless" },
+          { "id": "rd", "label": "Redis Cache", "x": 3.2, "y": 1.3, "sub": "Hot links (1ms)" },
+          { "id": "db", "label": "Links DB", "x": 3.2, "y": -1.3, "sub": "300 GB durable" }
+        ],
+        "edges": [
+          ["c", "gw"],
+          ["gw", "api"],
+          ["api", "rd", "95% hit"],
+          ["api", "db", "5% miss"]
+        ],
+        "path": ["c", "gw", "api", "rd"],
+        "packet": "a7K9pQ2"
+      }
+    },
+    {
+      "title": "Key generation: three ways, one winner",
+      "body": "How do you mint unique 7-character Base62 codes (A-Z, a-z, 0-9 -> 62^7 = 3.52 trillion codes, enough for 1,000 links/sec for 100+ years)? Option 1: hash the long URL (MD5/SHA256) and slice 7 chars—breaks when two users shorten the same URL or hashes collide.\n\nOption 2: pick random 7 chars and retry DB—needs extra DB lookups. Option 3 (winner): convert a unique distributed counter into Base62 with zero collisions ever!",
+      "takeaway": "Encoding guaranteed-unique counter blocks into 7-char Base62 eliminates collisions and extra DB checks.",
+      "captions": [
+        "Left: hashing or random strings suffer collisions and retry lookups.",
+        "Right: distributed Base62 range allocation guarantees uniqueness.",
+        "62^7 gives 3.52 trillion codes with zero retry overhead."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Hash / Random (Collides)",
+          "tone": "warn",
+          "items": [
+            "Truncated MD5/SHA256 collides",
+            "Same URL conflicts for 2 users",
+            "Must query DB to verify free"
+          ]
+        },
+        "right": {
+          "title": "Base62 Counter Service",
+          "tone": "good",
+          "items": [
+            "62^7 = 3.52 trillion combinations",
+            "Strictly unique monotonic ranges",
+            "Zero collision checks on write"
+          ]
+        }
+      }
+    },
+    {
+      "title": "How the key service stays fast and never repeats",
+      "body": "Having every API server call one database counter per link creates contention. Instead, a Key Generation Service (KGS) backed by etcd leases disjoint 10,000-number ranges to each server (App 1 gets 10,000..19,999; App 2 gets 20,000..29,999).\n\nApp 1 hands out keys straight from RAM in nanoseconds! Shuffle or XOR the counter bits before Base62 encoding so competitors cannot guess tomorrow's order volume.",
+      "takeaway": "Lease pre-allocated counter blocks to each app server in RAM for lock-free local Base62 generation.",
+      "captions": [
+        "App 1 receives a leased range of unique codes held in RAM.",
+        "Each new POST /links pops the next local code in nanoseconds.",
+        "When the block runs low, App 1 fetches the next disjoint range."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["k101", "k102", "k103", "k104", "k105"],
+        "highlight": [0, 1],
+        "pointers": [
+          { "name": "next", "path": [0, 1, 2, 3, 4] }
+        ]
+      }
+    },
+    {
+      "title": "The redirect: 301 or 302, and cache the hot links",
+      "body": "When GET /a7K9pQ2 succeeds, should ctso.link return HTTP 301 (Permanent) or 302 (Temporary)? Returning 301 tells browsers to bookmark the target URL locally—faster on repeat clicks, yet future clicks vanish from your server metrics!\n\nBecause Contoso marketing wants accurate click tracking, return 302 Found (plus Cache-Control: private, no-store on client), while keeping hot links inside Redis for 1 ms speed.",
+      "takeaway": "Use HTTP 302 when click analytics matter; use HTTP 301 only when maximum browser caching beats tracking.",
+      "captions": [
+        "Left: 301 caches inside user browsers, hiding repeat click metrics.",
+        "Right: 302 checks ctso.link every click for exact campaign tracking.",
+        "Redis keeps 302 redirects fast at 1 ms without hitting Postgres."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "HTTP 301 (Permanent)",
+          "tone": "neutral",
+          "items": [
+            "Browser remembers target locally",
+            "Skips ctso.link on 2nd click",
+            "Breaks click count analytics"
+          ]
+        },
+        "right": {
+          "title": "HTTP 302 (Tracked)",
+          "tone": "good",
+          "items": [
+            "Browser hits ctso.link each time",
+            "Exact campaign click attribution",
+            "95% served from Redis in 1 ms"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Count clicks through a queue, shard the database",
+      "body": "During an email blast, 2,000 clicks/sec on a7K9pQ2 must NEVER execute synchronous UPDATE links SET hits = hits + 1—row locking would stall redirects! Instead, emit a fire-and-forget click event to Kafka and return 302 right away.\n\nA background consumer batches counts and flushes updates every 10 seconds. As links pass terabytes, shard the links table cleanly by hash(short_code).",
+      "takeaway": "Keep redirect paths read-only in Redis; count clicks asynchronously via Kafka and shard by short_code.",
+      "captions": [
+        "Redirect looks up Redis and answers 302 in 1 ms without locking DB.",
+        "API emits a lightweight click event asynchronously to Kafka.",
+        "Batch aggregators flush summed click counts safely into Postgres."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Click a7K9pQ2", "sub": "Read Redis (1ms)" },
+          { "label": "Return 302", "sub": "Zero DB write wait" },
+          { "label": "Kafka Clicks", "sub": "Async event" },
+          { "label": "Batch Flush", "sub": "Update hits / 10s" }
+        ],
+        "packet": "click"
+      }
+    },
+    {
+      "title": "Hot links, abuse and expired keys",
+      "body": "Guard ctso.link against four production risks. Cache hot campaign links in Redis plus a 5-second local L1 app cache so one viral email blast never melts a single Redis shard.\n\nRate limit link creation (POST /links) per user, validate target URLs against phishing/malware lists to stop spammers abusing ctso.link trust, and purge expired links lazily on read plus daily background sweeps.",
+      "takeaway": "Defend hot links with L1 + Redis caching, block malicious target URLs, and clean expired keys lazily.",
+      "captions": [
+        "Four practical safeguards keep ctso.link safe under heavy abuse.",
+        "Local L1 caches shield Redis from viral single-link floods.",
+        "Filter phishing URLs on creation and clean expired entries."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "L1 + Redis Hot Cache", "text": "Keep top 1,000 viral codes in 5s local app RAM.", "tone": "good" },
+          { "title": "URL Safety Scan", "text": "Block phishing or open-redirect malware links on POST.", "tone": "bad" },
+          { "title": "Creation Rate Limit", "text": "Cap POST /links per key so bots cannot burn keyspace.", "tone": "warn" },
+          { "title": "Lazy + Cron Expiry", "text": "Return 410 Gone if expired; delete stale rows nightly.", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "ctso.link: one lookup per click",
+      "body": "Put it all together: POST /links mints collision-free 7-character Base62 codes directly from leased RAM batches and saves them in hash-sharded Postgres. Every click hits the gateway, resolves in 1 ms via Redis, responds 302, and ships click analytics safely off to Kafka.\n\nEvery user tap finishes with one fast memory lookup and zero database contention.",
+      "takeaway": "Leased Base62 ranges, Redis read-through, and queued analytics scale URL shorteners to billions of clicks.",
+      "captions": [
+        "Gateway filters abusive bots before reaching the stateless API.",
+        "API mints keys from local leased ranges and resolves in Redis.",
+        "Analytics stream async while sharded Postgres holds durable state."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Gateway + Rate Limit", "sub": "TLS + anti-bot protection" },
+          { "label": "Stateless API + Key Block", "sub": "Base62 minting in nanoseconds" },
+          { "label": "L1 + Redis Hot Cache", "sub": "1 ms 302 redirects (100:1 reads)" },
+          { "label": "Kafka Clicks + Sharded DB", "sub": "Async hit batches + 300 GB store" }
+        ],
+        "packet": "click",
+        "roundtrip": true
+      }
+    }
+  ]
+}

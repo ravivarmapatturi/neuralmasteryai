@@ -1,0 +1,223 @@
+{
+  "slug": "sd-case-payments",
+  "title": "Design a Payment System",
+  "summary": "Build Contoso Pay around idempotency keys, integer cents, async provider webhooks, an immutable double-entry ledger, and nightly reconciliation.",
+  "minutes": 10,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "09",
+  "moduleTitle": "Design Case Studies",
+  "moduleSummary": "Apply scale, caching, queues, and storage trade-offs to six end-to-end production systems.",
+  "lessonOrder": 6,
+  "steps": [
+    {
+      "title": "Contoso Pay: a double charge on Black Friday",
+      "body": "On Black Friday, Maya taps Pay $89.00 for her Runner M9 shoes. Her flaky subway Wi-Fi stalls for three seconds, so she taps Pay a second time.\n\nWithout idempotency tracking, Contoso Pay sends two separate POST /charge requests to the card processor and bills Maya $178.00! Payment systems handle low volume, yet zero tolerance for lost or doubled cents.",
+      "takeaway": "Network blips and double-taps guarantee duplicate requests—charging twice without idempotency.",
+      "captions": [
+        "Maya taps Pay $89 on flaky subway Wi-Fi.",
+        "Her phone stalls and she taps Pay a second time.",
+        "Without idempotency keys, the card network charges $178 twice."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Tap 1: Pay $89", "tone": "neutral" },
+          { "label": "Wi-Fi stalls 3s", "tone": "warn" },
+          { "label": "Tap 2: Pay $89", "tone": "warn" },
+          { "label": "No key check!", "tone": "bad" },
+          { "label": "Billed $178 twice!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Estimates: low volume, zero tolerance",
+      "body": "Check the numbers: Contoso processes 1 million payments per day—averaging just 12 transactions per second (TPS), peaking near 100 TPS on Black Friday.\n\nCompared to 7,000 catalog read QPS, 100 TPS easily runs on one strong ACID PostgreSQL cluster! Here, scale is never the bottleneck; strict correctness, auditability, and security govern every line of design.",
+      "takeaway": "Payment volume (12-100 TPS) fits one ACID database easily; correctness and auditability dominate.",
+      "captions": [
+        "Average payment traffic sits calmly around 12 TPS.",
+        "Black Friday peak reaches roughly 100 transactions per second.",
+        "Catalog reads (7,000 QPS) are 70x larger, yet payments demand zero errors."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Pay vs Catalog Load",
+        "unit": " /s",
+        "bars": [
+          { "label": "Pay avg", "value": 12 },
+          { "label": "Pay peak", "value": 100, "highlight": true },
+          { "label": "Catalog QPS", "value": 7000 }
+        ]
+      }
+    },
+    {
+      "title": "API and data: keys, integers and tokens",
+      "body": "Four strict schema rules prevent silent financial bugs. First, require a client-generated Idempotency-Key UUID on POST /v1/payments. Second, store money strictly in integer smallest currency units (amount_cents = 8900, currency = 'USD')—never binary floats where 0.1 + 0.2 != 0.3!\n\nThird, store tokenized card refs (tok_9f2a) instead of raw card numbers. Fourth, enforce explicit states: NEW -> PENDING -> SUCCEEDED | FAILED.",
+      "takeaway": "Use Idempotency-Keys, integer cents, tokenized cards, and explicit state machines in every payment API.",
+      "captions": [
+        "Four non-negotiable data rules keep money math exact and safe.",
+        "Store integer cents (8900), never floating-point decimals.",
+        "Replace raw 16-digit card numbers with tokenized refs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Idempotency-Key", "text": "Unique UUID per checkout blocks double-taps & retries.", "tone": "good" },
+          { "title": "Integer Cents (8900)", "text": "Never use float/double; store int64 + currency code.", "tone": "good" },
+          { "title": "Tokenized Cards", "text": "Receive tok_9f2a from PSP SDK; zero raw card numbers.", "tone": "neutral" },
+          { "title": "Strict State Machine", "text": "NEW -> PENDING -> SUCCEEDED or FAILED transitions only.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "High-level design: our ledger, their card network",
+      "body": "Maya's browser sends card details directly into the Payment Service Provider's (PSP, e.g. Stripe/Adyen) secure field to receive a safe token tok_9f2a.\n\nContoso Pay records the payment intent inside our local ACID database and Ledger, then passes tok_9f2a plus the Idempotency-Key to the PSP, which talks across Visa/Mastercard rails to Maya's issuing bank.",
+      "takeaway": "Keep raw card collection on the PSP side and coordinate tokenized charges against your own durable ledger.",
+      "captions": [
+        "Maya's phone sends a tokenized card ref and key to Contoso Pay.",
+        "Contoso Pay logs state locally and calls the external PSP.",
+        "The PSP clears funds across card networks and Maya's issuing bank."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "m", "label": "Maya App", "x": -3.1, "y": 0, "sub": "tok_9f2a + key" },
+          { "id": "cp", "label": "Contoso Pay", "x": -0.5, "y": 0, "sub": "Ledger + State" },
+          { "id": "psp", "label": "External PSP", "x": 2.4, "y": 1.3, "sub": "Stripe / Adyen" },
+          { "id": "bank", "label": "Issuing Bank", "x": 2.4, "y": -1.3, "sub": "Clears $89.00" }
+        ],
+        "edges": [
+          ["m", "cp", "POST /pay"],
+          ["cp", "psp", "charge"],
+          ["psp", "bank", "card rail"]
+        ],
+        "path": ["m", "cp", "psp", "bank"],
+        "packet": "$89"
+      }
+    },
+    {
+      "title": "Charge safely with idempotency and retries",
+      "body": "Follow this exact order: 1) Check unique index idempotency_key=#9a4 inside Postgres—if already found, return the saved result immediately. 2) Insert row #4821 in PENDING state BEFORE calling the external PSP (never hold a DB lock open during a slow network call!).\n\n3) Call PSP passing that exact same key #9a4. 4) Update state and append ledger rows when the PSP responds.",
+      "takeaway": "Persist PENDING with a unique idempotency key before calling the PSP, and forward the same key outward.",
+      "captions": [
+        "POST arrives carrying Idempotency-Key #9a4.",
+        "Database saves PENDING atomically before any network call.",
+        "Contoso Pay sends the same key #9a4 to PSP so retries charge once."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "POST + #9a4", "sub": "Check unique key" },
+          { "label": "Save PENDING", "sub": "Commit before call" },
+          { "label": "Call PSP (#9a4)", "sub": "Safe retry key" },
+          { "label": "Save SUCCEEDED", "sub": "Charged $89 ONCE" }
+        ],
+        "packet": "key=#9a4",
+        "returnPacket": "paid 1x"
+      }
+    },
+    {
+      "title": "Webhooks: the provider tells us the final state",
+      "body": "What if Contoso's HTTP call to the PSP times out at 3 seconds while Maya's bank actually approved the $89 charge? Leaving the payment in PENDING avoids lying to Maya.\n\nMoments later, the PSP delivers an asynchronous signed webhook (payment.succeeded) carrying an HMAC signature. Contoso verifies the signature, checks idempotency, transitions PENDING -> SUCCEEDED, and appends the ledger entries!",
+      "takeaway": "Treat HTTP timeouts as PENDING unknown state and settle final outcomes via signed webhooks or status polling.",
+      "captions": [
+        "PSP HTTP call times out; payment stays safely marked PENDING.",
+        "PSP finishes processing and sends an HMAC-signed webhook.",
+        "Contoso verifies the signature and transitions cleanly to SUCCEEDED."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. PSP timeout", "tone": "warn" },
+          { "label": "2. Stay PENDING", "tone": "neutral" },
+          { "label": "3. Bank approves", "tone": "good" },
+          { "label": "4. Signed Webhook", "tone": "good" },
+          { "label": "5. Mark SUCCEEDED", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "A double-entry, append-only ledger",
+      "body": "Never track money with UPDATE accounts SET balance = balance - 8900—one crash or bug leaves zero trace of where dollars went! Every financial system uses an immutable, append-only double-entry ledger.\n\nEvery successful payment writes TWO balanced rows summing to 0 inside one SQL commit: Debit Buyer (-$89) and Credit Merchant (+$89). Refunds append a brand-new reversing pair without ever editing old lines.",
+      "takeaway": "Append immutable debit/credit pairs summing to zero for every movement instead of updating balances in place.",
+      "captions": [
+        "Every completed payment appends balanced Debit and Credit rows.",
+        "Buyer is debited -89$ while Merchant is credited +89$.",
+        "Summing every valid ledger transaction always equals zero."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 4,
+        "rowLabels": ["Debit", "Credit", "Check"],
+        "colLabels": ["Acct", "Side", "Amt", "Order"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Buyr" }, { "r": 0, "c": 1, "label": "Deb" }, { "r": 0, "c": 2, "label": "-89$" }, { "r": 0, "c": 3, "label": "4821" },
+          { "r": 1, "c": 0, "label": "Mrch" }, { "r": 1, "c": 1, "label": "Crd" }, { "r": 1, "c": 2, "label": "+89$" }, { "r": 1, "c": 3, "label": "4821" },
+          { "r": 2, "c": 0, "label": "All" }, { "r": 2, "c": 1, "label": "Sum" }, { "r": 2, "c": 2, "label": "0" }, { "r": 2, "c": 3, "label": "OK" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3]]
+      }
+    },
+    {
+      "title": "Scale it, and reconcile every night",
+      "body": "Because card networks sit outside your database, webhooks occasionally fail or chargebacks arrive days later. Every night at 2:00 AM, the PSP drops a settlement CSV file listing every cent settled that day.\n\nA nightly reconciliation job compares every row in the settlement CSV against Contoso's double-entry ledger and bank payout, paging finance immediately on even a $0.01 discrepancy.",
+      "takeaway": "Run nightly automated reconciliation comparing your ledger against PSP settlement files and bank payouts.",
+      "captions": [
+        "PSP exports an authoritative daily settlement report.",
+        "Reconciliation job matches every charge against Contoso's ledger.",
+        "Any missing webhook or $0.01 mismatch triggers immediate alerts."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "PSP CSV File", "sub": "Daily settlements" },
+          { "label": "Reconcile Job", "sub": "3-way diff check" },
+          { "label": "Contoso Ledger", "sub": "Append-only SQL" },
+          { "label": "Alert Mismatch", "sub": "Catch $0.01 drift" }
+        ],
+        "packet": "reconcile"
+      }
+    },
+    {
+      "title": "PCI scope, unknown outcomes and forged webhooks",
+      "body": "Protect payments against four classic failures. Keep PCI compliance tiny by collecting cards exclusively in PSP-hosted JS elements so raw PAN numbers never touch Contoso servers.\n\nAlways verify webhook HMAC signatures so attackers cannot spoof fake \"paid\" events, run a background poller checking stale PENDING orders past 60 seconds, and enforce unique ledger constraints.",
+      "takeaway": "Minimize PCI scope with PSP tokenization, verify webhook HMAC signatures, and poll stale PENDING rows.",
+      "captions": [
+        "Four strict guards close security and timeout gaps in payments.",
+        "Tokenization keeps heavy PCI card rules out of your servers.",
+        "HMAC checks and PENDING pollers settle every transaction cleanly."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Minimal PCI Scope", "text": "Tokenize card inputs in PSP iframe; zero raw PANs stored.", "tone": "good" },
+          { "title": "Verify Webhook HMAC", "text": "Reject unverified webhook posts lacking valid PSP sig.", "tone": "bad" },
+          { "title": "Poll Stale PENDING", "text": "Query PSP status after 60s if a webhook gets lost.", "tone": "warn" },
+          { "title": "Never Delete Rows", "text": "Record refunds and chargebacks as new reversing lines.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Contoso Pay: charge once, record twice, check nightly",
+      "body": "Contoso Pay eliminates double-charges and mystery discrepancies permanently. Idempotency keys absorb subway double-taps, integer cents kill rounding errors, signed webhooks settle timeouts cleanly, and the double-entry ledger records every cent twice.\n\nPaired with nightly bank reconciliation, every Black Friday dollar is accounted for down to the penny.",
+      "takeaway": "Charge once via idempotency keys, record twice in an immutable ledger, and reconcile every night.",
+      "captions": [
+        "Idempotency keys and card tokens secure the front API door.",
+        "Strict state transitions and signed webhooks resolve ambiguity.",
+        "Append-only double-entry rows and nightly checks balance every cent."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "API + Idempotency + Token", "sub": "Integer cents + single-charge keys" },
+          { "label": "States + Signed Webhooks", "sub": "PENDING -> SUCCEEDED safely" },
+          { "label": "Double-Entry Append Ledger", "sub": "Immutable debit/credit sum = 0" },
+          { "label": "Nightly Settlement Reconcile", "sub": "Matches PSP & bank down to $0.01" }
+        ],
+        "packet": "audit",
+        "roundtrip": true
+      }
+    }
+  ]
+}

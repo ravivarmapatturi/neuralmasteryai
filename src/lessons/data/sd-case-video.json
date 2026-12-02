@@ -1,0 +1,241 @@
+{
+  "slug": "sd-case-video",
+  "title": "Design Video Streaming",
+  "summary": "Build Contoso TV with direct presigned uploads, parallel chunked transcoding, adaptive HLS/DASH delivery via CDN, and buffered view counters.",
+  "minutes": 10,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "09",
+  "moduleTitle": "Design Case Studies",
+  "moduleSummary": "Apply scale, caching, queues, and storage trade-offs to six end-to-end production systems.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Contoso TV: product videos for 2 million viewers",
+      "body": "Contoso TV lets sellers upload 4K sneaker demos and lets 2 million daily shoppers watch smooth product clips on desktop fiber or bumpy train Wi-Fi.\n\nApp servers must never proxy gigabytes of raw video uploads or streaming bytes. Instead, separate a lightweight control plane from heavy object storage, an async transcoding farm, and a global CDN.",
+      "takeaway": "Keep heavy video bytes out of app servers by using direct uploads, async transcoding, and CDN edge delivery.",
+      "captions": [
+        "Sellers upload raw 4K product demos into the ingestion path.",
+        "Transcoders slice and encode multiple bitrate versions async.",
+        "Two million shoppers stream smoothly from nearby CDN edge nodes."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Seller 4K Clip", "sub": "200 MB raw" },
+          { "label": "Transcode Farm", "sub": "1080p / 720p / 360p" },
+          { "label": "CDN Edge POP", "sub": "Caches chunks" },
+          { "label": "2M Viewers", "sub": "Smooth playback" }
+        ],
+        "packet": "video"
+      }
+    },
+    {
+      "title": "Back-of-envelope: bandwidth is the monster",
+      "body": "Run the byte math: if 2 million daily viewers each watch 10 minutes (600 seconds) at an average 3 Mbps (0.375 MB/s), each viewer downloads 225 MB per day. Multiplied by 2 million viewers, egress hits an enormous 450 TB per day (~42 Gbps average, >150 Gbps evening peak)!\n\nMeanwhile, 10,000 uploads/day at 200 MB equal only 2 TB/day. Bandwidth egress dwarfs everything else—making a CDN non-negotiable.",
+      "takeaway": "Video streaming egress (450 TB/day) vastly outweighs uploads, making CDN edge offloading essential.",
+      "captions": [
+        "Metadata databases stay tiny under 1 TB across years.",
+        "Daily video uploads add roughly 2 TB of raw source footage.",
+        "Daily viewer playback consumes 450 TB of network egress."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso TV Daily Data Volume",
+        "unit": " TB",
+        "bars": [
+          { "label": "Metadata DB", "value": 1 },
+          { "label": "Daily Uploads", "value": 2 },
+          { "label": "Video Egress", "value": 450, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "API and data model: tiny metadata, huge files",
+      "body": "Keep SQL metadata tiny and clean: videos(video_id, seller_id, title, status, manifest_url, views) stays under 1 GB even for millions of clips.\n\nAll multi-megabyte media lives in object storage: raw master files in a private ingest bucket, and encoded 4-second video chunks (.ts or .m4s) plus playlist manifests (.m3u8 or .mpd) in a CDN-backed serving bucket.",
+      "takeaway": "Store compact video state and manifest URLs in SQL while storing raw clips and 4-second chunks in object buckets.",
+      "captions": [
+        "Left: PostgreSQL stores lightweight video titles, states, and manifests.",
+        "Right: Object storage holds raw masters and thousands of 4s segments.",
+        "App APIs only touch tiny JSON records, never raw video streams."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Postgres Metadata (Tiny)",
+          "tone": "neutral",
+          "items": [
+            "video_id, seller_id, title",
+            "status: uploading -> ready",
+            "manifest_url -> master.m3u8",
+            "1M videos < 1 GB total"
+          ]
+        },
+        "right": {
+          "title": "Object Storage (Huge)",
+          "tone": "good",
+          "items": [
+            "Raw 200 MB source uploads",
+            "Encoded 1080p/720p/360p files",
+            "4-second HTTP media chunks",
+            "Served globally through CDN"
+          ]
+        }
+      }
+    },
+    {
+      "title": "High-level design: an upload path and a watch path",
+      "body": "Contoso TV splits cleanly into two decoupled pipelines. On the upload path, the Creator gets a presigned URL from Upload API, writes directly to the Raw Bucket, and triggers a Transcode Queue job that publishes HLS chunks into the Ready Bucket.\n\nOn the watch path, 2 million viewers fetch manifests and 4-second chunks directly from CDN Edge nodes without touching transcoders or API servers.",
+      "takeaway": "Separate asynchronous upload/transcoding from CDN-accelerated watch playback so viewers never stall uploads.",
+      "captions": [
+        "Upload path flows from creator via presigned URL into raw storage.",
+        "Transcode workers convert raw video into adaptive segments.",
+        "Two million viewers stream segments strictly from the CDN edge."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "cr", "label": "Creator", "x": -3.1, "y": 1.3, "sub": "Uploads 200MB" },
+          { "id": "up", "label": "Upload API", "x": -0.3, "y": 1.3, "sub": "Presigned URL" },
+          { "id": "raw", "label": "Raw + Transcode", "x": 2.7, "y": 1.3, "sub": "Async DAG job" },
+          { "id": "cdn", "label": "CDN Edge", "x": 2.7, "y": -1.3, "sub": "Caches chunks" },
+          { "id": "vw", "label": "2M Viewers", "x": -3.1, "y": -1.3, "sub": "Watch 450TB/d" }
+        ],
+        "edges": [
+          ["cr", "up", "1. sign"],
+          ["cr", "raw", "2. PUT"],
+          ["raw", "cdn", "ready"],
+          ["cdn", "vw", "stream"]
+        ],
+        "path": ["cr", "raw", "cdn", "vw"],
+        "packet": "HLS"
+      }
+    },
+    {
+      "title": "Upload straight to storage",
+      "body": "When a seller selects a 200 MB sneaker video, their browser asks Upload API POST /v1/videos/init, which inserts a status='uploading' row and returns a multipart presigned URL in 5 ms.\n\nThe browser uploads 10 MB parts directly to Object Storage in parallel. Once CompleteMultipart succeeds, an object-created event lands on Kafka—triggering transcoding automatically without tying up app servers.",
+      "takeaway": "Presigned multipart uploads bypass app servers completely and trigger transcoding via storage events.",
+      "captions": [
+        "Creator gets a 5 ms presigned multipart URL from Upload API.",
+        "Browser uploads 10 MB chunks directly into Raw Object Storage.",
+        "Bucket completion event automatically queues the transcoding job."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Creator App", "sub": "200 MB raw video" },
+          { "label": "API (5 ms)", "sub": "Signs upload URL" },
+          { "label": "S3 Raw Bucket", "sub": "Direct multipart" },
+          { "label": "Kafka Job", "sub": "Triggers encode" }
+        ],
+        "packet": "PUT chunk"
+      }
+    },
+    {
+      "title": "Transcoding: one raw file becomes many small segments",
+      "body": "Transcoding a 30-minute video sequentially on one box takes forever. A DAG pipeline splits the raw video at keyframe boundaries into tiny 4-second clips and fans them across dozens of workers.\n\nWorkers transcode each chunk simultaneously into multiple bitrates—1080p (5 Mbps), 720p (2.5 Mbps), and 360p (800 kbps)—then write master.m3u8 pointing to every rendition's chunk list and mark status='ready'!",
+      "takeaway": "Split videos into short segments and transcode multiple bitrate ladders in parallel across worker fleets.",
+      "captions": [
+        "One raw upload fans out across parallel quality ladders.",
+        "Workers encode 1080p, 720p, and 360p simultaneously.",
+        "Each bitrate splits into cache-friendly 4-second chunks."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "raw", "label": "raw" },
+          { "id": "r1080", "label": "1080", "parent": "raw" },
+          { "id": "r720", "label": "720p", "parent": "raw" },
+          { "id": "r360", "label": "360p", "parent": "raw" },
+          { "id": "s1", "label": "4s_1", "parent": "r1080" },
+          { "id": "s2", "label": "4s_2", "parent": "r1080" },
+          { "id": "a1", "label": "4s_a", "parent": "r720" },
+          { "id": "a2", "label": "4s_b", "parent": "r720" }
+        ],
+        "path": ["raw", "r720", "a1"]
+      }
+    },
+    {
+      "title": "Adaptive streaming through a CDN",
+      "body": "How does Contoso TV adapt cleanly when Maya's train enters weak cellular signal? Protocols like HLS (.m3u8) and DASH (.mpd) let the video player measure download speed after every 4-second HTTP chunk.\n\nMaya starts downloading crisp 720p chunk 1 from the nearest CDN edge. When train bandwidth drops, the player smoothly fetches 360p chunk 2 next—preventing frustrating spinning buffer wheels!",
+      "takeaway": "HLS and DASH let players switch bitrates cleanly between 4-second CDN-cached HTTP chunks.",
+      "captions": [
+        "Video player reads master.m3u8 and starts in crisp 720p.",
+        "When train Wi-Fi slows down, chunk timing warns the player.",
+        "Player fetches 360p for chunk 2 cleanly without stalling."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Load master.m3u8", "tone": "neutral" },
+          { "label": "Chunk 1: 720p OK", "tone": "good" },
+          { "label": "Train Wi-Fi drops", "tone": "warn" },
+          { "label": "Chunk 2: 360p", "tone": "good" },
+          { "label": "Zero buffering!", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Scale it: count views without a hot row",
+      "body": "Suppose a viral shoe review draws 10,000 viewers clicking Play every second. Running UPDATE videos SET views = views + 1 on one PostgreSQL row locks that single row 10,000 times a second and stalls writes!\n\nInstead, players emit lightweight view pings into Kafka (or Redis INCR counters), and batch workers aggregate 10-second windows (+40,000 views) into a single clean SQL write per video.",
+      "takeaway": "Buffer high-frequency view counts in streams or Redis and flush aggregated totals periodically to SQL.",
+      "captions": [
+        "Incoming view pings collect in 10-second stream buffers.",
+        "Batch aggregator sums tens of thousands of plays in memory.",
+        "One periodic UPDATE writes the combined count without row locks."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "10-Second View Counter Buffer",
+        "slots": 5,
+        "items": [
+          { "label": "+8,200 views" },
+          { "label": "+9,400 views" },
+          { "label": "+7,900 views" },
+          { "label": "+8,100 views" },
+          { "label": "Flush +33.6k!" }
+        ]
+      }
+    },
+    {
+      "title": "Poison videos, duplicate jobs and viral spikes",
+      "body": "Real video pipelines encounter four recurring traps. Corrupt seller codecs can crash transcoders endlessly—isolate failures after 2 attempts in a DLQ and email the seller. Key transcode jobs by video_id + file hash so duplicate S3 events never transcode twice.\n\nFor scheduled homepage launches, pre-warm the CDN origin shield, and retry individual 4-second segments rather than restarting whole movies.",
+      "takeaway": "Guard video pipelines with DLQs on bad codecs, content-hash dedupe, chunk retries, and shield pre-warming.",
+      "captions": [
+        "Four practical defences keep transcoding and playback reliable.",
+        "Dead-letter queues isolate broken uploads after two retries.",
+        "Content-hash keys prevent costly duplicate GPU/CPU transcodes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Codec DLQ (Max 2)", "text": "Move malformed videos to DLQ and alert seller cleanly.", "tone": "bad" },
+          { "title": "Idempotent Transcode", "text": "Deduplicate jobs by video_id + SHA256 before encoding.", "tone": "good" },
+          { "title": "Pre-Warm Viral Clips", "text": "Seed homepage promo chunks on CDN origin shields early.", "tone": "good" },
+          { "title": "Chunk-Level Retry", "text": "Retry one failed 4s segment, not the entire 30-min clip.", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Contoso TV: upload async, stream from the edge",
+      "body": "Contoso TV handles 2 million viewers watching 450 TB/day with a surprisingly compact backend. Presigned uploads bypass app CPUs, parallel workers slice clips into adaptive 4-second HLS chunks, and global CDN edges serve virtually every byte.\n\nMeanwhile, buffered view aggregation keeps PostgreSQL calm even when a sneaker review goes viral worldwide.",
+      "takeaway": "Combine direct uploads, chunked multi-bitrate transcoding, CDN edge caching, and buffered metrics.",
+      "captions": [
+        "Presigned uploads send 200 MB files straight to raw storage.",
+        "Parallel DAG workers encode 4-second adaptive bitrate segments.",
+        "CDN edges serve 450 TB/day while buffered counts keep SQL calm."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Presigned Direct Upload", "sub": "Zero video bytes pass app servers" },
+          { "label": "Parallel Chunk Transcoder", "sub": "4s HLS segments at 1080/720/360p" },
+          { "label": "Global CDN Edge POPs", "sub": "Absorbs 450 TB/day adaptive egress" },
+          { "label": "Buffered Metrics + SQL", "sub": "Tiny metadata & lock-free views" }
+        ],
+        "packet": "HLS",
+        "roundtrip": true
+      }
+    }
+  ]
+}

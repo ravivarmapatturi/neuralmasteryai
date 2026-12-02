@@ -1,0 +1,243 @@
+{
+  "slug": "sd-cache-pitfalls",
+  "title": "Cache Invalidation & Pitfalls",
+  "summary": "Retire stale cache entries cleanly, defend databases from stampedes, hot keys, and penetration attacks, and scale distributed cache clusters.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "04",
+  "moduleTitle": "Caching Everywhere",
+  "moduleSummary": "Keep hot data in fast memory close to callers while guarding your database from stale reads and stampedes.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "The price changed, shoppers see the old one",
+      "body": "At 10:05 AM, a Contoso merchandiser marks down sneaker sku:9042 from $120 to $89 in PostgreSQL. Because Redis still holds product:9042 cached at $120 with a 1-hour TTL, shoppers see $120 on the catalog page while checkout charges $89.\n\nNaming things and cache invalidation remain notoriously tricky because two copies of truth drift apart the moment one updates.",
+      "takeaway": "A cache without an invalidation plan turns into a stale-data bug factory whenever rows change.",
+      "captions": [
+        "Redis caches sku:9042 at $120 with a long expiry.",
+        "Database updates the price to $89, leaving Redis stale.",
+        "Shoppers still see old $120 listings until the cache retires."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "10:00 Cache $120", "tone": "neutral" },
+          { "label": "10:05 DB set $89", "tone": "good" },
+          { "label": "10:06 Page says $120", "tone": "bad" },
+          { "label": "10:07 Pay takes $89", "tone": "warn" },
+          { "label": "10:15 Stale bug!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Invalidation: four ways to retire a copy",
+      "body": "You have four tools to clear stale entries. Short TTL expiry (e.g. 60s) bounds staleness simply. Deleting the key after a DB write lets the next reader lazily reload fresh data.\n\nUpdating the key on write keeps the cache warm immediately, though concurrent writes can reorder. Versioned keys (product:9042:v8) make every edit immutable so old entries simply age out untouched.",
+      "takeaway": "Pick TTL for simplicity, delete-on-write for shared updates, or versioned keys for strict safety.",
+      "captions": [
+        "Four invalidation patterns balance freshness against write races.",
+        "TTL caps stale windows; delete-on-write forces fresh reloads.",
+        "Versioned keys eliminate overwrite races altogether."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "1. Bounded TTL", "text": "Expire every 60s; great when brief lag is fine.", "tone": "neutral" },
+          { "title": "2. Delete on Write", "text": "DEL key right after DB commit; next read refills.", "tone": "good" },
+          { "title": "3. Update on Write", "text": "SET new JSON right away; watch concurrent edits.", "tone": "warn" },
+          { "title": "4. Versioned Keys", "text": "Bump pointer v7 -> v8; immutable keys never race.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Write the database first, then delete the key",
+      "body": "Always order your mutations carefully: write to PostgreSQL first, wait for COMMIT, and only then issue DEL product:9042 to Redis.\n\nWhy not delete Redis first? Because if another shopper arrives during the 10 ms before the DB commits, they miss Redis, read the old $120 value from SQL, and write stale $120 straight back into Redis. Writing DB first and deleting second closes the common race.",
+      "takeaway": "Update the database first and delete the cache key second so stale reads cannot refill the cache.",
+      "captions": [
+        "Price update commits $89 inside PostgreSQL first.",
+        "App immediately sends DEL product:9042 to Redis.",
+        "Next shopper misses cleanly and refills Redis with fresh $89."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Admin Edit", "sub": "Price -> $89" },
+          { "label": "1. Commit DB", "sub": "Truth saved first" },
+          { "label": "2. DEL Redis", "sub": "Evict old key" },
+          { "label": "Next Read", "sub": "Refills fresh $89" }
+        ],
+        "packet": "DB -> DEL"
+      }
+    },
+    {
+      "title": "Stampede: a hot key expires at once",
+      "body": "At 11:00:00, the 300-second TTL on Contoso's top sneaker sku:9042 hits zero. In that exact millisecond, 2,000 shoppers request sku:9042 across fifty app servers.\n\nEvery app server sees a cache miss simultaneously and fires 2,000 heavy SQL queries straight into PostgreSQL at the exact same instant. That cache stampede (thundering herd) can knock a healthy database offline.",
+      "takeaway": "When a hot cache key expires under load, thousands of parallel misses can stampede the database.",
+      "captions": [
+        "Hot key sku:9042 expires at 11:00:00 across the fleet.",
+        "App nodes all miss at once and fire identical SQL queries.",
+        "Thousands of duplicate misses slam the database together."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "c", "label": "2k Shoppers", "x": -3.1, "y": 0, "sub": "All ask 9042" },
+          { "id": "k", "label": "TTL = 0", "x": -0.6, "y": 0, "color": "#fde68a", "sub": "Key expired!" },
+          { "id": "a1", "label": "App 1", "x": 1.4, "y": 1.4 },
+          { "id": "a2", "label": "App 2", "x": 1.4, "y": 0 },
+          { "id": "a3", "label": "App 3", "x": 1.4, "y": -1.4 },
+          { "id": "db", "label": "Postgres DB", "x": 3.4, "y": 0, "color": "#fca5a5", "sub": "2,000 queries!" }
+        ],
+        "edges": [
+          ["c", "k"],
+          ["k", "a1"], ["k", "a2"], ["k", "a3"],
+          ["a1", "db"], ["a2", "db"], ["a3", "db"]
+        ],
+        "path": ["c", "k", "a2", "db"],
+        "packet": "herd!"
+      }
+    },
+    {
+      "title": "Four defences against a stampede",
+      "body": "Stop stampedes with four simple defences. First, singleflight / mutex locks: only one request queries the database while 1,999 others wait 15 ms for that shared answer. Second, add random jitter to every TTL (300s + rand(0..60s)) so keys never expire together.\n\nThird, refresh hot keys in the background early at 80% TTL while serving the old value. Fourth, pre-warm hot sale SKUs before launch.",
+      "takeaway": "Use request coalescing (singleflight), TTL jitter, early background refresh, or pre-warming to stop stampedes.",
+      "captions": [
+        "Four proven guards protect databases when hot keys expire.",
+        "Singleflight ensures only one caller runs the SQL query.",
+        "TTL jitter and early refresh prevent synchronized expiry cliffs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Singleflight Lock", "text": "1 caller queries DB; 1,999 wait and share its answer.", "tone": "good" },
+          { "title": "TTL Jitter", "text": "Spread expiry with 300s + random(0..60s).", "tone": "good" },
+          { "title": "Early Refresh", "text": "One worker refreshes at 80% TTL while serving old value.", "tone": "neutral" },
+          { "title": "Pre-Warming", "text": "Load top 200 campaign keys before traffic arrives.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Hot keys: one key melts one cache node",
+      "body": "Even with zero misses, one celebrity sneaker sku:9042 getting 85,000 hits/sec hashes onto one single Redis shard while Shards 0, 2, and 3 sit near 3,000 hits/sec. One Redis CPU core saturates and drops packets.\n\nFix hot keys two ways: cache the top 50 hottest keys inside each app server's own local L1 RAM for 3 seconds, or replicate sku:9042 across ten salted keys (9042#0..#9).",
+      "takeaway": "Shield single Redis shards from celebrity keys using a short local L1 app cache or salted copies.",
+      "captions": [
+        "Viral key sku:9042 pushes 85k req/s onto Redis Shard 1.",
+        "Neighboring Redis shards sit almost idle at 3k req/s.",
+        "A 3-second local app L1 cache or salted keys cools Shard 1."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Redis Shard Load (Viral SKU)",
+        "unit": "k",
+        "bars": [
+          { "label": "Shard 0", "value": 3 },
+          { "label": "Shard 1 (9042)", "value": 85, "highlight": true },
+          { "label": "Shard 2", "value": 3 },
+          { "label": "Shard 3", "value": 3 }
+        ]
+      }
+    },
+    {
+      "title": "Penetration: asking for what is not there",
+      "body": "An attacker or broken scraper requests product IDs that do not exist: sku:9999999, sku:9999998. Every lookup misses Redis, hits PostgreSQL, gets zero rows, and caches nothing—so the next attack hits SQL again! That is cache penetration.\n\nStop it in two layers: cache negative \"not found\" stubs with a short 30-second TTL, and check a tiny in-memory Bloom filter of valid SKUs before ever calling SQL.",
+      "takeaway": "Defeat missing-key cache penetration with short negative caching and a pre-check Bloom filter.",
+      "captions": [
+        "Scraper probes nonexistent key sku:9999999.",
+        "Bloom filter spots an invalid SKU in microseconds, or 404 is cached.",
+        "PostgreSQL receives zero wasted queries from bogus IDs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Bot: sku:9999999", "sub": "Fake product ID" },
+          { "label": "Bloom Filter", "sub": "Definitely absent" },
+          { "label": "Negative Cache", "sub": "404 cached 30s" },
+          { "label": "DB Protected", "sub": "0 SQL queries" }
+        ],
+        "packet": "probe",
+        "returnPacket": "404 fast"
+      }
+    },
+    {
+      "title": "Cache and database can disagree: a race",
+      "body": "Even write-DB-then-delete can hit a rare race when a slow reader overlaps a fast writer. Reader A misses Redis and reads old $120 from SQL, then stalls on GC. Meanwhile, Writer B commits $89 and deletes Redis.\n\nWhen Reader A wakes up and sets old $120 into Redis, stale data sticks until TTL expires. Adding delayed double-delete or logical timestamps/versions prevents old values from overwriting new ones.",
+      "takeaway": "Rare read-before-write stalls can write stale data back; guard with short TTLs, versions, or delayed deletes.",
+      "captions": [
+        "Slow Reader A misses cache and loads old $120 from SQL.",
+        "Writer B commits $89 to SQL and deletes the Redis key.",
+        "Delayed Reader A wakes up and sets stale $120 back into Redis."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Reader A misses", "tone": "neutral" },
+          { "label": "Reads old $120", "tone": "warn" },
+          { "label": "B saves $89 + DEL", "tone": "good" },
+          { "label": "A writes $120 late", "tone": "bad" },
+          { "label": "Stale sticks!", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "A distributed cache: sharded and replicated",
+      "body": "When Contoso's working set exceeds one machine's 64 GB RAM or bandwidth, run a distributed Redis Cluster. Keys shard across primaries using consistent hash slots (16,384 slots in Redis) so adding nodes preserves most hit ratios.\n\nGive each shard a replica in another availability zone. If a primary crashes, its replica promotes immediately so warm keys survive instead of dumping 100% misses onto SQL.",
+      "takeaway": "Shard distributed caches by hash slots for memory capacity and replicate each shard to preserve warm hits.",
+      "captions": [
+        "App servers hash keys onto sharded Redis primaries.",
+        "Each shard replicates warm data to a standby in another zone.",
+        "Node crashes preserve the hit ratio instead of hammering SQL."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "App Fleet", "x": -3.1, "y": 0, "sub": "CRC16 slot map" },
+          { "id": "s1", "label": "Shard 1 Primary", "x": -0.1, "y": 1.3, "sub": "Slots 0-8191" },
+          { "id": "r1", "label": "Shard 1 Replica", "x": 2.9, "y": 1.3, "sub": "Zone B warm copy" },
+          { "id": "s2", "label": "Shard 2 Primary", "x": -0.1, "y": -1.3, "sub": "Slots 8192+" },
+          { "id": "r2", "label": "Shard 2 Replica", "x": 2.9, "y": -1.3, "sub": "Zone B warm copy" }
+        ],
+        "edges": [
+          ["app", "s1"],
+          ["app", "s2"],
+          ["s1", "r1", "async"],
+          ["s2", "r2", "async"]
+        ],
+        "path": ["app", "s1", "r1"],
+        "packet": "sync"
+      }
+    },
+    {
+      "title": "A cache you can trust under pressure",
+      "body": "Comparing Contoso's early cache against its hardened design shows the difference discipline makes. Write DB first then delete, jitter TTLs, coalesce misses with singleflight, filter fake keys with a Bloom filter, and keep hot SKUs in local L1 caches.\n\nYour cache stays accurate during price drops and keeps PostgreSQL calm through flash sales and bot floods alike.",
+      "takeaway": "Pair ordered invalidation, jittered TTLs, singleflight, Bloom filters, and cluster replicas for resilient caching.",
+      "captions": [
+        "Left: naive caches break under price edits, expiry cliffs, and bots.",
+        "Right: five concrete guards keep both freshness and uptime intact.",
+        "Your database stays safe even when traffic spikes 10x."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Fragile Cache",
+          "tone": "bad",
+          "items": [
+            "Same TTL -> simultaneous expiry",
+            "Missing IDs hit DB every time",
+            "1 hot key melts 1 Redis core",
+            "Unreplicated node drops hits"
+          ]
+        },
+        "right": {
+          "title": "Hardened Cache",
+          "tone": "good",
+          "items": [
+            "TTL jitter + singleflight lock",
+            "Bloom filter + 30s 404 cache",
+            "Local L1 app cache for top 50",
+            "Sharded & replicated cluster"
+          ]
+        }
+      }
+    }
+  ]
+}

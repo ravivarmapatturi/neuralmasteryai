@@ -1,0 +1,237 @@
+{
+  "slug": "sd-consensus",
+  "title": "Consensus & Leader Election",
+  "summary": "See how distributed clusters elect a single leader and commit ordered logs via Raft terms, majority quorums, 2f + 1 sizing, and fencing tokens.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "07",
+  "moduleTitle": "Distributed Systems Core",
+  "moduleSummary": "Reason about replica consistency promises, majority consensus, cross-service sagas, and causal ordering without shared clocks.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Two nodes both think they are the leader",
+      "body": "A network cable between Node A and Node B snaps for 20 seconds. Node B assumes Node A crashed and promotes itself to database leader, while Node A keeps accepting orders on the other side.\n\nClients now write conflicting orders into two live primaries at once—a split-brain failure that corrupts inventory and forces painful manual cleanup once the link heals.",
+      "takeaway": "Without majority consensus, a network split creates two simultaneous leaders and split-brain corruption.",
+      "captions": [
+        "A network split cuts communication between Node A and Node B.",
+        "Both nodes accept writes thinking they hold the single crown.",
+        "Conflicting writes silently corrupt Contoso's shared state."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "w1", "label": "App West", "x": -3.1, "y": 1.3, "sub": "Writes order 1" },
+          { "id": "w2", "label": "App East", "x": -3.1, "y": -1.3, "sub": "Writes order 2" },
+          { "id": "la", "label": "Leader A", "x": 0.1, "y": 1.3, "color": "#fca5a5", "sub": "Thinks it rules" },
+          { "id": "lb", "label": "Leader B", "x": 0.1, "y": -1.3, "color": "#fca5a5", "sub": "Also rules!" },
+          { "id": "bad", "label": "Split Brain", "x": 3.0, "y": 0, "color": "#fca5a5", "sub": "Divergent state" }
+        ],
+        "edges": [
+          ["w1", "la"],
+          ["w2", "lb"],
+          ["la", "bad"],
+          ["lb", "bad"]
+        ],
+        "path": ["w1", "la", "bad"],
+        "packet": "conflict"
+      }
+    },
+    {
+      "title": "Consensus: agree by majority, never alone",
+      "body": "Consensus algorithms prevent split brain with one unbreakable rule: no node may lead or commit changes unless a strict majority (quorum, more than N/2 nodes) agrees.\n\nIn a 3-node cluster, majority means 2 votes. In a 5-node cluster, majority means 3 votes. Because any two majorities out of N must overlap by at least one node, two sides of a split can never both crown a leader.",
+      "takeaway": "Requiring strict majority quorums guarantees at most one leader can exist in any cluster.",
+      "captions": [
+        "Left: single-node promotion splits easily when links drop.",
+        "Right: majority voting (> N/2) stops isolated minorities cold.",
+        "Math guarantees two distinct majorities cannot form at once."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Naive (No Quorum)",
+          "tone": "bad",
+          "items": [
+            "Promotes if 1 neighbor goes mute",
+            "Split link creates two primaries",
+            "Conflicting writes overwrite rows"
+          ]
+        },
+        "right": {
+          "title": "Majority Quorum (> N/2)",
+          "tone": "good",
+          "items": [
+            "Needs 2/3 or 3/5 votes to lead",
+            "Minority side refuses writes",
+            "At most 1 leader per term ever"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Raft: followers, a candidate, a leader, and terms",
+      "body": "Raft makes consensus readable by giving every node one of three roles: Follower (passive listener), Candidate (requesting votes during an election), or Leader (handling all writes and sending regular heartbeats).\n\nTime divides into numbered eras called Terms (Term 4, Term 5...). Each term holds at most one valid leader, acting like a logical election epoch.",
+      "takeaway": "Raft separates clusters into numbered terms with one Leader, passive Followers, and brief Candidates.",
+      "captions": [
+        "In Term 4, Node A leads while B and C follow calmly.",
+        "After a heartbeat timeout, Term 5 begins with B as Candidate.",
+        "Winning majority votes promotes Node B to Term 5 Leader."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Term 4: A Leader", "tone": "good" },
+          { "label": "B & C Followers", "tone": "neutral" },
+          { "label": "Heartbeat stops", "tone": "warn" },
+          { "label": "Term 5: B Runs", "tone": "warn" },
+          { "label": "Term 5: B Leads", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Election, step 1: the leader dies, a follower times out",
+      "body": "While healthy, Leader A broadcasts heartbeats every 50 ms. Suppose Leader A's disk dies. Followers wait for a randomized election timeout (say 150 to 300 ms)—randomizing timers ensures two followers rarely run simultaneously and tie.\n\nNode B's 175 ms timer fires first! Node B increments the term from 4 to 5, votes for itself, and becomes a Candidate.",
+      "takeaway": "Randomized election timeouts wake one follower first to bump the term and open voting cleanly.",
+      "captions": [
+        "Leader A crashes and stops broadcasting 50 ms heartbeats.",
+        "Follower B's randomized 175 ms election timer expires first.",
+        "B bumps the cluster to Term 5 and asks peers for votes."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Leader A Dies", "sub": "Term 4 silent", "color": "#fca5a5" },
+          { "label": "Timer 175 ms", "sub": "Randomized wait" },
+          { "label": "B = Candidate", "sub": "Starts Term 5" },
+          { "label": "RequestVotes", "sub": "Sent to A & C" }
+        ],
+        "packet": "Term 5?"
+      }
+    },
+    {
+      "title": "Election, step 2: a majority makes B the leader",
+      "body": "Node B sends RequestVote(term=5) carrying its own log index to peers A and C. Node C sees B's log is at least as up-to-date as C's and has not voted yet in Term 5, so C replies YES.\n\nCounting its own vote plus C's vote gives B 2 out of 3 votes—a majority! Even though A stays dead, Node B immediately becomes Term 5 Leader and begins sending heartbeats.",
+      "takeaway": "As soon as a Candidate collects > N/2 votes with an up-to-date log, it takes leadership immediately.",
+      "captions": [
+        "Candidate B already holds 1 vote for itself in Term 5.",
+        "Healthy peer Node C verifies B's log and grants the 2nd vote.",
+        "With 2 of 3 votes, B wins majority leadership despite A being dead."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "b", "label": "Candidate B", "x": -2.4, "y": 0, "sub": "Has 1 self-vote" },
+          { "id": "c", "label": "Follower C", "x": 1.8, "y": 1.3, "sub": "Grants 2nd vote!" },
+          { "id": "a", "label": "Node A (Dead)", "x": 1.8, "y": -1.3, "color": "#fca5a5", "sub": "No reply" }
+        ],
+        "edges": [
+          ["b", "c", "Vote YES"],
+          ["b", "a", "Timeout"]
+        ],
+        "path": ["b", "c", "b"],
+        "packet": "2/3 win!"
+      }
+    },
+    {
+      "title": "A write: append, replicate, commit on a majority",
+      "body": "When a client writes config flag sale_active=true, Leader B appends the entry to its local uncommitted log and sends AppendEntries RPCs to followers.\n\nOnce Follower C confirms saving the entry (2 of 3 nodes now hold it), Leader B marks it committed, applies it to the state machine, replies OK to the client, and tells C to apply it too.",
+      "takeaway": "A Raft write only commits and acknowledges the client after a majority of nodes persist it.",
+      "captions": [
+        "Client sends sale_active=true to Leader B.",
+        "Leader B writes locally and replicates to Follower C.",
+        "Once 2 of 3 nodes store the entry, B commits and replies OK."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Client Write", "sub": "sale_active=true" },
+          { "label": "Leader B Log", "sub": "Append uncommitted" },
+          { "label": "Replicate -> C", "sub": "2 of 3 saved!" },
+          { "label": "Commit & Apply", "sub": "Durable forever" }
+        ],
+        "packet": "append",
+        "returnPacket": "commit OK"
+      }
+    },
+    {
+      "title": "Cluster size: 2f + 1 nodes survive f failures",
+      "body": "Always deploy odd-sized consensus clusters: 2f + 1 nodes survive f simultaneous failures. Three nodes survive 1 crash (quorum 2). Five nodes survive 2 crashes (quorum 3), letting you reboot one machine for patching while still surviving an unexpected second crash.\n\nNotice why 4 nodes is a poor choice: majority of 4 is 3, so it still survives only 1 crash while paying for 4 machines!",
+      "takeaway": "Run 3 or 5 odd-sized nodes (2f + 1); even node counts waste hardware without adding fault tolerance.",
+      "captions": [
+        "A 3-node cluster tolerates 1 crashed machine with quorum 2.",
+        "A 5-node cluster tolerates 2 crashed machines with quorum 3.",
+        "Seven nodes tolerate 3 faults, though extra nodes slow writes."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Odd Cluster Sizes (2f + 1)",
+        "unit": " nodes",
+        "bars": [
+          { "label": "f=1 crash", "value": 3 },
+          { "label": "f=2 crashes", "value": 5, "highlight": true },
+          { "label": "f=3 crashes", "value": 7 }
+        ]
+      }
+    },
+    {
+      "title": "Split brain, stale leaders and fencing tokens",
+      "body": "Suppose old Leader A did not die—it froze for 40 seconds inside a Java garbage-collection pause! While A slept, B won Term 5. Now A wakes up, unaware it lost the crown, and tries writing to shared object storage.\n\nStop zombie leaders using monotonically rising fencing tokens (41, 42... 45). Storage remembers the highest token seen (#45 from B) and rejects stale token #41 from zombie A.",
+      "takeaway": "Pass rising fencing tokens from your consensus lock service to storage so stale paused leaders are rejected.",
+      "captions": [
+        "Every new lock lease issues a strictly higher fencing token.",
+        "Leader B holds current token 45 on shared storage.",
+        "If stale Leader A wakes up holding token 41, storage rejects it."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [41, 42, 43, 44, 45],
+        "highlight": [4],
+        "pointers": [
+          { "name": "stale", "path": [0], "color": "#dc2626" },
+          { "name": "valid", "path": [4], "color": "#16a34a" }
+        ]
+      }
+    },
+    {
+      "title": "Do not write Raft yourself: use etcd or ZooKeeper",
+      "body": "Raft looks tidy on paper, yet production implementations require subtle handling of log compaction, membership changes, pre-vote flags, and disk fsync stalls.\n\nNever roll your own consensus protocol for production. Use proven coordination services like etcd (used by Kubernetes), Apache ZooKeeper (Zab), or Consul for leader leases, service discovery, and small critical config.",
+      "takeaway": "Rely on battle-tested consensus engines like etcd, ZooKeeper, or Consul instead of coding Raft yourself.",
+      "captions": [
+        "Four proven tools handle consensus in real production stacks.",
+        "etcd and Consul use Raft; ZooKeeper uses the Zab sibling.",
+        "Reserve consensus stores for small config and leases, not huge tables."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "etcd (Raft)", "text": "Consistent KV store powering Kubernetes cluster truth.", "tone": "good" },
+          { "title": "ZooKeeper (Zab)", "text": "Veteran consensus engine for leases and cluster state.", "tone": "neutral" },
+          { "title": "Consul (Raft)", "text": "Service catalog, health locks, and key-value config.", "tone": "good" },
+          { "title": "Never DIY Consensus", "text": "Subtle corner bugs take years of formal testing to catch.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "One leader, one log, decided by a majority",
+      "body": "Contoso places cluster leadership and distributed lock leases inside a 5-node etcd cluster spread across availability zones. Even if two racks fail at once, 3 survivors maintain quorum.\n\nFencing tokens ensure paused workers never overwrite active state, giving Contoso one clean source of truth for leader decisions without split-brain risk.",
+      "takeaway": "Majority quorums, numbered terms, and fencing tokens guarantee a single safe leader at any instant.",
+      "captions": [
+        "Clients send configuration updates and lock requests to the cluster.",
+        "The single Term-5 leader attaches rising fencing tokens.",
+        "Majority log replication commits state cleanly across survivors."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Client Request", "sub": "Acquire lease or update config" },
+          { "label": "Single Raft Leader", "sub": "Term 5 + Fencing Token #45" },
+          { "label": "Majority Quorum (3 of 5)", "sub": "Appends persisted before ACK" },
+          { "label": "Shared State Machine", "sub": "Zero split brain on crashes" }
+        ],
+        "packet": "commit",
+        "roundtrip": true
+      }
+    }
+  ]
+}

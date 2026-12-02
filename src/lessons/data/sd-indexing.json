@@ -1,0 +1,246 @@
+{
+  "slug": "sd-indexing",
+  "title": "Indexes: B-Trees vs LSM Trees",
+  "summary": "Replace full table scans with sorted B-tree and LSM-tree structures, design composite and covering indexes, and balance read vs write amplification.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "03",
+  "moduleTitle": "Storing Data at Scale",
+  "moduleSummary": "Pick the right database family, trace B-tree and LSM indexes, replicate across nodes, and shard data cleanly.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Finding one customer among 50 million orders",
+      "body": "Contoso's orders table holds 50 million rows taking 50 GB on NVMe SSD. When Maya opens her account history, the query runs SELECT * FROM orders WHERE customer_id = 4821.\n\nWithout an index, the database reads every single 50 GB page sequentially from disk to check each row, taking 18 seconds and starving every concurrent shopper.",
+      "takeaway": "Without an index, finding one customer forces a slow full scan across the entire table.",
+      "captions": [
+        "Scanning 50 million unindexed rows takes 18,000 ms.",
+        "Even filtering partially still scans gigabytes of heap pages.",
+        "A B-tree index drops the exact same lookup to 4 ms."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Lookup Latency on 50M Orders",
+        "unit": " ms",
+        "bars": [
+          { "label": "Full 50GB scan", "value": 18000 },
+          { "label": "Partial scan", "value": 11000 },
+          { "label": "Indexed lookup", "value": 4, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "An index is a sorted shortcut",
+      "body": "An index works like a book's alphabetical index at the back. It stores a copy of the indexed column (customer_id) sorted in order alongside a pointer to each full row on disk.\n\nBecause the index keys stay sorted, the database can binary-search 50 million entries in ~26 comparisons rather than checking all 50 million rows one by one.",
+      "takeaway": "Sorting index keys lets the engine jump straight to matching rows via logarithmic search.",
+      "captions": [
+        "Customer IDs sit sorted in order inside the index.",
+        "Binary search checks the midpoint and jumps right to 4821.",
+        "Only a handful of steps locate Maya's orders cleanly."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [105, 420, 1180, 2900, 4821, 5500, 7200, 9400],
+        "highlight": [4],
+        "pointers": [
+          { "name": "find", "path": [3, 5, 4] }
+        ]
+      }
+    },
+    {
+      "title": "B-tree lookup: root, inner page, leaf",
+      "body": "Instead of one flat array, databases like PostgreSQL and MySQL use balanced B+ trees sized to 8 KB or 16 KB disk pages. Each inner page holds roughly 500 sorted keys and child page pointers.\n\nWith branching factor 500, three levels index up to 125 million keys! Looking up customer 4821 reads the root page (often cached in RAM), one inner branch page, and one leaf page in under 4 milliseconds.",
+      "takeaway": "A shallow B-tree fans out across hundreds of keys per page so 50M rows take just 3-4 hops.",
+      "captions": [
+        "Search starts at the root page comparing against key 5000.",
+        "Because 4821 < 5000, lookup descends to branch 2000.",
+        "The leaf page yields the exact disk pointer for customer 4821."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "r", "label": "5000" },
+          { "id": "c1", "label": "2000", "parent": "r" },
+          { "id": "c2", "label": "7500", "parent": "r" },
+          { "id": "l1", "label": "105", "parent": "c1" },
+          { "id": "l2", "label": "4821", "parent": "c1" },
+          { "id": "l3", "label": "6100", "parent": "c2" },
+          { "id": "l4", "label": "9400", "parent": "c2" }
+        ],
+        "path": ["r", "c1", "l2"]
+      }
+    },
+    {
+      "title": "Why indexes slow down writes",
+      "body": "Indexes are not free. Every INSERT, UPDATE, or DELETE must keep both the main table and every secondary index sorted and valid.\n\nAdding five indexes to Contoso's orders table means each single checkout writes the heap row plus five separate B-tree updates (sometimes splitting full 8 KB pages). Read speed goes up while write throughput drops.",
+      "takeaway": "Every extra index speeds specific reads while adding real work to every insert and update.",
+      "captions": [
+        "One new order inserts the main row first.",
+        "The engine must then insert keys into every active index tree.",
+        "Five indexes turn one logical row write into six structures updated."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "INSERT #4821", "sub": "1 new order" },
+          { "label": "Heap Table", "sub": "Write full row" },
+          { "label": "PK B-Tree", "sub": "Insert order_id" },
+          { "label": "idx_customer", "sub": "Random page edit" },
+          { "label": "idx_date", "sub": "Another tree edit" }
+        ],
+        "packet": "write x4"
+      }
+    },
+    {
+      "title": "Composite indexes: column order matters",
+      "body": "Contoso frequently asks for customer 4821's recent orders: WHERE customer_id = 4821 AND created_at >= '2026-10-01'. A composite index on (customer_id, created_at) sorts first by customer, then by date.\n\nAll of customer 4821's orders sit adjacent on disk! Flipping the index to (created_at, customer_id) scatters 4821 across every date page and forces a huge scan. Always follow the leftmost prefix rule.",
+      "takeaway": "Put equality columns first and range columns second in composite indexes so matching rows sit together.",
+      "captions": [
+        "Rows sort primarily by customer ID, then secondarily by date.",
+        "Customer 4821's Oct1, Oct5, and Oct9 rows cluster contiguously.",
+        "Scanning that tight range reads one small slice of a leaf page."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["Row 0", "Row 1", "Row 2", "Row 3"],
+        "colLabels": ["cust", "date", "amt"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "4821" }, { "r": 0, "c": 1, "label": "Oct1" }, { "r": 0, "c": 2, "label": "$89" },
+          { "r": 1, "c": 0, "label": "4821" }, { "r": 1, "c": 1, "label": "Oct5" }, { "r": 1, "c": 2, "label": "$42" },
+          { "r": 2, "c": 0, "label": "4821" }, { "r": 2, "c": 1, "label": "Oct9" }, { "r": 2, "c": 2, "label": "$65" },
+          { "r": 3, "c": 0, "label": "5100" }, { "r": 3, "c": 1, "label": "Oct2" }, { "r": 3, "c": 2, "label": "$30" }
+        ],
+        "order": [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [2, 1]]
+      }
+    },
+    {
+      "title": "Covering indexes skip the table entirely",
+      "body": "In a standard index lookup, finding 50 order IDs in the B-tree still forces 50 random jumps to the main table heap to fetch total_cents. If the dashboard only prints customer_id, created_at, and total_cents, add total_cents as an included column.\n\nThis creates a covering index (index-only scan): every column the SELECT needs already lives inside the index leaf, skipping the heap completely.",
+      "takeaway": "Include small projected columns in a covering index to serve queries in a single index scan.",
+      "captions": [
+        "Left: regular indexes follow pointers back to random heap pages.",
+        "Right: covering indexes store every needed column right in the leaf.",
+        "Index-only scans cut random disk reads dramatically."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Regular Index (2 Hops)",
+          "tone": "warn",
+          "items": [
+            "Search B-tree for row IDs",
+            "Jump randomly to table heap",
+            "Fetch total_cents from disk",
+            "Slower when returning 50 rows"
+          ]
+        },
+        "right": {
+          "title": "Covering Index (1 Hop)",
+          "tone": "good",
+          "items": [
+            "Index holds (cust, date, total)",
+            "Leaf page has every column",
+            "Zero table heap lookups",
+            "2x-5x faster list queries"
+          ]
+        }
+      }
+    },
+    {
+      "title": "LSM trees: turn random writes into appends",
+      "body": "When Contoso ingests 100,000 telemetry events per second, random B-tree page edits thrash disks. An LSM (Log-Structured Merge) tree buffers writes in an in-memory sorted structure called a MemTable plus a sequential Write-Ahead Log.\n\nOnce the MemTable hits e.g. 64 MB, it flushes sequentially to disk as an immutable sorted file called an SSTable (Sorted String Table). Sequential writes stay blazingly fast.",
+      "takeaway": "LSM trees batch writes in RAM and flush immutable sorted files sequentially to disk.",
+      "captions": [
+        "Writes append straight to the WAL and sorted MemTable in RAM.",
+        "Once full, the MemTable freezes without blocking new writes.",
+        "It streams sequentially to disk as a new immutable SSTable."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "100k writes/s", "sub": "Incoming events" },
+          { "label": "WAL + MemTable", "sub": "Sorted in RAM" },
+          { "label": "Flush 64 MB", "sub": "Freeze buffer" },
+          { "label": "SSTable (Disk)", "sub": "Fast append I/O" }
+        ],
+        "packet": "append"
+      }
+    },
+    {
+      "title": "Reads search many files; compaction merges them",
+      "body": "Because LSM writes never overwrite old files, a single key's updates may span several SSTables. Reads check the MemTable first, then use per-file Bloom filters (tiny bitsets telling you \"definitely not in this file\") before searching L0, L1, and L2 SSTables.\n\nIn the background, compaction continuously merges older SSTables, discards deleted or overwritten versions, and keeps read depth small.",
+      "takeaway": "Bloom filters speed up LSM reads while background compaction merges files and purges stale copies.",
+      "captions": [
+        "Reads start in the fresh MemTable in memory.",
+        "Bloom filters skip SSTables that definitely lack the key.",
+        "Background compaction merges older levels to tame read depth."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "MemTable (RAM)", "sub": "Newest writes checked first" },
+          { "label": "Bloom Filters", "sub": "Skip irrelevant SSTable files" },
+          { "label": "Level 0 SSTables", "sub": "Recently flushed 64 MB files" },
+          { "label": "Level 1 & 2 (Compacted)", "sub": "Merged non-overlapping key ranges" }
+        ],
+        "packet": "lookup",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "B-tree or LSM tree: read vs write amplification",
+      "body": "Every storage engine trades read amplification (bytes read per query) against write amplification (bytes written to disk per user write). B-trees give predictable single-path reads, yet updating a 100-byte row rewrites an entire 8 KB or 16 KB page.\n\nLSM trees ingest writes sequentially with low latency, yet background compaction rewrites files multiple times and point lookups may inspect multiple levels.",
+      "takeaway": "B-trees favour steady read performance; LSM trees favour heavy sustained write throughput.",
+      "captions": [
+        "Left: B-trees overwrite fixed pages for crisp predictable reads.",
+        "Right: LSM trees append fast and compact in the background.",
+        "Pick the engine matching whether reads or writes dominate."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "B-Tree (Read Favoured)",
+          "tone": "neutral",
+          "items": [
+            "1 tree path per point read",
+            "Overwrites 8-16 KB pages",
+            "Random I/O hurts heavy writes",
+            "PostgreSQL, MySQL InnoDB"
+          ]
+        },
+        "right": {
+          "title": "LSM Tree (Write First)",
+          "tone": "good",
+          "items": [
+            "Fast sequential RAM -> SSTable",
+            "Compaction uses background I/O",
+            "Higher read/space overhead",
+            "RocksDB, Cassandra, LevelDB"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Choose the structure that matches the workload",
+      "body": "Contoso keeps its 50-million-row orders table on PostgreSQL B-trees with a composite covering index on (customer_id, created_at) INCLUDE (total_cents). Maya's order history loads in 4 ms instead of 18 seconds.\n\nMeanwhile, high-rate click logs land in an LSM-backed store built for 100,000 sequential appends per second. Understanding index mechanics lets you cut latency by 1,000x without buying bigger boxes.",
+      "takeaway": "Use B-trees with tight composite covering indexes for OLTP reads, and LSM trees for write floods.",
+      "captions": [
+        "Four practical guidelines keep indexes fast and lean.",
+        "Match B-trees to point reads and LSM to write streams.",
+        "Order composite columns wisely and trim dead indexes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "OLTP Point Reads", "text": "B-trees deliver predictable 3-4 hop latency.", "tone": "good" },
+          { "title": "Write-Heavy Streams", "text": "LSM MemTables absorb bursts via sequential I/O.", "tone": "good" },
+          { "title": "Leftmost Prefix", "text": "Place equality keys before range filters in composite keys.", "tone": "warn" },
+          { "title": "Prune Unused Indexes", "text": "Every extra index slows inserts and bloats disk.", "tone": "warn" }
+        ]
+      }
+    }
+  ]
+}

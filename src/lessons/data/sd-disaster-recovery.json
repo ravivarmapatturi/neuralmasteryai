@@ -1,0 +1,252 @@
+{
+  "slug": "sd-disaster-recovery",
+  "title": "Multi-Region & Disaster Recovery",
+  "summary": "Choose RPO and RTO recovery goals from outage costs, keep real backups separate from replication, and select among the four DR architectures.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "06",
+  "moduleTitle": "Reliability & Resilience",
+  "moduleSummary": "Protect services with rate limits, strict timeouts, jittered retries, circuit breakers, and tested multi-region disaster recovery.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The whole region goes dark",
+      "body": "Contoso runs all servers, caches, and database standbys inside three availability zones of us-east. One storm knocks out a regional fiber hub and cloud control plane across the entire us-east region.\n\nEvery minute offline costs Contoso $12,000 in lost sales. Without a cross-region disaster recovery (DR) plan in eu-central, engineers can only sit waiting for us-east to return.",
+      "takeaway": "Single-region multi-zone setups survive rack failures, not entire regional control-plane outages.",
+      "captions": [
+        "A regional control-plane outage takes all of us-east offline.",
+        "Every minute of downtime burns $12,000 in lost checkout sales.",
+        "Only a cross-region standby in eu-central can restore the shop."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "10:00 us-east dark", "tone": "bad" },
+          { "label": "All zones down", "tone": "bad" },
+          { "label": "$12k/min loss", "tone": "warn" },
+          { "label": "Need eu-central DR", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Two numbers: RPO and RTO",
+      "body": "Every disaster recovery design starts with two business numbers. RPO (Recovery Point Objective) asks: \"How many minutes of recent orders can we afford to lose?\" An RPO of 5 minutes means shipping database logs off-region at least every 5 minutes.\n\nRTO (Recovery Time Objective) asks: \"How long until the store serves shoppers again?\" At $12,000/min, an RTO of 15 minutes caps outage loss near $180,000.",
+      "takeaway": "RPO limits data loss (minutes since last copy); RTO limits downtime (minutes until recovery).",
+      "captions": [
+        "Left: RPO measures maximum data loss looking back before the crash.",
+        "Right: RTO measures maximum downtime looking forward until live.",
+        "Tighter RPO and RTO targets require warmer, pricier standbys."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "RPO (Data Loss Limit)",
+          "tone": "neutral",
+          "items": [
+            "Time since last remote copy",
+            "Target: <= 5 minutes of orders",
+            "Driven by WAL sync frequency",
+            "Near-zero RPO needs sync copy"
+          ]
+        },
+        "right": {
+          "title": "RTO (Downtime Limit)",
+          "tone": "good",
+          "items": [
+            "Time from crash to live site",
+            "Target: <= 15 minutes outage",
+            "Driven by warm pre-booted infra",
+            "Seconds RTO needs active-active"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Replication is not a backup",
+      "body": "Many teams assume cross-region database replication protects against everything. What happens if a buggy deploy runs DELETE FROM orders without a WHERE clause on the primary?\n\nReplication faithfully deletes every order on your eu-central replica 50 milliseconds later! True backups must be immutable, versioned, and stored separately (like cross-region object snapshots) so human mistakes or ransomware cannot wipe them.",
+      "takeaway": "Replication mirrors bugs and deletes instantly; immutable point-in-time backups are still mandatory.",
+      "captions": [
+        "Accidental DROP or DELETE hits the primary database.",
+        "Async replication copies that destructive query straight to EU.",
+        "Only separate immutable snapshots save you from human errors."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Bad Migration", "sub": "DELETE orders!" },
+          { "label": "us-east Primary", "sub": "Rows wiped", "color": "#fca5a5" },
+          { "label": "50 ms Replication", "sub": "Copies command" },
+          { "label": "eu-central Replica", "sub": "Wiped too!", "color": "#fca5a5" }
+        ],
+        "packet": "DELETE!"
+      }
+    },
+    {
+      "title": "Strategy 1: backup and restore",
+      "body": "Backup and Restore is the cheapest DR tier: run normal servers only in us-east while copying hourly database snapshots and machine images to eu-central object storage.\n\nIf us-east disappears, scripts boot servers in eu-central from scratch and reload 4 TB from backups. It costs pennies per month, yet RPO is up to 1 hour and RTO stretches 2 to 4 hours—far past Contoso's 15-minute goal.",
+      "takeaway": "Backup and Restore is cheapest to run on calm days, yet takes hours of provisioning to recover.",
+      "captions": [
+        "Snapshots copy hourly from us-east to eu-central object storage.",
+        "On disaster, new infrastructure must boot from zero.",
+        "Downloading and restoring terabytes takes hours of downtime."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Hourly Snap", "sub": "Stored in EU S3" },
+          { "label": "Outage Hits", "sub": "Run IaC scripts" },
+          { "label": "Boot Servers", "sub": "Wait for VMs" },
+          { "label": "Restore 4 TB", "sub": "RTO: ~4 hours", "color": "#fde68a" }
+        ],
+        "packet": "restore"
+      }
+    },
+    {
+      "title": "Strategy 2: pilot light",
+      "body": "Pilot Light keeps one tiny essential spark burning continuously in eu-central: an active database replica streaming continuous WAL updates from us-east (RPO seconds to minutes), while app servers stay turned off at zero instances.\n\nDuring a crisis, you only boot stateless app servers and flip DNS, skipping the multi-hour database restore and shrinking RTO down to 15-30 minutes.",
+      "takeaway": "Pilot Light keeps live cross-region data replication warm while app nodes stay off until failover.",
+      "captions": [
+        "us-east serves all live traffic while streaming WAL logs to EU.",
+        "eu-central keeps a hot database replica running continuously.",
+        "Stateless app nodes only launch when failover begins."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "us", "label": "us-east Live", "x": -2.8, "y": 0, "sub": "100% apps + DB" },
+          { "id": "wal", "label": "WAL Stream", "x": 0, "y": 1.2, "sub": "RPO < 1 min" },
+          { "id": "eudb", "label": "EU DB Replica", "x": 2.8, "y": 1.2, "sub": "Always running" },
+          { "id": "euapp", "label": "EU Apps (Off)", "x": 2.8, "y": -1.2, "sub": "Boot on failover" }
+        ],
+        "edges": [
+          ["us", "wal"],
+          ["wal", "eudb", "async"],
+          ["euapp", "eudb"]
+        ],
+        "path": ["us", "wal", "eudb"],
+        "packet": "WAL"
+      }
+    },
+    {
+      "title": "Strategy 3: warm standby",
+      "body": "Warm Standby runs a scaled-down copy of the entire Contoso stack in eu-central all the time: e.g. 4 live app servers, Redis, and the live replicated database serving internal smoke tests.\n\nWhen us-east drops, traffic shifts to eu-central immediately while auto-scaling grows 4 servers to 20. Contoso hits RPO under 1 minute and RTO around 5 to 10 minutes at roughly 25% extra cost.",
+      "takeaway": "Warm Standby runs a minimal live secondary stack ready to accept traffic and scale up within minutes.",
+      "captions": [
+        "Left: Pilot Light waits 15-30 min to boot cold app tiers.",
+        "Right: Warm Standby already runs live apps and caches in EU.",
+        "Traffic enters immediately while EU auto-scales up to full size."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Pilot Light (~25m RTO)",
+          "tone": "neutral",
+          "items": [
+            "Only DB replica runs in EU",
+            "Zero idle app server cost",
+            "Must boot & warm apps on fail",
+            "Risky if app deploys broke"
+          ]
+        },
+        "right": {
+          "title": "Warm Standby (~8m RTO)",
+          "tone": "good",
+          "items": [
+            "Live DB + mini app fleet (25%)",
+            "Always tested on every deploy",
+            "Traffic shifts in minutes",
+            "Auto-scales 4 -> 20 servers"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Strategy 4: active-active in two regions",
+      "body": "Active-Active serves live shoppers from both us-east and eu-central simultaneously via GeoDNS. Each region runs full capacity, cutting everyday latency for European buyers and absorbing regional loss automatically in seconds (RTO near 0).\n\nThe trade-off is double infrastructure cost plus tricky cross-ocean database writes and conflict merging when both regions stay writable.",
+      "takeaway": "Active-Active achieves near-zero downtime and faster global reads, at maximum cost and write complexity.",
+      "captions": [
+        "GeoDNS sends half of live traffic to us-east and half to eu-central.",
+        "Both regions run full fleets and sync state across the ocean.",
+        "If one region fails, the survivor picks up traffic in seconds."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "dns", "label": "GeoDNS", "x": -3.1, "y": 0, "sub": "Health-checked" },
+          { "id": "us", "label": "us-east (50%)", "x": 0.1, "y": 1.3, "sub": "Full live stack" },
+          { "id": "eu", "label": "eu-central (50%)", "x": 0.1, "y": -1.3, "sub": "Full live stack" },
+          { "id": "sync", "label": "Cross-Sync", "x": 3.0, "y": 0, "sub": "Multi-region DB" }
+        ],
+        "edges": [
+          ["dns", "us", "US"],
+          ["dns", "eu", "EU"],
+          ["us", "sync"],
+          ["eu", "sync"]
+        ],
+        "path": ["dns", "eu", "sync", "us"],
+        "packet": "live"
+      }
+    },
+    {
+      "title": "Failover: moving the shop to eu-central",
+      "body": "Execute failover with a strict checklist rather than panic. First confirm us-east is genuinely dead across independent checks—avoid flipping over on a brief blip. Second fence off old us-east writers so split brain cannot happen.\n\nThird promote the EU database replica to primary, fourth scale EU app servers from 4 to 20, and fifth update low-TTL GeoDNS records toward eu-central.",
+      "takeaway": "Follow an ordered failover runbook: verify outage, fence old primary, promote standby, scale apps, flip DNS.",
+      "captions": [
+        "Verify regional outage before triggering an irreversible switch.",
+        "Fence the dead primary, then promote EU DB and scale EU apps.",
+        "Update 60s-TTL DNS so shoppers land smoothly in eu-central."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Verify outage", "tone": "bad" },
+          { "label": "2. Fence us-east", "tone": "warn" },
+          { "label": "3. Promote EU DB", "tone": "good" },
+          { "label": "4. Scale EU x5", "tone": "good" },
+          { "label": "5. Flip 60s DNS", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Failback, data residency and game days",
+      "body": "Getting back home after us-east returns (failback) is harder than failing over: eu-central now holds hours of brand-new orders! You must reverse replication back to us-east and verify row parity before switching DNS back.\n\nWatch legal data residency rules (GDPR user rows staying inside EU), and run live Game Days every quarter—an untested DR runbook fails during real emergencies.",
+      "takeaway": "Rehearse failover and failback in scheduled Game Days and respect regional data residency laws.",
+      "captions": [
+        "Four essential operational habits keep disaster plans trustworthy.",
+        "Failback requires syncing newly written EU data back to US safely.",
+        "Regular Game Days uncover missing secrets or broken scripts early."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Careful Failback", "text": "Replicate new EU orders back to US before flipping home.", "tone": "warn" },
+          { "title": "Data Residency", "text": "Keep EU user records compliant with GDPR borders.", "tone": "neutral" },
+          { "title": "Quarterly Game Days", "text": "Simulate dead regions safely; verify real RTO times.", "tone": "good" },
+          { "title": "Prevent Split-Brain", "text": "Never let old primary accept writes when link heals.", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Choose the cheapest plan that meets RPO and RTO",
+      "body": "Compare all four recovery options against Contoso's targets (RPO <= 5 min, RTO <= 15 min). Backup-Restore misses by hours, and Pilot Light flirts with 25-minute app warmup.\n\nWarm Standby hits ~8-minute RTO and sub-minute RPO at a quarter of active-active's bill. Pick the simplest, lowest-cost strategy whose verified Game Day numbers satisfy your real downtime math.",
+      "takeaway": "Match DR tier to business loss: Warm Standby satisfies sub-15-minute RTO at modest standby cost.",
+      "captions": [
+        "Backup-Restore recovers cheaply in roughly 240 minutes.",
+        "Pilot Light cuts RTO to 25 minutes by keeping live DB copies.",
+        "Warm Standby meets Contoso's 15-minute budget cleanly at 8 min."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Typical Recovery Time (RTO Minutes)",
+        "unit": "m",
+        "bars": [
+          { "label": "Backup-Restore", "value": 240 },
+          { "label": "Pilot Light", "value": 25 },
+          { "label": "Warm Standby", "value": 8, "highlight": true },
+          { "label": "Active-Active", "value": 1, "highlight": true }
+        ]
+      }
+    }
+  ]
+}

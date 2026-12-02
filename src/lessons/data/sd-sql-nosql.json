@@ -1,0 +1,236 @@
+{
+  "slug": "sd-sql-nosql",
+  "title": "SQL vs NoSQL",
+  "summary": "Compare relational ACID tables and joins with the four NoSQL families, and pick databases based on real query patterns instead of fashion.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "03",
+  "moduleTitle": "Storing Data at Scale",
+  "moduleSummary": "Pick the right database family, trace B-tree and LSM indexes, replicate across nodes, and shard data cleanly.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Everything in one database, and it is struggling",
+      "body": "Contoso started with one PostgreSQL database holding everything: customer orders, changing shoe sizes, temporary carts, 200 million daily click logs, and product recommendations.\n\nSoon click log inserts saturate disk I/O and lock up table vacuums, slowing checkout payments down to five seconds. Five very different workloads are fighting over one engine.",
+      "takeaway": "Forcing mismatched workloads like checkout transactions and huge click streams into one box causes contention.",
+      "captions": [
+        "Four distinct Contoso workloads hit one PostgreSQL box.",
+        "Massive click log writes saturate shared disk bandwidth.",
+        "Critical order checkouts suffer lock contention and stalls."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "ord", "label": "Orders", "x": -2.9, "y": 1.3, "sub": "Needs ACID" },
+          { "id": "cart", "label": "Carts", "x": -2.9, "y": -1.3, "sub": "1ms KV lookup" },
+          { "id": "db", "label": "1 Postgres DB", "x": 0, "y": 0, "color": "#fca5a5", "sub": "100% Disk I/O" },
+          { "id": "logs", "label": "Click Logs", "x": 2.9, "y": 1.3, "sub": "200M rows/day" },
+          { "id": "cat", "label": "Catalog", "x": 2.9, "y": -1.3, "sub": "Varied specs" }
+        ],
+        "edges": [
+          ["ord", "db"],
+          ["cart", "db"],
+          ["logs", "db"],
+          ["cat", "db"]
+        ],
+        "path": ["logs", "db", "ord"],
+        "packet": "stall"
+      }
+    },
+    {
+      "title": "Two big ideas: tables with rules, or shaped for speed",
+      "body": "Databases follow two broad philosophies. Relational SQL engines normalize facts into clean linked tables with foreign keys, supporting arbitrary joins and strict transactions across rows.\n\nNoSQL engines shape storage around known access patterns: storing whole documents or key-value blobs pre-assembled so reads avoid joins and shard easily across dozens of servers.",
+      "takeaway": "SQL optimizes for flexible joins and strict rules; NoSQL optimizes for pre-shaped scale and speed.",
+      "captions": [
+        "Left: relational stores normalize tables and join at query time.",
+        "Right: NoSQL stores denormalize data to match exact reads.",
+        "Your query shape decides which trade-off wins."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "SQL (Relational)",
+          "tone": "neutral",
+          "items": [
+            "Strict tables, schemas & joins",
+            "ACID multi-row transactions",
+            "Ad-hoc analytics & filters",
+            "Scales up easily, shards harder"
+          ]
+        },
+        "right": {
+          "title": "NoSQL (Access-Shaped)",
+          "tone": "good",
+          "items": [
+            "Pre-joined docs or key blobs",
+            "Built-in horizontal sharding",
+            "Flexible fields per product",
+            "Trades cross-row joins for speed"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Relational: joins and ACID transactions",
+      "body": "When Maya buys the last pair of Runner M9 shoes for $89, Contoso must subtract 1 from Inventory and insert Order #4821 inside one atomic boundary.\n\nA relational database wraps both tables inside BEGIN and COMMIT. If payment authorization fails halfway through, ROLLBACK undoes the inventory reservation automatically so stock counts never drift.",
+      "takeaway": "Relational ACID transactions keep related tables synchronized even when steps fail midway.",
+      "captions": [
+        "Checkout starts a single SQL transaction block.",
+        "Both inventory deduction and order insertion execute together.",
+        "COMMIT persists everything safely or rolls back cleanly."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "BEGIN TX", "sub": "Start unit" },
+          { "label": "Lock Stock -1", "sub": "Inventory table" },
+          { "label": "Insert #4821", "sub": "Orders table" },
+          { "label": "COMMIT", "sub": "All or nothing" }
+        ],
+        "packet": "ACID",
+        "returnPacket": "committed"
+      }
+    },
+    {
+      "title": "What ACID promises, letter by letter",
+      "body": "ACID spells out four database safety guarantees. Atomicity means a multi-step transaction either finishes completely or leaves zero trace. Consistency guarantees every write obeys schema rules and balance checks.\n\nIsolation ensures two concurrent shoppers racing for the last sneaker execute cleanly without overwriting each other. Durability writes changes to non-volatile logs so committed orders survive sudden power loss.",
+      "takeaway": "ACID protects correctness when concurrent buyers collide or servers crash mid-write.",
+      "captions": [
+        "Four guarantees form the foundation of transactional SQL.",
+        "Atomicity and Consistency protect multi-row invariants.",
+        "Isolation and Durability protect concurrency and crash safety."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "A - Atomicity", "text": "All updates commit together or roll back as one.", "tone": "good" },
+          { "title": "C - Consistency", "text": "Schema constraints and invariants never break.", "tone": "good" },
+          { "title": "I - Isolation", "text": "Parallel buyers cannot oversell the last pair.", "tone": "good" },
+          { "title": "D - Durability", "text": "Committed data survives sudden machine reboots.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "The four NoSQL families",
+      "body": "NoSQL is not one tool; it is four distinct data models. Key-Value stores (Redis, DynamoDB) act like giant distributed hash maps for sub-millisecond lookups. Document stores (MongoDB) save self-contained JSON trees like sneaker variants and specs.\n\nWide-Column stores (Cassandra, Bigtable) pack sparse time-ordered events for massive write throughput. Graph databases (Neo4j) traverse connected edges like \"shoppers also bought.\"",
+      "takeaway": "Match the four NoSQL families to keys, flexible documents, massive event streams, or graphs.",
+      "captions": [
+        "Four specialized NoSQL shapes solve distinct data shapes.",
+        "Key-value and document engines speed up carts and catalogs.",
+        "Wide-column and graph stores handle logs and recommendations."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Key-Value (Redis)", "text": "cart:u12 -> JSON blob in under 1 ms.", "tone": "neutral" },
+          { "title": "Document (MongoDB)", "text": "Shoes & laptops carry different JSON specs.", "tone": "good" },
+          { "title": "Wide-Column (Cassandra)", "text": "200M daily click events partitioned by day.", "tone": "neutral" },
+          { "title": "Graph (Neo4j)", "text": "Walk buyer-to-item edges for fast picks.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "BASE: what many NoSQL stores trade away",
+      "body": "To shard writes cleanly across dozens of machines, many distributed NoSQL engines adopt BASE instead of strict ACID. Basically Available means every healthy node keeps answering reads and writes.\n\nSoft state and Eventual consistency mean replicas update asynchronously milliseconds later rather than locking across regions. For a temporary shopping cart, seeing an item appear 100 ms late beats blocking checkout.",
+      "takeaway": "BASE trades strict cross-node locks for higher write availability and lower latency.",
+      "captions": [
+        "Left: ACID waits to keep every copy synchronized at once.",
+        "Right: BASE stays fast and available, converging moments later.",
+        "Reserve ACID for money and inventory; use BASE where brief lag is fine."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "ACID (Strict Safety)",
+          "tone": "neutral",
+          "items": [
+            "Cross-row locks prevent races",
+            "Always reads latest write",
+            "Essential for orders & ledgers",
+            "Higher coordination cost"
+          ]
+        },
+        "right": {
+          "title": "BASE (Scale First)",
+          "tone": "good",
+          "items": [
+            "Basically Available on splits",
+            "Soft state during sync",
+            "Eventually consistent replicas",
+            "Great for clicks & view counts"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Choose by access pattern",
+      "body": "Stop asking whether SQL or NoSQL is better in general; ask how your code reads and writes each entity. Orders need multi-row transactions and joins, pointing straight to PostgreSQL.\n\nProduct specs vary wildly across categories, fitting Document storage. Ephemeral carts live by user ID in Redis, while high-rate click logs stream cleanly into a Wide-Column store.",
+      "takeaway": "Let your read/write access patterns pick each data store instead of following trends.",
+      "captions": [
+        "Contoso routes each workload to a matched database engine.",
+        "Orders go to PostgreSQL while carts hit fast Redis.",
+        "Catalog docs and massive click logs split cleanly out."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "Access Pattern", "x": -3.0, "y": 0, "sub": "Route by need" },
+          { "id": "pg", "label": "Postgres (SQL)", "x": 2.5, "y": 1.6, "sub": "Orders + Money" },
+          { "id": "mg", "label": "Mongo (Doc)", "x": 2.5, "y": 0.55, "sub": "Product Specs" },
+          { "id": "rd", "label": "Redis (KV)", "x": 2.5, "y": -0.55, "sub": "Session + Cart" },
+          { "id": "cs", "label": "Cassandra", "x": 2.5, "y": -1.6, "sub": "200M Clicks/d" }
+        ],
+        "edges": [
+          ["app", "pg", "ACID"],
+          ["app", "mg", "JSON"],
+          ["app", "rd", "<1ms"],
+          ["app", "cs", "Logs"]
+        ],
+        "path": ["app", "pg"],
+        "packet": "tx"
+      }
+    },
+    {
+      "title": "Polyglot persistence has a price",
+      "body": "Using multiple database engines (polyglot persistence) sounds tempting, yet every extra database demands backups, monitoring dashboards, schema migrations, security patching, and on-call expertise.\n\nA small team running five different engines spends more hours operating databases than shipping features. Start with one versatile relational database plus Redis, and add a specialist only when metrics prove it.",
+      "takeaway": "Start with PostgreSQL and a cache; add specialized engines only when measurements demand them.",
+      "captions": [
+        "Operating one or two databases stays manageable for small teams.",
+        "Running five separate database engines multiplies ops complexity.",
+        "Only add another store when one real bottleneck justifies it."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Operational Cost by Engine Count",
+        "unit": "x",
+        "bars": [
+          { "label": "1 SQL DB", "value": 1 },
+          { "label": "SQL + Redis", "value": 2, "highlight": true },
+          { "label": "5 Engines", "value": 8 }
+        ]
+      }
+    },
+    {
+      "title": "Right store, right job",
+      "body": "Contoso trims its sprawl to a disciplined trio: PostgreSQL protects orders and balances with ACID transactions, Redis serves sub-millisecond shopping carts and sessions, and a wide-column or object pipeline absorbs click logs.\n\nCheckout drops from five seconds back down to 25 ms, and every table gets the exact consistency model it needs.",
+      "takeaway": "Keep transactional truth in SQL, hot ephemeral lookups in KV, and massive logs out of OLTP tables.",
+      "captions": [
+        "Orders flow through PostgreSQL with full ACID guarantees.",
+        "Carts read and write fast in Redis without locking disks.",
+        "Analytics logs move off to high-throughput storage."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Contoso App", "sub": "Clean routing" },
+          { "label": "Postgres (ACID)", "sub": "Orders & stock" },
+          { "label": "Redis (KV)", "sub": "Carts & cache" },
+          { "label": "Log Store", "sub": "200M clicks/d" }
+        ],
+        "packet": "order #4821",
+        "returnPacket": "25 ms"
+      }
+    }
+  ]
+}

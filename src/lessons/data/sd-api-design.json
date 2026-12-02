@@ -1,0 +1,233 @@
+{
+  "slug": "sd-api-design",
+  "title": "API Styles: REST, gRPC, GraphQL & Real-Time",
+  "summary": "Pick the right communication style for each conversation, from idempotent cursor-paged REST and typed gRPC to flexible GraphQL and live SSE or WebSockets.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "02",
+  "moduleTitle": "Getting Requests In",
+  "moduleSummary": "Turn domain names into nearby routes, spread load over healthy servers, enforce edge policy, and pick the right API style.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "An API every team designs differently",
+      "body": "Contoso grew fast, and every team invented its own API habits. Checkout uses POST /getOrderStatus returning HTTP 200 with {error: true}. Mobile downloads 48 JSON fields just to show a product title and price.\n\nMeanwhile, the order tracking screen hammers servers with GET requests every two seconds. Good API design matches each interface to how clients and services actually talk.",
+      "takeaway": "Mismatched API conventions create wasted bandwidth, double-charge bugs, and fragile clients.",
+      "captions": [
+        "Four real API smells slow down Contoso's storefront.",
+        "Inconsistent verbs and fake 200 OKs confuse error handling.",
+        "Over-fetching and constant polling waste mobile bandwidth."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "POST /getOrder", "text": "Wrong verbs break caching and confuse callers.", "tone": "bad" },
+          { "title": "200 OK {error}", "text": "Hiding failures in 200 fools gateways and retries.", "tone": "bad" },
+          { "title": "48 Unused Fields", "text": "Mobile wastes data parsing desktop-sized JSON blobs.", "tone": "warn" },
+          { "title": "2s Poll Loop", "text": "Thousands of empty checks when nothing changed.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Pick the style that fits the conversation",
+      "body": "No single protocol wins everywhere. Public partner APIs and browser forms thrive on REST over JSON because any language reads it and CDNs cache GETs cleanly. Mobile screens with varied cards benefit from GraphQL.\n\nBetween internal microservices, gRPC shines with compact binary contracts. When servers must push updates live, SSE or WebSockets replace polling.",
+      "takeaway": "Match the protocol to the caller: REST for public APIs, gRPC inside, GraphQL for views, streams for live updates.",
+      "captions": [
+        "Left: external REST and GraphQL prioritize flexibility and tooling.",
+        "Right: gRPC and streaming protocols prioritize speed and push.",
+        "Real systems freely mix styles where each shines."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Public & Flexible",
+          "tone": "neutral",
+          "items": [
+            "REST: universal, CDN-cacheable",
+            "GraphQL: exact fields per view",
+            "Human-readable JSON payloads",
+            "Easy browser and curl debugging"
+          ]
+        },
+        "right": {
+          "title": "Internal & Live",
+          "tone": "good",
+          "items": [
+            "gRPC: binary Protobuf over HTTP/2",
+            "Strong typed schema contracts",
+            "SSE: live server push stream",
+            "WebSocket: two-way live frames"
+          ]
+        }
+      }
+    },
+    {
+      "title": "REST: nouns for resources, verbs for actions",
+      "body": "REST treats data as resources named with plural nouns like /v1/orders and /v1/orders/4821, letting standard HTTP methods declare the action.\n\nUse GET to read (returning 200 OK), POST to create (201 Created), PUT or PATCH to replace or update, and DELETE to remove (204 No Content). Return clear 4xx codes when the caller errs and 5xx codes when your server fails.",
+      "takeaway": "Use plural resource nouns in URLs and let HTTP methods and status codes carry the meaning.",
+      "captions": [
+        "GET reads order #4821 cleanly and can be cached.",
+        "POST /v1/orders creates a new order and returns 201 Created.",
+        "DELETE /v1/orders/4821 cancels cleanly with 204 No Content."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "GET /orders/4821", "sub": "Read -> 200 OK" },
+          { "label": "POST /orders", "sub": "Create -> 201" },
+          { "label": "PATCH /orders/4821", "sub": "Update -> 200" },
+          { "label": "DELETE /orders/4821", "sub": "Cancel -> 204" }
+        ],
+        "packet": "HTTP",
+        "returnPacket": "status"
+      }
+    },
+    {
+      "title": "Idempotent methods make retries safe",
+      "body": "Mobile Wi-Fi drops right after Maya taps Pay, before the reply reaches her phone. An operation is idempotent if running it twice produces the same state as running it once: GET, PUT, and DELETE are idempotent, whereas POST is not.\n\nTo make POST /v1/orders safe to retry, the app attaches an Idempotency-Key header (like UUID #9a4). If a retry arrives, the server returns the saved #4821 result instead of placing two orders.",
+      "takeaway": "Make POST endpoints safe under retries by enforcing a client-generated Idempotency-Key.",
+      "captions": [
+        "First POST sends Idempotency-Key #9a4 and creates order #4821.",
+        "The response packet drops on Wi-Fi so the phone retries.",
+        "Server sees key #9a4 already exists and replays order #4821."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "POST key=#9a4", "tone": "neutral" },
+          { "label": "Save order #4821", "tone": "good" },
+          { "label": "Reply lost!", "tone": "warn" },
+          { "label": "Retry key=#9a4", "tone": "neutral" },
+          { "label": "Replay #4821 once", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Paginate big lists and version your changes",
+      "body": "Never return 50,000 orders in one GET /v1/orders response. Offset pagination (?page=2&limit=3) looks easy, yet skips or duplicates items whenever new orders arrive mid-scroll and slows down at deep offsets.\n\nCursor pagination (?after=103&limit=3) uses the last seen sorted ID to jump straight to the next slice in O(1) index time. Version breaking changes cleanly with /v2/orders while keeping /v1 alive during migration.",
+      "takeaway": "Use cursor pagination for stable fast feeds, and put versions like /v1 in paths before breaking changes.",
+      "captions": [
+        "Orders sit sorted by ID along the table.",
+        "Cursor jumps straight after order 103 to read 104, 105, 106.",
+        "New insertions above never duplicate rows on page two."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["101", "102", "103", "104", "105", "106", "107", "108"],
+        "highlight": [3, 4, 5],
+        "pointers": [
+          { "name": "cursor", "path": [0, 2, 5] }
+        ]
+      }
+    },
+    {
+      "title": "gRPC: compact, typed calls between services",
+      "body": "When Contoso's Checkout service calls Inventory 5,000 times per second internally, parsing verbose JSON strings wastes CPU and bandwidth. gRPC solves this using Protocol Buffers (.proto schemas) serialized into compact binary messages over HTTP/2.\n\nA stock-check payload shrinks from roughly 420 bytes of JSON down to 68 bytes of Protobuf, while HTTP/2 multiplexes hundreds of concurrent calls over one TCP socket.",
+      "takeaway": "Use gRPC internally for strict schema typing, compact payloads, and HTTP/2 speed.",
+      "captions": [
+        "Same inventory check sent as text JSON takes 420 bytes.",
+        "Protobuf binary encoding packs the exact fields into 68 bytes.",
+        "Smaller frames and multiplexed HTTP/2 slash service-to-service CPU."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Payload Size: Inventory Check",
+        "unit": " B",
+        "bars": [
+          { "label": "REST JSON", "value": 420 },
+          { "label": "Gzip JSON", "value": 195 },
+          { "label": "gRPC Proto", "value": 68, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "GraphQL: the client chooses the fields",
+      "body": "Contoso's mobile product card only needs a shoe's title, price, and stock count, yet REST forces two calls and sends forty extra attributes. GraphQL lets the client post one query listing only the exact fields it wants.\n\nA GraphQL resolver stitches title and price from Product plus in_stock from Stock, skipping Reviews entirely. You avoid over-fetching and multiple round trips, at the cost of trickier HTTP caching.",
+      "takeaway": "GraphQL avoids over-fetching across rich mobile views, though it trades away simple URL caching.",
+      "captions": [
+        "Mobile app sends one GraphQL query requesting 3 specific fields.",
+        "GraphQL fetches title and price from Product and count from Stock.",
+        "Reviews service stays untouched, saving bandwidth and latency."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "mob", "label": "Mobile App", "x": -3.1, "y": 0, "sub": "title, price, qty" },
+          { "id": "gql", "label": "GraphQL API", "x": -0.4, "y": 0, "sub": "Resolvers" },
+          { "id": "prod", "label": "Product", "x": 2.6, "y": 1.4, "sub": "title, price" },
+          { "id": "stk", "label": "Stock", "x": 2.6, "y": 0, "sub": "qty = 4" },
+          { "id": "rev", "label": "Reviews", "x": 2.6, "y": -1.4, "sub": "(skipped)" }
+        ],
+        "edges": [
+          ["mob", "gql"],
+          ["gql", "prod"],
+          ["gql", "stk"],
+          ["gql", "rev"]
+        ],
+        "path": ["mob", "gql", "prod", "gql", "stk"],
+        "packet": "3 fields"
+      }
+    },
+    {
+      "title": "When the server must tell the client first",
+      "body": "What about live order delivery tracking? Short polling asks every 2 seconds and wastes empty replies. Long polling holds the request open until status changes, then immediately reconnects.\n\nSSE (Server-Sent Events) streams live text updates one way from server to browser over standard HTTP, ideal for delivery trackers or AI text streams. WebSockets open a true two-way tunnel for live chat or multiplayer games.",
+      "takeaway": "Pick SSE for server-to-client live feeds over plain HTTP, and WebSockets when both sides send constantly.",
+      "captions": [
+        "Four real-time options climb in responsiveness and complexity.",
+        "SSE streams push updates down over normal HTTP cleanly.",
+        "WebSockets support fast two-way messaging when clients also talk."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Short Polling (Every 2s)", "sub": "Simple, mostly empty responses" },
+          { "label": "Long Polling", "sub": "Server holds request until event" },
+          { "label": "SSE (One-Way Push)", "sub": "Live tracking & token streams" },
+          { "label": "WebSockets (Full Duplex)", "sub": "Two-way chat & live collab" }
+        ],
+        "packet": "push",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Breaking changes, limits and open connections",
+      "body": "Real APIs fail in predictable ways when left unbounded. Renaming a field or removing an enum breaks older mobile installs silently; always add new fields compatibly.\n\nCap pagination limit=100, guard GraphQL against deeply nested query bombs (max depth 5), and configure load-balancer timeouts plus heartbeats so idle SSE or WebSocket pipes stay alive.",
+      "takeaway": "Keep APIs backward-compatible, cap list limits and query depth, and heartbeat open streams.",
+      "captions": [
+        "Four guardrails protect live APIs from unexpected failures.",
+        "Never remove or rename fields out from under old mobile apps.",
+        "Bound page sizes, GraphQL depth, and long-lived sockets."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Additive Changes", "text": "Add fields freely; never rename or drop existing fields.", "tone": "good" },
+          { "title": "Cap Page & Payload", "text": "Enforce max limit=100 so one query cannot dump 50k rows.", "tone": "warn" },
+          { "title": "GraphQL Depth Limit", "text": "Reject nested loops like order -> items -> order.", "tone": "bad" },
+          { "title": "Socket Heartbeats", "text": "Send 30s pings so proxies keep WebSockets/SSE open.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Choose the right API style for each conversation",
+      "body": "Contoso tidies its entire API surface around purpose. Public endpoints use clean REST nouns with cursor pagination and idempotency keys. Mobile product pages query GraphQL for exact fields.\n\nDelivery trackers push live milestones via SSE, while internal Checkout-to-Inventory services speak fast binary gRPC. One clear architecture replaces four competing habits.",
+      "takeaway": "Mix REST, GraphQL, gRPC, and SSE purposefully so every boundary uses the cleanest tool.",
+      "captions": [
+        "Partners call REST, mobile calls GraphQL, live tracking uses SSE.",
+        "Internal microservices speak fast binary gRPC behind the door.",
+        "Every caller gets the exact protocol fitted to its job."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Partners: REST", "sub": "/v1/orders + cursor" },
+          { "label": "Mobile: GraphQL", "sub": "Exact card fields" },
+          { "label": "Live: SSE Push", "sub": "Order updates" },
+          { "label": "Internal: gRPC", "sub": "68 B binary calls" }
+        ],
+        "packet": "typed"
+      }
+    }
+  ]
+}

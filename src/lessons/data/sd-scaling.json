@@ -1,0 +1,252 @@
+{
+  "slug": "sd-scaling",
+  "title": "Scaling Up vs Scaling Out",
+  "summary": "Buy a bigger server until you hit hardware limits, then add stateless servers behind a load balancer and auto-scale them with live load.",
+  "minutes": 8,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "01",
+  "moduleTitle": "Thinking at Scale",
+  "moduleSummary": "Estimate traffic, measure tail latency, scale out cleanly, and design for failure from day one.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "One server, and the sale just started",
+      "body": "Contoso runs its storefront on a single 4-vCPU, 16 GB machine that comfortably handles 800 requests per second on quiet Tuesdays. At 9:00 AM on Friday, a sneaker flash sale pushes traffic to 4,800 requests per second.\n\nThe server worker pool fills up in seconds. Incoming connections wait in line, time out, and drop oldest queued requests before shoppers even see a product photo.",
+      "takeaway": "A single server has a fixed worker ceiling and drops requests once saturated.",
+      "captions": [
+        "One server holds four worker slots at 800 requests/sec.",
+        "Flash sale bursts flood the queue past capacity.",
+        "Old waiting requests get pushed out and time out."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Single Server Worker Queue",
+        "slots": 4,
+        "items": [
+          { "label": "Req 1-200" },
+          { "label": "Req 201-400" },
+          { "label": "Req 401-600" },
+          { "label": "Req 601-800" },
+          { "label": "Sale Burst 1" },
+          { "label": "Sale Burst 2" },
+          { "label": "Sale Burst 3" }
+        ]
+      }
+    },
+    {
+      "title": "Bigger machine or more machines",
+      "body": "When one server runs out of steam, you have two choices. Scaling up (vertical scaling) swaps the machine for a larger one with more CPUs and RAM. Scaling out (horizontal scaling) adds more machines side by side.\n\nVertical scaling takes zero code changes and keeps everything in one box. Horizontal scaling requires coordination, yet removes hardware ceilings and single points of failure.",
+      "takeaway": "Scale up for simplicity on one machine; scale out for capacity and fault tolerance.",
+      "captions": [
+        "Compare buying one giant machine against adding many small ones.",
+        "Vertical scaling keeps code simple but hits a ceiling.",
+        "Horizontal scaling removes limits and survives machine crashes."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Scale Up (Vertical)",
+          "tone": "warn",
+          "items": [
+            "Upgrade to 64 vCPU, 256 GB",
+            "Zero app architecture changes",
+            "Hits hard hardware ceiling",
+            "One crash stops everything"
+          ]
+        },
+        "right": {
+          "title": "Scale Out (Horizontal)",
+          "tone": "good",
+          "items": [
+            "Run 6 x 4-vCPU app nodes",
+            "Requires a load balancer",
+            "Scales to thousands of nodes",
+            "Survives single node loss"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Scale up: simple, but it has a ceiling",
+      "body": "Upgrading Contoso from 4 vCPUs to 16 vCPUs takes a quick cloud reboot and lifts capacity from 800 to 2,800 requests per second. Jumping to 64 vCPUs pushes it near 7,200 requests per second.\n\nBeyond that point, cloud hardware tops out, prices climb steeply, and software lock contention slows each extra core. Worse, when that single giant server needs a kernel patch, the entire shop goes dark.",
+      "takeaway": "Vertical scaling hits diminishing returns, steep hardware prices, and a hard ceiling.",
+      "captions": [
+        "Moving from 4 to 16 to 64 vCPUs multiplies capacity.",
+        "Lock contention slows gains past 64 cores.",
+        "Eventually you hit a ceiling one box cannot pass."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Throughput by Machine Size",
+        "unit": " rps",
+        "bars": [
+          { "label": "4 vCPU", "value": 800 },
+          { "label": "16 vCPU", "value": 2800 },
+          { "label": "64 vCPU", "value": 7200 },
+          { "label": "128 vCPU", "value": 9100 },
+          { "label": "HW Ceiling", "value": 9500, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Scale out: add servers behind a load balancer",
+      "body": "Instead of one giant box, Contoso spins up six 4-vCPU servers behind a load balancer. Shoppers still send requests to one public address, and the balancer splits traffic evenly so each node handles 800 requests per second.\n\nWhen server 2 reboots for updates, the load balancer shifts traffic to the remaining servers. Growth now means adding another modest machine instead of hunting for exotic hardware.",
+      "takeaway": "A load balancer presents one front door while spreading load across many servers.",
+      "captions": [
+        "Shoppers send requests to a single load balancer IP.",
+        "The balancer routes traffic evenly to healthy app servers.",
+        "Adding capacity now means plugging in another server."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "client", "label": "Shoppers", "x": -3.3, "y": 0, "sub": "4,800 req/s" },
+          { "id": "lb", "label": "Load Balancer", "x": -0.9, "y": 0, "sub": "1 front IP" },
+          { "id": "s1", "label": "App Node 1", "x": 2.2, "y": 1.4, "sub": "800 rps" },
+          { "id": "s2", "label": "App Node 2", "x": 2.2, "y": 0, "sub": "800 rps" },
+          { "id": "s3", "label": "App Nodes 3-6", "x": 2.2, "y": -1.4, "sub": "3,200 rps" }
+        ],
+        "edges": [
+          ["client", "lb", "HTTPS"],
+          ["lb", "s1"],
+          ["lb", "s2"],
+          ["lb", "s3"]
+        ],
+        "path": ["client", "lb", "s2", "lb", "client"],
+        "packet": "req"
+      }
+    },
+    {
+      "title": "The catch: servers must be stateless",
+      "body": "Contoso deploys six servers and immediately gets angry emails: shoppers log in, add sneakers to their cart, refresh the page, and find an empty cart. Why? Request one hit App 1, which saved the login in its own RAM.\n\nRequest two was sent by the balancer to App 2, whose local RAM knew nothing about that shopper. Horizontal scaling breaks whenever servers hide user state in local memory or disks.",
+      "takeaway": "Stateless servers keep zero user session state in local memory so any node can handle any request.",
+      "captions": [
+        "Shopper logs in and App 1 stores state in local RAM.",
+        "Next request lands on App 2, which has an empty session.",
+        "Local state forces an unexpected logout or lost cart."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "1. Login", "sub": "Hits App 1 RAM" },
+          { "label": "2. Refresh", "sub": "Routed to App 2" },
+          { "label": "3. Missing!", "sub": "App 2 has no cart", "color": "#fca5a5" },
+          { "label": "Logged Out", "sub": "Broken UX", "color": "#fca5a5" }
+        ],
+        "packet": "cookie"
+      }
+    },
+    {
+      "title": "Sticky sessions or a shared session store",
+      "body": "Two patterns solve session state. Sticky sessions ask the load balancer to pin a shopper to the same server, which helps briefly but overloads one node when a power user spikes and loses state if that node restarts.\n\nThe clean production answer is a shared store like Redis. Every app server reads and writes Maya's cart and session ID in Redis over sub-millisecond networking, leaving every app node truly disposable.",
+      "takeaway": "Put session state in a fast shared store like Redis so any app server can serve any user.",
+      "captions": [
+        "Request enters through the balancer to App Node 2.",
+        "App Node 2 fetches Maya's session from shared Redis.",
+        "Any app node can now serve the next click cleanly."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "c", "label": "Maya", "x": -3.4, "y": 0, "sub": "Cookie id=92" },
+          { "id": "lb", "label": "Balancer", "x": -1.2, "y": 0, "sub": "Any node" },
+          { "id": "a1", "label": "App 1", "x": 1.1, "y": 1.3, "sub": "Stateless" },
+          { "id": "a2", "label": "App 2", "x": 1.1, "y": -1.3, "sub": "Stateless" },
+          { "id": "redis", "label": "Shared Redis", "x": 3.3, "y": 0, "sub": "Session state" }
+        ],
+        "edges": [
+          ["c", "lb"],
+          ["lb", "a1"],
+          ["lb", "a2"],
+          ["a1", "redis"],
+          ["a2", "redis"]
+        ],
+        "path": ["c", "lb", "a2", "redis", "a2"],
+        "packet": "sess"
+      }
+    },
+    {
+      "title": "Auto-scaling follows the load",
+      "body": "Running ten servers 24 hours a day wastes money at 3:00 AM when traffic drops to 300 requests per second. Auto-scaling watches metrics like CPU load or request queue depth and adjusts fleet size automatically.\n\nAt 8:55 AM Contoso runs 2 servers. When average CPU crosses 70% for two minutes, the scaler adds 4 nodes. At midnight when CPU falls below 30%, it drains connections and terminates extra servers.",
+      "takeaway": "Auto-scaling adds nodes before saturation and removes idle nodes after traffic drops.",
+      "captions": [
+        "Morning begins lean with two idle app servers.",
+        "Crossing 70% CPU triggers adding four more nodes.",
+        "Late at night, quiet load scales the fleet back down."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "08:55 2 nodes", "tone": "neutral" },
+          { "label": "09:00 CPU > 70%", "tone": "warn" },
+          { "label": "09:03 +4 nodes", "tone": "good" },
+          { "label": "23:30 CPU < 30%", "tone": "neutral" },
+          { "label": "23:45 Down to 2", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "From one server to many: the usual path",
+      "body": "Healthy systems do not start with fifty microservices on day one. Most teams start on one server, split the database onto its own machine first, and then place stateless app nodes behind a load balancer.\n\nNext comes a shared Redis session and data cache, followed by a CDN in front for static files. Each layer solves a specific bottleneck once measurements prove you actually hit it.",
+      "takeaway": "Evolve step by step: separate database, add load balancer, move state to Redis, add CDN.",
+      "captions": [
+        "Traffic enters at the edge CDN and load balancer.",
+        "Stateless app nodes talk to shared Redis and database.",
+        "Each tier scales on its own without blocking others."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "CDN Edge", "sub": "Serves images & static JS" },
+          { "label": "Load Balancer", "sub": "Splits traffic across app nodes" },
+          { "label": "Stateless App Fleet", "sub": "Auto-scales 2 to 12 servers" },
+          { "label": "Shared Redis Store", "sub": "Sessions and hot product cache" },
+          { "label": "Dedicated Database", "sub": "Scaled up or replicated" }
+        ],
+        "packet": "req",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Auto-scaling pitfalls and when to choose which",
+      "body": "Auto-scaling is not instant magic. New servers take 1 to 3 minutes to boot and warm caches, so a sudden flash spike still needs headroom or pre-warming. Rapid scale-up and scale-down cycles, called flapping, waste startup work.\n\nAlso remember that spinning up 20 app servers can crush one shared database behind them. Databases often scale up vertically first before you shard them.",
+      "takeaway": "Account for boot lag, add cooldown timers, and protect the database behind your fleet.",
+      "captions": [
+        "Four practical traps trip up real auto-scaling groups.",
+        "Boot delays mean sudden spikes still require spare headroom.",
+        "More app servers easily overwhelm one unscaled database."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Boot Lag (2-3 min)", "text": "Pre-warm before scheduled sales; keep buffer headroom.", "tone": "warn" },
+          { "title": "Metric Flapping", "text": "Scale out fast, scale in slowly with 10-min cooldowns.", "tone": "warn" },
+          { "title": "DB Connection Flood", "text": "20 new app nodes open 2,000 connections and stall DB.", "tone": "bad" },
+          { "title": "Scale Up for DBs", "text": "Start databases vertically before taking on sharding.", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Stateless servers, a balancer, and auto-scaling",
+      "body": "Contoso now rides out Friday sales without manual panic. Shoppers hit a load balancer that distributes traffic across stateless app servers.\n\nUser sessions sit cleanly in Redis, metrics expand the fleet from two servers to eight before the sale peaks, and traffic drops smoothly back to two overnight. No single box holds the shop hostage.",
+      "takeaway": "Combine a load balancer, stateless app nodes, shared state, and auto-scaling for elastic capacity.",
+      "captions": [
+        "Requests flow from shoppers into the elastic tier.",
+        "Balancer, stateless fleet, Redis, and DB share the work.",
+        "Responses return reliably even during a 6x sale spike."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Shoppers", "sub": "4,800 peak rps" },
+          { "label": "Balancer", "sub": "Health-checked" },
+          { "label": "Stateless Fleet", "sub": "2 to 8 auto nodes" },
+          { "label": "Redis + DB", "sub": "Shared durable state" }
+        ],
+        "packet": "request",
+        "returnPacket": "200 OK"
+      }
+    }
+  ]
+}

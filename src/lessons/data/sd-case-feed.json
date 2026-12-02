@@ -1,0 +1,255 @@
+{
+  "slug": "sd-case-feed",
+  "title": "Design a News Feed",
+  "summary": "Architect the Contoso Feed using push vs pull fan-out, a celebrity hybrid fix, Redis feed caches, ranking, cursor pagination, and CDN media.",
+  "minutes": 9,
+  "track": "System Design",
+  "trackOrder": 6,
+  "moduleNumber": "09",
+  "moduleTitle": "Design Case Studies",
+  "moduleSummary": "Apply scale, caching, queues, and storage trade-offs to six end-to-end production systems.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The Contoso Feed: deals from the brands you follow",
+      "body": "Maya follows 40 sneaker and jacket brands on Contoso Feed. Whenever she opens the app, she wants one clean, ranked stream of fresh product drops and deals from those brands—not a slow 40-table database join.\n\nMeanwhile, small boutiques with 100 followers and flagship @ContosoMain with 2 million followers post flash deals throughout the day.",
+      "takeaway": "A social feed merges updates from many followed publishers into one personalized timeline per reader.",
+      "captions": [
+        "Brands publish new deal posts into the Contoso Feed pipeline.",
+        "Feed Service gathers updates for Maya's 40 followed brands.",
+        "Maya opens her app to an instant, ranked deal timeline."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Brands Post", "sub": "Deals & drops" },
+          { "label": "Feed Pipeline", "sub": "Push + Hybrid" },
+          { "label": "Maya's Feed", "sub": "40 followed brands" }
+        ],
+        "packet": "new deal",
+        "returnPacket": "top 20"
+      }
+    },
+    {
+      "title": "Back-of-envelope: reads are the pressure",
+      "body": "Suppose Contoso Feed serves 5 million daily active users loading their feed 10 times a day: 50 million feed reads/day (~580 reads/sec avg, ~2,900 reads/sec peak).\n\nBy contrast, brands create only 500,000 deal posts per day (~6 writes/sec avg, ~30 peak). Feeds are overwhelmingly read-heavy (~100:1), so doing extra work at write time saves huge read-time effort.",
+      "takeaway": "Because feed reads outnumber brand posts 100:1, pre-computing timelines at write time pays off hugely.",
+      "captions": [
+        "Brand posting averages just 6 writes/sec across the entire platform.",
+        "Feed reads average nearly 600 QPS across 5 million daily shoppers.",
+        "Evening peaks push feed reads near 2,900 requests per second."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Feed Load (Reads vs Posts)",
+        "unit": " rps",
+        "bars": [
+          { "label": "Posts avg", "value": 6 },
+          { "label": "Posts peak", "value": 30 },
+          { "label": "Reads avg", "value": 580 },
+          { "label": "Reads peak", "value": 2900, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "One read endpoint with a cursor",
+      "body": "Brands keep posting while Maya scrolls down her feed, so offset ?page=2 would shift items downward and show duplicates! Instead, GET /v1/feed?cursor=971&limit=3 uses an opaque cursor pointing to the last item seen.\n\nThe backend fetches the next 3 deal IDs below score 971 cleanly, hydrates post text and CDN image URLs, and returns {items, next_cursor}.",
+      "takeaway": "Always paginate live news feeds with cursors rather than page offsets so new posts never duplicate cards.",
+      "captions": [
+        "Feed post IDs sit ordered chronologically inside Maya's feed list.",
+        "Maya passes cursor=971 from the bottom of page one.",
+        "Server returns strictly older deals 964, 958, and 951 cleanly."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [980, 975, 971, 964, 958, 951, 944, 939],
+        "highlight": [3, 4, 5],
+        "pointers": [
+          { "name": "cursor", "path": [0, 2, 5] }
+        ]
+      }
+    },
+    {
+      "title": "First design: split posting from reading",
+      "body": "Avoid running SQL JOIN posts ON follows every time Maya opens her app. Split the write path from the read path using a precomputed Feed Cache (a Redis Sorted Set per user storing just the latest 500 post_ids).\n\nWhen Brand posts a deal, Post Service saves it to Posts DB and triggers fan-out into followers' Redis feeds. When Maya reads, Feed Reader pulls 20 post IDs in 2 ms!",
+      "takeaway": "Separate posting from reading by caching each shopper's lightweight list of post IDs in Redis.",
+      "captions": [
+        "Brand publishes a new deal into Post Service and Posts DB.",
+        "Write path populates lightweight post IDs into Redis Feed Cache.",
+        "Maya's Feed Reader fetches ready post IDs in single-digit ms."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "br", "label": "Brand", "x": -3.1, "y": 1.3, "sub": "Posts deal" },
+          { "id": "ps", "label": "Post Service", "x": -0.3, "y": 1.3, "sub": "Saves post" },
+          { "id": "pdb", "label": "Posts DB", "x": 2.7, "y": 1.3, "sub": "Full post rows" },
+          { "id": "fc", "label": "Feed Redis", "x": 2.7, "y": -1.3, "sub": "IDs per user" },
+          { "id": "fr", "label": "Feed Reader", "x": -0.3, "y": -1.3, "sub": "Hydrates top 20" },
+          { "id": "my", "label": "Maya", "x": -3.1, "y": -1.3, "sub": "15 ms load" }
+        ],
+        "edges": [
+          ["br", "ps"],
+          ["ps", "pdb"],
+          ["pdb", "fc", "fan-out"],
+          ["fc", "fr"],
+          ["fr", "my"]
+        ],
+        "path": ["br", "ps", "pdb", "fc", "fr", "my"],
+        "packet": "deal"
+      }
+    },
+    {
+      "title": "Fan-out on write: copy each post to every follower",
+      "body": "When a small boutique with 100 followers posts a jacket deal, Post Service pushes one event onto Kafka. A Fan-Out Worker reads that boutique's 100 follower IDs and executes ZADD into Maya's, Sam's, and Lee's Redis feed caches.\n\nEach Redis entry is tiny (8-byte post_id + timestamp score = ~16 bytes), so 500 entries per user take just ~8 KB. Maya's feed loads practically instantly!",
+      "takeaway": "Fan-out on write pushes lightweight post IDs asynchronously into followers' Redis lists for instant reads.",
+      "captions": [
+        "Boutique with 100 followers posts a new deal onto Kafka.",
+        "Async fan-out worker appends the post ID to each follower's Redis list.",
+        "Maya, Sam, and Lee get pre-built feeds ready in memory."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "br", "label": "Boutique", "x": -3.1, "y": 0, "sub": "100 followers" },
+          { "id": "fw", "label": "Fan-Out Worker", "x": -0.4, "y": 0, "sub": "Kafka async" },
+          { "id": "f1", "label": "Maya Feed", "x": 2.7, "y": 1.4, "sub": "Redis ZSET" },
+          { "id": "f2", "label": "Sam Feed", "x": 2.7, "y": 0, "sub": "Redis ZSET" },
+          { "id": "f3", "label": "Lee Feed", "x": 2.7, "y": -1.4, "sub": "Redis ZSET" }
+        ],
+        "edges": [
+          ["br", "fw", "1 post"],
+          ["fw", "f1", "ZADD"],
+          ["fw", "f2", "ZADD"],
+          ["fw", "f3", "ZADD"]
+        ],
+        "path": ["br", "fw", "f1"],
+        "packet": "post_id"
+      }
+    },
+    {
+      "title": "The celebrity problem, and the hybrid fix",
+      "body": "Fan-out on write breaks down when @ContosoMain (with 2 million followers!) posts a deal: pushing 2 million Redis ZADDs per post stalls workers for minutes and wastes RAM on inactive followers.\n\nSolve this with a Hybrid Model: fan out on write for normal brands (< 50,000 followers), and skip fan-out for celebrity accounts. When Maya loads her feed, merge her Redis list with live pulls from her 2-3 followed celebrities!",
+      "takeaway": "Push posts from normal accounts into Redis; pull giant celebrity posts on read and merge both.",
+      "captions": [
+        "Left: push works cleanly for normal accounts with modest followers.",
+        "Right: giant accounts bypass fan-out and merge dynamically at read time.",
+        "Hybrid routing avoids 2-million-write storms while keeping reads crisp."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Push (< 50k Followers)",
+          "tone": "neutral",
+          "items": [
+            "Pre-write post ID into Redis",
+            "Only ~100-10k async ZADDs",
+            "Reads take 2 ms from cache",
+            "Breaks down at 2M fans!"
+          ]
+        },
+        "right": {
+          "title": "Hybrid (Push + VIP Pull)",
+          "tone": "good",
+          "items": [
+            "Skip pushing @ContosoMain (2M)",
+            "Pull VIP timelines on read",
+            "Merge pushed + pulled lists",
+            "Fast writes AND fast reads"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Ranking and cursor pagination",
+      "body": "At read time, Feed Service grabs the top 400 candidate post IDs from Maya's Redis cache plus recent posts from any celebrity brands she follows, filters out expired deals, and scores them by freshness, brand affinity, and engagement.\n\nFinally it hydrates the top 20 winning IDs from a shared Post Cache (or DB on miss) and hands Maya her ranked deal page with the next pagination cursor.",
+      "takeaway": "Merge pushed and celebrity candidates, rank the top 400 in memory, then hydrate only the winning 20 posts.",
+      "captions": [
+        "Feed Service merges pushed IDs from Redis with VIP brand pulls.",
+        "Lightweight ranker scores candidates by recency and affinity.",
+        "Only the top 20 winners hydrate full JSON and image URLs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "400 Push IDs", "sub": "From Maya Redis" },
+          { "label": "+ VIP Pulls", "sub": "@ContosoMain" },
+          { "label": "Rank & Score", "sub": "Time + affinity" },
+          { "label": "Hydrate Top 20", "sub": "Return + cursor" }
+        ],
+        "packet": "rank"
+      }
+    },
+    {
+      "title": "Scale: shard the cache, add media on a CDN",
+      "body": "When 5 million active Redis feeds exceed one cache node, shard the Feed Cache cleanly by user_id across Redis Cluster shards—every feed read hits a single Redis shard!\n\nStore full deal posts in a Post Cache + sharded Post DB by post_id, and serve all product photos and promo clips directly from object storage behind a CDN so feed servers only handle lightweight text and JSON IDs.",
+      "takeaway": "Shard user feed lists by user_id, cache hydrated posts by post_id, and offload all media to a CDN.",
+      "captions": [
+        "Deal photos and clips load directly from the edge CDN.",
+        "Stateless Feed APIs merge, rank, and hydrate top deals.",
+        "User feed caches shard by user_id above durable sharded posts."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "CDN Edge Media", "sub": "Deal photos & clips in 18 ms" },
+          { "label": "Stateless Feed API", "sub": "Merges, ranks, returns cursor" },
+          { "label": "Sharded Feed Redis (by user)", "sub": "500 post IDs per active shopper" },
+          { "label": "Post Cache + Sharded Posts DB", "sub": "Hydrates top 20 post details" }
+        ],
+        "packet": "GET /feed",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Lag, deletes and stampedes",
+      "body": "Handle four subtle edge cases cleanly. First, fan-out lag of 1-3 seconds is invisible unless a brand checks its own post—read own posts straight from Post DB. Second, never sweep 2 million caches when a post is deleted; just skip missing IDs during hydration.\n\nThird, drop unfollowed brands during hydration rather than scanning Redis. Fourth, let inactive 30-day users' caches expire and rebuild lazily on return.",
+      "takeaway": "Clean up deletes and unfollows lazily during read hydration and evict inactive user feeds to save RAM.",
+      "captions": [
+        "Four lazy optimizations avoid expensive scatter deletes across Redis.",
+        "Missing deleted posts drop silently when hydration sees 404.",
+        "Inactive shopper caches expire naturally to save cluster RAM."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Lazy Delete Cleanup", "text": "Ignore missing deleted IDs at read hydration; skip fan-out.", "tone": "good" },
+          { "title": "Filter Unfollows", "text": "Drop unfollowed brand posts during ranking pass.", "tone": "good" },
+          { "title": "Evict Cold Users", "text": "Expire Redis feeds inactive > 14 days; rebuild on login.", "tone": "neutral" },
+          { "title": "Brand Sees Own Post", "text": "Include brand's own recent DB writes immediately.", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Push for most, pull for the giants",
+      "body": "Contoso Feed handles 2,900 peak feed reads per second smoothly under 20 ms without overwhelming database joins or melting Redis on celebrity drops.\n\nBy pushing normal brand deals asynchronously at write time and pulling only celebrity posts at read time, you combine the speed of fan-out on write with the scalability of fan-out on read.",
+      "takeaway": "Use hybrid fan-out (push for typical authors, pull for giants) to scale feeds with fast reads and calm writes.",
+      "captions": [
+        "Left: pure push melts on celebrities; pure pull crawls on reads.",
+        "Right: hybrid fan-out gives Maya 15 ms feeds at 5M user scale.",
+        "Precomputed IDs plus CDN media keep backend CPU low."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Pure Push or Pure Pull",
+          "tone": "bad",
+          "items": [
+            "Pure pull: slow 40-brand SQL join",
+            "Pure push: 2M writes on VIP drop",
+            "Fails on high read or fan extremes"
+          ]
+        },
+        "right": {
+          "title": "Hybrid Contoso Feed",
+          "tone": "good",
+          "items": [
+            "Async push for normal brands",
+            "On-read merge for 2M+ giants",
+            "15 ms reads + CDN deal media"
+          ]
+        }
+      }
+    }
+  ]
+}
