@@ -121,8 +121,10 @@ function linkedHiddenPracticeRoutes() {
 // audit 2026-10-07), the identical bug this list exists to prevent.
 const GLOSSARY_SLUGS = [...readFileSync(join(ROOT, 'src', 'data', 'glossary.ts'), 'utf8').matchAll(/^  t\('([a-z0-9-]+)'/gm)].map((match) => match[1]);
 const PLAYGROUND_ROUTES = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'playgroundCatalog.json'), 'utf8')).tools.map((tool) => `/playground/${tool.slug}`);
+// Guided 3D lessons: every finished lesson (an entry with a `load:` import) in src/data/lessonsCatalog.ts.
+const LESSON_ROUTES = ['/lessons', ...readFileSync(join(ROOT, 'src', 'data', 'lessonsCatalog.ts'), 'utf8').split(/(?=slug: ')/).filter((b) => b.includes('load:')).map((b) => `/lessons/${b.match(/^slug: '([a-z0-9-]+)'/)[1]}`)];
 const INTERVIEW_TOPIC_ROUTES = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'interviewTopics.generated.json'), 'utf8')).map((t) => `/interview/topics/${t.slug}`);
-const APP_ROUTES = ['/', '/learn', '/focus', '/progress', '/labs', '/playground', ...PLAYGROUND_ROUTES, '/atlas', '/glossary', ...GLOSSARY_SLUGS.map((slug) => `/glossary/${slug}`), '/interview', '/interview/mock', ...interviewQuestionRoutes, '/interview/questions', '/interview/topics', ...INTERVIEW_TOPIC_ROUTES, '/practice', '/profile', '/leaderboard', '/about', '/changelog', '/privacy', '/terms', ...studyRoutes()];
+const APP_ROUTES = ['/', '/learn', '/focus', '/progress', '/labs', '/playground', ...PLAYGROUND_ROUTES, ...LESSON_ROUTES, '/atlas', '/glossary', ...GLOSSARY_SLUGS.map((slug) => `/glossary/${slug}`), '/interview', '/interview/mock', ...interviewQuestionRoutes, '/interview/questions', '/interview/topics', ...INTERVIEW_TOPIC_ROUTES, '/practice', '/profile', '/leaderboard', '/about', '/changelog', '/privacy', '/terms', ...studyRoutes()];
 // The blog list and every post (src/data/blogMeta.generated.json).
 const BLOG_ROUTES = ['/blog', '/blog/write', ...JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'blogMeta.generated.json'), 'utf8')).map((p) => `/blog/${p.slug}`)];
 

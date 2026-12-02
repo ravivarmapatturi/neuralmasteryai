@@ -667,7 +667,7 @@ function A2AScene() {
       {/* Task #t91 */}
       {submit > 0.05 && artifact < 0.2 && (
         <Card
-          position={[lerp(-1.55, 0.8, submit), 0.35, 0.25]}
+          position={[lerp(-1.55, 1.3, submit), lerp(0.35, 1.35, submit), 0.95]}
           w={2.15}
           h={0.62}
           color="#fef3c7"
@@ -681,7 +681,7 @@ function A2AScene() {
       {/* Clarification exchange */}
       {ask > 0.05 && reply < 0.9 && (
         <Card
-          position={[lerp(0.95, -1.5, ask), -0.55, 0.28]}
+          position={[lerp(0.95, -1.5, ask), -0.55, 0.95]}
           w={2.15}
           h={0.58}
           color="#fce7f3"
@@ -693,7 +693,7 @@ function A2AScene() {
       )}
       {reply > 0.05 && artifact < 0.4 && (
         <Card
-          position={[lerp(-1.5, 0.95, reply), -0.55, 0.3]}
+          position={[lerp(-1.5, 0.95, reply), -0.55, 1.0]}
           w={1.95}
           h={0.58}
           color="#e0e7ff"

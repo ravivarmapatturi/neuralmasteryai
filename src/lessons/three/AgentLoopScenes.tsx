@@ -144,7 +144,7 @@ function AgentAnatomyScene() {
 
       <ModelCore
         position={[0, 1.28, 0]}
-        label="1. Model (LLM)"
+        label="1. Model"
         sub="decides next step"
         w={2.05}
         h={1.08}
