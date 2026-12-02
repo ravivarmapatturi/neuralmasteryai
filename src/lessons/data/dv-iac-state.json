@@ -1,0 +1,216 @@
+{
+ "slug": "dv-iac-state",
+ "title": "State, Drift & Backends",
+ "summary": "Where Terraform remembers what it built, and how to keep it safe and in sync.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "03",
+ "moduleTitle": "Infrastructure as Code",
+ "moduleSummary": "Describe servers and networks in code and keep them in sync.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Two engineers, one state file on a laptop",
+   "body": "Two engineers ran terraform apply at the same time, each with their own copy of the state file on a laptop. Each overwrote the other's changes, and Terraform lost track of three servers.",
+   "takeaway": "Local state breaks when teams share infrastructure.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "A applies",
+      "tone": "neutral"
+     },
+     {
+      "label": "B applies",
+      "tone": "neutral"
+     },
+     {
+      "label": "state overwritten",
+      "tone": "bad"
+     },
+     {
+      "label": "3 servers lost track",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Two laptops, one mess"
+   ]
+  },
+  {
+   "title": "State: the map from code to real things",
+   "body": "Terraform keeps a state file mapping each resource in code to the real resource id in the cloud (web[0] is vm-7f3a). Without state, Terraform cannot know what it already created.",
+   "takeaway": "State links code to reality.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Code",
+      "sub": "azurerm_vm.web[0]"
+     },
+     {
+      "label": "State",
+      "sub": "id = vm-7f3a"
+     },
+     {
+      "label": "Cloud",
+      "sub": "the real VM"
+     }
+    ]
+   },
+   "captions": [
+    "State is the link"
+   ]
+  },
+  {
+   "title": "Remote backend and state locking",
+   "body": "Store state in a remote backend, such as an Azure Storage container or S3 bucket, shared by the team. The backend locks the state during an apply, so a second apply waits instead of colliding.",
+   "takeaway": "Shared state, one writer at a time.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Engineer A",
+      "sub": "apply"
+     },
+     {
+      "label": "Lock",
+      "sub": "taken"
+     },
+     {
+      "label": "Remote state",
+      "sub": "updated"
+     },
+     {
+      "label": "Unlock",
+      "sub": "B may go"
+     }
+    ],
+    "packet": "apply"
+   },
+   "captions": [
+    "Locking prevents collisions"
+   ]
+  },
+  {
+   "title": "Catching drift before it bites",
+   "body": "Drift is when someone changes a resource by hand, like opening port 3389 in the console. Running terraform plan regularly (say every night in CI) shows the difference between code and reality so it can be fixed.",
+   "takeaway": "Regular plans reveal hand changes.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Code says",
+     "items": [
+      "port 443 only",
+      "2 servers",
+      "size B2s"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Cloud has",
+     "items": [
+      "ports 443 + 3389",
+      "2 servers",
+      "size B4ms"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Drift found by plan"
+   ]
+  },
+  {
+   "title": "State commands, import and workspaces",
+   "body": "terraform state list shows tracked resources; state mv renames them safely. terraform import brings an existing hand-made resource under management. Workspaces keep separate state for dev and prod.",
+   "takeaway": "Tools for managing state carefully.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "state list",
+      "text": "what is tracked"
+     },
+     {
+      "title": "state mv",
+      "text": "rename safely",
+      "tone": "good"
+     },
+     {
+      "title": "import",
+      "text": "adopt existing"
+     },
+     {
+      "title": "workspaces",
+      "text": "dev vs prod"
+     }
+    ]
+   },
+   "captions": [
+    "State management tools"
+   ]
+  },
+  {
+   "title": "State holds secrets: guard it",
+   "body": "State files can contain database passwords and keys in plain text. Encrypt the backend, restrict who can read it, and never commit state to Git.",
+   "takeaway": "Treat state like a secret.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Careless",
+     "items": [
+      "state in Git",
+      "anyone can read",
+      "unencrypted"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Careful",
+     "items": [
+      "private backend",
+      "access restricted",
+      "encrypted at rest"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Protect the state file"
+   ]
+  },
+  {
+   "title": "State and drift in one picture",
+   "body": "State maps code to real resources, lives in a locked, encrypted remote backend, and regular plans catch drift between code and reality.",
+   "takeaway": "Shared, locked, protected, checked.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Code",
+      "sub": "desired"
+     },
+     {
+      "label": "Remote state",
+      "sub": "locked"
+     },
+     {
+      "label": "Plan nightly",
+      "sub": "find drift"
+     },
+     {
+      "label": "Fix",
+      "sub": "code wins"
+     }
+    ],
+    "packet": "check"
+   },
+   "captions": [
+    "Keeping everything in sync"
+   ]
+  }
+ ]
+}

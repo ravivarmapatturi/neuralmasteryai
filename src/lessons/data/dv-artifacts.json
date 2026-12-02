@@ -1,0 +1,225 @@
+{
+ "slug": "dv-artifacts",
+ "title": "Artifacts, Registries & Environments",
+ "summary": "Build once, store the result, and promote the same artifact through every environment.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "02",
+ "moduleTitle": "CI/CD Pipelines",
+ "moduleSummary": "Build, test and release every change automatically and safely.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Tested one build, shipped another",
+   "body": "ShopKart tested a build in staging, then rebuilt from the same commit for production. A dependency had released a new version in between, so production got different code than the one tested.",
+   "takeaway": "Rebuilding means shipping something untested.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Rebuild per env",
+     "items": [
+      "staging build A",
+      "production build B",
+      "B never tested"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Build once",
+     "items": [
+      "one artifact",
+      "same bytes everywhere",
+      "tested = shipped"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Same commit, different builds"
+   ]
+  },
+  {
+   "title": "Build once, promote everywhere",
+   "body": "Build the artifact once, store it in a registry, and move that exact artifact from dev to staging to production. Only configuration changes between environments, never the code.",
+   "takeaway": "One artifact travels; config varies.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Build",
+      "sub": "once"
+     },
+     {
+      "label": "Registry",
+      "sub": "stored"
+     },
+     {
+      "label": "Dev",
+      "sub": "same image"
+     },
+     {
+      "label": "Staging",
+      "sub": "same image"
+     },
+     {
+      "label": "Prod",
+      "sub": "same image"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "The same image everywhere"
+   ]
+  },
+  {
+   "title": "From registry to production, with approval",
+   "body": "After tests pass in staging, a person approves the production deployment. The pipeline then deploys the same image digest to production. Every step is recorded.",
+   "takeaway": "Gates between environments.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "pushed to registry",
+      "tone": "neutral"
+     },
+     {
+      "label": "deployed to dev",
+      "tone": "good"
+     },
+     {
+      "label": "staging tests pass",
+      "tone": "good"
+     },
+     {
+      "label": "approval",
+      "tone": "warn"
+     },
+     {
+      "label": "production",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Promotion with a human gate"
+   ]
+  },
+  {
+   "title": "Tag, push and promote in the pipeline",
+   "body": "The pipeline tags the image with the commit hash (shopkart-api:3f9a2c1), pushes it to the registry, deploys it to staging, and after approval deploys the same tag to production.",
+   "takeaway": "Tags tie images to commits.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Build",
+      "sub": "commit 3f9a2c1"
+     },
+     {
+      "label": "Tag",
+      "sub": "api:3f9a2c1"
+     },
+     {
+      "label": "Push",
+      "sub": "registry"
+     },
+     {
+      "label": "Promote",
+      "sub": "staging to prod"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "Every image traceable to a commit"
+   ]
+  },
+  {
+   "title": "Versions, tags and digests",
+   "body": "A version (v2.4.1) is for humans. A tag is a movable name and can be changed. A digest (sha256:...) is the unique fingerprint of the exact bytes and never changes. Deploy by digest to be certain.",
+   "takeaway": "Digests never lie.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Version",
+      "text": "v2.4.1, for humans"
+     },
+     {
+      "title": "Tag",
+      "text": "movable name",
+      "tone": "warn"
+     },
+     {
+      "title": "Digest",
+      "text": "sha256, exact bytes",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three ways to name an artifact"
+   ]
+  },
+  {
+   "title": "Config, secrets and retention pitfalls",
+   "body": "Do not bake environment config or secrets into images; inject them at deploy time. Registries fill up, so delete old images, but keep everything currently deployed and recent releases for rollback.",
+   "takeaway": "Images stay generic; registries stay tidy.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Pitfalls",
+     "items": [
+      "DB password in image",
+      "prod URL hard-coded",
+      "registry never cleaned"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Better",
+     "items": [
+      "secrets injected",
+      "config per env",
+      "keep last 20 releases"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Common mistakes"
+   ]
+  },
+  {
+   "title": "Build once, promote the same artifact",
+   "body": "One build produces one tagged, fingerprinted artifact in a registry. It moves through dev, staging and production unchanged, with config injected per environment and an approval before production.",
+   "takeaway": "Tested is exactly what ships.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Production",
+      "sub": "digest sha256:9b1..."
+     },
+     {
+      "label": "Staging",
+      "sub": "same digest"
+     },
+     {
+      "label": "Dev",
+      "sub": "same digest"
+     },
+     {
+      "label": "Registry",
+      "sub": "built once"
+     }
+    ]
+   },
+   "captions": [
+    "One artifact, every stage"
+   ]
+  }
+ ]
+}

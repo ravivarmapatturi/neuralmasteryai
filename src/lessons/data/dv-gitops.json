@@ -1,0 +1,220 @@
+{
+ "slug": "dv-gitops",
+ "title": "GitOps with Argo CD & Flux",
+ "summary": "Make Git the source of truth for what runs, and let the cluster follow it.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "08",
+ "moduleTitle": "Platform Engineering & GitOps",
+ "moduleSummary": "Paved roads for developers and Git as the source of truth.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Nobody knows what is really running",
+   "body": "Engineers apply changes to the cluster with kubectl from their laptops. After a month, nobody knows which versions and settings are live, and a cluster rebuild would lose dozens of hand-made changes.",
+   "takeaway": "Hand-applied changes are invisible.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "kubectl by hand",
+     "items": [
+      "changes from laptops",
+      "no history",
+      "cannot rebuild"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "GitOps",
+     "items": [
+      "every change in Git",
+      "full history",
+      "rebuild from repo"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Invisible vs recorded"
+   ]
+  },
+  {
+   "title": "Git is the truth; the cluster follows it",
+   "body": "In GitOps the desired state of the cluster lives in a Git repository. An agent inside the cluster continuously makes the cluster match the repo. To change anything, you change Git through a pull request.",
+   "takeaway": "Change Git, not the cluster.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Pull request",
+      "sub": "change"
+     },
+     {
+      "label": "Git",
+      "sub": "desired state"
+     },
+     {
+      "label": "GitOps agent",
+      "sub": "in cluster"
+     },
+     {
+      "label": "Cluster",
+      "sub": "matches Git"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "Git drives the cluster"
+   ]
+  },
+  {
+   "title": "The pull loop: fetch, compare, reconcile",
+   "body": "Every few minutes the agent fetches the repo, compares it with what is running, and reconciles any difference. Because the cluster pulls changes, CI never needs admin credentials to the cluster.",
+   "takeaway": "The cluster pulls; nobody pushes.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "fetch Git",
+      "tone": "neutral"
+     },
+     {
+      "label": "compare",
+      "tone": "neutral"
+     },
+     {
+      "label": "difference found",
+      "tone": "warn"
+     },
+     {
+      "label": "reconcile",
+      "tone": "good"
+     },
+     {
+      "label": "in sync",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The reconcile loop"
+   ]
+  },
+  {
+   "title": "An Argo CD Application with self-heal",
+   "body": "An Argo CD Application points to the checkout folder in the repo and the shop namespace. With self-heal on, if someone changes replicas to 1 by hand, Argo CD notices and puts it back to 3 within minutes.",
+   "takeaway": "Manual drift is undone automatically.",
+   "scene": {
+    "type": "bars",
+    "title": "checkout replicas",
+    "bars": [
+     {
+      "label": "in Git",
+      "value": 3
+     },
+     {
+      "label": "hand change",
+      "value": 1,
+      "highlight": true
+     },
+     {
+      "label": "self-healed",
+      "value": 3
+     }
+    ]
+   },
+   "captions": [
+    "Git wins"
+   ]
+  },
+  {
+   "title": "Repo layout per environment",
+   "body": "A common layout has a base folder with shared manifests and overlays for dev, staging and prod that change only image tags and sizes. Promoting a release means a PR changing the tag in the next environment's folder.",
+   "takeaway": "Folders per environment, PRs to promote.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "apps/checkout/base",
+      "sub": "shared manifests"
+     },
+     {
+      "label": "overlays/dev",
+      "sub": "tag 2.5.0"
+     },
+     {
+      "label": "overlays/staging",
+      "sub": "tag 2.5.0"
+     },
+     {
+      "label": "overlays/prod",
+      "sub": "tag 2.4.1"
+     }
+    ]
+   },
+   "captions": [
+    "Promotion is a PR"
+   ]
+  },
+  {
+   "title": "Secrets, prune and bad commits",
+   "body": "Do not put plain secrets in Git; use Sealed Secrets or an external secrets operator. Prune deletes resources removed from Git, which is powerful but risky. A bad commit deploys automatically, so rely on reviews and revert commits to roll back.",
+   "takeaway": "Git is powerful, so guard it.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Secrets",
+      "text": "sealed or external",
+      "tone": "warn"
+     },
+     {
+      "title": "Prune",
+      "text": "deletes removed items",
+      "tone": "warn"
+     },
+     {
+      "title": "Rollback",
+      "text": "git revert",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three things to handle"
+   ]
+  },
+  {
+   "title": "GitOps in one picture",
+   "body": "Changes go through pull requests into Git. An agent like Argo CD or Flux pulls the repo, compares it with the cluster and reconciles, undoing manual drift. History, review and rollback all come from Git.",
+   "takeaway": "Git in, cluster follows.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Developer",
+      "sub": "pull request"
+     },
+     {
+      "label": "Git repo",
+      "sub": "truth"
+     },
+     {
+      "label": "Argo CD / Flux",
+      "sub": "reconcile"
+     },
+     {
+      "label": "Cluster",
+      "sub": "in sync"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "The GitOps loop"
+   ]
+  }
+ ]
+}

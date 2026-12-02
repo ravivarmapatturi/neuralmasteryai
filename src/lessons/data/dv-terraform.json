@@ -1,0 +1,216 @@
+{
+ "slug": "dv-terraform",
+ "title": "Terraform: Infrastructure as Code",
+ "summary": "Describe cloud resources in code, preview changes, and apply them repeatably.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "03",
+ "moduleTitle": "Infrastructure as Code",
+ "moduleSummary": "Describe servers and networks in code and keep them in sync.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Servers built by hand, no two alike",
+   "body": "ShopKart's servers were set up by clicking in the cloud console over three years. No two are configured the same, nobody knows all the settings, and rebuilding one after a failure takes a day of guessing.",
+   "takeaway": "Hand-built infrastructure cannot be repeated.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Clicked by hand",
+     "items": [
+      "no record",
+      "each server different",
+      "rebuild takes a day"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Described in code",
+     "items": [
+      "in Git, reviewed",
+      "identical copies",
+      "rebuild in minutes"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Clicks vs code"
+   ]
+  },
+  {
+   "title": "Infrastructure as Code: describe it, don't click it",
+   "body": "Infrastructure as Code (IaC) means writing files that describe networks, servers and databases. A tool like Terraform reads the files and creates or updates the real resources to match.",
+   "takeaway": "The files are the source of truth.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Code",
+      "sub": ".tf files"
+     },
+     {
+      "label": "Git",
+      "sub": "reviewed"
+     },
+     {
+      "label": "Terraform",
+      "sub": "reads"
+     },
+     {
+      "label": "Cloud",
+      "sub": "resources"
+     }
+    ],
+    "packet": "config"
+   },
+   "captions": [
+    "From files to real resources"
+   ]
+  },
+  {
+   "title": "Desired state, plan, apply, actual state",
+   "body": "You write the desired state. terraform plan compares it with the actual state and lists what would change. terraform apply makes those changes. Afterwards actual matches desired.",
+   "takeaway": "Plan first, then apply.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Desired",
+      "sub": "your code"
+     },
+     {
+      "label": "Plan",
+      "sub": "what will change"
+     },
+     {
+      "label": "Apply",
+      "sub": "make changes"
+     },
+     {
+      "label": "Actual",
+      "sub": "matches code"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "The Terraform cycle"
+   ]
+  },
+  {
+   "title": "ShopKart's web tier, in 12 lines of HCL",
+   "body": "Twelve lines of HCL describe a resource group, a virtual network, and two web servers of size Standard_B2s. Changing \"count = 2\" to \"count = 4\" and applying adds two more identical servers.",
+   "takeaway": "Small code, real infrastructure.",
+   "scene": {
+    "type": "bars",
+    "title": "web servers",
+    "bars": [
+     {
+      "label": "count = 2",
+      "value": 2
+     },
+     {
+      "label": "count = 4",
+      "value": 4,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Change one number, get two more servers"
+   ]
+  },
+  {
+   "title": "Providers, variables, modules, and the tool family",
+   "body": "Providers connect Terraform to clouds (Azure, AWS). Variables make code reusable across environments. Modules package common pieces like \"a web tier\". Other IaC tools include OpenTofu, Pulumi, Bicep and CloudFormation.",
+   "takeaway": "Building blocks for reusable infrastructure.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Providers",
+      "text": "Azure, AWS, GCP"
+     },
+     {
+      "title": "Variables",
+      "text": "dev vs prod sizes"
+     },
+     {
+      "title": "Modules",
+      "text": "reusable web tier",
+      "tone": "good"
+     },
+     {
+      "title": "Other tools",
+      "text": "OpenTofu, Pulumi, Bicep"
+     }
+    ]
+   },
+   "captions": [
+    "The parts of Terraform"
+   ]
+  },
+  {
+   "title": "Read the plan: it can destroy things",
+   "body": "Renaming a resource in code can make Terraform plan to destroy the old one and create a new one, deleting a database with it. Always read the plan: look for \"destroy\" and \"replace\" before applying.",
+   "takeaway": "The plan is your last safety check.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Skim the plan",
+     "items": [
+      "\"1 to destroy\" missed",
+      "database deleted"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Read the plan",
+     "items": [
+      "destroy spotted",
+      "use moved block instead"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A rename that deletes data"
+   ]
+  },
+  {
+   "title": "Infrastructure as code in one picture",
+   "body": "Resources are described in code, reviewed in Git, planned to show the exact changes, and applied to make the cloud match the code, the same way every time.",
+   "takeaway": "Code, review, plan, apply.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "write code",
+      "tone": "neutral"
+     },
+     {
+      "label": "review PR",
+      "tone": "neutral"
+     },
+     {
+      "label": "plan",
+      "tone": "warn"
+     },
+     {
+      "label": "apply",
+      "tone": "good"
+     },
+     {
+      "label": "matches code",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Repeatable infrastructure"
+   ]
+  }
+ ]
+}

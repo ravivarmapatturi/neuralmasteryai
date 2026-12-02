@@ -1,0 +1,222 @@
+{
+ "slug": "dv-ci-pipeline",
+ "title": "Continuous Integration Pipelines",
+ "summary": "Build and test every change automatically, so problems are found in minutes.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "02",
+ "moduleTitle": "CI/CD Pipelines",
+ "moduleSummary": "Build, test and release every change automatically and safely.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "\"It works on my machine\"",
+   "body": "A developer's change passes on her laptop but breaks the build for everyone else, because her machine had a library version nobody else had. The team finds out two days later.",
+   "takeaway": "Laptops differ; a shared build does not.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Laptop only",
+     "items": [
+      "her own versions",
+      "found 2 days later",
+      "blames and guesses"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "CI server",
+     "items": [
+      "clean, known setup",
+      "found in 8 minutes",
+      "clear red build"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Shared builds catch it early"
+   ]
+  },
+  {
+   "title": "Continuous integration: test every change",
+   "body": "Continuous integration means every push is automatically built and tested on a clean machine. Problems show up within minutes, while the change is still fresh in the author's mind.",
+   "takeaway": "Every change, tested automatically.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Push",
+      "sub": "any branch"
+     },
+     {
+      "label": "Build",
+      "sub": "clean machine"
+     },
+     {
+      "label": "Test",
+      "sub": "unit + integration"
+     },
+     {
+      "label": "Result",
+      "sub": "green or red"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "Push, build, test, report"
+   ]
+  },
+  {
+   "title": "From webhook to artifact",
+   "body": "A push sends a webhook to the CI system. It starts a runner, checks out the code, installs dependencies, builds, runs tests and linters, and saves the output, such as a container image, as an artifact.",
+   "takeaway": "A pipeline is a chain of steps.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Webhook",
+      "sub": "push event"
+     },
+     {
+      "label": "Runner",
+      "sub": "checkout"
+     },
+     {
+      "label": "Install",
+      "sub": "deps"
+     },
+     {
+      "label": "Build + test",
+      "sub": "lint, tests"
+     },
+     {
+      "label": "Artifact",
+      "sub": "image"
+     }
+    ],
+    "packet": "job"
+   },
+   "captions": [
+    "From event to artifact"
+   ]
+  },
+  {
+   "title": "ShopKart's workflow in GitHub Actions",
+   "body": "ShopKart's workflow file runs on every pull request: install Node 22, npm ci, run lint, run 1,200 unit tests, build the app, and upload the build. It finishes in about 8 minutes.",
+   "takeaway": "Workflows are code in the repo.",
+   "scene": {
+    "type": "bars",
+    "title": "minutes per step",
+    "bars": [
+     {
+      "label": "install",
+      "value": 1.5
+     },
+     {
+      "label": "lint",
+      "value": 0.5
+     },
+     {
+      "label": "tests",
+      "value": 4,
+      "highlight": true
+     },
+     {
+      "label": "build",
+      "value": 2
+     }
+    ]
+   },
+   "captions": [
+    "Tests take the longest"
+   ]
+  },
+  {
+   "title": "Caching, matrix builds and fail-fast",
+   "body": "Caching dependencies saves minutes per run. A matrix runs the same tests on several versions (Node 20 and 22) in parallel. Fail-fast stops the other jobs as soon as one fails, saving time.",
+   "takeaway": "Make pipelines faster and broader.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Cache deps",
+      "text": "1.5 min to 20 s",
+      "tone": "good"
+     },
+     {
+      "title": "Matrix",
+      "text": "Node 20 + 22"
+     },
+     {
+      "title": "Fail-fast",
+      "text": "stop on first failure"
+     }
+    ]
+   },
+   "captions": [
+    "Three speed tricks"
+   ]
+  },
+  {
+   "title": "Flaky tests, slow pipelines, leaky workflows",
+   "body": "Flaky tests pass and fail randomly and teach people to ignore red builds. Slow pipelines get skipped. Workflows from untrusted forks must not get secrets. Fix flakes, keep CI under 10 minutes, and restrict secrets.",
+   "takeaway": "Trust in CI is fragile.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Problems",
+     "items": [
+      "random failures",
+      "40-minute runs",
+      "secrets in fork PRs"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Fixes",
+     "items": [
+      "quarantine flaky tests",
+      "parallelise, cache",
+      "no secrets for forks"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Common CI problems"
+   ]
+  },
+  {
+   "title": "A CI pipeline in one picture",
+   "body": "Every push triggers a clean build, tests and checks, using caches and parallel jobs, and produces a tested artifact. A red build stops the change; a green one moves on.",
+   "takeaway": "Fast, reliable feedback on every change.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Trigger",
+      "sub": "push or PR"
+     },
+     {
+      "label": "Build",
+      "sub": "clean runner"
+     },
+     {
+      "label": "Test + lint",
+      "sub": "parallel"
+     },
+     {
+      "label": "Artifact",
+      "sub": "ready to deploy"
+     }
+    ]
+   },
+   "captions": [
+    "The CI stack"
+   ]
+  }
+ ]
+}

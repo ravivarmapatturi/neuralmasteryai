@@ -1,0 +1,225 @@
+{
+ "slug": "dv-deploy-strategies",
+ "title": "Deployment Strategies",
+ "summary": "Ways to replace a running version with less risk and no downtime.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "02",
+ "moduleTitle": "CI/CD Pipelines",
+ "moduleSummary": "Build, test and release every change automatically and safely.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Sale night: stop the old, start the new",
+   "body": "ShopKart once deployed by stopping all servers, copying the new version and starting them again. During a sale that meant 6 minutes of a blank checkout page, and a bug meant repeating it all to go back.",
+   "takeaway": "Stop-and-replace means downtime.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "stop all",
+      "tone": "bad"
+     },
+     {
+      "label": "copy new version",
+      "tone": "neutral"
+     },
+     {
+      "label": "start all",
+      "tone": "neutral"
+     },
+     {
+      "label": "bug found",
+      "tone": "bad"
+     },
+     {
+      "label": "repeat to undo",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Downtime both ways"
+   ]
+  },
+  {
+   "title": "Four ways to replace a version",
+   "body": "Recreate stops everything then starts the new version. Rolling replaces servers a few at a time. Blue-green runs a full new copy and switches traffic. Canary sends a small share of traffic to the new version first.",
+   "takeaway": "Four strategies with different risks.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Recreate",
+      "text": "simple, has downtime",
+      "tone": "bad"
+     },
+     {
+      "title": "Rolling",
+      "text": "gradual, no downtime"
+     },
+     {
+      "title": "Blue-green",
+      "text": "instant switch",
+      "tone": "good"
+     },
+     {
+      "title": "Canary",
+      "text": "small test first",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The main options"
+   ]
+  },
+  {
+   "title": "Canary: progressive traffic shifting",
+   "body": "A canary rollout sends 5% of users to the new version, watches error rate and latency, then moves to 25%, 50% and 100% if all looks good. If not, traffic goes back to the old version.",
+   "takeaway": "Expose a few users first.",
+   "scene": {
+    "type": "bars",
+    "title": "% traffic on new version",
+    "bars": [
+     {
+      "label": "step 1",
+      "value": 5
+     },
+     {
+      "label": "step 2",
+      "value": 25
+     },
+     {
+      "label": "step 3",
+      "value": 50
+     },
+     {
+      "label": "step 4",
+      "value": 100,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Traffic shifts in steps"
+   ]
+  },
+  {
+   "title": "A canary rollout with automatic rollback",
+   "body": "Version 2.5 gets 5% of traffic. Its error rate is 3% against 0.2% on the old version, so the analysis step fails and the rollout tool returns all traffic to 2.4 automatically. Only 5% of users saw errors, for 4 minutes.",
+   "takeaway": "Bad releases are caught small.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "v2.5 at 5%",
+      "tone": "neutral"
+     },
+     {
+      "label": "errors 3%",
+      "tone": "bad"
+     },
+     {
+      "label": "analysis fails",
+      "tone": "bad"
+     },
+     {
+      "label": "back to v2.4",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Automatic rollback at 5%"
+   ]
+  },
+  {
+   "title": "Choosing a strategy: cost, speed, risk",
+   "body": "Recreate is cheapest but has downtime. Rolling is cheap and safe enough for most changes. Blue-green needs double capacity but switches instantly. Canary needs good metrics but limits damage best.",
+   "takeaway": "Trade money and complexity for safety.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Cheaper",
+     "items": [
+      "recreate",
+      "rolling",
+      "little extra capacity"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Safer",
+     "items": [
+      "blue-green",
+      "canary",
+      "more capacity or tooling"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Cost vs safety"
+   ]
+  },
+  {
+   "title": "Databases, flags and the limits of rollback",
+   "body": "Code can be rolled back; a database migration that dropped a column cannot. Make schema changes backward compatible (add, then remove later), and use feature flags to turn new behaviour off without redeploying.",
+   "takeaway": "Rollback has limits; plan for them.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Expand-contract",
+      "text": "add first, remove later",
+      "tone": "good"
+     },
+     {
+      "title": "Feature flags",
+      "text": "switch off instantly"
+     },
+     {
+      "title": "Irreversible steps",
+      "text": "separate and careful",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Make changes reversible"
+   ]
+  },
+  {
+   "title": "From commit to canary in one picture",
+   "body": "A commit builds one artifact, which is rolled out as a canary, measured, and either promoted step by step or rolled back automatically, with database changes kept backward compatible.",
+   "takeaway": "Small exposure, measured, reversible.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Commit",
+      "sub": "artifact"
+     },
+     {
+      "label": "Canary 5%",
+      "sub": "measure"
+     },
+     {
+      "label": "Analysis",
+      "sub": "errors, latency"
+     },
+     {
+      "label": "Promote",
+      "sub": "or roll back"
+     }
+    ],
+    "packet": "release"
+   },
+   "captions": [
+    "A safe release path"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,232 @@
+{
+ "slug": "dv-cloud-iam",
+ "title": "Cloud IAM, Least Privilege & Serverless",
+ "summary": "Give every person and service only the access it needs, and nothing more.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "05",
+ "moduleTitle": "Cloud Architecture & Networking",
+ "moduleSummary": "Private networks, load balancers and least-privilege access.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A leaked key opens the whole account",
+   "body": "A long-lived admin key used by a deploy script leaks in a log file. Because it had full access, the attacker can read every bucket, delete databases and start expensive machines.",
+   "takeaway": "Over-powerful keys turn small leaks into disasters.",
+   "scene": {
+    "type": "bars",
+    "title": "what the key could do",
+    "bars": [
+     {
+      "label": "needed",
+      "value": 2
+     },
+     {
+      "label": "allowed",
+      "value": 140,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Far more access than needed"
+   ]
+  },
+  {
+   "title": "Identities get roles, roles get policies",
+   "body": "IAM has identities (users, groups, service accounts or roles), policies listing allowed actions on resources, and attachments connecting them. Least privilege means granting only what each identity needs.",
+   "takeaway": "Who, what, on which resource.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Identity",
+      "sub": "deploy-bot"
+     },
+     {
+      "label": "Role",
+      "sub": "deployer"
+     },
+     {
+      "label": "Policy",
+      "sub": "push image, update service"
+     },
+     {
+      "label": "Resources",
+      "sub": "only shopkart-api"
+     }
+    ]
+   },
+   "captions": [
+    "How access is built"
+   ]
+  },
+  {
+   "title": "How the cloud judges one request",
+   "body": "For each API call the cloud checks: is there an explicit deny? If so, refuse. Otherwise, is there an allow covering this action on this resource? If not, refuse by default.",
+   "takeaway": "Deny wins; no allow means no.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Request",
+      "sub": "delete bucket"
+     },
+     {
+      "label": "Explicit deny?",
+      "sub": "check first"
+     },
+     {
+      "label": "Allow?",
+      "sub": "matching policy"
+     },
+     {
+      "label": "Decision",
+      "sub": "refused"
+     }
+    ],
+    "packet": "call"
+   },
+   "captions": [
+    "Default is no"
+   ]
+  },
+  {
+   "title": "Keyless deploys with OIDC federation",
+   "body": "Instead of storing a cloud key in CI, the pipeline gets a short-lived identity token from GitHub, and the cloud trusts it through OIDC federation for this one repository and branch. No long-lived key exists to leak.",
+   "takeaway": "No stored keys in CI.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "CI job",
+      "sub": "main branch"
+     },
+     {
+      "label": "OIDC token",
+      "sub": "from GitHub"
+     },
+     {
+      "label": "Cloud",
+      "sub": "trusts repo"
+     },
+     {
+      "label": "Temp credentials",
+      "sub": "1 hour"
+     }
+    ],
+    "packet": "token"
+   },
+   "captions": [
+    "Short-lived, scoped access"
+   ]
+  },
+  {
+   "title": "Serverless: functions with an execution role",
+   "body": "A serverless function, such as one that resizes product images, runs with its own execution role. That role can read the uploads bucket and write the thumbnails bucket, nothing else.",
+   "takeaway": "Each function gets its own small role.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "fn",
+      "label": "Resize function",
+      "x": -2,
+      "y": 0
+     },
+     {
+      "id": "up",
+      "label": "Uploads bucket",
+      "x": 2,
+      "y": 1.2
+     },
+     {
+      "id": "th",
+      "label": "Thumbs bucket",
+      "x": 2,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "fn",
+      "up",
+      "read"
+     ],
+     [
+      "fn",
+      "th",
+      "write"
+     ]
+    ],
+    "path": [
+     "up",
+     "fn",
+     "th"
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "Read one bucket, write another"
+   ]
+  },
+  {
+   "title": "Wildcards, old keys and PassRole",
+   "body": "Policies with \"*\" grant far too much. Old access keys that never expire are waiting to leak. Permission to pass roles to services (PassRole) can let someone escalate to admin. Review these regularly.",
+   "takeaway": "Three common IAM traps.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Wildcards",
+      "text": "Action: * is dangerous",
+      "tone": "bad"
+     },
+     {
+      "title": "Old keys",
+      "text": "rotate or remove",
+      "tone": "warn"
+     },
+     {
+      "title": "PassRole",
+      "text": "can escalate",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Watch for these"
+   ]
+  },
+  {
+   "title": "Cloud IAM in one picture",
+   "body": "Every person, pipeline and function has its own identity with a minimal role. Requests are denied unless allowed, CI uses short-lived federated tokens, and broad permissions are reviewed and removed.",
+   "takeaway": "Least privilege everywhere.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Before",
+     "items": [
+      "shared admin key",
+      "wildcard policies",
+      "keys never expire"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "After",
+     "items": [
+      "one identity per workload",
+      "minimal policies",
+      "short-lived tokens"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "From risky to least privilege"
+   ]
+  }
+ ]
+}

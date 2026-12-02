@@ -1,0 +1,215 @@
+{
+ "slug": "dv-pull-requests",
+ "title": "Pull Requests & Code Review",
+ "summary": "Propose changes, get them checked by people and machines, and merge safely.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "01",
+ "moduleTitle": "Version Control & Collaboration",
+ "moduleSummary": "How teams branch, review and protect their code.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A 2,400-line change and a rubber stamp",
+   "body": "A developer opens a pull request that changes 2,400 lines across 60 files. The reviewer, short on time, clicks approve after two minutes. A bug in the discount code ships and costs ShopKart a weekend of refunds.",
+   "takeaway": "Huge changes get rubber-stamped.",
+   "scene": {
+    "type": "bars",
+    "title": "minutes of review",
+    "bars": [
+     {
+      "label": "80-line PR",
+      "value": 15
+     },
+     {
+      "label": "2,400-line PR",
+      "value": 2,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Bigger changes get less real review"
+   ]
+  },
+  {
+   "title": "A pull request is a proposal, not a push",
+   "body": "A pull request (PR) proposes merging a branch into main. It shows the diff, runs automated checks, and lets teammates comment and request changes before anything reaches main.",
+   "takeaway": "PRs let people and machines check changes first.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Branch",
+      "sub": "your change"
+     },
+     {
+      "label": "Pull request",
+      "sub": "proposal"
+     },
+     {
+      "label": "Checks + review",
+      "sub": "people + CI"
+     },
+     {
+      "label": "Merge",
+      "sub": "into main"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "Proposal before merge"
+   ]
+  },
+  {
+   "title": "The pull request lifecycle",
+   "body": "Open the PR with a clear description, CI runs tests, reviewers comment, the author updates the code, reviewers approve, and the PR is merged. Then the branch is deleted.",
+   "takeaway": "Open, check, review, fix, approve, merge.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "opened",
+      "tone": "neutral"
+     },
+     {
+      "label": "CI runs",
+      "tone": "neutral"
+     },
+     {
+      "label": "changes asked",
+      "tone": "warn"
+     },
+     {
+      "label": "updated",
+      "tone": "neutral"
+     },
+     {
+      "label": "approved",
+      "tone": "good"
+     },
+     {
+      "label": "merged",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The life of a PR"
+   ]
+  },
+  {
+   "title": "Required checks and CODEOWNERS",
+   "body": "Branch rules can require that tests pass and that specific people approve. A CODEOWNERS file says who owns which folders: a change to /payments must be approved by the payments team.",
+   "takeaway": "Rules make sure the right checks and people say yes.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Tests must pass",
+      "text": "no red builds",
+      "tone": "good"
+     },
+     {
+      "title": "1+ approval",
+      "text": "a second pair of eyes"
+     },
+     {
+      "title": "CODEOWNERS",
+      "text": "/payments needs payments team"
+     }
+    ]
+   },
+   "captions": [
+    "Guards on main"
+   ]
+  },
+  {
+   "title": "Merge conflicts and merge queues",
+   "body": "A conflict happens when two PRs change the same lines; the author must resolve it by hand. A merge queue lines PRs up and tests each one together with the ones ahead of it, so main never breaks from two individually-green PRs.",
+   "takeaway": "Queues test PRs in combination.",
+   "scene": {
+    "type": "stack",
+    "title": "merge queue",
+    "items": [
+     {
+      "label": "PR 141"
+     },
+     {
+      "label": "PR 142"
+     },
+     {
+      "label": "PR 145"
+     },
+     {
+      "label": "PR 146"
+     }
+    ]
+   },
+   "captions": [
+    "PRs merge in order, each tested together"
+   ]
+  },
+  {
+   "title": "Review anti-patterns and troubleshooting",
+   "body": "Common problems: huge PRs, nitpicking style instead of logic, reviews waiting for days, and approving without reading. Keep PRs under about 400 lines, let linters handle style, and agree to review within a day.",
+   "takeaway": "Small PRs, fast reviews, real attention.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Anti-patterns",
+     "items": [
+      "2,000-line PRs",
+      "style nitpicks",
+      "waits 4 days"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Healthy",
+     "items": [
+      "under 400 lines",
+      "linters do style",
+      "reviewed in a day"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "What to avoid"
+   ]
+  },
+  {
+   "title": "Pull requests in one picture",
+   "body": "Small branches become pull requests, automated checks and code owners guard main, reviewers focus on logic, and a merge queue keeps main green.",
+   "takeaway": "Small, checked, reviewed, queued.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Small PR",
+      "sub": "clear goal"
+     },
+     {
+      "label": "CI checks",
+      "sub": "tests, lint"
+     },
+     {
+      "label": "Owners review",
+      "sub": "logic"
+     },
+     {
+      "label": "Merge queue",
+      "sub": "main stays green"
+     }
+    ],
+    "packet": "PR"
+   },
+   "captions": [
+    "The full flow"
+   ]
+  }
+ ]
+}

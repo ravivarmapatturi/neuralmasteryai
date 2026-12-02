@@ -1,0 +1,229 @@
+{
+ "slug": "dv-repo-security",
+ "title": "Repository Security & Branch Protection",
+ "summary": "Keep secrets out of Git and stop unreviewed changes reaching main.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "01",
+ "moduleTitle": "Version Control & Collaboration",
+ "moduleSummary": "How teams branch, review and protect their code.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A cloud key in Git, force-pushed to main",
+   "body": "A developer commits a cloud access key in a config file and force-pushes straight to main. Bots that scan public repositories find the key within minutes, and someone starts crypto-mining on ShopKart's account.",
+   "takeaway": "One commit can leak the keys to everything.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "key committed",
+      "tone": "bad"
+     },
+     {
+      "label": "pushed to main",
+      "tone": "bad"
+     },
+     {
+      "label": "bot finds key",
+      "tone": "bad"
+     },
+     {
+      "label": "account abused",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Minutes from commit to abuse"
+   ]
+  },
+  {
+   "title": "Four layers that protect a repository",
+   "body": "Access control decides who can push. Branch protection blocks direct pushes and force-pushes to main. Secret scanning catches keys in commits. Signed commits prove who wrote a change.",
+   "takeaway": "Several layers guard the repo.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Access control",
+      "sub": "who can push"
+     },
+     {
+      "label": "Branch protection",
+      "sub": "no direct push to main"
+     },
+     {
+      "label": "Secret scanning",
+      "sub": "block keys"
+     },
+     {
+      "label": "Signed commits",
+      "sub": "verified authors"
+     }
+    ]
+   },
+   "captions": [
+    "Four layers of protection"
+   ]
+  },
+  {
+   "title": "What happens when you push",
+   "body": "On push, the server checks your permission, runs push protection to block known secret patterns, applies branch rules (PR required, no force-push), and only then accepts the commits.",
+   "takeaway": "Pushes pass through checks before landing.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "git push",
+      "sub": "commits"
+     },
+     {
+      "label": "Permission",
+      "sub": "allowed?"
+     },
+     {
+      "label": "Secret scan",
+      "sub": "any keys?"
+     },
+     {
+      "label": "Branch rules",
+      "sub": "PR needed?"
+     },
+     {
+      "label": "Accepted",
+      "sub": "stored"
+     }
+    ],
+    "packet": "push"
+   },
+   "captions": [
+    "Each push is inspected"
+   ]
+  },
+  {
+   "title": "A ruleset for main, and signed commits",
+   "body": "ShopKart's ruleset for main: changes only through PRs, one approval and passing CI required, no force-push, no deletion, and commits must be signed with a verified key.",
+   "takeaway": "Write the rules down once, enforce them always.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "PR required",
+      "text": "no direct push",
+      "tone": "good"
+     },
+     {
+      "title": "CI must pass",
+      "text": "green checks"
+     },
+     {
+      "title": "No force-push",
+      "text": "history safe"
+     },
+     {
+      "title": "Signed commits",
+      "text": "verified author",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The rules for main"
+   ]
+  },
+  {
+   "title": "Tokens, .gitignore and keeping CI small",
+   "body": "Use short-lived, narrowly scoped tokens instead of personal admin tokens. Add .env and key files to .gitignore. Give CI jobs only the permissions they need, such as read-only access to code.",
+   "takeaway": "Small permissions, ignored secret files.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Risky",
+     "items": [
+      "admin token in CI",
+      ".env committed",
+      "CI can write anywhere"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Safer",
+     "items": [
+      "scoped, short tokens",
+      ".env ignored",
+      "CI read-only by default"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Small habits, big difference"
+   ]
+  },
+  {
+   "title": "A secret is already in Git: what now?",
+   "body": "Deleting the line is not enough: the key is still in history and possibly copied. First revoke and rotate the key, then check logs for misuse, then clean history if needed. Assume a leaked secret is compromised.",
+   "takeaway": "Rotate first, clean up second.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "leak found",
+      "tone": "bad"
+     },
+     {
+      "label": "revoke key",
+      "tone": "good"
+     },
+     {
+      "label": "issue new key",
+      "tone": "good"
+     },
+     {
+      "label": "check logs",
+      "tone": "neutral"
+     },
+     {
+      "label": "clean history",
+      "tone": "neutral"
+     }
+    ]
+   },
+   "captions": [
+    "Order matters"
+   ]
+  },
+  {
+   "title": "A trustworthy repository in one picture",
+   "body": "Only authorised people push, everything reaches main through reviewed PRs with green checks, secrets are blocked at push time, and commits are signed.",
+   "takeaway": "Protected main, no secrets, known authors.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Developer",
+      "sub": "signed commit"
+     },
+     {
+      "label": "Push protection",
+      "sub": "no secrets"
+     },
+     {
+      "label": "Pull request",
+      "sub": "review + CI"
+     },
+     {
+      "label": "main",
+      "sub": "protected"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "The safe path to main"
+   ]
+  }
+ ]
+}

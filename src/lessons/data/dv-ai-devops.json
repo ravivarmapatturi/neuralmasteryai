@@ -1,0 +1,222 @@
+{
+ "slug": "dv-ai-devops",
+ "title": "AI-Assisted DevOps",
+ "summary": "Use AI to read logs, explain failures and suggest fixes, with humans firmly in control.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "08",
+ "moduleTitle": "Platform Engineering & GitOps",
+ "moduleSummary": "Paved roads for developers and Git as the source of truth.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Too many logs, too few hours",
+   "body": "ShopKart produces 2 TB of logs a day. When a pipeline fails or an alert fires, engineers spend most of their time searching and reading before they can even start fixing.",
+   "takeaway": "Reading takes longer than fixing.",
+   "scene": {
+    "type": "bars",
+    "title": "minutes per incident",
+    "bars": [
+     {
+      "label": "searching logs",
+      "value": 35,
+      "highlight": true
+     },
+     {
+      "label": "understanding",
+      "value": 15
+     },
+     {
+      "label": "fixing",
+      "value": 10
+     }
+    ]
+   },
+   "captions": [
+    "Most time goes to reading"
+   ]
+  },
+  {
+   "title": "An assistant that reads what you can't",
+   "body": "An AI assistant connected to logs, metrics, deploy history and docs can summarise thousands of lines, spot the unusual ones, and explain them in plain language, in seconds.",
+   "takeaway": "AI does the reading; people do the deciding.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Logs + metrics",
+      "sub": "2 TB/day"
+     },
+     {
+      "label": "AI assistant",
+      "sub": "reads, summarises"
+     },
+     {
+      "label": "Summary",
+      "sub": "plain language"
+     },
+     {
+      "label": "Engineer",
+      "sub": "decides"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "From mountains of text to a summary"
+   ]
+  },
+  {
+   "title": "Linking a metric dip to the change behind it",
+   "body": "Conversion dropped 8% at 14:05. The assistant checks deploy history and finds the recommendation service released at 14:02, whose error logs show a timeout calling the product API. It suggests that release as the likely cause.",
+   "takeaway": "Connecting dots across tools.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "14:02 rec deploy",
+      "tone": "warn"
+     },
+     {
+      "label": "14:03 timeouts start",
+      "tone": "bad"
+     },
+     {
+      "label": "14:05 conversion -8%",
+      "tone": "bad"
+     },
+     {
+      "label": "suggested cause",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The assistant lines up the evidence"
+   ]
+  },
+  {
+   "title": "Explaining a failed pipeline",
+   "body": "A CI job fails with 400 lines of output. The assistant points to line 312: a test expects 18% GST but the code now uses 12%, changed in commit 3f9a. It suggests updating the test or reverting the rate change.",
+   "takeaway": "From 400 lines to one clear reason.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Raw output",
+     "items": [
+      "400 lines of logs",
+      "stack traces",
+      "scroll and search"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Assistant",
+     "items": [
+      "line 312: GST 18% vs 12%",
+      "commit 3f9a",
+      "two suggested fixes"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A clear explanation"
+   ]
+  },
+  {
+   "title": "Where AI fits in the delivery loop",
+   "body": "AI can help at every stage: writing code and tests, reviewing pull requests, explaining CI failures, summarising incidents, drafting postmortems, and suggesting runbook steps.",
+   "takeaway": "Assistance across the whole loop.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Code + tests",
+      "text": "drafts"
+     },
+     {
+      "title": "PR review",
+      "text": "spots risks"
+     },
+     {
+      "title": "CI failures",
+      "text": "explains",
+      "tone": "good"
+     },
+     {
+      "title": "Incidents",
+      "text": "summarises"
+     },
+     {
+      "title": "Postmortems",
+      "text": "drafts"
+     }
+    ]
+   },
+   "captions": [
+    "Help at every step"
+   ]
+  },
+  {
+   "title": "Guardrails: approve, limit, audit",
+   "body": "AI suggestions can be wrong. Let it read freely, but require human approval for any change to production. Give it only the permissions it needs, log every action it takes, and never paste secrets into prompts.",
+   "takeaway": "Read freely, act only with approval.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Allowed alone",
+     "items": [
+      "read logs and metrics",
+      "summarise",
+      "suggest fixes"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Needs approval",
+     "items": [
+      "deploy or roll back",
+      "change config",
+      "delete anything"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Where the line is"
+   ]
+  },
+  {
+   "title": "AI as a co-pilot, humans in command",
+   "body": "AI assistants read the data, connect the clues and explain what happened, saving most of the searching time. Engineers check the reasoning, approve actions and stay responsible for production.",
+   "takeaway": "Faster understanding, human decisions.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Signals",
+      "sub": "logs, metrics, CI"
+     },
+     {
+      "label": "AI",
+      "sub": "explains + suggests"
+     },
+     {
+      "label": "Human",
+      "sub": "reviews + approves"
+     },
+     {
+      "label": "Action",
+      "sub": "audited"
+     }
+    ],
+    "packet": "insight"
+   },
+   "captions": [
+    "The co-pilot model"
+   ]
+  }
+ ]
+}

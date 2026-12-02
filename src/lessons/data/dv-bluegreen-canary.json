@@ -1,0 +1,335 @@
+{
+ "slug": "dv-bluegreen-canary",
+ "title": "Blue-Green vs Canary Deployments",
+ "summary": "Two ways to release safely: switch everything at once, or shift a little at a time.",
+ "minutes": 9,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "02",
+ "moduleTitle": "CI/CD Pipelines",
+ "moduleSummary": "Build, test and release every change automatically and safely.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Overwriting the live version on sale night",
+   "body": "Updating servers in place during peak traffic means the new version is tested on everyone at once, and going back means another full deployment while customers wait.",
+   "takeaway": "In-place updates leave no safe way back.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "update in place",
+      "tone": "warn"
+     },
+     {
+      "label": "bug appears",
+      "tone": "bad"
+     },
+     {
+      "label": "everyone affected",
+      "tone": "bad"
+     },
+     {
+      "label": "slow redeploy",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "No escape hatch"
+   ]
+  },
+  {
+   "title": "Keep the old version until the new one is proven",
+   "body": "Both blue-green and canary keep the old version running while the new one is tested on real traffic. If something goes wrong, traffic returns to the old version that is still warm and ready.",
+   "takeaway": "Never destroy the old version too early.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Replace in place",
+     "items": [
+      "old version gone",
+      "rollback = redeploy"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Keep both",
+     "items": [
+      "old version warm",
+      "rollback = switch"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Safety comes from keeping the old"
+   ]
+  },
+  {
+   "title": "Blue-green: blue is live, green is prepared",
+   "body": "Blue runs version 2.4 and serves all users. Green, an identical environment, gets version 2.5 and is tested privately. Users do not touch green yet.",
+   "takeaway": "Prepare the new version beside the old one.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "x": -2.6,
+      "y": 0
+     },
+     {
+      "id": "blue",
+      "label": "Blue v2.4",
+      "x": 1.6,
+      "y": 1.2
+     },
+     {
+      "id": "green",
+      "label": "Green v2.5",
+      "x": 1.6,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "lb",
+      "blue",
+      "100%"
+     ],
+     [
+      "lb",
+      "green",
+      "0%"
+     ]
+    ],
+    "path": [
+     "lb",
+     "blue"
+    ],
+    "packet": "users"
+   },
+   "captions": [
+    "All users still on blue"
+   ]
+  },
+  {
+   "title": "The switch: all traffic moves to green at once",
+   "body": "When green passes its checks, the load balancer points all traffic to green in one step. The switch takes seconds and users see the new version immediately.",
+   "takeaway": "One switch moves everyone.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "x": -2.6,
+      "y": 0
+     },
+     {
+      "id": "blue",
+      "label": "Blue v2.4",
+      "x": 1.6,
+      "y": 1.2
+     },
+     {
+      "id": "green",
+      "label": "Green v2.5",
+      "x": 1.6,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "lb",
+      "blue",
+      "0%"
+     ],
+     [
+      "lb",
+      "green",
+      "100%"
+     ]
+    ],
+    "path": [
+     "lb",
+     "green"
+    ],
+    "packet": "users"
+   },
+   "captions": [
+    "Everyone moves to green"
+   ]
+  },
+  {
+   "title": "Green misbehaves: switch back to blue in seconds",
+   "body": "If green shows errors after the switch, the load balancer points back to blue, which is still running version 2.4. Rollback takes seconds, not a redeploy.",
+   "takeaway": "Rollback is just switching back.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "switch to green",
+      "tone": "neutral"
+     },
+     {
+      "label": "errors rise",
+      "tone": "bad"
+     },
+     {
+      "label": "switch to blue",
+      "tone": "good"
+     },
+     {
+      "label": "normal in seconds",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Instant rollback"
+   ]
+  },
+  {
+   "title": "Canary: send 5% to the new version, then more",
+   "body": "A canary keeps the old version serving most users and sends a small share, say 5%, to the new version. If its metrics are healthy, the share grows: 25%, 50%, 100%.",
+   "takeaway": "Test on a few, then many.",
+   "scene": {
+    "type": "bars",
+    "title": "% users on v2.5",
+    "bars": [
+     {
+      "label": "start",
+      "value": 5
+     },
+     {
+      "label": "after 10 min",
+      "value": 25
+     },
+     {
+      "label": "after 30 min",
+      "value": 50
+     },
+     {
+      "label": "done",
+      "value": 100,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Gradual exposure"
+   ]
+  },
+  {
+   "title": "The gate catches the bad release at 5%",
+   "body": "At 5%, version 2.5's error rate is 2.8% versus 0.2% for 2.4. The automated gate fails and all traffic returns to 2.4. Only one in twenty users saw the problem, briefly.",
+   "takeaway": "Canaries limit the blast radius.",
+   "scene": {
+    "type": "bars",
+    "title": "error rate %",
+    "bars": [
+     {
+      "label": "v2.4",
+      "value": 0.2
+     },
+     {
+      "label": "v2.5 canary",
+      "value": 2.8,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "The canary is clearly worse"
+   ]
+  },
+  {
+   "title": "Blue-green vs canary, side by side",
+   "body": "Blue-green: everyone switches at once, instant rollback, needs double capacity during the release. Canary: gradual, damage limited to a small share, needs good metrics and more time.",
+   "takeaway": "Instant switch vs gradual shift.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Blue-green",
+     "items": [
+      "all users at once",
+      "instant rollback",
+      "double capacity"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Canary",
+     "items": [
+      "a few users first",
+      "small blast radius",
+      "needs good metrics"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Both are safe in different ways"
+   ]
+  },
+  {
+   "title": "Shared database, sessions and too little traffic",
+   "body": "Both versions usually share one database, so schema changes must work for both. User sessions must survive a switch. And with little traffic, 5% may be too few requests to judge a canary.",
+   "takeaway": "The tricky parts are shared state and small samples.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Shared database",
+      "text": "schema must suit both",
+      "tone": "warn"
+     },
+     {
+      "title": "Sessions",
+      "text": "stored outside the app"
+     },
+     {
+      "title": "Low traffic",
+      "text": "5% may be too few",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Watch out for these"
+   ]
+  },
+  {
+   "title": "Switch everything, or shift a little at a time",
+   "body": "Blue-green suits releases you want to switch cleanly with an instant way back. Canary suits busy services where you want to test on real users with minimal risk. Both keep the old version ready until the new one is proven.",
+   "takeaway": "Pick by traffic, capacity and risk.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "New version",
+      "sub": "ready"
+     },
+     {
+      "label": "Blue-green",
+      "sub": "switch all"
+     },
+     {
+      "label": "or Canary",
+      "sub": "5% then more"
+     },
+     {
+      "label": "Proven",
+      "sub": "old removed"
+     }
+    ],
+    "packet": "release"
+   },
+   "captions": [
+    "Two paths to a safe release"
+   ]
+  }
+ ]
+}

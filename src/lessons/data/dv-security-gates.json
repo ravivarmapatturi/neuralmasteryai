@@ -1,0 +1,235 @@
+{
+ "slug": "dv-security-gates",
+ "title": "Security Gates & Shift-Left Testing",
+ "summary": "Run security checks in the pipeline so problems are caught before release.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "06",
+ "moduleTitle": "DevSecOps & Supply Chain",
+ "moduleSummary": "Security checks in the pipeline, signed builds and safe secrets.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A vulnerable library ships on Friday night",
+   "body": "A release includes a JSON library with a known critical vulnerability. Nobody checked. On Monday an attacker uses it to read server files, and the fix takes a week of emergency work.",
+   "takeaway": "Unchecked dependencies ship known holes.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "Friday release",
+      "tone": "neutral"
+     },
+     {
+      "label": "Sunday exploit",
+      "tone": "bad"
+     },
+     {
+      "label": "Monday discovered",
+      "tone": "bad"
+     },
+     {
+      "label": "week of fixes",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "A known hole shipped"
+   ]
+  },
+  {
+   "title": "Shift left: check security as early as possible",
+   "body": "Shifting left means moving security checks earlier: into the editor, the pull request and the build, instead of a review just before release. Problems found early are cheaper and faster to fix.",
+   "takeaway": "Earlier is cheaper.",
+   "scene": {
+    "type": "bars",
+    "title": "relative cost to fix",
+    "bars": [
+     {
+      "label": "in editor",
+      "value": 1
+     },
+     {
+      "label": "in PR",
+      "value": 5
+     },
+     {
+      "label": "before release",
+      "value": 20
+     },
+     {
+      "label": "in production",
+      "value": 100,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Cost grows the later it is found"
+   ]
+  },
+  {
+   "title": "The Security Gate pipeline",
+   "body": "On every pull request: scan for secrets, scan code for unsafe patterns (SAST), check dependencies for known vulnerabilities (SCA), scan the container image, and check infrastructure code. Critical findings block the merge.",
+   "takeaway": "Several scanners, one gate.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "PR",
+      "sub": "change"
+     },
+     {
+      "label": "Secrets scan",
+      "sub": "keys?"
+     },
+     {
+      "label": "SAST",
+      "sub": "code bugs"
+     },
+     {
+      "label": "SCA + image",
+      "sub": "known CVEs"
+     },
+     {
+      "label": "Gate",
+      "sub": "pass or block"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "Checks run on every PR"
+   ]
+  },
+  {
+   "title": "A failing gate blocks the vulnerable build",
+   "body": "The dependency scanner finds the JSON library's critical vulnerability (CVSS 9.8) with a fixed version available. The gate blocks the PR with a clear message; upgrading one line in the lock file makes it pass.",
+   "takeaway": "The gate stops it before release.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Gate blocks",
+     "items": [
+      "critical CVE found",
+      "merge not allowed",
+      "fix suggested"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "After upgrade",
+     "items": [
+      "library updated",
+      "scan clean",
+      "merge allowed"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Caught at the PR"
+   ]
+  },
+  {
+   "title": "Six scanners, six different questions",
+   "body": "Secret scanning: any keys? SAST: unsafe code? SCA: vulnerable libraries? Container scanning: vulnerable OS packages? IaC scanning: insecure cloud settings? DAST: is the running app attackable?",
+   "takeaway": "Each scanner answers one question.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Secrets",
+      "text": "leaked keys"
+     },
+     {
+      "title": "SAST",
+      "text": "unsafe code"
+     },
+     {
+      "title": "SCA",
+      "text": "vulnerable libraries",
+      "tone": "warn"
+     },
+     {
+      "title": "Container",
+      "text": "OS packages"
+     },
+     {
+      "title": "IaC",
+      "text": "cloud settings"
+     },
+     {
+      "title": "DAST",
+      "text": "running app"
+     }
+    ]
+   },
+   "captions": [
+    "Six kinds of scan"
+   ]
+  },
+  {
+   "title": "False positives, thresholds and speed",
+   "body": "Scanners raise findings that do not matter in context. Blocking on every low finding makes developers ignore the tool. Block on critical and high with a fix available, track the rest, and keep scans fast.",
+   "takeaway": "Strict where it matters, quiet elsewhere.",
+   "scene": {
+    "type": "bars",
+    "title": "findings",
+    "bars": [
+     {
+      "label": "critical",
+      "value": 1,
+      "highlight": true
+     },
+     {
+      "label": "high",
+      "value": 4
+     },
+     {
+      "label": "medium",
+      "value": 37
+     },
+     {
+      "label": "low",
+      "value": 210
+     }
+    ]
+   },
+   "captions": [
+    "Block the top, track the rest"
+   ]
+  },
+  {
+   "title": "Security gates in one picture",
+   "body": "Security checks run in the editor, on every pull request and in the build. Critical problems block the merge with a clear fix; everything else is tracked. Vulnerabilities are caught days before attackers can use them.",
+   "takeaway": "Automated, early, focused.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Editor",
+      "sub": "instant hints"
+     },
+     {
+      "label": "Pull request",
+      "sub": "scanners + gate"
+     },
+     {
+      "label": "Build",
+      "sub": "image scan"
+     },
+     {
+      "label": "Release",
+      "sub": "only clean builds"
+     }
+    ]
+   },
+   "captions": [
+    "Security at every stage"
+   ]
+  }
+ ]
+}

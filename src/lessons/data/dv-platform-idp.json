@@ -1,0 +1,220 @@
+{
+ "slug": "dv-platform-idp",
+ "title": "Platform Engineering & Internal Developer Platforms",
+ "summary": "Give developers a self-service paved road to production.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "08",
+ "moduleTitle": "Platform Engineering & GitOps",
+ "moduleSummary": "Paved roads for developers and Git as the source of truth.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Every team builds its own road",
+   "body": "Each of ShopKart's eight teams set up its own CI, Docker files, Kubernetes YAML and monitoring. Starting a new service takes three weeks, and every setup has different security gaps.",
+   "takeaway": "Everyone reinventing the same road.",
+   "scene": {
+    "type": "bars",
+    "title": "days to launch a new service",
+    "bars": [
+     {
+      "label": "no platform",
+      "value": 21,
+      "highlight": true
+     },
+     {
+      "label": "platform",
+      "value": 1
+     }
+    ]
+   },
+   "captions": [
+    "Weeks of setup per team"
+   ]
+  },
+  {
+   "title": "Platform engineering: a product for developers",
+   "body": "A platform team builds an internal developer platform (IDP): ready-made, secure building blocks and templates that product teams use through self-service, so they can focus on features.",
+   "takeaway": "The platform team serves developers as customers.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Product teams",
+      "sub": "build features"
+     },
+     {
+      "label": "Developer portal",
+      "sub": "self-service"
+     },
+     {
+      "label": "Platform",
+      "sub": "templates, pipelines"
+     },
+     {
+      "label": "Infrastructure",
+      "sub": "cloud, Kubernetes"
+     }
+    ]
+   },
+   "captions": [
+    "Layers of an IDP"
+   ]
+  },
+  {
+   "title": "From \"New service\" click to production",
+   "body": "A developer clicks \"New service\", picks the Python API template and names it. The platform creates the repo, CI pipeline, Kubernetes setup, dashboards and alerts. The first deploy reaches production in under an hour.",
+   "takeaway": "Minutes of clicks instead of weeks of setup.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Click",
+      "sub": "new service"
+     },
+     {
+      "label": "Template",
+      "sub": "Python API"
+     },
+     {
+      "label": "Repo + CI",
+      "sub": "created"
+     },
+     {
+      "label": "Deploy",
+      "sub": "production"
+     },
+     {
+      "label": "Dashboards",
+      "sub": "ready"
+     }
+    ],
+    "packet": "service"
+   },
+   "captions": [
+    "Self-service from start to finish"
+   ]
+  },
+  {
+   "title": "A Backstage software template",
+   "body": "In Backstage, a template asks a few questions (name, owner team, database needed?), fills in a skeleton project, opens the repository and registers the service in the catalogue automatically.",
+   "takeaway": "Templates encode best practice.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Inputs",
+      "text": "name, owner, DB?"
+     },
+     {
+      "title": "Skeleton",
+      "text": "code + Dockerfile + CI",
+      "tone": "good"
+     },
+     {
+      "title": "Repository",
+      "text": "created"
+     },
+     {
+      "title": "Catalog",
+      "text": "registered"
+     }
+    ]
+   },
+   "captions": [
+    "What a template does"
+   ]
+  },
+  {
+   "title": "Portal, catalog, templates and guardrails",
+   "body": "The portal is the front door. The catalogue lists every service with its owner and docs. Templates create new things the right way. Guardrails such as security scans and resource limits are built in, not optional.",
+   "takeaway": "Four parts of a good platform.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Portal",
+      "text": "one front door"
+     },
+     {
+      "title": "Catalog",
+      "text": "who owns what"
+     },
+     {
+      "title": "Templates",
+      "text": "golden paths",
+      "tone": "good"
+     },
+     {
+      "title": "Guardrails",
+      "text": "built-in security",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Platform building blocks"
+   ]
+  },
+  {
+   "title": "Treat the platform as a product",
+   "body": "A platform nobody wants to use fails. Interview developers, measure adoption and lead time, keep the paved road optional but much easier than going alone, and improve it like any product.",
+   "takeaway": "Earn adoption; do not force it.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Platform as a project",
+     "items": [
+      "built once",
+      "mandated",
+      "teams work around it"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Platform as a product",
+     "items": [
+      "user research",
+      "easiest path",
+      "teams choose it"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Mindset matters"
+   ]
+  },
+  {
+   "title": "Self-service on a paved road",
+   "body": "Developers start services from templates, deploy through shared pipelines with built-in security and monitoring, and find everything in one catalogue. The platform team keeps the road smooth.",
+   "takeaway": "Fast for developers, safe by default.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Developer",
+      "sub": "self-service"
+     },
+     {
+      "label": "Portal",
+      "sub": "templates"
+     },
+     {
+      "label": "Golden path",
+      "sub": "CI + deploy"
+     },
+     {
+      "label": "Production",
+      "sub": "secure, observed"
+     }
+    ],
+    "packet": "service"
+   },
+   "captions": [
+    "The paved road"
+   ]
+  }
+ ]
+}

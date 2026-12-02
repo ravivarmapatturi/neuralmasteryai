@@ -1,0 +1,211 @@
+{
+ "slug": "dv-observability",
+ "title": "Observability: Metrics, Logs & Traces",
+ "summary": "See inside production: what is slow, what is failing, and why.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "07",
+ "moduleTitle": "Observability & Incidents",
+ "moduleSummary": "See what production is doing and handle incidents calmly.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Checkout is slow and nobody knows where",
+   "body": "Customers say checkout takes 8 seconds. The web team blames the database, the database team blames payments, payments blames the network. Without data, everyone guesses.",
+   "takeaway": "Without telemetry, everyone guesses.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds per checkout",
+    "bars": [
+     {
+      "label": "normal",
+      "value": 1.2
+     },
+     {
+      "label": "today",
+      "value": 8,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Slow, but where?"
+   ]
+  },
+  {
+   "title": "Three signals: metrics, logs and traces",
+   "body": "Metrics are numbers over time, good for dashboards and alerts. Logs are detailed event records, good for exact errors. Traces follow one request across services, good for finding where time goes.",
+   "takeaway": "Each signal answers a different question.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Metrics",
+      "text": "how much? how fast?"
+     },
+     {
+      "title": "Logs",
+      "text": "what exactly happened?"
+     },
+     {
+      "title": "Traces",
+      "text": "where did the time go?",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three complementary signals"
+   ]
+  },
+  {
+   "title": "A trace shows where the time goes",
+   "body": "A trace of one slow checkout shows: web 40 ms, cart 60 ms, payment 7.6 seconds, of which 7.5 seconds is waiting for the fraud-check API. The problem is clear at a glance.",
+   "takeaway": "Traces point straight at the slow part.",
+   "scene": {
+    "type": "bars",
+    "title": "ms in one checkout",
+    "bars": [
+     {
+      "label": "web",
+      "value": 40
+     },
+     {
+      "label": "cart",
+      "value": 60
+     },
+     {
+      "label": "payment",
+      "value": 100
+     },
+     {
+      "label": "fraud API",
+      "value": 7500,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "The fraud API is the bottleneck"
+   ]
+  },
+  {
+   "title": "Alert on the symptom, then follow the trace",
+   "body": "Alert on what users feel, such as \"p95 checkout time above 3 seconds\", not on every CPU spike. When it fires, open example traces from that time to find the cause, then logs for the exact error.",
+   "takeaway": "Symptoms for alerts, traces and logs for causes.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Alert",
+      "sub": "p95 > 3 s"
+     },
+     {
+      "label": "Dashboard",
+      "sub": "which service"
+     },
+     {
+      "label": "Trace",
+      "sub": "which call"
+     },
+     {
+      "label": "Logs",
+      "sub": "exact error"
+     }
+    ],
+    "packet": "investigation"
+   },
+   "captions": [
+    "From alert to root cause"
+   ]
+  },
+  {
+   "title": "RED, USE and the OpenTelemetry pipeline",
+   "body": "RED for services: Rate, Errors, Duration. USE for resources: Utilization, Saturation, Errors. OpenTelemetry SDKs in each service send all three signals to a collector, which exports them to your tools.",
+   "takeaway": "Standard metrics, standard pipeline.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Services",
+      "sub": "OTel SDK"
+     },
+     {
+      "label": "Collector",
+      "sub": "batch + filter"
+     },
+     {
+      "label": "Backends",
+      "sub": "metrics, logs, traces"
+     },
+     {
+      "label": "Dashboards",
+      "sub": "RED + USE"
+     }
+    ],
+    "packet": "telemetry"
+   },
+   "captions": [
+    "One pipeline for all signals"
+   ]
+  },
+  {
+   "title": "Cardinality, noisy alerts and leaky logs",
+   "body": "Adding user id as a metric label creates millions of time series and huge bills. Alerting on every small spike trains people to ignore pages. Logging full requests can leak passwords and card numbers.",
+   "takeaway": "Three ways observability goes wrong.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "High cardinality",
+      "text": "no user id labels",
+      "tone": "bad"
+     },
+     {
+      "title": "Noisy alerts",
+      "text": "page on symptoms only",
+      "tone": "warn"
+     },
+     {
+      "title": "Leaky logs",
+      "text": "mask personal data",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Avoid these"
+   ]
+  },
+  {
+   "title": "Observability in one picture",
+   "body": "Services emit metrics, logs and traces through OpenTelemetry. Symptom alerts page people, traces locate the slow or failing part, and logs show the exact error.",
+   "takeaway": "See it, find it, fix it.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Alerts",
+      "sub": "user symptoms"
+     },
+     {
+      "label": "Metrics",
+      "sub": "RED + USE"
+     },
+     {
+      "label": "Traces",
+      "sub": "where time goes"
+     },
+     {
+      "label": "Logs",
+      "sub": "exact errors"
+     }
+    ]
+   },
+   "captions": [
+    "The observability stack"
+   ]
+  }
+ ]
+}

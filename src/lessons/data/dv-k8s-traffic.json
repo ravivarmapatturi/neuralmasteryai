@@ -1,0 +1,257 @@
+{
+ "slug": "dv-k8s-traffic",
+ "title": "Kubernetes Networking & Helm",
+ "summary": "Give changing Pods a stable address, route outside traffic in, and package apps with Helm.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "04",
+ "moduleTitle": "Containers & Kubernetes",
+ "moduleSummary": "Package apps in containers and run them on a cluster.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A hard-coded Pod IP stops working",
+   "body": "The cart service calls checkout at 10.244.1.17. When that Pod is replaced during an update, it gets a new IP and cart starts failing. Pod IPs change all the time.",
+   "takeaway": "Never depend on a Pod IP.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "cart calls 10.244.1.17",
+      "tone": "neutral"
+     },
+     {
+      "label": "Pod replaced",
+      "tone": "warn"
+     },
+     {
+      "label": "new IP .2.31",
+      "tone": "neutral"
+     },
+     {
+      "label": "cart fails",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Pod IPs are temporary"
+   ]
+  },
+  {
+   "title": "A Service: one stable address for many Pods",
+   "body": "A Service gives a group of Pods one stable name and IP, like checkout.shop.svc. It picks Pods by labels and load-balances across whichever ones are healthy right now.",
+   "takeaway": "Services give stable names.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "cart",
+      "label": "Cart",
+      "x": -3.3,
+      "y": 0
+     },
+     {
+      "id": "svc",
+      "label": "Service checkout",
+      "x": -0.6,
+      "y": 0
+     },
+     {
+      "id": "p1",
+      "label": "Pod 1",
+      "x": 2.6,
+      "y": 1.4
+     },
+     {
+      "id": "p2",
+      "label": "Pod 2",
+      "x": 2.6,
+      "y": 0
+     },
+     {
+      "id": "p3",
+      "label": "Pod 3",
+      "x": 2.6,
+      "y": -1.4
+     }
+    ],
+    "edges": [
+     [
+      "cart",
+      "svc"
+     ],
+     [
+      "svc",
+      "p1"
+     ],
+     [
+      "svc",
+      "p2"
+     ],
+     [
+      "svc",
+      "p3"
+     ]
+    ],
+    "path": [
+     "cart",
+     "svc",
+     "p2"
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "One name, many Pods"
+   ]
+  },
+  {
+   "title": "From a browser to a Pod, hop by hop",
+   "body": "A browser resolves shop.example.com to the cloud load balancer, which forwards to the Ingress controller, which routes /checkout to the checkout Service, which picks a healthy Pod.",
+   "takeaway": "Outside traffic passes several hops.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Browser",
+      "sub": "shop.example.com"
+     },
+     {
+      "label": "Load balancer",
+      "sub": "cloud"
+     },
+     {
+      "label": "Ingress",
+      "sub": "/checkout"
+     },
+     {
+      "label": "Service",
+      "sub": "checkout"
+     },
+     {
+      "label": "Pod",
+      "sub": "handles it"
+     }
+    ],
+    "packet": "request",
+    "returnPacket": "response"
+   },
+   "captions": [
+    "Hop by hop into the cluster"
+   ]
+  },
+  {
+   "title": "Two small manifests expose checkout",
+   "body": "One YAML manifest defines a Service selecting Pods with label app=checkout on port 8080. Another defines an Ingress rule sending shop.example.com/checkout to that Service.",
+   "takeaway": "A Service and an Ingress are enough.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Service",
+      "text": "selector app=checkout, port 8080"
+     },
+     {
+      "title": "Ingress",
+      "text": "/checkout to checkout:8080",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Two short files"
+   ]
+  },
+  {
+   "title": "Service types, config and Helm",
+   "body": "ClusterIP Services are internal only; LoadBalancer ones get an external IP. ConfigMaps and Secrets hold settings. Helm packages all the YAML for an app into a chart with values per environment.",
+   "takeaway": "Types, config, packaging.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "ClusterIP",
+      "text": "internal only"
+     },
+     {
+      "title": "LoadBalancer",
+      "text": "external IP"
+     },
+     {
+      "title": "ConfigMap/Secret",
+      "text": "settings"
+     },
+     {
+      "title": "Helm chart",
+      "text": "package + values",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "More building blocks"
+   ]
+  },
+  {
+   "title": "Selector typos and \"no endpoints\"",
+   "body": "If the Service selector says app=checkout but Pods are labelled app=check-out, the Service matches nothing and requests fail with \"no endpoints\". kubectl get endpoints shows an empty list.",
+   "takeaway": "Labels must match exactly.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Typo",
+     "items": [
+      "selector app=checkout",
+      "Pods app=check-out",
+      "no endpoints"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Fixed",
+     "items": [
+      "labels match",
+      "3 endpoints",
+      "traffic flows"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A one-character bug"
+   ]
+  },
+  {
+   "title": "Cluster traffic in one picture",
+   "body": "Outside traffic enters through a load balancer and Ingress, Services give stable names and balance across Pods, and Helm packages the whole setup per environment.",
+   "takeaway": "Stable names for changing Pods.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Load balancer",
+      "sub": "public IP"
+     },
+     {
+      "label": "Ingress",
+      "sub": "routes by path"
+     },
+     {
+      "label": "Service",
+      "sub": "stable name"
+     },
+     {
+      "label": "Pods",
+      "sub": "come and go"
+     }
+    ],
+    "packet": "request",
+    "roundtrip": true
+   },
+   "captions": [
+    "Traffic layers"
+   ]
+  }
+ ]
+}

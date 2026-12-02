@@ -1,0 +1,211 @@
+{
+ "slug": "dv-slo-chaos",
+ "title": "SLOs, Error Budgets, Incidents & Chaos",
+ "summary": "Agree how reliable is reliable enough, handle incidents calmly, and test failure on purpose.",
+ "minutes": 8,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "07",
+ "moduleTitle": "Observability & Incidents",
+ "moduleSummary": "See what production is doing and handle incidents calmly.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Aim for 100% and fight every blip",
+   "body": "ShopKart's team treats every error as an emergency. They get paged for single failed requests at 3 am, stop shipping features, and still never reach 100%, because nothing does.",
+   "takeaway": "100% is the wrong target.",
+   "scene": {
+    "type": "bars",
+    "title": "pages per week",
+    "bars": [
+     {
+      "label": "aim 100%",
+      "value": 45,
+      "highlight": true
+     },
+     {
+      "label": "with an SLO",
+      "value": 4
+     }
+    ]
+   },
+   "captions": [
+    "Chasing perfect burns people out"
+   ]
+  },
+  {
+   "title": "SLI, SLO, SLA and the error budget",
+   "body": "SLI: what you measure, such as the share of successful checkouts. SLO: the target, such as 99.9% over 30 days. SLA: a promise to customers with penalties. Error budget: the 0.1% you are allowed to fail, about 43 minutes a month.",
+   "takeaway": "The budget is the allowed failure.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "SLI",
+      "text": "successful checkouts %"
+     },
+     {
+      "title": "SLO",
+      "text": "99.9% per 30 days",
+      "tone": "good"
+     },
+     {
+      "title": "SLA",
+      "text": "promise with penalties"
+     },
+     {
+      "title": "Error budget",
+      "text": "0.1% = 43 min/month",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Four related ideas"
+   ]
+  },
+  {
+   "title": "Burn rate: how fast is the budget going?",
+   "body": "Burn rate compares how fast you are spending the error budget with the allowed pace. A burn rate of 1 uses it up in exactly 30 days. A rate of 14 would use the whole month's budget in about 2 days, which is worth a page.",
+   "takeaway": "Page on fast burn, not on blips.",
+   "scene": {
+    "type": "bars",
+    "title": "days to use the budget",
+    "bars": [
+     {
+      "label": "burn rate 1",
+      "value": 30
+     },
+     {
+      "label": "burn rate 6",
+      "value": 5
+     },
+     {
+      "label": "burn rate 14",
+      "value": 2.1,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Faster burn, sooner page"
+   ]
+  },
+  {
+   "title": "An SLO-based page, and a calm incident",
+   "body": "At 20:14 the checkout burn rate jumps to 20, so the on-call engineer is paged. She declares an incident, a commander coordinates, a fix is found, and the burn rate returns to normal by 20:40. Only 15% of the monthly budget was used.",
+   "takeaway": "One meaningful page, a structured response.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "20:14 fast burn",
+      "tone": "bad"
+     },
+     {
+      "label": "20:16 incident",
+      "tone": "warn"
+     },
+     {
+      "label": "20:31 fix applied",
+      "tone": "good"
+     },
+     {
+      "label": "20:40 normal",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "A calm, structured incident"
+   ]
+  },
+  {
+   "title": "Incident roles and the blameless postmortem",
+   "body": "During an incident: a commander coordinates, an operations lead fixes, a communications lead updates customers. Afterwards, a blameless postmortem asks how the system allowed the failure, not who to blame, and lists concrete actions.",
+   "takeaway": "Clear roles during, honest learning after.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Commander",
+      "text": "coordinates"
+     },
+     {
+      "title": "Ops lead",
+      "text": "fixes"
+     },
+     {
+      "title": "Comms lead",
+      "text": "updates users"
+     },
+     {
+      "title": "Postmortem",
+      "text": "blameless, actions",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Roles and learning"
+   ]
+  },
+  {
+   "title": "Chaos engineering: break it, safely",
+   "body": "Chaos engineering deliberately injects failures, such as killing a pod or adding 500 ms of network delay, in a controlled way, to check that the system really survives them. Start small in staging, then in production with a quick off switch.",
+   "takeaway": "Find weaknesses before real incidents do.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Hypothesis",
+      "sub": "survives pod loss"
+     },
+     {
+      "label": "Inject",
+      "sub": "kill 1 pod"
+     },
+     {
+      "label": "Observe",
+      "sub": "SLO steady?"
+     },
+     {
+      "label": "Learn",
+      "sub": "fix weak spots"
+     }
+    ],
+    "packet": "experiment"
+   },
+   "captions": [
+    "A controlled experiment"
+   ]
+  },
+  {
+   "title": "Reliability as a budget you can spend",
+   "body": "SLOs define how reliable is enough, error budgets turn the rest into room for change, burn-rate alerts page only when it matters, incidents follow clear roles, and chaos experiments find weaknesses early.",
+   "takeaway": "Reliable enough, and still shipping.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Budget left",
+     "items": [
+      "ship features",
+      "run experiments"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Budget spent",
+     "items": [
+      "freeze risky changes",
+      "focus on reliability"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "The budget guides decisions"
+   ]
+  }
+ ]
+}

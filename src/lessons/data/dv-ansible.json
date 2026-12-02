@@ -1,0 +1,205 @@
+{
+ "slug": "dv-ansible",
+ "title": "Ansible & Configuration Management",
+ "summary": "Configure many servers the same way, safely and repeatably.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "03",
+ "moduleTitle": "Infrastructure as Code",
+ "moduleSummary": "Describe servers and networks in code and keep them in sync.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Patching 20 servers with a shell loop",
+   "body": "An engineer patches 20 web servers with a shell loop over SSH. Two servers time out halfway, nobody notices, and weeks later those two run an old OpenSSL version with a known hole.",
+   "takeaway": "Ad-hoc scripts leave servers inconsistent.",
+   "scene": {
+    "type": "bars",
+    "title": "servers patched",
+    "bars": [
+     {
+      "label": "planned",
+      "value": 20
+     },
+     {
+      "label": "actually",
+      "value": 18,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Two servers silently missed"
+   ]
+  },
+  {
+   "title": "Provisioning builds it, configuration fills it",
+   "body": "Provisioning tools like Terraform create servers. Configuration management tools like Ansible set them up: install packages, write config files, start services. Many teams use both together.",
+   "takeaway": "Create with Terraform, configure with Ansible.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Terraform",
+      "sub": "create VMs"
+     },
+     {
+      "label": "Ansible",
+      "sub": "configure"
+     },
+     {
+      "label": "Ready servers",
+      "sub": "nginx running"
+     }
+    ],
+    "packet": "servers"
+   },
+   "captions": [
+    "Two tools, two jobs"
+   ]
+  },
+  {
+   "title": "Inventory, playbook, tasks over SSH",
+   "body": "An inventory lists the servers. A playbook lists tasks in order, such as \"install nginx\" and \"copy config\". Ansible connects over SSH, runs each task on each server, and reports changed, ok or failed.",
+   "takeaway": "Inventory + playbook + SSH.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Inventory",
+      "sub": "web1..web20"
+     },
+     {
+      "label": "Playbook",
+      "sub": "patch_web.yml"
+     },
+     {
+      "label": "Tasks",
+      "sub": "apt upgrade, restart"
+     },
+     {
+      "label": "SSH",
+      "sub": "to each server"
+     }
+    ]
+   },
+   "captions": [
+    "How Ansible works"
+   ]
+  },
+  {
+   "title": "One playbook patches every web server",
+   "body": "The playbook upgrades OpenSSL on all 20 web servers, 5 at a time, and stops if more than one fails. The report shows 20 changed, 0 failed, so nothing is silently missed.",
+   "takeaway": "Every server, with a clear report.",
+   "scene": {
+    "type": "bars",
+    "title": "result per server",
+    "bars": [
+     {
+      "label": "changed",
+      "value": 20,
+      "highlight": true
+     },
+     {
+      "label": "failed",
+      "value": 0
+     },
+     {
+      "label": "unreachable",
+      "value": 0
+     }
+    ]
+   },
+   "captions": [
+    "A clean, complete run"
+   ]
+  },
+  {
+   "title": "Roles, handlers and mutable vs immutable",
+   "body": "Roles package reusable setups like \"nginx\". Handlers run only when something changed, such as restarting nginx after its config changes. Mutable servers are updated in place; immutable ones are replaced with a fresh image instead.",
+   "takeaway": "Reusable roles; update or replace.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Mutable",
+     "items": [
+      "patch in place",
+      "Ansible updates",
+      "can drift over time"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Immutable",
+     "items": [
+      "build new image",
+      "replace servers",
+      "never drifts"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two ways to keep servers current"
+   ]
+  },
+  {
+   "title": "Non-idempotent tasks and leaked passwords",
+   "body": "A task that appends a line every run makes config files grow forever: it is not idempotent. Passwords written in plain playbooks leak through Git. Use modules that check state first, and Ansible Vault for secrets.",
+   "takeaway": "Same result every run; secrets encrypted.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Idempotent",
+      "text": "same result each run",
+      "tone": "good"
+     },
+     {
+      "title": "Avoid raw shell",
+      "text": "use modules"
+     },
+     {
+      "title": "Ansible Vault",
+      "text": "encrypt secrets",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Two classic mistakes"
+   ]
+  },
+  {
+   "title": "Configuration management in one picture",
+   "body": "Terraform creates servers, Ansible configures them from an inventory and playbooks, idempotent tasks give the same result every time, and secrets stay encrypted.",
+   "takeaway": "Consistent servers, every run.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Inventory",
+      "sub": "which servers"
+     },
+     {
+      "label": "Playbook",
+      "sub": "what to do"
+     },
+     {
+      "label": "Run",
+      "sub": "over SSH"
+     },
+     {
+      "label": "Report",
+      "sub": "changed / ok"
+     }
+    ],
+    "packet": "task"
+   },
+   "captions": [
+    "The configuration loop"
+   ]
+  }
+ ]
+}

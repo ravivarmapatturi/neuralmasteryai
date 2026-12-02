@@ -1,0 +1,242 @@
+{
+ "slug": "dv-cloud-network",
+ "title": "Cloud Networking: VPCs, Subnets & Load Balancers",
+ "summary": "Private networks in the cloud, and how requests reach your app safely.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "05",
+ "moduleTitle": "Cloud Architecture & Networking",
+ "moduleSummary": "Private networks, load balancers and least-privilege access.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "ShopKart's database has a public IP",
+   "body": "A scan shows ShopKart's order database reachable from the internet on port 5432. Password-guessing bots hit it thousands of times a day. It should never have been public.",
+   "takeaway": "Databases do not belong on the internet.",
+   "scene": {
+    "type": "bars",
+    "title": "login attempts per day",
+    "bars": [
+     {
+      "label": "private DB",
+      "value": 0
+     },
+     {
+      "label": "public DB",
+      "value": 4800,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Public means constant attack"
+   ]
+  },
+  {
+   "title": "A VPC is your private network in the cloud",
+   "body": "A VPC (virtual network) is your own private address space, like 10.0.0.0/16. Inside it, public subnets hold things that face the internet and private subnets hold apps and databases.",
+   "takeaway": "Public subnet for the front, private for the rest.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Internet",
+      "sub": "users"
+     },
+     {
+      "label": "Public subnet",
+      "sub": "load balancer"
+     },
+     {
+      "label": "Private subnet",
+      "sub": "app servers"
+     },
+     {
+      "label": "Private subnet",
+      "sub": "database"
+     }
+    ],
+    "packet": "request",
+    "roundtrip": true
+   },
+   "captions": [
+    "Layers of a VPC"
+   ]
+  },
+  {
+   "title": "Follow one request through the network map",
+   "body": "A user request reaches the load balancer in the public subnet, which forwards it to an app server in a private subnet, which queries the database in another private subnet. Only the load balancer is reachable from outside.",
+   "takeaway": "Only the front door is public.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "User",
+      "sub": "internet"
+     },
+     {
+      "label": "Load balancer",
+      "sub": "public"
+     },
+     {
+      "label": "App server",
+      "sub": "private"
+     },
+     {
+      "label": "Database",
+      "sub": "private"
+     }
+    ],
+    "packet": "request",
+    "returnPacket": "response"
+   },
+   "captions": [
+    "One request, three zones"
+   ]
+  },
+  {
+   "title": "Leo builds the network as code",
+   "body": "Leo writes Terraform for the VPC: one /16 network, two public /24 subnets, four private /24 subnets across two zones, and route tables. Reviewing it in a PR catches a subnet accidentally marked public.",
+   "takeaway": "Networks belong in code too.",
+   "scene": {
+    "type": "bars",
+    "title": "subnets",
+    "bars": [
+     {
+      "label": "public",
+      "value": 2
+     },
+     {
+      "label": "private",
+      "value": 4,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Most things are private"
+   ]
+  },
+  {
+   "title": "Firewalls, load balancers and DNS",
+   "body": "Security groups act as firewalls per resource: the database only accepts port 5432 from app servers. Load balancers spread traffic and check health. DNS maps shop.example.com to the load balancer.",
+   "takeaway": "Each piece controls one part of the path.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Security group",
+      "text": "DB: 5432 from app only",
+      "tone": "good"
+     },
+     {
+      "title": "Load balancer",
+      "text": "spread + health checks"
+     },
+     {
+      "title": "DNS",
+      "text": "name to address"
+     }
+    ]
+   },
+   "captions": [
+    "Network building blocks"
+   ]
+  },
+  {
+   "title": "Why the private app can't reach the internet",
+   "body": "App servers in private subnets need to download updates, but have no public IP. A NAT gateway lets them make outbound connections while staying unreachable from outside.",
+   "takeaway": "NAT for outbound only.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "App server",
+      "sub": "private"
+     },
+     {
+      "label": "NAT gateway",
+      "sub": "outbound only"
+     },
+     {
+      "label": "Internet",
+      "sub": "package repo"
+     }
+    ],
+    "packet": "download"
+   },
+   "captions": [
+    "Out yes, in no"
+   ]
+  },
+  {
+   "title": "Cloud networking in one picture",
+   "body": "Users reach only the load balancer in a public subnet. Apps and databases sit in private subnets protected by security groups, with NAT for outbound traffic and DNS pointing users to the front door.",
+   "takeaway": "Small public front, private everything else.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "u",
+      "label": "Users",
+      "x": -3.6,
+      "y": 0
+     },
+     {
+      "id": "lb",
+      "label": "Load balancer",
+      "x": -1.2,
+      "y": 0
+     },
+     {
+      "id": "app",
+      "label": "App servers",
+      "x": 1.2,
+      "y": 0
+     },
+     {
+      "id": "db",
+      "label": "Database",
+      "x": 3.6,
+      "y": 0
+     },
+     {
+      "id": "nat",
+      "label": "NAT",
+      "x": 1.2,
+      "y": -1.6
+     }
+    ],
+    "edges": [
+     [
+      "u",
+      "lb"
+     ],
+     [
+      "lb",
+      "app"
+     ],
+     [
+      "app",
+      "db"
+     ],
+     [
+      "app",
+      "nat"
+     ]
+    ],
+    "path": [
+     "u",
+     "lb",
+     "app",
+     "db"
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "The whole network"
+   ]
+  }
+ ]
+}

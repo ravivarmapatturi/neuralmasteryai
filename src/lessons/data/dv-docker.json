@@ -1,0 +1,209 @@
+{
+ "slug": "dv-docker",
+ "title": "Docker & Container Images",
+ "summary": "Package an app with everything it needs, so it runs the same everywhere.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "04",
+ "moduleTitle": "Containers & Kubernetes",
+ "moduleSummary": "Package apps in containers and run them on a cluster.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "\"It works on my machine\"",
+   "body": "The checkout service runs on a developer's laptop with Python 3.12 but fails on the server with Python 3.9 and a different OpenSSL. Every environment is slightly different.",
+   "takeaway": "Environments differ; apps break.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Without containers",
+     "items": [
+      "laptop: Python 3.12",
+      "server: Python 3.9",
+      "different libraries"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With a container",
+     "items": [
+      "same image everywhere",
+      "same Python, same libs",
+      "runs the same"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Ship the environment too"
+   ]
+  },
+  {
+   "title": "Ship the environment with the app",
+   "body": "A container image bundles the app with its runtime, libraries and settings. A container is a running instance of the image, isolated from other processes on the same machine.",
+   "takeaway": "Image = app + environment.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Your app",
+      "sub": "checkout service"
+     },
+     {
+      "label": "Libraries",
+      "sub": "requests, flask"
+     },
+     {
+      "label": "Runtime",
+      "sub": "Python 3.12"
+     },
+     {
+      "label": "Base OS",
+      "sub": "Debian slim"
+     }
+    ]
+   },
+   "captions": [
+    "Everything in one image"
+   ]
+  },
+  {
+   "title": "An image is a stack of layers",
+   "body": "Each Dockerfile instruction adds a read-only layer. Layers are cached and shared, so if only your code changed, Docker reuses the base, runtime and library layers and rebuilds just the top one.",
+   "takeaway": "Order layers from least to most changing.",
+   "scene": {
+    "type": "stack",
+    "title": "image layers",
+    "items": [
+     {
+      "label": "debian-slim"
+     },
+     {
+      "label": "python 3.12"
+     },
+     {
+      "label": "pip install"
+     },
+     {
+      "label": "app code"
+     }
+    ],
+    "vertical": true
+   },
+   "captions": [
+    "Only the top layer changes often"
+   ]
+  },
+  {
+   "title": "Multi-stage: ship the app, not the toolchain",
+   "body": "A build stage has compilers and dev tools; the final stage copies only the built app into a small runtime image. ShopKart's image shrank from 1.2 GB to 140 MB and has far fewer packages to patch.",
+   "takeaway": "Build big, ship small.",
+   "scene": {
+    "type": "bars",
+    "title": "image size (MB)",
+    "bars": [
+     {
+      "label": "single stage",
+      "value": 1200
+     },
+     {
+      "label": "multi-stage",
+      "value": 140,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Much smaller final image"
+   ]
+  },
+  {
+   "title": "Tags, digests, registries and runtimes",
+   "body": "Images are pushed to a registry such as Docker Hub, GHCR or Azure Container Registry, under a name and tag (checkout:2.4.1). The digest identifies the exact bytes. A runtime like containerd runs them.",
+   "takeaway": "Registries store images; runtimes run them.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Build",
+      "sub": "Dockerfile"
+     },
+     {
+      "label": "Tag",
+      "sub": "checkout:2.4.1"
+     },
+     {
+      "label": "Registry",
+      "sub": "stored"
+     },
+     {
+      "label": "Runtime",
+      "sub": "containerd runs it"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "From build to running container"
+   ]
+  },
+  {
+   "title": "Root users, \"latest\" and secrets in layers",
+   "body": "Running as root makes a break-in worse. The \"latest\" tag changes under you, so builds are not repeatable. A secret copied in an early layer stays in the image even if deleted later. Use a non-root user, pinned tags and build secrets.",
+   "takeaway": "Three common image mistakes.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Run as non-root",
+      "text": "USER app",
+      "tone": "good"
+     },
+     {
+      "title": "Pin versions",
+      "text": "not :latest"
+     },
+     {
+      "title": "No secrets in layers",
+      "text": "use build secrets",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Avoid these"
+   ]
+  },
+  {
+   "title": "Container images in one picture",
+   "body": "A Dockerfile builds a layered image with the app and its environment, multi-stage builds keep it small, the image is pushed to a registry with a tag and digest, and runs identically on any host.",
+   "takeaway": "Build once, run anywhere.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Dockerfile",
+      "sub": "recipe"
+     },
+     {
+      "label": "Image",
+      "sub": "layers"
+     },
+     {
+      "label": "Registry",
+      "sub": "tag + digest"
+     },
+     {
+      "label": "Container",
+      "sub": "running"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "The container lifecycle"
+   ]
+  }
+ ]
+}

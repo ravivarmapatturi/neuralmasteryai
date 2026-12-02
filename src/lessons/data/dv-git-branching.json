@@ -1,0 +1,214 @@
+{
+ "slug": "dv-git-branching",
+ "title": "Branching Strategies: GitFlow vs Trunk-Based",
+ "summary": "How teams organise branches, and why small, frequent merges usually win.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "01",
+ "moduleTitle": "Version Control & Collaboration",
+ "moduleSummary": "How teams branch, review and protect their code.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Three days of merging before every release",
+   "body": "ShopKart's six developers each work on a feature branch for three weeks. Before every release they spend three days fixing merge conflicts, because each branch changed the same checkout files in different ways.",
+   "takeaway": "Long-lived branches create painful merges.",
+   "scene": {
+    "type": "bars",
+    "title": "days",
+    "bars": [
+     {
+      "label": "coding",
+      "value": 15
+     },
+     {
+      "label": "merging",
+      "value": 3,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Weeks apart, then days of conflicts"
+   ]
+  },
+  {
+   "title": "Commits, branches and merges",
+   "body": "A commit is a saved snapshot of the code. A branch is a movable label pointing to a line of commits, so work can happen in parallel. A merge combines two lines of work into one.",
+   "takeaway": "Branches let work run in parallel; merges bring it back together.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "main",
+      "sub": "commit A"
+     },
+     {
+      "label": "feature",
+      "sub": "commits B, C"
+     },
+     {
+      "label": "merge",
+      "sub": "combine"
+     },
+     {
+      "label": "main",
+      "sub": "A+B+C"
+     }
+    ],
+    "packet": "commits"
+   },
+   "captions": [
+    "Work splits off and joins back"
+   ]
+  },
+  {
+   "title": "GitFlow: five kinds of branch",
+   "body": "GitFlow uses main for releases, develop for integration, feature branches for new work, release branches to stabilise a version, and hotfix branches for urgent fixes. It suits products with planned, versioned releases.",
+   "takeaway": "GitFlow gives structure for scheduled releases.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "main",
+      "sub": "released versions"
+     },
+     {
+      "label": "hotfix",
+      "sub": "urgent fixes"
+     },
+     {
+      "label": "release",
+      "sub": "stabilise v2.4"
+     },
+     {
+      "label": "develop",
+      "sub": "integration"
+     },
+     {
+      "label": "feature/*",
+      "sub": "new work"
+     }
+    ]
+   },
+   "captions": [
+    "Five branch types, five jobs"
+   ]
+  },
+  {
+   "title": "Trunk-based: merge small and often",
+   "body": "In trunk-based development everyone merges small changes into main at least daily. Unfinished features hide behind feature flags. Conflicts stay tiny because nobody drifts far from main.",
+   "takeaway": "Small, daily merges keep conflicts tiny.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "GitFlow",
+     "items": [
+      "branches live weeks",
+      "big merges",
+      "planned releases"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Trunk-based",
+     "items": [
+      "merge daily",
+      "tiny conflicts",
+      "deploy any time"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two philosophies"
+   ]
+  },
+  {
+   "title": "Merge, rebase or squash?",
+   "body": "A merge commit keeps the full branch history. Rebase replays your commits on top of main for a straight line. Squash turns a branch into a single commit. Many teams squash pull requests to keep main readable.",
+   "takeaway": "Choose one style and stick with it.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Merge",
+      "text": "keeps all history"
+     },
+     {
+      "title": "Rebase",
+      "text": "straight line"
+     },
+     {
+      "title": "Squash",
+      "text": "one tidy commit",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three ways to combine work"
+   ]
+  },
+  {
+   "title": "Long branches and rewritten history",
+   "body": "Branches that live for weeks drift away from main. Rebasing or force-pushing a branch others already use rewrites history under their feet and can lose their work. Never rewrite shared branches.",
+   "takeaway": "Keep branches short; never rewrite shared history.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "branch created",
+      "tone": "neutral"
+     },
+     {
+      "label": "3 weeks apart",
+      "tone": "warn"
+     },
+     {
+      "label": "force-push",
+      "tone": "bad"
+     },
+     {
+      "label": "teammate loses work",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "How history gets lost"
+   ]
+  },
+  {
+   "title": "Branching strategy in one picture",
+   "body": "Short feature branches, frequent merges to main, feature flags for unfinished work, and a consistent merge style. GitFlow fits scheduled releases; trunk-based fits teams that deploy many times a day.",
+   "takeaway": "Short branches, frequent merges.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Branch",
+      "sub": "small change"
+     },
+     {
+      "label": "Pull request",
+      "sub": "review"
+     },
+     {
+      "label": "Merge",
+      "sub": "into main"
+     },
+     {
+      "label": "Deploy",
+      "sub": "often"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "The healthy cycle"
+   ]
+  }
+ ]
+}

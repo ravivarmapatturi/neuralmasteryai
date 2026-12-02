@@ -1,0 +1,217 @@
+{
+ "slug": "dv-kubernetes",
+ "title": "Kubernetes Fundamentals",
+ "summary": "Tell a cluster what you want running, and let it keep it that way.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "04",
+ "moduleTitle": "Containers & Kubernetes",
+ "moduleSummary": "Package apps in containers and run them on a cluster.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Containers on three hosts, managed by hand",
+   "body": "ShopKart runs 12 containers on three servers by hand. When a server dies at night, its containers stay down until someone wakes up, notices, and restarts them elsewhere.",
+   "takeaway": "Manual container placement does not heal itself.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "server 2 dies",
+      "tone": "bad"
+     },
+     {
+      "label": "4 containers down",
+      "tone": "bad"
+     },
+     {
+      "label": "engineer paged",
+      "tone": "warn"
+     },
+     {
+      "label": "restarted by hand",
+      "tone": "neutral"
+     }
+    ]
+   },
+   "captions": [
+    "Downtime until a human acts"
+   ]
+  },
+  {
+   "title": "Say what you want; the cluster makes it so",
+   "body": "Kubernetes is declarative: you say \"run 3 copies of checkout:2.4.1\". Controllers constantly compare that desired state with what is running and fix any difference.",
+   "takeaway": "Desired state, continuously enforced.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "You",
+      "sub": "3 replicas"
+     },
+     {
+      "label": "API server",
+      "sub": "stores desire"
+     },
+     {
+      "label": "Controller",
+      "sub": "compares"
+     },
+     {
+      "label": "Cluster",
+      "sub": "makes it so"
+     }
+    ],
+    "packet": "spec"
+   },
+   "captions": [
+    "Declare, then the cluster acts"
+   ]
+  },
+  {
+   "title": "Control plane and nodes",
+   "body": "The control plane (API server, scheduler, controllers, etcd database) makes decisions. Worker nodes run Pods, the smallest unit, each holding one or more containers, managed by the kubelet on each node.",
+   "takeaway": "Brain and workers.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "API server",
+      "sub": "front door"
+     },
+     {
+      "label": "Scheduler + controllers",
+      "sub": "decisions"
+     },
+     {
+      "label": "etcd",
+      "sub": "cluster state"
+     },
+     {
+      "label": "Nodes + kubelet",
+      "sub": "run Pods"
+     }
+    ]
+   },
+   "captions": [
+    "The parts of a cluster"
+   ]
+  },
+  {
+   "title": "A Deployment that heals itself",
+   "body": "A Deployment asks for 3 checkout Pods. When a node fails and one Pod disappears, the controller sees 2 running instead of 3 and starts a new one on a healthy node within seconds.",
+   "takeaway": "Lost Pods are replaced automatically.",
+   "scene": {
+    "type": "bars",
+    "title": "running checkout Pods",
+    "bars": [
+     {
+      "label": "desired",
+      "value": 3
+     },
+     {
+      "label": "after crash",
+      "value": 2,
+      "highlight": true
+     },
+     {
+      "label": "healed",
+      "value": 3
+     }
+    ]
+   },
+   "captions": [
+    "Back to 3 without a human"
+   ]
+  },
+  {
+   "title": "Rolling updates, probes, resources and namespaces",
+   "body": "Rolling updates replace Pods gradually. Readiness probes send traffic only to Pods that are ready; liveness probes restart stuck ones. Resource requests and limits reserve CPU and memory. Namespaces separate teams.",
+   "takeaway": "The everyday Kubernetes toolkit.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Rolling update",
+      "text": "replace gradually"
+     },
+     {
+      "title": "Probes",
+      "text": "ready? alive?",
+      "tone": "good"
+     },
+     {
+      "title": "Requests/limits",
+      "text": "CPU + memory"
+     },
+     {
+      "title": "Namespaces",
+      "text": "team separation"
+     }
+    ]
+   },
+   "captions": [
+    "Key features"
+   ]
+  },
+  {
+   "title": "OOMKilled, CrashLoopBackOff and Pending",
+   "body": "OOMKilled: the container used more memory than its limit. CrashLoopBackOff: it keeps crashing on start, often a config error. Pending: no node has enough free resources. kubectl describe and logs show why.",
+   "takeaway": "Know the three classic failures.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "OOMKilled",
+      "text": "raise memory limit or fix leak",
+      "tone": "bad"
+     },
+     {
+      "title": "CrashLoopBackOff",
+      "text": "check logs, config",
+      "tone": "bad"
+     },
+     {
+      "title": "Pending",
+      "text": "not enough room",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Common Pod problems"
+   ]
+  },
+  {
+   "title": "Kubernetes in one picture",
+   "body": "You declare Deployments; the control plane schedules Pods onto nodes; controllers keep the count right; probes and rolling updates keep releases safe.",
+   "takeaway": "Declare it, the cluster keeps it running.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "YAML",
+      "sub": "desired state"
+     },
+     {
+      "label": "Control plane",
+      "sub": "decides"
+     },
+     {
+      "label": "Nodes",
+      "sub": "run Pods"
+     },
+     {
+      "label": "Controllers",
+      "sub": "heal"
+     }
+    ],
+    "packet": "spec"
+   },
+   "captions": [
+    "The Kubernetes loop"
+   ]
+  }
+ ]
+}

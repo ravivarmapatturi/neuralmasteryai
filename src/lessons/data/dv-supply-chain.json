@@ -1,0 +1,223 @@
+{
+ "slug": "dv-supply-chain",
+ "title": "Supply Chain Security: SBOM, Signing & Provenance",
+ "summary": "Know what is inside your software, prove who built it, and only run what you can verify.",
+ "minutes": 7,
+ "track": "DevOps & DevSecOps",
+ "trackOrder": 4,
+ "moduleNumber": "06",
+ "moduleTitle": "DevSecOps & Supply Chain",
+ "moduleSummary": "Security checks in the pipeline, signed builds and safe secrets.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "The attack comes in through a library",
+   "body": "Attackers publish a poisoned update to a small, popular library. Thousands of companies pull it automatically in their next build and ship the attacker's code without writing a single bad line themselves.",
+   "takeaway": "Your code includes everyone else's code.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Attacker",
+      "sub": "poisons library"
+     },
+     {
+      "label": "Registry",
+      "sub": "new version"
+     },
+     {
+      "label": "Your build",
+      "sub": "pulls it"
+     },
+     {
+      "label": "Production",
+      "sub": "compromised"
+     }
+    ],
+    "packet": "malware"
+   },
+   "captions": [
+    "The attack travels downstream"
+   ]
+  },
+  {
+   "title": "Every link in the chain can be attacked",
+   "body": "The software supply chain is every step from source code to running software: dependencies, the build system, the artifact registry and the deployment. An attacker only needs one weak link.",
+   "takeaway": "Protect every link, not just your code.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Source code",
+      "sub": "your repo"
+     },
+     {
+      "label": "Dependencies",
+      "sub": "open source"
+     },
+     {
+      "label": "Build system",
+      "sub": "CI runners"
+     },
+     {
+      "label": "Registry",
+      "sub": "images"
+     },
+     {
+      "label": "Deployment",
+      "sub": "cluster"
+     }
+    ]
+   },
+   "captions": [
+    "Five links, five targets"
+   ]
+  },
+  {
+   "title": "Build, scan, list, sign",
+   "body": "The pipeline builds the image, scans it, generates an SBOM listing every component and version, and signs the image with Cosign. It also records provenance: which repo, commit and builder produced it.",
+   "takeaway": "Every artifact gets an ingredient list and a signature.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Build",
+      "sub": "image"
+     },
+     {
+      "label": "Scan",
+      "sub": "CVEs"
+     },
+     {
+      "label": "SBOM",
+      "sub": "ingredients"
+     },
+     {
+      "label": "Sign",
+      "sub": "Cosign"
+     },
+     {
+      "label": "Provenance",
+      "sub": "who built it"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "Four steps after building"
+   ]
+  },
+  {
+   "title": "The cluster only runs what it can verify",
+   "body": "An admission policy in the cluster checks every image before it runs: is it signed by ShopKart's pipeline, does the provenance show the main branch? An unsigned image pushed by an attacker is rejected.",
+   "takeaway": "Verify before you run.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Signed image",
+     "items": [
+      "signature valid",
+      "built from main",
+      "admitted"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Unknown image",
+     "items": [
+      "no signature",
+      "unknown origin",
+      "rejected"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "The cluster checks every image"
+   ]
+  },
+  {
+   "title": "SBOM formats, provenance and SLSA",
+   "body": "SBOMs use standard formats like SPDX or CycloneDX so tools can read them. Provenance follows formats like in-toto. SLSA is a framework of levels describing how tamper-resistant your build process is.",
+   "takeaway": "Standards make it checkable.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "SBOM",
+      "text": "SPDX / CycloneDX"
+     },
+     {
+      "title": "Provenance",
+      "text": "in-toto attestations"
+     },
+     {
+      "title": "SLSA levels",
+      "text": "build integrity",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The vocabulary"
+   ]
+  },
+  {
+   "title": "Mutable tags and false confidence",
+   "body": "If you deploy \"api:latest\", the tag can be pointed to a different image later. A signature on one digest does not cover another. And an SBOM nobody reads protects nothing. Deploy by digest and act on what the SBOM tells you.",
+   "takeaway": "Tools only help if used properly.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Deploy by digest",
+      "text": "not by tag",
+      "tone": "good"
+     },
+     {
+      "title": "Check SBOMs",
+      "text": "when CVEs appear"
+     },
+     {
+      "title": "Verify in cluster",
+      "text": "not just sign",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Avoid false comfort"
+   ]
+  },
+  {
+   "title": "The trusted chain in one picture",
+   "body": "Dependencies are scanned, builds produce signed images with SBOMs and provenance, and the cluster runs only images it can verify, deployed by digest.",
+   "takeaway": "Known ingredients, proven origin, verified at run time.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Dependencies",
+      "sub": "scanned"
+     },
+     {
+      "label": "Build",
+      "sub": "SBOM + provenance"
+     },
+     {
+      "label": "Sign",
+      "sub": "Cosign"
+     },
+     {
+      "label": "Cluster",
+      "sub": "verify then run"
+     }
+    ],
+    "packet": "image"
+   },
+   "captions": [
+    "A chain you can trust"
+   ]
+  }
+ ]
+}
