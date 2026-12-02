@@ -1,0 +1,188 @@
+{
+  "slug": "az-load-balancer",
+  "title": "Azure Load Balancer",
+  "summary": "Distribute TCP and UDP traffic evenly across pools of healthy VMs at layer 4 for public or internal networks.",
+  "minutes": 7,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "04",
+  "moduleTitle": "Networking",
+  "moduleSummary": "Private virtual networks, load balancers, global edge routing and hybrid links.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Every till talks to one ERP server",
+      "body": "Across Contoso's 60 retail stores, every point-of-sale till sends stock checks on TCP port 8080 directly to one ERP VM at 10.20.1.10. When weekend rushes hit, that single VM saturates—and whenever it reboots for security updates, every checkout till freezes across the country.\n\nContoso spins up two identical ERP VMs (.11 and .12) alongside .10, yet tills still hold one hardcoded IP. They need a single virtual IP that spreads TCP connections across all three machines automatically.",
+      "takeaway": "Pointing clients directly at one VM IP creates both a bottleneck and a single failure point.",
+      "captions": [
+        "Store tills across 60 branches all send TCP :8080 requests to one IP.",
+        "The lone ERP VM saturates under rush load and blocks every store during reboots.",
+        "Adding a Layer-4 Load Balancer puts one stable virtual IP in front of three VMs."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "s1", "label": "Store 1 Till", "x": -3.1, "y": 1.3, "sub": "TCP :8080" },
+          { "id": "s2", "label": "Store 2 Till", "x": -3.1, "y": 0, "sub": "TCP :8080" },
+          { "id": "s3", "label": "Store 3 Till", "x": -3.1, "y": -1.3, "sub": "TCP :8080" },
+          { "id": "erp", "label": "Single ERP VM", "x": 0.1, "y": 0, "sub": "10.20.1.10 Overloaded" },
+          { "id": "db", "label": "ERP Ledger", "x": 3.0, "y": 0, "sub": "Blocked on Reboot" }
+        ],
+        "edges": [
+          ["s1", "erp", "Hardcoded IP"],
+          ["s2", "erp", "Hardcoded IP"],
+          ["s3", "erp", "Hardcoded IP"],
+          ["erp", "db", "Single Path"]
+        ],
+        "path": ["s2", "erp", "db"],
+        "packet": "All Tills -> .10"
+      }
+    },
+    {
+      "title": "One address in front, many VMs behind",
+      "body": "Azure Load Balancer operates at Layer 4 (TCP and UDP) in the OSI model, forwarding packets at wire speed without opening HTTPS bodies. You wire four building blocks together: a Frontend IP (say internal 10.20.1.100), a Backend Pool containing ERP VMs .10, .11 and .12, a Health Probe checking port 8080, and a Load Balancing Rule tying them together.\n\nTills now connect solely to 10.20.1.100:8080, completely unaware of how many ERP VMs live behind it.",
+      "takeaway": "A frontend IP, rule, health probe and backend pool let one IP hide a whole fleet of VMs.",
+      "captions": [
+        "Store tills send TCP packets strictly to Frontend IP 10.20.1.100.",
+        "The Load Balancing Rule matches port 8080 and verifies healthy targets via probes.",
+        "Traffic forwards cleanly into the backend pool of three ERP VMs and returns."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "60 Store Tills", "sub": "Call .100:8080" },
+          { "label": "Frontend IP", "sub": "10.20.1.100" },
+          { "label": "LB Rule (:8080)", "sub": "Match & hash" },
+          { "label": "ERP Backend Pool", "sub": "VMs .10, .11, .12" }
+        ],
+        "packet": "TCP :8080",
+        "returnPacket": "ACK 1 ms"
+      }
+    },
+    {
+      "title": "A hash picks the VM, probes keep it honest",
+      "body": "How does Azure Load Balancer pick which VM handles a till connection? By default, it computes a 5-tuple hash over Source IP, Source Port, Destination IP, Destination Port and Protocol. Different connections spread randomly across healthy VMs, while every packet in the same TCP stream stays pinned to the same VM.\n\nMeanwhile, a Health Probe pings /health or TCP :8080 on every VM every 5 seconds. Only VMs replying 200 OK stay eligible inside the hash pool.",
+      "takeaway": "A 5-tuple hash spreads connections evenly while 5-second probes track healthy VMs.",
+      "captions": [
+        "Each new TCP connection runs through the 5-tuple hash to pick a pool index.",
+        "Store packets stay pinned to the chosen VM while health probes check every node.",
+        "Probes confirm which VMs stay healthy in the rotation every few seconds."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "5-Tuple Inputs", "sub": "IPs, ports, proto" },
+          { "label": "Hash Function", "sub": "Maps to pool slot" },
+          { "label": "Target ERP VM 2", "sub": "10.20.1.11 chosen" },
+          { "label": "Health Probe (5s)", "sub": "Checks TCP :8080" }
+        ],
+        "packet": "Hash -> VM2",
+        "returnPacket": "Probe 200 OK"
+      }
+    },
+    {
+      "title": "ERP VM 2 fails its probe and drops out",
+      "body": "On Tuesday morning at 09:05, the ERP process on VM 2 hangs. At 09:05:05, Azure's Health Probe gets no response and logs failure #1. At 09:05:10, after two consecutive failures (the default unhealthy threshold), Standard Load Balancer automatically drops VM 2 from the backend rotation.\n\nNew till connections from 09:05:11 onward hash exclusively onto healthy VM 1 and VM 3. Tills never stall waiting for a dead server, and VM 2 rejoins automatically once patched and healthy.",
+      "takeaway": "After consecutive failed probes, Standard Load Balancer pulls sick VMs out in seconds.",
+      "captions": [
+        "All three ERP VMs pass probes cleanly until VM 2 hangs at 09:05.",
+        "After two missed 5-second probes, the load balancer drops VM 2 from rotation.",
+        "Store tills continue routing cleanly across healthy VMs 1 and 3."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "09:00 3 VMs Healthy", "tone": "good" },
+          { "label": "09:05 VM 2 Hangs", "tone": "bad" },
+          { "label": "09:05:05 Probe 1 Fail", "tone": "warn" },
+          { "label": "09:05:10 VM 2 Dropped", "tone": "warn" },
+          { "label": "09:05:11 VM1 & 3 Serve", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Public or internal, and zone-redundant",
+      "body": "Load Balancers come in two flavours: Public (using a public IP to balance inbound internet traffic or provide outbound SNAT for VMs) and Internal (using a private VNet IP like 10.20.1.100 solely for internal services like Contoso's till-to-ERP link).\n\nAlways choose Standard SKU over legacy Basic SKU (which is retiring). Standard SKU enables zone-redundant frontends spread across Availability Zones 1, 2 and 3, up to 99.99% SLA and strict NSG default-deny security.",
+      "takeaway": "Pick Standard Internal for private VNet tiers or Standard Public with zone redundancy.",
+      "captions": [
+        "Standard Load Balancer spans Availability Zones 1, 2 and 3 automatically.",
+        "One zone-redundant VIP distributes connections to ERP VMs placed in each zone.",
+        "If any single building loses power, the remaining zones carry traffic cleanly."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Zone 1", "Zone 2", "Zone 3"],
+        "colLabels": ["Front", "Rule", "Pool"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "VIP" },
+          { "r": 0, "c": 1, "label": "8080" },
+          { "r": 0, "c": 2, "label": "VM1" },
+          { "r": 1, "c": 0, "label": "VIP" },
+          { "r": 1, "c": 1, "label": "8080" },
+          { "r": 1, "c": 2, "label": "VM2" },
+          { "r": 2, "c": 0, "label": "VIP" },
+          { "r": 2, "c": 1, "label": "8080" },
+          { "r": 2, "c": 2, "label": "VM3" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Layer 4 is fast, but it can't read URLs",
+      "body": "Because Azure Load Balancer operates at Layer 4, it inspects only IP addresses and TCP/UDP ports—never decrypting TLS or reading HTTP headers. That makes it blazing fast for raw TCP protocols, custom UDP telemetry, SQL mirroring and internal microservice pools.\n\nHowever, if your shop needs to route /images/* to a storage pool and /checkout/* to an API pool, or block SQL-injection payloads with a WAF, Layer 4 cannot see inside the request. For HTTP/HTTPS intelligence, use Application Gateway or Front Door.",
+      "takeaway": "Use Load Balancer for ultra-fast TCP/UDP forwarding; use Layer-7 gateways for URLs and WAF.",
+      "captions": [
+        "Layer-4 forwarding handles any TCP or UDP packet at microsecond speed.",
+        "Layer-7 gateways decrypt HTTPS to inspect URLs, host headers and WAF payloads.",
+        "Pick Layer 4 for raw network protocols and Layer 7 for smart web routing."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Layer 4 (Load Balancer)",
+          "tone": "good",
+          "items": [
+            "Reads IP & TCP/UDP port only",
+            "Sub-ms pass-through speed",
+            "Works for any TCP/UDP app",
+            "Public or private VNet VIP"
+          ]
+        },
+        "right": {
+          "title": "Layer 7 (App GW / AFD)",
+          "tone": "neutral",
+          "items": [
+            "Terminates HTTPS TLS certs",
+            "Routes by URL path & host",
+            "Built-in Web App Firewall",
+            "Best for web & REST APIs"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Load Balancer in one picture",
+      "body": "Contoso put an Internal Standard Load Balancer at 10.20.1.100 in front of three zone-spread ERP VMs. Now 60 store tills connect to one resilient address, a 5-tuple hash spreads load evenly, and 5-second health probes drop crashing servers automatically.\n\nWhenever you have multiple VMs speaking TCP or UDP that need high availability inside or in front of a VNet, Standard Load Balancer is the cleanest foundational layer.",
+      "takeaway": "Frontend IP, rules, 5-tuple hash and health probes give VMs high availability at Layer 4.",
+      "captions": [
+        "Traffic arrives at the Public or Internal Standard Frontend IP.",
+        "Load balancing rules apply the 5-tuple hash while probes monitor health.",
+        "Packets land on healthy VMs spread across Availability Zones."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Frontend IP (Public/Int)", "sub": "Zone-redundant 10.20.1.100" },
+          { "label": "Load Balancing Rule", "sub": "Maps TCP/UDP :8080 to pool" },
+          { "label": "5-Tuple Hash Router", "sub": "Keeps TCP streams consistent" },
+          { "label": "Health Probe (Every 5s)", "sub": "Drops unhealthy VMs fast" },
+          { "label": "Backend VM Pool", "sub": "ERP VMs .10, .11, .12" }
+        ],
+        "packet": "TCP :8080",
+        "roundtrip": true
+      }
+    }
+  ]
+}

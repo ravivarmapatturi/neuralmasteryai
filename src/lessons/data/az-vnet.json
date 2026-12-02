@@ -1,0 +1,187 @@
+{
+  "slug": "az-vnet",
+  "title": "Virtual Network (VNet)",
+  "summary": "Carve out isolated private IP spaces in Azure so virtual machines and managed databases talk safely off the public internet.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "04",
+  "moduleTitle": "Networking",
+  "moduleSummary": "Private virtual networks, load balancers, global edge routing and hybrid links.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Contoso's orders database is on the internet",
+      "body": "Right after launching shop.contoso.com, an engineer inspects firewall logs and sees 14,000 failed login attempts from unknown IP addresses every hour. Because the orders database still exposes a public endpoint protected only by an allow-list, automated internet bots hammer port 1433 all day.\n\nOne accidental firewall rule opening 0.0.0.0/0 would expose customer orders to the entire world. Contoso needs a truly private network boundary where databases have no public IP at all.",
+      "takeaway": "Public endpoints invite constant internet scanning even when protected by firewall lists.",
+      "captions": [
+        "Automated internet bots probe Contoso's public database IP on port 1433.",
+        "The web app shares the same public surface as untrusted scanners outside.",
+        "Moving databases off the public internet onto private VNets closes that exposure."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "net", "label": "Public Internet", "x": -3.1, "y": 1.2, "sub": "Untrusted Traffic" },
+          { "id": "bot", "label": "Port Scanner", "x": -0.3, "y": 1.2, "sub": "14k Probes / hr" },
+          { "id": "app", "label": "Web App", "x": -3.1, "y": -1.2, "sub": "shop.contoso.com" },
+          { "id": "db", "label": "Orders SQL DB", "x": 2.6, "y": 0, "sub": "Public Endpoint" }
+        ],
+        "edges": [
+          ["net", "bot", "Open Net"],
+          ["bot", "db", "Probe :1433"],
+          ["app", "db", "Public TLS"]
+        ],
+        "path": ["net", "bot", "db"],
+        "packet": "Port 1433 Probe"
+      }
+    },
+    {
+      "title": "A VNet is your private network in Azure",
+      "body": "An Azure Virtual Network (VNet) is your own isolated private network inside one Azure region. You assign it a private RFC 1918 address block using CIDR notation—for example, 10.10.0.0/16 (65,536 IP addresses).\n\nNext, you slice that VNet into smaller Subnets for each workload tier: 10.10.1.0/24 for web apps and 10.10.2.0/24 for databases. In every subnet, Azure reserves 5 IP addresses (like .0, .1 gateway and DNS), leaving 251 usable IPs in a /24 block for your NICs.",
+      "takeaway": "A VNet defines a regional CIDR address block divided into isolated subnets for your resources.",
+      "captions": [
+        "Your regional VNet carves out a private 10.10.0.0/16 space hidden from the web.",
+        "Subnets divide that address range cleanly between web workers and database NICs.",
+        "Packets move strictly inside private RFC 1918 addresses across Azure's fabric."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "VNet 10.10.0.0/16", "sub": "65,536 isolated private IPs" },
+          { "label": "Web Subnet 10.10.1.0/24", "sub": "251 usable web worker IPs" },
+          { "label": "Data Subnet 10.10.2.0/24", "sub": "251 usable private DB IPs" },
+          { "label": "Virtual NICs", "sub": "10.10.1.10 talks to 10.10.2.15" }
+        ],
+        "packet": "10.10.x.x",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Routes connect subnets, NSGs filter them",
+      "body": "By default, subnets inside the same VNet can reach each other right away because Azure creates built-in System Routes between 10.10.1.0/24 and 10.10.2.0/24 (and you can override defaults with User-Defined Routes when routing through a firewall).\n\nJust because subnets can connect does not mean every port should stay open. Contoso attaches a Network Security Group (NSG) to the Data subnet with numbered rules: Allow TCP 1433 solely from Web subnet 10.10.1.0/24, and Deny everything else.",
+      "takeaway": "System routes link subnets automatically while stateful NSG rules filter ports and sources.",
+      "captions": [
+        "Traffic leaves Web VM 10.10.1.10 guided by Azure's built-in VNet system routes.",
+        "The Data subnet's NSG verifies TCP 1433 from 10.10.1.0/24 before allowing entry.",
+        "Verified SQL packets reach the database and stateful return traffic flows back."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Web 10.10.1.10", "sub": "Web subnet NIC" },
+          { "label": "System Route", "sub": "Same-VNet hop" },
+          { "label": "Data NSG", "sub": "Allow 1433 only" },
+          { "label": "DB 10.10.2.15", "sub": "Orders SQL" }
+        ],
+        "packet": "TCP :1433",
+        "returnPacket": "Stateful Reply"
+      }
+    },
+    {
+      "title": "The orders database gets a private address",
+      "body": "PaaS services like Azure SQL, Storage and Key Vault normally live outside your VNet on Microsoft shared endpoints. To pull Contoso's orders database completely inside the VNet, Contoso creates a Private Endpoint.\n\nA Private Endpoint drops a real private network card (10.10.2.15) inside Data subnet 10.10.2.0/24 backed by Azure Private Link. A matching Private DNS Zone maps orders.database.windows.net to 10.10.2.15, letting Contoso disable public access on the SQL server entirely.",
+      "takeaway": "Private Endpoints map PaaS services onto private VNet IPs via Private DNS and block public traffic.",
+      "captions": [
+        "The web app asks Private DNS for the IP of orders.database.windows.net.",
+        "Private DNS returns private IP 10.10.2.15 instead of a public gateway address.",
+        "Traffic travels over Azure Private Link straight into the locked Orders SQL DB."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "web", "label": "Web Subnet", "x": -3.1, "y": 0, "sub": "10.10.1.10" },
+          { "id": "dns", "label": "Private DNS", "x": -0.6, "y": 1.3, "sub": "-> 10.10.2.15" },
+          { "id": "pe", "label": "Private Endpoint", "x": -0.6, "y": -1.3, "sub": "NIC 10.10.2.15" },
+          { "id": "db", "label": "Orders SQL DB", "x": 2.6, "y": 0, "sub": "Public Disabled" }
+        ],
+        "edges": [
+          ["web", "dns", "DNS Lookup"],
+          ["dns", "pe", "10.10.2.15"],
+          ["web", "pe", "Private IP"],
+          ["pe", "db", "Private Link"]
+        ],
+        "path": ["web", "dns", "pe", "db"],
+        "packet": "Private Link"
+      }
+    },
+    {
+      "title": "Peering, hub and spoke, and private DNS",
+      "body": "As Contoso grows, one VNet becomes three: Shop Spoke (10.10.0.0/16), ERP Spoke (10.20.0.0/16) and Data Spoke (10.30.0.0/16). Connecting every spoke directly to every other creates a tangle of meshes.\n\nInstead, teams use a Hub-and-Spoke topology via VNet Peering—non-overlapping CIDR blocks linked over Microsoft's low-latency private backbone. Shared firewalls, VPN gateways and Private DNS links live once in the Hub VNet (10.0.0.0/16) and serve all connected spokes cleanly.",
+      "takeaway": "Use VNet peering in a hub-and-spoke layout with non-overlapping CIDRs and shared Private DNS.",
+      "captions": [
+        "Each workload lives in its own isolated spoke VNet with unique CIDR ranges.",
+        "VNet Peering links every spoke privately to one central Hub VNet over Azure fiber.",
+        "Traffic between Shop and Data spokes routes through shared hub security controls."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "shop", "label": "Shop Spoke", "x": -2.8, "y": 1.3, "sub": "10.10.0.0/16" },
+          { "id": "erp", "label": "ERP Spoke", "x": -2.8, "y": -1.3, "sub": "10.20.0.0/16" },
+          { "id": "hub", "label": "Hub VNet", "x": 0.0, "y": 0, "sub": "10.0.0.0/16" },
+          { "id": "data", "label": "Data Spoke", "x": 2.9, "y": 0, "sub": "10.30.0.0/16" }
+        ],
+        "edges": [
+          ["shop", "hub", "VNet Peering"],
+          ["erp", "hub", "VNet Peering"],
+          ["hub", "data", "VNet Peering"]
+        ],
+        "path": ["shop", "hub", "data"],
+        "packet": "Peered Hop"
+      }
+    },
+    {
+      "title": "Private endpoint or service endpoint?",
+      "body": "You will often see two ways to lock down Azure SQL or Storage from a subnet: Service Endpoints and Private Endpoints. Service Endpoints simply advertise your subnet's private identity to the service's public IP over Azure's backbone—easy and free, yet the database still uses a public IP and fails across peered VNets or on-premises VPNs.\n\nPrivate Endpoints assign a genuine 10.x IP inside your VNet, block public endpoints completely and work cleanly across peered spokes and office VPNs. For production databases, prefer Private Endpoints.",
+      "takeaway": "Prefer Private Endpoints for true private IPs and hybrid reach; Service Endpoints stay public-IP.",
+      "captions": [
+        "Private Endpoints assign a real 10.x NIC inside your subnet and turn off public IPs.",
+        "Service Endpoints route over Azure's backbone while still using public endpoints.",
+        "Private Endpoints work cleanly across peered VNets and office VPN or ExpressRoute."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Private Endpoint",
+          "tone": "good",
+          "items": [
+            "Real 10.x IP in your VNet",
+            "Works across peers & VPNs",
+            "Disables public IP completely",
+            "Uses Private DNS zone"
+          ]
+        },
+        "right": {
+          "title": "Service Endpoint",
+          "tone": "neutral",
+          "items": [
+            "Still targets service public IP",
+            "Stays scoped to one region",
+            "On-prem VPN cannot reach it",
+            "Zero extra DNS setup needed"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Virtual Network in one picture",
+      "body": "Contoso eliminated 14,000 hourly database probes without adding latency. By carving 10.10.0.0/16 into tiered subnets, filtering ports with NSGs, connecting services via Private Endpoints plus Private DNS and linking teams through a Hub VNet, every internal packet stays off the internet.\n\nPlan non-overlapping CIDR ranges from day one—renumbering subnets later after VMs and clusters are running is far harder than picking clean /16 blocks up front.",
+      "takeaway": "Plan clean non-overlapping CIDRs, filter with NSGs, hide PaaS behind Private Link and hub-peer.",
+      "captions": [
+        "Carve non-overlapping CIDR blocks into isolated subnets for each app tier.",
+        "Apply stateful NSG port rules and system or user-defined routes between subnets.",
+        "Pull PaaS databases inside with Private Endpoints and connect VNets via Hub peering."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "CIDR & Subnets", "text": "Plan unique /16 blocks and slice into /24 app/data tiers", "tone": "neutral" },
+          { "title": "NSGs & Routes", "text": "Allow only required ports between subnets by default", "tone": "good" },
+          { "title": "Private Link & DNS", "text": "Give SQL and Storage real 10.x IPs and shut public ports", "tone": "good" },
+          { "title": "Hub & Spoke", "text": "Peer isolated team VNets around shared hub security", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

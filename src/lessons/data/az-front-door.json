@@ -1,0 +1,179 @@
+{
+  "slug": "az-front-door",
+  "title": "Azure Front Door",
+  "summary": "Accelerate and protect global web applications from Microsoft's edge PoPs with caching, edge WAF and automatic multi-region failover.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "04",
+  "moduleTitle": "Networking",
+  "moduleSummary": "Private virtual networks, load balancers, global edge routing and hybrid links.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Shoppers across Europe wait on UK South",
+      "body": "Contoso's storefront sits in UK South, which feels snappy for London shoppers at 12 ms. Yet shoppers opening shop.contoso.com from Madrid or Berlin wait 65 ms just for light to travel back and forth across Europe—and New York visitors wait 140 ms per roundtrip.\n\nBecause every fresh HTTPS connection takes multiple roundtrips for TCP and TLS handshakes before downloading a single image, overseas visitors see sluggish page loads—and if UK South goes down, the entire site vanishes.",
+      "takeaway": "Long-distance TCP and TLS handshakes slow global users and leave apps exposed to regional outages.",
+      "captions": [
+        "London shoppers enjoy fast 12 ms roundtrips straight to UK South.",
+        "Paris, Berlin and Madrid visitors lose tens of milliseconds on every packet hop.",
+        "New York shoppers suffer 140 ms delays per handshake unless served at the edge."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Roundtrip Latency to UK South (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "London", "value": 12 },
+          { "label": "Paris", "value": 24 },
+          { "label": "Berlin", "value": 48 },
+          { "label": "Madrid", "value": 65, "highlight": true },
+          { "label": "New York", "value": 140, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A global entry point at Microsoft's edge",
+      "body": "Azure Front Door is a global Layer-7 cloud CDN and application delivery network sitting across more than a hundred Microsoft edge Points of Presence (PoPs) worldwide. Instead of placing a load balancer inside one VNet, Front Door puts your storefront everywhere.\n\nContoso places origins in both UK South and West Europe behind one global Front Door endpoint. Every shopper connects to Microsoft's nearest local city PoP first, then rides Microsoft's private fiber backbone to the healthiest region.",
+      "takeaway": "Front Door greets every user at Microsoft's nearest city edge PoP and routes to global origins.",
+      "captions": [
+        "A Madrid shopper connects first to Microsoft's local Madrid edge PoP.",
+        "The edge PoP routes over Microsoft's private fiber backbone across regions.",
+        "Traffic lands on the primary UK South origin with West Europe standing ready."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Madrid Shopper", "x": -3.3, "y": 0, "sub": "shop.contoso.com" },
+          { "id": "pop", "label": "Madrid Edge PoP", "x": -1.1, "y": 0, "sub": "8 ms Local Edge" },
+          { "id": "bb", "label": "MS Backbone", "x": 1.1, "y": 0, "sub": "Private Fiber" },
+          { "id": "uk", "label": "UK South Origin", "x": 3.2, "y": 1.25, "sub": "Primary Pool" },
+          { "id": "weu", "label": "West EU Origin", "x": 3.2, "y": -1.25, "sub": "Standby Pool" }
+        ],
+        "edges": [
+          ["user", "pop", "Anycast 8 ms"],
+          ["pop", "bb", "Warm TCP"],
+          ["bb", "uk", "Priority 1"],
+          ["bb", "weu", "Priority 2"]
+        ],
+        "path": ["user", "pop", "bb", "uk"],
+        "packet": "Anycast TLS"
+      }
+    },
+    {
+      "title": "Anycast, split TCP and the edge cache",
+      "body": "Three mechanics make Front Door noticeably faster. First, Anycast DNS broadcasts the same IP from every PoP worldwide so BGP automatically routes Madrid traffic to Madrid—never to London. Second, Split TCP terminates the TLS handshake right at the Madrid PoP in 8 ms while maintaining pre-warmed long-lived connections across Microsoft's fiber to UK South.\n\nThird, Edge Caching stores product images, CSS and scripts directly on Madrid PoP SSDs, returning cached photos in 9 ms without waking origins at all.",
+      "takeaway": "Anycast routing, Split TCP handshakes and edge caching cut cross-continent roundtrips.",
+      "captions": [
+        "Anycast routes the Madrid shopper to the local PoP for an 8 ms TLS handshake.",
+        "Split TCP reuses warm backbone pools, and static files serve straight from edge cache.",
+        "Product images return to Madrid in 9 ms without crossing the English Channel."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Madrid User", "sub": "GET /shoes.jpg" },
+          { "label": "Madrid PoP", "sub": "Anycast + Split TCP" },
+          { "label": "Edge Cache", "sub": "Static assets SSD" },
+          { "label": "UK Origin", "sub": "Dynamic API only" }
+        ],
+        "packet": "GET /shoes.jpg",
+        "returnPacket": "Cache Hit 9 ms"
+      }
+    },
+    {
+      "title": "UK South fails, West Europe takes over",
+      "body": "Front Door constantly sends health probes from edge PoPs to both Contoso origin groups. UK South carries Priority 1 (active), while West Europe holds Priority 2 (standby) or shares 50/50 active traffic.\n\nAt 12:02, UK South starts returning HTTP 503 errors. Within seconds, Front Door's edge probes mark UK South unhealthy and instantly shift every global PoP toward West Europe. Shoppers experience virtually no outage because DNS TTL caching never slows down the switch.",
+      "takeaway": "Edge health probes flip traffic globally between regional origins in seconds without DNS lag.",
+      "captions": [
+        "UK South serves primary traffic cleanly until origin errors begin at 12:02.",
+        "Global edge probes detect consecutive 503 failures and remove UK South.",
+        "Front Door shifts routes globally to West Europe in seconds with zero DNS delay."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "12:00 UK South OK", "tone": "good" },
+          { "label": "12:02 UK Origin 503", "tone": "bad" },
+          { "label": "12:03 Probes Fail", "tone": "warn" },
+          { "label": "12:04 Flip to West EU", "tone": "good" },
+          { "label": "12:05 Traffic Restored", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "A WAF at the edge and private origins",
+      "body": "Blocking DDoS floods and SQL-injection bots inside your VNet wastes compute and bandwidth before traffic is stopped. Front Door places Azure WAF and Layer-7 rate limiting directly at every global edge PoP, dropping bad traffic thousands of miles away from your servers.\n\nOn the Premium tier, Front Door also connects to origins over Private Link—allowing Contoso to lock its App Service, Storage and Internal Load Balancers so they accept traffic exclusively from Front Door, never directly over public IPs.",
+      "takeaway": "Edge WAF blocks floods globally while Front Door Premium reaches private origins over Private Link.",
+      "captions": [
+        "Traffic arrives at the global Anycast edge PoP where Edge WAF inspects payloads.",
+        "Clean dynamic calls route across caching layers toward your regional origin.",
+        "Front Door Premium crosses Private Link so origins reject direct internet access."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Anycast Edge PoP", "sub": "Closest city to every shopper" },
+          { "label": "Edge WAF & Rate Limit", "sub": "Blocks bots & DDoS at edge" },
+          { "label": "Edge Cache & Rules", "sub": "Serves static assets in ~9 ms" },
+          { "label": "Private Link (Premium)", "sub": "Reaches locked origins privately" },
+          { "label": "Regional Origin", "sub": "App Service, Storage or ILB" }
+        ],
+        "packet": "Clean HTTPS",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Global edge or regional gateway?",
+      "body": "Both Azure Front Door and Application Gateway speak Layer-7 HTTP and offer WAF policies, yet they live in completely different places. Front Door sits outside your VNet across Microsoft's global edge—ideal for internet-facing sites needing edge caching, global speed and cross-region failover.\n\nApplication Gateway lives inside one VNet region—ideal for internal corporate portals or when you need fine-grained VNet routing straight to pods and VMs. Many large setups even chain Front Door in front of regional Application Gateways.",
+      "takeaway": "Choose Front Door for global caching and failover; choose App Gateway for single-region VNet control.",
+      "captions": [
+        "Front Door runs globally at edge PoPs for caching, Anycast speed and failover.",
+        "Application Gateway runs inside a regional VNet for fine internal routing.",
+        "Pick global edge for worldwide users, regional gateway for in-VNet web tiers."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Azure Front Door",
+          "tone": "good",
+          "items": [
+            "100+ global Anycast edge PoPs",
+            "Built-in CDN & Split TCP",
+            "Multi-region auto failover",
+            "Private Link origins (Prem)"
+          ]
+        },
+        "right": {
+          "title": "Application Gateway",
+          "tone": "neutral",
+          "items": [
+            "Lives inside one regional VNet",
+            "Routes private employee apps",
+            "No global CDN static cache",
+            "Fine control of VNet pools"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Front Door in one picture",
+      "body": "Contoso sped up European and North American shoppers while making UK South regional outages invisible to customers. Anycast and Split TCP shave handshake lag, edge caching absorbs heavy product images, edge WAF filters attacks early, and Premium Private Link keeps origins completely private.\n\nWhenever users reach your web app from multiple cities or you operate across two Azure regions, Front Door belongs at your outer perimeter.",
+      "takeaway": "Anycast edge PoPs, Split TCP, caching, edge WAF and origin probes deliver global speed.",
+      "captions": [
+        "Anycast and Split TCP terminate user TLS locally at Microsoft's nearest PoP.",
+        "Edge caching serves static assets quickly while probes watch global origins.",
+        "Edge WAF and Private Link origins protect your regional apps end to end."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Anycast & Split TCP", "text": "Greet users at nearest city PoP with warm fiber links", "tone": "good" },
+          { "title": "Edge CDN Caching", "text": "Serve images and CSS in single-digit ms off edge SSDs", "tone": "neutral" },
+          { "title": "Global Failover", "text": "Shift regions in seconds using edge health probes", "tone": "good" },
+          { "title": "Edge WAF & PrivLink", "text": "Block attacks far away and lock origins off public IPs", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

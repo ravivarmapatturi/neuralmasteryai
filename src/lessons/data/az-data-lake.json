@@ -1,0 +1,189 @@
+{
+  "slug": "az-data-lake",
+  "title": "Azure Data Lake Storage",
+  "summary": "Organize petabytes of analytics data in real folders with fine-grained folder permissions on top of Blob Storage.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "02",
+  "moduleTitle": "Storage",
+  "moduleSummary": "Durable cloud storage for objects, shared file drives, VM disks and analytics lakes.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Every question needs a pile of exported CSVs",
+      "body": "Every Monday morning, Contoso's analysts pull CSV extracts from the point-of-sale database, export web clickstreams from logs and merge CRM spreadsheets by hand on laptops. One typo in a date filter silently skews regional sales numbers.\n\nWorse, three teams end up holding three conflicting copies of last month's sales folder. Contoso needs one central, governed analytical repository that handles raw logs and clean tables at scale.",
+      "takeaway": "Ad-hoc CSV exports scatter mismatched copies and break analytics pipelines.",
+      "captions": [
+        "Raw POS sales, web clicks and CRM exports get dumped into laptop CSVs.",
+        "Manual merges multiply stale copies across teams with no single truth.",
+        "Analysts end up with broken joins instead of one governed data lake."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "pos", "label": "POS Database", "x": -3.1, "y": 1.3, "sub": "Daily CSV" },
+          { "id": "web", "label": "Web Clicks", "x": -3.1, "y": -1.3, "sub": "JSON Logs" },
+          { "id": "csv", "label": "Laptop CSVs", "x": 0.0, "y": 0, "sub": "3 Stale Copies" },
+          { "id": "bad", "label": "Broken Reports", "x": 3.0, "y": 0, "sub": "Mismatch Sums" }
+        ],
+        "edges": [
+          ["pos", "csv", "Manual Pull"],
+          ["web", "csv", "Export"],
+          ["csv", "bad", "Fragile Join"]
+        ],
+        "path": ["pos", "csv", "bad"],
+        "packet": "Stale CSV"
+      }
+    },
+    {
+      "title": "Blob Storage with real folders and permissions",
+      "body": "Azure Data Lake Storage Gen2 (ADLS Gen2) is not a separate storage product—it is Azure Blob Storage upgraded with a single switch called the Hierarchical Namespace (HNS). Flat Blob Storage only fakes folders by putting slashes inside object names.\n\nRenaming a folder with 100,000 Spark output files in flat Blob requires copying and deleting all 100,000 objects one by one. With HNS turned on, ADLS Gen2 maintains true directory metadata so renaming that folder finishes as a single atomic O(1) operation.",
+      "takeaway": "ADLS Gen2 adds a hierarchical namespace to Blob Storage for atomic O(1) directory ops.",
+      "captions": [
+        "Flat Blob Storage fakes folders, forcing O(N) file copies on every rename.",
+        "Turning on Hierarchical Namespace creates genuine directories and folder ACLs.",
+        "Spark jobs rename giant output folders atomically while keeping Blob's cost tiers."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Flat Blob Storage",
+          "tone": "warn",
+          "items": [
+            "Slashes are just text in names",
+            "Rename copies 100k objects O(N)",
+            "Container-wide access only",
+            "Slow directory scans for Spark"
+          ]
+        },
+        "right": {
+          "title": "ADLS Gen2 (HNS On)",
+          "tone": "good",
+          "items": [
+            "True directory tree metadata",
+            "Atomic O(1) folder renames",
+            "POSIX ACLs on every folder",
+            "Same Blob Hot/Cool pricing"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Raw data in, refined zone by zone",
+      "body": "Data engineers structure ADLS Gen2 into a three-zone Medallion layout inside one lake container. Raw POS receipts and web JSON land untouched in /bronze so you can always replay history if business logic changes.\n\nNightly Spark pipelines clean nulls and normalize timestamps into /silver Parquet or Delta tables, then aggregate store-by-store metrics into /gold so dashboards query clean, compressed columns without reading messy raw logs.",
+      "takeaway": "Organize the lake into Bronze (raw), Silver (cleaned) and Gold (business-ready) folders.",
+      "captions": [
+        "POS and web events stream straight into the immutable /bronze raw zone.",
+        "Data pipelines clean schemas in /silver and aggregate metrics into /gold.",
+        "Analysts read curated Parquet columns from /gold with clean lineage."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "POS & Web", "sub": "Raw sources" },
+          { "label": "Bronze (/raw)", "sub": "Immutable JSON" },
+          { "label": "Silver (/clean)", "sub": "Deduped Delta" },
+          { "label": "Gold (/kpi)", "sub": "Store summaries" },
+          { "label": "BI & ML", "sub": "Fast queries" }
+        ],
+        "packet": "Raw Events",
+        "returnPacket": "Curated Parquet"
+      }
+    },
+    {
+      "title": "Each team sees only its own folders",
+      "body": "Contoso stores both store receipts and sensitive payroll tables inside the same lake. Using flat container-level permissions would expose payroll to every analyst who needs sales data.\n\nBecause ADLS Gen2 supports POSIX-style Access Control Lists (ACLs) alongside Azure RBAC, administrators grant the Finance team Execute traversal down / and Read access strictly on /gld/kpi, while locking /brz/hr exclusively to HR security groups.",
+      "takeaway": "POSIX ACLs let you grant folder-by-folder and file-by-file access inside one data lake.",
+      "captions": [
+        "The hierarchical namespace tracks real directory nodes from root down to zones.",
+        "Traverse (x) rights allow walking down / to reach specific folders.",
+        "Finance analysts read /gld/kpi while /brz/hr stays strictly blocked."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "root", "label": "/" },
+          { "id": "brz", "label": "brz", "parent": "root" },
+          { "id": "slv", "label": "slv", "parent": "root" },
+          { "id": "gld", "label": "gld", "parent": "root" },
+          { "id": "pos", "label": "pos", "parent": "brz" },
+          { "id": "hr", "label": "hr", "parent": "brz" },
+          { "id": "ord", "label": "ord", "parent": "slv" },
+          { "id": "kpi", "label": "kpi", "parent": "gld" }
+        ],
+        "path": ["root", "gld", "kpi"]
+      }
+    },
+    {
+      "title": "Many engines, one copy of the data",
+      "body": "With ADLS Gen2, Contoso stops copying terabytes around to feed different tools. Using open Parquet and Delta Lake formats over the high-speed ABFS driver, Azure Databricks runs PySpark ML training straight on /silver without moving bytes.\n\nAt the exact same time, Microsoft Fabric shortcuts and Azure Synapse query /gold folders in place to feed Power BI reports. Compute clusters spin down when finished while one durable lake holds the truth.",
+      "takeaway": "Databricks, Fabric and Synapse read open files in place so you never duplicate data.",
+      "captions": [
+        "One shared ADLS Gen2 lake holds open Parquet and Delta files at low Blob cost.",
+        "Databricks, Fabric and Synapse mount the exact same folders concurrently.",
+        "Power BI refreshes executive dashboards directly from the unified lake copy."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "lake", "label": "ADLS Gen2 Lake", "x": -2.8, "y": 0, "sub": "Single Open Copy" },
+          { "id": "dbx", "label": "Azure Databricks", "x": 0.2, "y": 1.35, "sub": "Spark ML Jobs" },
+          { "id": "fab", "label": "Microsoft Fabric", "x": 0.2, "y": 0, "sub": "OneLake Shortcut" },
+          { "id": "syn", "label": "Azure Synapse", "x": 0.2, "y": -1.35, "sub": "Serverless SQL" },
+          { "id": "pbi", "label": "Power BI", "x": 3.1, "y": 0, "sub": "Live Dashboards" }
+        ],
+        "edges": [
+          ["lake", "dbx", "ABFS Read"],
+          ["lake", "fab", "Shortcut"],
+          ["lake", "syn", "SQL Query"],
+          ["fab", "pbi", "Direct Lake"],
+          ["syn", "pbi", "T-SQL"]
+        ],
+        "path": ["lake", "fab", "pbi"],
+        "packet": "Zero-Copy Read"
+      }
+    },
+    {
+      "title": "A lake for analytics, not for live apps",
+      "body": "ADLS Gen2 excels at scanning millions of historical rows, running parallel Spark jobs and feeding AI training pipelines. Its columnar Parquet files give 5x to 10x compression and skip irrelevant columns in milliseconds.\n\nNever point a live checkout page at a data lake to look up one shopper's cart or increment inventory counters row by row. Use Azure SQL or Cosmos DB for live transactional apps, and use Azure Files for staff S: drives.",
+      "takeaway": "Build analytical pipelines and ML datasets on ADLS Gen2; keep live OLTP rows in databases.",
+      "captions": [
+        "Big-data analytics and Parquet columnar scans fit ADLS Gen2 natively.",
+        "Columnar storage compresses terabytes and speeds up analytical joins.",
+        "Never replace a transactional SQL database or shared SMB drive with a data lake."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Batch & Stream Sink", "text": "Store raw events, IoT telemetry and POS logs cheaply", "tone": "good" },
+          { "title": "Columnar Parquet", "text": "Read only needed columns across 50M rows in seconds", "tone": "good" },
+          { "title": "Not Live OLTP", "text": "Do not update single cart rows here; use SQL or Cosmos", "tone": "warn" },
+          { "title": "Not User S: Drives", "text": "Mapped SMB office folders belong on Azure Files", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Azure Data Lake Storage in one picture",
+      "body": "Contoso replaced fragile laptop CSV workflows with one governed ADLS Gen2 lake. Enabling Hierarchical Namespace over Blob Storage brought instant directory renames, folder-level POSIX security and zero-copy reads across Databricks, Fabric and Synapse.\n\nWith Bronze, Silver and Gold zones backed by Blob redundancy and lifecycle rules, every analyst and model reads the same trusted numbers.",
+      "takeaway": "ADLS Gen2 pairs Blob economics with real directories, POSIX ACLs and open analytics.",
+      "captions": [
+        "Blob storage and hierarchical namespaces sit underneath as the durable base.",
+        "Medallion folders and POSIX ACLs organize and secure every dataset.",
+        "Multiple analytics engines query the exact same files concurrently over ABFS."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Analytics Engines", "sub": "Databricks, Fabric, Synapse" },
+          { "label": "POSIX ACLs & RBAC", "sub": "Per-folder team security" },
+          { "label": "Medallion Folders", "sub": "/bronze -> /silver -> /gold" },
+          { "label": "Hierarchical Namespace", "sub": "Atomic O(1) directory ops" },
+          { "label": "Blob Storage Engine", "sub": "LRS/ZRS/GRS + access tiers" }
+        ],
+        "packet": "ABFS Query",
+        "roundtrip": true
+      }
+    }
+  ]
+}

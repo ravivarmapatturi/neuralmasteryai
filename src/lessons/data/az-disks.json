@@ -1,0 +1,182 @@
+{
+  "slug": "az-disks",
+  "title": "Managed Disks",
+  "summary": "Attach block-level virtual hard drives to Azure VMs, scaled from low-cost HDDs to sub-millisecond Ultra Disks.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "02",
+  "moduleTitle": "Storage",
+  "moduleSummary": "Durable cloud storage for objects, shared file drives, VM disks and analytics lakes.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The ERP VM crawls every night at month-end",
+      "body": "Contoso's lifted ERP virtual machine runs smoothly all week until 23:00 on the last day of the month. As 40,000 ledger postings flush to disk, the VM freezes, disk queue depth spikes to 64 and write latency climbs past 45 milliseconds.\n\nChecking Azure Metrics reveals the culprit: Contoso attached a 512 GB Standard SSD capped at 500 IOPS. The CPU has plenty of headroom, yet the virtual hard drive itself cannot write blocks fast enough.",
+      "takeaway": "An under-provisioned disk bottlenecks an otherwise healthy VM when heavy writes arrive.",
+      "captions": [
+        "Month-end ledger jobs start cleanly before disk write requests pile up.",
+        "Queue depth hits 64 and latency crosses 45 ms against the 500 IOPS ceiling.",
+        "The batch job finishes nearly two hours late because the disk stayed saturated."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "22:55 Batch Starts", "tone": "neutral" },
+          { "label": "23:02 Queue Depth 64", "tone": "warn" },
+          { "label": "23:05 Latency 45 ms", "tone": "bad" },
+          { "label": "23:20 500 IOPS Cap", "tone": "bad" },
+          { "label": "01:40 Finishes Late", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "A managed disk is a virtual hard drive",
+      "body": "Azure Managed Disks are persistent block storage volumes that behave just like physical hard drives plugged into your VM—formatted as NTFS, ext4 or XFS. Azure automatically spreads disks across storage stamps so you never manage underlying storage accounts.\n\nEach VM commonly uses three roles: a persistent OS Disk (C: or /dev/sda) for booting, one or more persistent Data Disks (E:) for databases and files, and on many VM sizes a fast local Temporary Disk (D:) whose contents wipe whenever the VM deallocates.",
+      "takeaway": "Keep boot files on the OS disk, databases on Data disks and never save state on Temp disks.",
+      "captions": [
+        "Every VM relies on distinct disk roles for booting, persistent data and scratch work.",
+        "The OS disk and Data disks live durably in Azure storage across reboots.",
+        "The Temporary disk sits on local host NVMe and loses data when deallocated."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "OS Disk (C: / sda)", "text": "Persistent boot volume holding Windows or Linux OS", "tone": "neutral" },
+          { "title": "Data Disks (E: / sdb)", "text": "Persistent volumes sized for databases and app data", "tone": "good" },
+          { "title": "Temp Disk (D: / mnt)", "text": "Fast local scratch NVMe; wiped when VM deallocates", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Every write lands on three copies",
+      "body": "When the ERP database flushes a 64 KB transaction block to drive E:, that write never trusts a single physical drive. Azure's storage fabric intercepts the block write and commits it synchronously to three independent physical replicas.\n\nOnly after all three copies confirm the write does Azure return success to the VM operating system. If a physical SSD rack fails overnight, Azure swaps in a fresh replica transparently with zero data loss and no manual RAID rebuilds.",
+      "takeaway": "Managed Disks synchronously commit every write across three physical replicas before acking.",
+      "captions": [
+        "The ERP VM writes a 64 KB transaction block down to its Data Disk.",
+        "Azure's storage fabric writes that block to three separate physical drives.",
+        "Once all three replicas commit, the VM receives a durable write confirmation."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "ERP VM (E:)", "sub": "Write 64 KB block" },
+          { "label": "Storage Fabric", "sub": "Encrypt & route" },
+          { "label": "3 Sync Replicas", "sub": "Three rack copies" },
+          { "label": "Write Ack to VM", "sub": "Zero data loss" }
+        ],
+        "packet": "64 KB Block",
+        "returnPacket": "3 Copies Ack"
+      }
+    },
+    {
+      "title": "Contoso dials up IOPS on Premium SSD v2",
+      "body": "With older Premium SSD v1 disks, getting 10,000 IOPS forced Contoso to buy a huge 2 TB disk even if they only stored 500 GB. Azure's Premium SSD v2 decouples capacity, IOPS and throughput completely.\n\nContoso migrates drive E: to a 512 GB Premium SSD v2 baseline (3,000 free IOPS) and dials IOPS up live to 12,000 before month-end, then dials back down on the 1st with zero VM reboot. Maximum IOPS reaches 80,000 on Premium SSD v2 and 160,000 on Ultra Disk.",
+      "takeaway": "Premium SSD v2 and Ultra Disk tune capacity, IOPS and throughput independently without downtime.",
+      "captions": [
+        "Standard HDD and Standard SSD top out at 2,000 and 6,000 IOPS respectively.",
+        "Classic Premium SSD scales up to 20,000 IOPS tied to fixed disk sizes.",
+        "Premium SSD v2 (80k) and Ultra Disk (160k) let you dial IOPS independently."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Max IOPS Across Managed Disk Tiers",
+        "unit": " IOPS",
+        "bars": [
+          { "label": "Std HDD", "value": 2000 },
+          { "label": "Std SSD", "value": 6000 },
+          { "label": "Prem SSD", "value": 20000 },
+          { "label": "Prem SSD v2", "value": 80000, "highlight": true },
+          { "label": "Ultra Disk", "value": 160000, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Disk types, snapshots, encryption and zones",
+      "body": "Every Managed Disk is encrypted at rest automatically using Server-Side Encryption with platform-managed keys, or customer-managed keys stored in Key Vault. Incremental Snapshots copy only changed 4 MB blocks into cheap Blob storage before major upgrades.\n\nNote that Ultra Disk and Premium SSD v2 target data disks (not OS boot disks yet), so Contoso keeps C: on Premium SSD v1 and puts ledgers on Premium SSD v2 with Zone-Redundant Storage (ZRS) for multi-zone survival.",
+      "takeaway": "Pair incremental snapshots, Key Vault encryption and ZRS data disks for full resilience.",
+      "captions": [
+        "Compare all four managed disk families across latency, max IOPS and live tuning.",
+        "Older tiers couple IOPS to size while Prem v2 and Ultra adjust IOPS live.",
+        "Sub-millisecond Ultra Disk and low-ms Prem v2 handle demanding ERP and SQL loads."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["HDD", "StdSSD", "PremV2", "Ultra"],
+        "colLabels": ["Lat", "IOPS", "Tune"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "15ms" },
+          { "r": 0, "c": 1, "label": "2k" },
+          { "r": 0, "c": 2, "label": "No" },
+          { "r": 1, "c": 0, "label": "5ms" },
+          { "r": 1, "c": 1, "label": "6k" },
+          { "r": 1, "c": 2, "label": "No" },
+          { "r": 2, "c": 0, "label": "1ms" },
+          { "r": 2, "c": 1, "label": "80k" },
+          { "r": 2, "c": 2, "label": "Live" },
+          { "r": 3, "c": 0, "label": "<1ms" },
+          { "r": 3, "c": 1, "label": "160k" },
+          { "r": 3, "c": 2, "label": "Live" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2]]
+      }
+    },
+    {
+      "title": "One VM's drive, not shared storage",
+      "body": "By default, a Managed Disk attaches exclusively to one virtual machine at a time as a raw block device. Although Azure offers Shared Disks for specialized Windows Failover Clusters using SCSI persistent reservations, ordinary apps cannot both mount one disk safely without cluster lock software.\n\nWhen twenty VMs or staff laptops need to share files simultaneously over a folder path, pick Azure Files. When web apps store flat images, use Blob Storage.",
+      "takeaway": "Managed Disks belong to one VM's block bus; use Azure Files when machines must share files.",
+      "captions": [
+        "Managed Disks provide raw block-level I/O tailored for one VM OS or database.",
+        "Shared network filesystems and public HTTPS objects belong in Files and Blob.",
+        "Pick block storage for VM performance and shared storage for multi-node collaboration."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Managed Disk (Block)",
+          "tone": "good",
+          "items": [
+            "Dedicated to 1 VM at a time",
+            "Sub-ms database & OS I/O",
+            "Raw NTFS / ext4 / XFS volume",
+            "Dial IOPS up live on Prem v2"
+          ]
+        },
+        "right": {
+          "title": "Files & Blob (Shared)",
+          "tone": "neutral",
+          "items": [
+            "Accessed by 100s of clients",
+            "SMB/NFS drives or HTTPS API",
+            "No VM OS boot support",
+            "Ideal for shared files & media"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Managed Disks in one picture",
+      "body": "Contoso cured its month-end ERP slowdown in five minutes without rewriting a line of accounting software. Moving drive E: to a 512 GB Premium SSD v2 lets the team boost IOPS live on billing nights and drop them back afterwards.\n\nWith three synchronous copies underneath, automatic encryption at rest and incremental snapshots before changes, Managed Disks give cloud VMs reliable high-speed storage.",
+      "takeaway": "Pick the right tier, separate OS from Data disks and tune Prem v2 IOPS without reboots.",
+      "captions": [
+        "The VM sends block writes through OS, Data and Temp disk layers.",
+        "Azure encrypts every block and commits three synchronous copies across hardware.",
+        "Incremental snapshots preserve recovery points cleanly in the background."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "ERP App & OS", "sub": "Read/write NTFS or ext4" },
+          { "label": "OS / Data / Temp Roles", "sub": "Separate boot, data, scratch" },
+          { "label": "Encryption at Rest", "sub": "Platform or Key Vault CMK" },
+          { "label": "3x LRS or ZRS Fabric", "sub": "Sync replicas across racks" },
+          { "label": "Incremental Snapshots", "sub": "Changed blocks backed to Blob" }
+        ],
+        "packet": "64 KB I/O",
+        "roundtrip": true
+      }
+    }
+  ]
+}

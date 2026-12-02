@@ -1,0 +1,180 @@
+{
+  "slug": "az-files",
+  "title": "Azure Files",
+  "summary": "Mount cloud file shares over SMB or NFS whenever laptops or legacy software require a shared network drive.",
+  "minutes": 7,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "02",
+  "moduleTitle": "Storage",
+  "moduleSummary": "Durable cloud storage for objects, shared file drives, VM disks and analytics lakes.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "The S: drive lives on one ageing file server",
+      "body": "Contoso's finance and operations staff keep 2 TB of Excel workbooks, vendor scans and legacy ERP drop folders on the shared S: drive. Behind that drive letter sits a single ageing Windows server in the head office closet.\n\nIf that one server's RAID array or power supply fails, forty people cannot open invoices and overnight batch jobs halt. Contoso wants to retire the closet hardware without retraining staff or rewriting apps that expect S:\\invoices.",
+      "takeaway": "Single on-premises file servers create fragile bottlenecks for everyday mapped drives.",
+      "captions": [
+        "Store PCs and HQ finance desks all read and write to one Windows server.",
+        "Every file request funnels through a single hardware bottleneck in the closet.",
+        "Losing that one disk array stops the entire company's S: drive at once."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "hq", "label": "HQ Finance", "x": -3.1, "y": 1.2, "sub": "Opens S:\\Q4.xlsx" },
+          { "id": "s1", "label": "Store PC", "x": -3.1, "y": -1.2, "sub": "Scans invoices" },
+          { "id": "srv", "label": "Old File Server", "x": 0.0, "y": 0, "sub": "Single Point Fail" },
+          { "id": "disk", "label": "Local 2 TB RAID", "x": 3.0, "y": 0, "sub": "94% Full" }
+        ],
+        "edges": [
+          ["hq", "srv", "SMB :445"],
+          ["s1", "srv", "SMB :445"],
+          ["srv", "disk", "Local I/O"]
+        ],
+        "path": ["hq", "srv", "disk"],
+        "packet": "SMB Write"
+      }
+    },
+    {
+      "title": "A file share in the cloud, mounted like a drive",
+      "body": "Azure Files gives you managed network file shares inside a Storage Account. Unlike Blob Storage, Azure Files speaks standard filesystem protocols: SMB 3.1.1 (TCP port 445) for Windows, macOS and Linux, and NFS 4.1 for Linux servers.\n\nContoso creates a share named \\\\contosofiles.file.core.windows.net\\finance and mounts it as drive S: across cloud VMs and office laptops. Real folders, file locks and byte-range updates work identically to an on-premises NAS.",
+      "takeaway": "Azure Files mounts directly as a Windows or Linux drive using standard SMB or NFS.",
+      "captions": [
+        "A laptop or VM sends standard SMB 3.1.1 traffic over encrypted port 445.",
+        "The Storage Account authenticates and opens the managed \\finance file share.",
+        "File locks and folder edits return cleanly just like a local network drive."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Laptop / VM", "sub": "Mapped drive S:" },
+          { "label": "SMB 3.1.1 (:445)", "sub": "Encrypted channel" },
+          { "label": "Storage Account", "sub": "contosofiles" },
+          { "label": "Azure File Share", "sub": "\\finance (2 TB)" }
+        ],
+        "packet": "Open Q4.xlsx",
+        "returnPacket": "File Lock OK"
+      }
+    },
+    {
+      "title": "Users mount the share with their own identity",
+      "body": "Sharing one master storage account key with 40 staff laptops would be a security disaster. Instead, Azure Files integrates with Microsoft Entra ID, Entra Domain Services or on-premises Active Directory.\n\nWhen Asha in Finance signs into her Windows laptop, Kerberos obtains a ticket from her Entra identity. Azure checks share-level RBAC permissions first and then enforces familiar Windows NTFS permissions down to individual folders—so HR folders stay invisible to warehouse clerks.",
+      "takeaway": "Identity-based SMB auth lets users mount shares with Entra or AD credentials and NTFS ACLs.",
+      "captions": [
+        "Asha signs in with her corporate Entra ID or Active Directory account.",
+        "Azure Files verifies a Kerberos ticket against share RBAC and folder NTFS ACLs.",
+        "Authorized reads pass down to the files while blocked folders stay locked."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "User Sign-In", "sub": "asha@contoso.com (Entra / AD)" },
+          { "label": "Kerberos Auth", "sub": "No storage keys on laptops" },
+          { "label": "Share RBAC Role", "sub": "SMB Data Contributor check" },
+          { "label": "Windows NTFS ACLs", "sub": "Per-folder read/write locks" }
+        ],
+        "packet": "Asha Login",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "File Sync keeps a fast cache at head office",
+      "body": "Many ISP connections block SMB port 445 over the public internet, and opening 150 MB CAD drawings across the WAN can lag. Azure File Sync solves both problems by turning a local Windows server at head office into a smart cache for the cloud share.\n\nWith Cloud Tiering enabled, frequently used files stay locally on SSD for 2 ms reads while untouched six-month-old scans stay in Azure as lightweight stubs. If someone opens a stub, File Sync recalls the bytes directly over HTTPS 443.",
+      "takeaway": "Azure File Sync caches hot files on site for LAN speed while keeping the full 2 TB in Azure.",
+      "captions": [
+        "Finance staff open active spreadsheets from the local File Sync server at LAN speed.",
+        "Background sync pushes changes over HTTPS 443 up to the durable cloud share.",
+        "Cold files automatically tier off local disk while leaving instant-recall stubs behind."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "staff", "label": "HQ Staff", "x": -3.2, "y": 0, "sub": "Reads S:\\Q4.xlsx" },
+          { "id": "cache", "label": "File Sync Server", "x": -0.8, "y": 0, "sub": "500 GB Hot Cache" },
+          { "id": "sync", "label": "HTTPS 443 Sync", "x": 1.3, "y": 0, "sub": "Cloud Tiering" },
+          { "id": "cloud", "label": "Azure File Share", "x": 3.3, "y": 0, "sub": "Full 2 TB Durable" }
+        ],
+        "edges": [
+          ["staff", "cache", "LAN 2 ms"],
+          ["cache", "sync", "Delta Sync"],
+          ["sync", "cloud", "HTTPS :443"]
+        ],
+        "path": ["staff", "cache", "sync", "cloud"],
+        "packet": "Sync Delta"
+      }
+    },
+    {
+      "title": "Snapshots, backup and the right performance tier",
+      "body": "Azure Files protects accidental edits with point-in-time Share Snapshots and automated Azure Backup retention (plus soft delete for whole deleted shares). If someone deletes a spreadsheet folder at 11:00, Windows Previous Versions restores it in seconds.\n\nPerformance matches your budget. Standard HDD shares handle everyday office files (up to 1,000 IOPS baseline, or 10,000 IOPS on large shares), whereas Premium SSD file shares scale up to 100,000 IOPS with single-digit millisecond latency for shared app profiles and databases.",
+      "takeaway": "Choose Standard HDD for office drives or SSD shares up to 100k IOPS, backed by snapshots.",
+      "captions": [
+        "Standard HDD shares deliver up to 1,000 IOPS for everyday team files.",
+        "Large Standard shares reach 10,000 IOPS for heavier shared workloads.",
+        "Premium SSD file shares scale up to 100,000 IOPS with low-ms latency."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Max Share IOPS by Azure Files Tier",
+        "unit": " IOPS",
+        "bars": [
+          { "label": "Standard Base", "value": 1000 },
+          { "label": "Large Std", "value": 10000 },
+          { "label": "Premium SSD", "value": 100000, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A shared drive, not a document platform",
+      "body": "Azure Files works wonderfully when Windows or Linux apps need a shared POSIX or SMB network mount—such as legacy ERP export directories, shared CI build caches, FSLogix user profiles or lifted file shares.\n\nIf office teams want live browser co-authoring, version comments, Slack/Teams integration and full-text document previews, SharePoint and OneDrive are far better fits. For raw media objects served to shoppers, stick with Blob Storage.",
+      "takeaway": "Use Azure Files for OS drive mounts and legacy apps; use SharePoint for team co-authoring.",
+      "captions": [
+        "Azure Files shines for mapped S: drives, multi-VM mounts and SMB/NFS protocols.",
+        "Browser co-authoring and document collaboration belong in Microsoft 365 SharePoint.",
+        "Pick the protocol that matches whether humans or servers own the workflow."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Use Azure Files",
+          "tone": "good",
+          "items": [
+            "Mapped S: network drives",
+            "Multi-VM shared app folders",
+            "SMB 3.1.1 & NFS 4.1 mounts",
+            "On-prem cache via File Sync"
+          ]
+        },
+        "right": {
+          "title": "Use SharePoint / Blob",
+          "tone": "neutral",
+          "items": [
+            "Live browser doc co-authoring",
+            "Word & Excel team comments",
+            "Public web image delivery",
+            "Petabyte analytics lakes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Files in one picture",
+      "body": "Contoso retired its risky closet server and kept drive S: alive without breaking a single Excel macro or ERP script. Staff authenticate with Entra ID, local File Sync caches active workbooks at LAN speed, and daily Azure Backup snapshots guard against accidental deletions.\n\nWhenever your architecture asks for a shared cloud filesystem mounted simultaneously by people or multiple VMs, Azure Files fits directly.",
+      "takeaway": "Managed SMB/NFS shares, identity ACLs, File Sync and snapshots replace old file servers.",
+      "captions": [
+        "Mount managed SMB 3.1.1 or NFS 4.1 drives directly on Windows or Linux.",
+        "Enforce user identity access with Entra/AD and granular NTFS folder rules.",
+        "Combine File Sync caching with snapshots and Azure Backup for total durability."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "SMB & NFS Mounts", "text": "Shared network drive across Windows, Linux and macOS", "tone": "good" },
+          { "title": "Identity ACLs", "text": "Sign in via Entra or AD with Windows NTFS permissions", "tone": "neutral" },
+          { "title": "Azure File Sync", "text": "Keep a fast local office cache tiered to 2 TB in Azure", "tone": "good" },
+          { "title": "Snapshots & Tiers", "text": "Recover deleted files in seconds on HDD or SSD shares", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

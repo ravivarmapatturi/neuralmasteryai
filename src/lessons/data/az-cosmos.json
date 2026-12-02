@@ -1,0 +1,177 @@
+{
+  "slug": "az-cosmos",
+  "title": "Azure Cosmos DB",
+  "summary": "Store flexible JSON documents in a globally distributed NoSQL database built for single-digit millisecond reads and writes.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "03",
+  "moduleTitle": "Databases",
+  "moduleSummary": "Managed relational, NoSQL and in-memory data stores built for reliability and speed.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Carts and loyalty profiles outgrow the orders DB",
+      "body": "Contoso expands into North America and Germany, and shoppers complain that updating a shopping cart or checking loyalty points feels sluggish. Every tap in New York travels across the Atlantic to UK South and waits 145 ms for a single relational row lock.\n\nMeanwhile, loyalty profiles gain custom badges and sizes that vary per product, forcing constant SQL schema migrations. Contoso needs a schema-flexible store fast in every region.",
+      "takeaway": "Single-region relational databases add cross-ocean latency and rigid schema friction.",
+      "captions": [
+        "Shoppers in New York wait 145 ms per cart tap hitting UK South SQL.",
+        "Local Cosmos DB endpoints serve UK shoppers in around 8 ms.",
+        "Replicating active writes to US East drops New York cart writes below 10 ms."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Cart Write Roundtrip Latency (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "Single SQL NY", "value": 145 },
+          { "label": "Cosmos UK", "value": 8, "highlight": true },
+          { "label": "Cosmos US", "value": 9, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A database of JSON items, spread across regions",
+      "body": "Azure Cosmos DB is a fully managed distributed NoSQL database (supporting the core NoSQL JSON API plus MongoDB, Cassandra, Gremlin and Table APIs). Inside a Cosmos Account, you choose which Azure regions host your data.\n\nBeneath the account sits a Database (contoso-carts) containing Containers (carts). Instead of fixed table columns, each row is an arbitrary JSON document—complete with nested item arrays—automatically indexed on every field.",
+      "takeaway": "Cosmos DB organizes schemaless JSON items inside containers replicated across chosen regions.",
+      "captions": [
+        "A Cosmos DB account defines global regions and multi-region failover settings.",
+        "Databases hold Containers, and Containers store nested JSON items cleanly.",
+        "Every JSON document is automatically indexed so queries work without rigid schemas."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Cosmos DB Account", "sub": "UK South + US East + West EU" },
+          { "label": "Database (contoso-carts)", "sub": "Shared or container billing" },
+          { "label": "Container (carts)", "sub": "Partitioned by /customerId" },
+          { "label": "JSON Item", "sub": "{id, customerId, items[], pts}" }
+        ],
+        "packet": "JSON Document",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "The partition key routes every request",
+      "body": "Cosmos DB scales horizontally by slicing each container into physical partitions behind the scenes. Every item must declare a Partition Key—here Contoso picks /customerId—which tells Cosmos DB which storage slice owns that JSON document.\n\nWhen a shopper loads cart k92, passing /customerId = 'k92' lets the Cosmos gateway hash directly to Partition 2 in under 10 ms. Pick a high-cardinality key spread evenly across traffic; never pick a single value like 'UK' that creates a hot partition.",
+      "takeaway": "Choose a high-cardinality partition key so reads hit one partition and writes spread evenly.",
+      "captions": [
+        "The Carts API sends a request tagged with partition key customerId=k92.",
+        "Cosmos DB hashes the key once to identify the exact physical partition.",
+        "The read lands straight on Partition H-N without scanning other partitions."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "api", "label": "Carts API", "x": -3.2, "y": 0, "sub": "customerId=k92" },
+          { "id": "gw", "label": "Cosmos Router", "x": -0.7, "y": 0, "sub": "Hash Partition" },
+          { "id": "p1", "label": "Partition A-G", "x": 2.4, "y": 1.3, "sub": "Range 1" },
+          { "id": "p2", "label": "Partition H-N", "x": 2.4, "y": 0, "sub": "Owns key k92" },
+          { "id": "p3", "label": "Partition O-Z", "x": 2.4, "y": -1.3, "sub": "Range 3" }
+        ],
+        "edges": [
+          ["api", "gw", "Read / Write"],
+          ["gw", "p1", "Keys A-G"],
+          ["gw", "p2", "Direct Hit"],
+          ["gw", "p3", "Keys O-Z"]
+        ],
+        "path": ["api", "gw", "p2"],
+        "packet": "key=k92"
+      }
+    },
+    {
+      "title": "Carts written in two regions, autoscaled",
+      "body": "With multi-region writes enabled, a New York shopper writes to US East in 9 ms while a London shopper writes to UK South in 8 ms—no cross-ocean roundtrips required. Asynchronous replication syncs changes between regions behind the scenes.\n\nCapacity is measured in Request Units per second (RU/s): 1 RU equals reading one 1 KB item by ID. Contoso sets Autoscale from 1,000 RU/s overnight up to 10,000 RU/s during Black Friday bursts so traffic never throttles with 429 errors.",
+      "takeaway": "Multi-region writes serve local users fast while autoscale RU/s absorbs flash spikes.",
+      "captions": [
+        "New York shoppers commit cart edits locally in US East in 9 ms.",
+        "Cosmos DB replicates updates across oceans to UK South asynchronously.",
+        "UK shoppers read the synced cart locally under autoscale RU/s headroom."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "US Shopper", "sub": "New York browser" },
+          { "label": "US East Write", "sub": "9 ms local commit" },
+          { "label": "Global Geo-Sync", "sub": "Async replication" },
+          { "label": "UK South Read", "sub": "8 ms local read" }
+        ],
+        "packet": "Add Cart 9 ms",
+        "returnPacket": "Synced 8 ms"
+      }
+    },
+    {
+      "title": "Consistency levels and the change feed",
+      "body": "Cosmos DB lets you pick between five consistency levels instead of forcing only strict or eventual. Session consistency (the default) guarantees shoppers always read their own latest writes in order, while Strong gives global linearizability at higher write latency.\n\nEven better, every insert or update emits an ordered record onto the Change Feed. Contoso attaches an Azure Function to that feed to sync loyalty updates into Azure AI Search and send points alerts automatically.",
+      "takeaway": "Session consistency fits most apps, and the Change Feed drives downstream pipelines.",
+      "captions": [
+        "Every cart update hits the Cosmos partition log under Session consistency.",
+        "The Change Feed publishes an ordered stream of every written document.",
+        "Azure Functions reacts automatically to update AI Search and trigger emails."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Cart Write", "sub": "Session guaranteed" },
+          { "label": "Partition Log", "sub": "Ordered commits" },
+          { "label": "Change Feed", "sub": "Incremental stream" },
+          { "label": "Azure Function", "sub": "Update AI Search" }
+        ],
+        "packet": "Doc Updated",
+        "returnPacket": "Index Refreshed"
+      }
+    },
+    {
+      "title": "Fast by key, everywhere — not for big joins",
+      "body": "Cosmos DB delivers SLA-backed sub-10 ms point reads when your app accesses documents by ID and partition key—ideal for shopping carts, IoT device telemetry, user profiles and product catalogs.\n\nIf your workload runs complex multi-table SQL joins, heavy ad-hoc GROUP BY reporting across millions of orders or strict cross-document financial ledgers, stick with Azure SQL or PostgreSQL. Store denormalized documents in Cosmos DB, not normalized relational tables.",
+      "takeaway": "Use Cosmos DB for global key-based JSON access; keep complex relational joins in SQL.",
+      "captions": [
+        "Cosmos DB excels at sub-10 ms lookups, multi-region writes and autoscale JSON.",
+        "Relational SQL remains the winner for multi-table joins and financial reporting.",
+        "Many production architectures pair SQL for orders with Cosmos DB for carts."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Cosmos DB Shines",
+          "tone": "good",
+          "items": [
+            "Sub-10 ms key-based reads",
+            "Multi-region active writes",
+            "Flexible nested JSON items",
+            "Autoscale RU/s burst headroom"
+          ]
+        },
+        "right": {
+          "title": "Relational SQL Wins",
+          "tone": "neutral",
+          "items": [
+            "Multi-table foreign-key joins",
+            "Ad-hoc BI GROUP BY reports",
+            "Strict multi-row ledgers",
+            "Small predictable budgets"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Cosmos DB in one picture",
+      "body": "Contoso moved carts and loyalty profiles onto Cosmos DB with /customerId as the partition key, keeping final checkout ledgers safely in Azure SQL. New York and London shoppers now see single-digit-millisecond responses without rigid schema locks.\n\nPair a balanced partition key, Session consistency, autoscale RU/s and the Change Feed, and your NoSQL data scales smoothly across continents.",
+      "takeaway": "Good partition keys, autoscale RU/s, global writes and the Change Feed power Cosmos DB.",
+      "captions": [
+        "Partition keys distribute writes evenly and enable direct single-digit ms lookups.",
+        "Request Units (RU/s) autoscale cleanly through flash sales without manual sizing.",
+        "Multi-region replication and the Change Feed keep apps fast and reactive globally."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Partition Key", "text": "High-cardinality key spreads writes and speeds reads", "tone": "good" },
+          { "title": "RU/s Autoscale", "text": "Meter compute predictably and burst during sales", "tone": "neutral" },
+          { "title": "Global Writes", "text": "Serve users in US and EU under 10 ms locally", "tone": "good" },
+          { "title": "Change Feed", "text": "Trigger Functions and search updates on every write", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "slug": "az-functions",
+  "title": "Azure Functions",
+  "summary": "Execute short, event-driven pieces of code that wake up on triggers, scale from zero and bill only for active runtime.",
+  "minutes": 7,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Compute & Containers",
+  "moduleSummary": "Where your code runs in Azure, from full virtual machines to serverless functions and containers.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "A server that waits all day to resize photos",
+      "body": "Contoso's merchandising team uploads around 200 new product photos each day, mostly between 09:00 and 17:00. A dedicated Linux VM sits running 24 hours a day just to shrink each 2 MB upload into a crisp 200 KB storefront thumbnail.\n\nEvery night and weekend, that VM burns compute charges at 0% CPU while waiting for a file. Keeping a full server alive for 40 seconds of total daily work wastes both money and patching effort.",
+      "takeaway": "Paying for an always-on server wastes capacity when work arrives only in short bursts.",
+      "captions": [
+        "Over a full 24-hour day, photo upload spikes occur only during business hours.",
+        "Overnight and early morning CPU stays near zero while the VM still bills.",
+        "Spiky background work fits serverless compute that sleeps at zero cost."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "VM CPU Usage Across 24 Hours",
+        "unit": "%",
+        "bars": [
+          { "label": "00:00", "value": 1 },
+          { "label": "04:00", "value": 0 },
+          { "label": "09:00", "value": 18, "highlight": true },
+          { "label": "13:00", "value": 24, "highlight": true },
+          { "label": "17:00", "value": 9 },
+          { "label": "22:00", "value": 1 }
+        ]
+      }
+    },
+    {
+      "title": "Code that wakes up when a trigger fires",
+      "body": "Azure Functions lets you upload just a small function in C#, Python, TypeScript or Java instead of managing a server. Your code stays asleep until an event fires—a new blob file, an HTTP request, a timer schedule or a queue message.\n\nEach function pairs one Trigger (what starts it) with optional Input and Output Bindings (declarative links that read or write data without boilerplate SDK code). You pay only for the milliseconds the function executes.",
+      "takeaway": "Serverless functions wake up on a trigger, use bindings for data, and bill per execution.",
+      "captions": [
+        "An external event fires the trigger and passes payload details to Azure Functions.",
+        "Input bindings pull extra context while your code runs for 200 milliseconds.",
+        "Output bindings write the result cleanly without boilerplate connection code."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Event Trigger", "sub": "Blob / Queue / HTTP" },
+          { "label": "Input Binding", "sub": "Auto-fetch data" },
+          { "label": "Function Code", "sub": "Runs ~200 ms" },
+          { "label": "Output Binding", "sub": "Saves result" }
+        ],
+        "packet": "Event Payload",
+        "returnPacket": "Done (200 ms)"
+      }
+    },
+    {
+      "title": "From photo upload to thumbnail in seconds",
+      "body": "Contoso replaces its idle photo VM with a single Blob-triggered function. When a buyer drops boot.jpg (2 MB) into the /uploads container in Blob Storage, the storage event fires the resize function automatically.\n\nThe input binding streams the raw image straight into memory, Python's Pillow library shrinks it to 400x400 pixels, and the output binding writes a 180 KB thumbnail into /thumbs. From upload to storefront readiness takes under two seconds, at fractions of a cent.",
+      "takeaway": "Blob triggers and bindings connect storage uploads straight to processing code.",
+      "captions": [
+        "A merchandiser uploads a 2 MB product image into the /uploads blob container.",
+        "The blob trigger wakes up the resize function with the file stream attached.",
+        "An output binding writes the 180 KB thumbnail straight into /thumbs."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "staff", "label": "Merch Team", "x": -3.3, "y": 0, "sub": "Uploads boot.jpg" },
+          { "id": "raw", "label": "Blob /uploads", "x": -1.1, "y": 0, "sub": "2 MB Original" },
+          { "id": "fn", "label": "Resize Function", "x": 1.1, "y": 0, "sub": "Python Pillow" },
+          { "id": "thumb", "label": "Blob /thumbs", "x": 3.3, "y": 0, "sub": "180 KB Ready" }
+        ],
+        "edges": [
+          ["staff", "raw", "HTTPS PUT"],
+          ["raw", "fn", "Blob Trigger"],
+          ["fn", "thumb", "Output Binding"]
+        ],
+        "path": ["staff", "raw", "fn", "thumb"],
+        "packet": "boot.jpg"
+      }
+    },
+    {
+      "title": "Every order gets its confirmation email",
+      "body": "Functions also shine behind message queues. When Contoso's checkout service records order #8412, it drops a small JSON message onto an Azure Service Bus queue so the shopper does not wait on slow email servers.\n\nA Service Bus trigger wakes up the email function, peeks and locks the message, calls Azure Communication Services to deliver the receipt, and marks the message complete. If the mail API blips, Service Bus retries safely without losing an order.",
+      "takeaway": "Pairing Service Bus queues with Functions makes background jobs reliable during spikes.",
+      "captions": [
+        "Checkout drops order #8412 into Service Bus so the user gets an instant reply.",
+        "Functions locks the queue message and dispatches the confirmation email.",
+        "Once sent, the function completes the lock and confirms delivery."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Checkout API", "sub": "Order #8412" },
+          { "label": "Service Bus", "sub": "Durable queue" },
+          { "label": "Email Function", "sub": "Peek & lock" },
+          { "label": "Email Service", "sub": "Send receipt" },
+          { "label": "Shopper Inbox", "sub": "Confirmed" }
+        ],
+        "packet": "Order #8412",
+        "returnPacket": "Lock Complete"
+      }
+    },
+    {
+      "title": "Hosting plans and Durable Functions",
+      "body": "Azure Functions offers two main styles of hosting. Flex Consumption (and classic Consumption) scales all the way to zero and bills purely per execution and memory-seconds, though individual runs have short default timeouts (5 to 10 minutes) and rare cold starts.\n\nWhen you need private VNet access, zero cold starts or heavier hardware, pick the Elastic Premium or Dedicated App Service plans. For multi-step workflows that wait hours for approvals, Durable Functions checkpoints state between steps without paying while waiting.",
+      "takeaway": "Flex Consumption scales to zero; Premium removes cold starts; Durable handles workflows.",
+      "captions": [
+        "Consumption plans sleep at zero cost when idle and burst on demand.",
+        "Premium and Dedicated plans keep warm workers ready inside private VNets.",
+        "Each tier matches a clear balance of latency sensitivity, networking and cost."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Flex / Consumption",
+          "tone": "good",
+          "items": [
+            "Scales to 0 when idle",
+            "Pay per run & memory-sec",
+            "Fast burst up to hundreds",
+            "Best for async event tasks"
+          ]
+        },
+        "right": {
+          "title": "Premium / Dedicated",
+          "tone": "neutral",
+          "items": [
+            "Always-warm pre-scaled pods",
+            "Full private VNet access",
+            "Longer max run durations",
+            "Higher fixed baseline bill"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Short, event-driven code: Functions shines",
+      "body": "Functions excel when work starts from an event and finishes quickly: resizing images, processing queue messages, running nightly cleanup timers or handling lightweight webhook APIs.\n\nIf you are building a large monolith web app with dozens of routes, sticky sessions or 45-minute CPU-bound video transcoding jobs, App Service or Container Apps will serve you much better.",
+      "takeaway": "Use Functions for short event handlers and queue glue, not giant monolithic websites.",
+      "captions": [
+        "Image processing, queue consumers and scheduled tasks fit Functions naturally.",
+        "Scale-to-zero billing eliminates idle costs for irregular workloads.",
+        "Long-lived monoliths or heavy web frameworks belong on App Service or containers."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Event Glue", "text": "Connect blobs, queues, Cosmos feeds and HTTP webhooks", "tone": "good" },
+          { "title": "Zero Idle Bill", "text": "Pay nothing overnight when nobody uploads files", "tone": "good" },
+          { "title": "Durable Flows", "text": "Fan out 100 tasks and wait safely for every reply", "tone": "neutral" },
+          { "title": "Skip for Monoliths", "text": "Large web sites belong on App Service or Container Apps", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "Azure Functions in one picture",
+      "body": "Contoso eliminated a full-time VM for photo resizing and made order emails burst-proof without writing queue polling loops. Triggers wake the code, bindings handle storage and queue plumbing, and Flex Consumption keeps overnight bills at zero.\n\nWhenever your architecture needs short reactive code triggered by storage, queues, schedules or webhooks, Azure Functions is the lightest compute tool in the box.",
+      "takeaway": "Triggers wake your function, bindings wire your data and serverless scales from zero.",
+      "captions": [
+        "External events in Storage, Service Bus or HTTP wake up idle code.",
+        "Triggers and bindings feed your function payload and return outputs cleanly.",
+        "The scale controller adds instances for spikes and drops back to zero."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Event Sources", "sub": "Blob, Service Bus, HTTP, Timer" },
+          { "label": "Triggers & Bindings", "sub": "Declarative input and output" },
+          { "label": "Your Function Code", "sub": "Python, C#, JS, Java" },
+          { "label": "Scale Controller", "sub": "Scales 0 -> N on queue depth" },
+          { "label": "Hosting Plan", "sub": "Flex Consumption or Premium" }
+        ],
+        "packet": "Trigger Event",
+        "roundtrip": true
+      }
+    }
+  ]
+}

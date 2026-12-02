@@ -1,0 +1,186 @@
+{
+  "slug": "az-aks",
+  "title": "Azure Kubernetes Service (AKS)",
+  "summary": "Orchestrate large fleets of containers on managed Kubernetes when engineering teams need deep control over scheduling and networking.",
+  "minutes": 9,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Compute & Containers",
+  "moduleSummary": "Where your code runs in Azure, from full virtual machines to serverless functions and containers.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Four teams, one app, one release queue",
+      "body": "Contoso's shopping platform has grown into four separate teams: Catalog, Checkout, Payments and Shipping. When all four shared one giant monolith release train, a small bug in Shipping halted a critical Checkout fix for an entire afternoon.\n\nThe teams split the code into 40 independent Docker containers so each service can deploy on its own schedule. Now they need an orchestrator to place containers onto servers, restart crashed processes and wire them together.",
+      "takeaway": "Splitting a monolith frees teams to ship independently, creating an orchestration challenge.",
+      "captions": [
+        "On a shared monolith queue, Checkout waits behind every team's changes.",
+        "A single Shipping bug blocks unrelated releases across the whole afternoon.",
+        "Containerizing 40 services calls for Kubernetes to schedule and heal them."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "09:00 Checkout Ready", "tone": "good" },
+          { "label": "10:00 Shipping Bug", "tone": "bad" },
+          { "label": "11:00 Deploy Frozen", "tone": "bad" },
+          { "label": "14:00 Payments Stuck", "tone": "warn" },
+          { "label": "17:00 Rollback All", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Azure runs the brain, you run the nodes",
+      "body": "Azure Kubernetes Service (AKS) splits cluster duties down the middle. Azure manages the Kubernetes control plane—the API server, scheduler and etcd state store—at no charge on the Free tier (or SLA-backed on Standard). You never patch control plane VMs.\n\nYour containers actually run inside Node Pools, which are groups of Azure VMs you pay for. A small System pool hosts cluster glue like CoreDNS, while User pools run Contoso's 40 app pods on sizes like D4s_v5.",
+      "takeaway": "AKS manages the Kubernetes control plane while your pods run inside VM node pools.",
+      "captions": [
+        "Azure operates the control plane brain—API server, scheduler and state store.",
+        "Cluster glue runs in the System Node Pool while app pods sit in User Pools.",
+        "Your kubectl commands flow down through the managed control plane to worker nodes."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Control Plane (Azure)", "sub": "API Server, Scheduler, etcd" },
+          { "label": "System Node Pool", "sub": "CoreDNS, metrics, kube-proxy" },
+          { "label": "User Node Pool (VMs)", "sub": "D4s_v5 worker nodes you pay" },
+          { "label": "Application Pods", "sub": "40 Checkout & Catalog pods" }
+        ],
+        "packet": "kubectl apply",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Ingress, services and pods route each request",
+      "body": "Inside AKS, pods are disposable—their IP addresses like 10.244.1.8 change every time a container restarts or moves to another node. To keep traffic reliable, Contoso puts two stable doors in front of its pods.\n\nA shopper's request hits an Ingress controller on HTTPS, which reads the path /checkout and forwards traffic to a stable Kubernetes Service (checkout-svc). That Service tracks live pod endpoints and balances packets onto healthy pods.",
+      "takeaway": "Ingress routes by URL to a stable Service, which balances across disposable pods.",
+      "captions": [
+        "An HTTPS request for /checkout arrives at the cluster Ingress controller.",
+        "Ingress forwards it to checkout-svc, which knows every healthy pod IP.",
+        "Traffic lands cleanly on Pod 2 even if Pod 1 restarts or moves nodes."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Shopper", "x": -3.3, "y": 0, "sub": "POST /checkout" },
+          { "id": "ing", "label": "Ingress Controller", "x": -1.1, "y": 0, "sub": "TLS + Path Rule" },
+          { "id": "svc", "label": "checkout-svc", "x": 1.1, "y": 0, "sub": "ClusterIP Stable" },
+          { "id": "p1", "label": "Pod 1", "x": 3.2, "y": 1.1, "sub": "10.244.1.8" },
+          { "id": "p2", "label": "Pod 2", "x": 3.2, "y": -1.1, "sub": "10.244.2.5" }
+        ],
+        "edges": [
+          ["user", "ing", "HTTPS :443"],
+          ["ing", "svc", "/checkout/*"],
+          ["svc", "p1", "Endpoint 1"],
+          ["svc", "p2", "Endpoint 2"]
+        ],
+        "path": ["user", "ing", "svc", "p2"],
+        "packet": "POST /pay"
+      }
+    },
+    {
+      "title": "Black Friday: more pods, then more nodes",
+      "body": "Kubernetes scales in two distinct steps when traffic surges. First, the Horizontal Pod Autoscaler (HPA) watches CPU or request metrics every 15 seconds. When Checkout hits 70% CPU on Black Friday, HPA bumps replicas from 4 pods to 16 pods in seconds.\n\nEventually existing VMs run out of RAM and new pods wait in a Pending state. That triggers the Cluster Autoscaler, which asks Azure for more worker VMs—growing the pool from 3 nodes to 8 nodes so pending pods can land.",
+      "takeaway": "HPA adds pods fast for spikes; Cluster Autoscaler adds VMs when existing nodes fill up.",
+      "captions": [
+        "Traffic jumps fourfold and triggers the Horizontal Pod Autoscaler.",
+        "Pods grow from 4 to 16 until existing worker nodes run out of room.",
+        "Cluster Autoscaler provisions 5 more VMs so every pending pod starts."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "4x Traffic Spike", "sub": "CPU > 70%" },
+          { "label": "HPA Scales Pods", "sub": "4 -> 16 pods" },
+          { "label": "Pending Queue", "sub": "Nodes full" },
+          { "label": "Node Autoscaler", "sub": "3 -> 8 VMs" },
+          { "label": "All Pods Ready", "sub": "Load balanced" }
+        ],
+        "packet": "Scale Out",
+        "returnPacket": "16 Pods Active"
+      }
+    },
+    {
+      "title": "Registry, identity, zones and upgrades",
+      "body": "Running production AKS requires four guardrails around the cluster. Nodes pull images privately from Azure Container Registry (ACR), while Entra Workload ID gives each pod its own short-lived token to reach Key Vault or databases without shared node permissions.\n\nFor resilience, Contoso spreads worker nodes across all three Availability Zones in UK South and turns on automated Kubernetes upgrade channels so security patches roll through node pools safely one VM at a time.",
+      "takeaway": "Pair AKS with ACR, Workload ID, three Availability Zones and automated upgrades.",
+      "captions": [
+        "Each Availability Zone hosts worker VMs alongside replicas of key services.",
+        "Spreading pods and nodes across Zones 1, 2 and 3 protects against rack or zone loss.",
+        "Rolling upgrades cordon and drain one node at a time without dropping requests."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Zone 1", "Zone 2", "Zone 3"],
+        "colLabels": ["Node", "Cart", "Pay"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "VM-1" },
+          { "r": 0, "c": 1, "label": "Pod" },
+          { "r": 0, "c": 2, "label": "Pod" },
+          { "r": 1, "c": 0, "label": "VM-2" },
+          { "r": 1, "c": 1, "label": "Pod" },
+          { "r": 1, "c": 2, "label": "Pod" },
+          { "r": 2, "c": 0, "label": "VM-3" },
+          { "r": 2, "c": 1, "label": "Pod" },
+          { "r": 2, "c": 2, "label": "Pod" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Full Kubernetes power, full Kubernetes work",
+      "body": "AKS exposes Kubernetes features you cannot get on simpler platforms: custom operators, service meshes, mixed GPU and spot node pools, and portable Helm charts shared across cloud providers.\n\nThat freedom comes with real engineering cost. Your team must still write YAML manifests, tune pod CPU and memory limits, plan IP address ranges for CNI networking and test Kubernetes API version upgrades three times a year.",
+      "takeaway": "Choose AKS when you truly need Kubernetes control; avoid it for small two-service apps.",
+      "captions": [
+        "AKS grants full access to the Kubernetes ecosystem, Helm and GPU node pools.",
+        "At the same time, your platform team owns cluster networking and YAML limits.",
+        "The tradeoff pays off for large microservice estates, not tiny two-container apps."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "AKS Gives You",
+          "tone": "good",
+          "items": [
+            "Helm, operators & CRDs",
+            "Service mesh & CNI control",
+            "Mixed GPU & spot pools",
+            "Portable open K8s API"
+          ]
+        },
+        "right": {
+          "title": "You Still Manage",
+          "tone": "warn",
+          "items": [
+            "Pod CPU & memory limits",
+            "K8s minor upgrades (3x/yr)",
+            "VNet CIDR & IP planning",
+            "RBAC & network policies"
+          ]
+        }
+      }
+    },
+    {
+      "title": "AKS in one picture",
+      "body": "Contoso's four teams now deploy 40 microservices onto AKS whenever they want, with Ingress and Services steering live traffic and HPA plus Cluster Autoscaler absorbing Black Friday peaks. ACR, Workload ID and three-zone node pools keep every release safe.\n\nIf you run a large fleet of containers or need custom Kubernetes tooling, AKS fits like a glove. If you just have a couple of APIs and want zero cluster chores, Azure Container Apps is simpler.",
+      "takeaway": "AKS delivers managed Kubernetes power for large microservice teams willing to own cluster ops.",
+      "captions": [
+        "Azure manages the control plane while you run System and User node pools.",
+        "Ingress and stable Services route traffic cleanly to ephemeral pods.",
+        "HPA and Cluster Autoscaler work together to survive sudden traffic spikes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Split Ownership", "text": "Free managed control plane; you pay for worker VM pools", "tone": "good" },
+          { "title": "Traffic Path", "text": "Ingress reads URLs, Service balances across dynamic pods", "tone": "neutral" },
+          { "title": "Two-Layer Scale", "text": "HPA adds pods fast; Cluster Autoscaler adds more VMs", "tone": "good" },
+          { "title": "Right Fit", "text": "Great for large K8s estates; overkill for 2 simple APIs", "tone": "warn" }
+        ]
+      }
+    }
+  ]
+}

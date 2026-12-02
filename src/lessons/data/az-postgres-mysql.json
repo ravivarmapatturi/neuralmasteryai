@@ -1,0 +1,185 @@
+{
+  "slug": "az-postgres-mysql",
+  "title": "Azure Database for PostgreSQL & MySQL",
+  "summary": "Run managed open-source PostgreSQL and MySQL Flexible Servers with zone-redundant high availability and read replicas.",
+  "minutes": 7,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "03",
+  "moduleTitle": "Databases",
+  "moduleSummary": "Managed relational, NoSQL and in-memory data stores built for reliability and speed.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "An open-source database nobody wants to babysit",
+      "body": "Contoso's warehouse picking service runs on PostgreSQL 16 inside a manually configured Linux VM. Nobody enjoys waking up at 03:00 because autovacuum lagged, WAL archive logs filled the OS disk or a minor security patch needs a risky failover test.\n\nRewriting the whole Python warehouse app for T-SQL would take months. Contoso wants to keep PostgreSQL—or MySQL for its WordPress blog—while handing server maintenance to Azure.",
+      "takeaway": "Self-hosting PostgreSQL or MySQL on VMs burdens teams with vacuuming, patches and backups.",
+      "captions": [
+        "PostgreSQL VMs slowly pile up operational chores like vacuum tuning and disk alerts.",
+        "When backup storage fills or a kernel freezes, manual recovery causes downtime.",
+        "Managed open-source PaaS lets engineers keep their exact SQL dialect without VM ops."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "03:00 Vacuum Lag", "tone": "warn" },
+          { "label": "06:10 Minor Patch Due", "tone": "warn" },
+          { "label": "10:30 WAL Disk Full", "tone": "bad" },
+          { "label": "12:00 Primary Freezes", "tone": "bad" },
+          { "label": "12:45 Manual Restore", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Community engines, run by Azure",
+      "body": "Azure Database for PostgreSQL Flexible Server and Azure Database for MySQL Flexible Server run genuine open-source community engines without rewriting your ORM queries. You pick the engine version and a compute tier: Burstable (B-series) for dev, General Purpose (D-series) for production or Memory Optimized (E-series) for heavy caches.\n\nStorage scales independently with auto-grow so a full disk never takes down writes, while Azure automates OS updates and 35-day backups.",
+      "takeaway": "Flexible Server runs unmodified Postgres or MySQL engines across Burstable, GP and Mem tiers.",
+      "captions": [
+        "Pick the Flexible Server compute tier that matches dev, prod or memory needs.",
+        "Genuine PostgreSQL 16 or MySQL 8 engines run your existing SQL unchanged.",
+        "Auto-growing SSD storage and automated 35-day backups protect the database."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Flexible Server Tier", "sub": "Burstable, General Purpose, MemOpt" },
+          { "label": "Community Engine", "sub": "PostgreSQL 16 or MySQL 8" },
+          { "label": "Auto-Grow Storage", "sub": "Expand SSD before hitting 100%" },
+          { "label": "Managed Ops & PITR", "sub": "Auto patches and 35-day backups" }
+        ],
+        "packet": "SQL Query",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "A standby in another zone, ready to take over",
+      "body": "Enabling Zone-Redundant High Availability creates a physically separate standby server in a second Availability Zone inside the same region. Every database write streams synchronously across the WAL (Write-Ahead Log) to the standby before committing.\n\nIf Zone 1 loses power or suffers a hardware fault, Azure detects the failure automatically and promotes the Zone 2 standby in roughly 60–120 seconds—keeping the exact same connection endpoint so Contoso's warehouse scanners reconnect on their own.",
+      "takeaway": "Zone-redundant HA keeps a synchronous standby in another zone for automatic failover.",
+      "captions": [
+        "The warehouse app sends stock updates to the Primary server in Zone 1.",
+        "Synchronous WAL replication copies every transaction straight to Zone 2.",
+        "If Zone 1 drops, the standby promotes cleanly under the same connection name."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "Warehouse App", "x": -3.1, "y": 0, "sub": "Same DNS Hostname" },
+          { "id": "pri", "label": "Primary (Zone 1)", "x": 0.0, "y": 1.15, "sub": "Active Writes" },
+          { "id": "stby", "label": "Standby (Zone 2)", "x": 0.0, "y": -1.15, "sub": "Sync Standby" },
+          { "id": "pit", "label": "Geo-Backup Vault", "x": 3.0, "y": 0, "sub": "35-Day PITR" }
+        ],
+        "edges": [
+          ["app", "pri", "RW Queries"],
+          ["app", "stby", "Failover 60s"],
+          ["pri", "stby", "Sync WAL"],
+          ["pri", "pit", "Async Logs"]
+        ],
+        "path": ["app", "pri", "stby"],
+        "packet": "Failover"
+      }
+    },
+    {
+      "title": "The warehouse app moves, reports move off",
+      "body": "Contoso migrates its 180 GB warehouse database onto a 4-vCore General Purpose PostgreSQL Flexible Server over a private VNet endpoint. Immediately, heavy morning inventory reports compete with barcode scanners on the primary CPU.\n\nInstead of doubling primary server cost, Contoso adds a Read Replica in two clicks. BI dashboards point to the replica's endpoint—reading asynchronously replicated tables without touching the primary's transactional writes.",
+      "takeaway": "Offload reporting and dashboards to dedicated Read Replicas so live writes stay snappy.",
+      "captions": [
+        "Barcode scanners send live stock updates directly to the Primary Flexible Server.",
+        "PostgreSQL streams WAL changes asynchronously to a dedicated Read Replica.",
+        "Heavy morning BI dashboards run freely on the replica without slowing scanners."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Scanners (Writes)", "sub": "Live stock updates" },
+          { "label": "Primary Server", "sub": "4 vCore Gen Purpose" },
+          { "label": "Async Replication", "sub": "Continuous WAL stream" },
+          { "label": "Read Replica", "sub": "Isolated read scale" },
+          { "label": "BI Dashboards", "sub": "Heavy SELECT queries" }
+        ],
+        "packet": "Stock Update",
+        "returnPacket": "Report Rows"
+      }
+    },
+    {
+      "title": "Extensions, replicas and planned maintenance",
+      "body": "PostgreSQL Flexible Server supports popular extensions out of the box—including PostGIS for delivery route mapping and pgvector for AI similarity embeddings right inside your relational database.\n\nYou also keep full control over disruption timing: set a custom weekly maintenance window (like Sunday 03:00 UTC) for minor engine patches, add up to five read replicas (even cross-region) and rely on storage auto-grow before hitting 100%.",
+      "takeaway": "Use built-in extensions like pgvector, custom patch windows and cross-region read replicas.",
+      "captions": [
+        "Enable pgvector and PostGIS directly without compiling custom C binaries.",
+        "Scale read-heavy workloads globally across up to five asynchronous read replicas.",
+        "Schedule minor patches in quiet Sunday windows and enable storage auto-grow."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "pgvector & PostGIS", "text": "Run vector AI similarity and spatial queries inside Postgres", "tone": "good" },
+          { "title": "Up to 5 Replicas", "text": "Scale read reporting locally or across Azure regions", "tone": "neutral" },
+          { "title": "Maintenance Window", "text": "Schedule minor upgrades for Sunday 03:00 UTC safely", "tone": "good" },
+          { "title": "Storage Auto-Grow", "text": "Expand provisioned gigabytes automatically before disk full", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Pick the engine your app already speaks",
+      "body": "Should you choose PostgreSQL, MySQL or Azure SQL Database? Let your application stack decide. If your team builds on Django, Rails, pgvector or PostGIS, pick PostgreSQL Flexible Server. If you run WordPress, Magento or Laravel built for MySQL, pick MySQL Flexible Server.\n\nSave Azure SQL Database for .NET and enterprise teams already speaking T-SQL. Switching SQL dialects rarely pays off compared to running your native engine managed.",
+      "takeaway": "Keep the database engine your app and ORMs were built for rather than rewriting SQL.",
+      "captions": [
+        "Compare PostgreSQL, MySQL and Azure SQL by wire protocol, vector support and T-SQL.",
+        "PostgreSQL pairs open community tooling with native pgvector and PostGIS.",
+        "MySQL serves PHP and LAMP stacks cleanly while Azure SQL fits .NET T-SQL apps."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["PgSQL", "MySQL", "AzSQL"],
+        "colLabels": ["Wire", "Vect", "T-SQL"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Pg" },
+          { "r": 0, "c": 1, "label": "Yes" },
+          { "r": 0, "c": 2, "label": "No" },
+          { "r": 1, "c": 0, "label": "My" },
+          { "r": 1, "c": 1, "label": "No" },
+          { "r": 1, "c": 2, "label": "No" },
+          { "r": 2, "c": 0, "label": "TDS" },
+          { "r": 2, "c": 1, "label": "Yes" },
+          { "r": 2, "c": 2, "label": "Yes" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "PostgreSQL & MySQL in one picture",
+      "body": "Contoso moved its warehouse database onto PostgreSQL Flexible Server with Zone-Redundant HA and a dedicated read replica for analytics. Scanners stay fast, reports never slow operations, and Sunday night maintenance runs without anyone paging an engineer.\n\nIf your team builds on PostgreSQL or MySQL, Flexible Server gives you the exact open-source engine you love with Azure's operational safety net wrapped around it.",
+      "takeaway": "Flexible Server delivers community Postgres and MySQL with zone HA, replicas and auto-ops.",
+      "captions": [
+        "Self-hosted database VMs trap teams in manual clustering, disk resizing and patches.",
+        "Flexible Server provides Zone-Redundant HA, read replicas and 35-day PITR.",
+        "Keep open-source compatibility while handing routine server maintenance to Azure."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Self-Managed VM",
+          "tone": "bad",
+          "items": [
+            "DIY streaming replication",
+            "Manual minor upgrades",
+            "Disk full outages & WAL pain",
+            "Custom backup & restore scripts"
+          ]
+        },
+        "right": {
+          "title": "Flexible Server PaaS",
+          "tone": "good",
+          "items": [
+            "Zone-redundant auto HA",
+            "Custom patch windows",
+            "One-click read replicas",
+            "Auto-grow & 35-day PITR"
+          ]
+        }
+      }
+    }
+  ]
+}

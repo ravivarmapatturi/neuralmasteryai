@@ -1,0 +1,185 @@
+{
+  "slug": "az-app-service",
+  "title": "Azure App Service",
+  "summary": "Deploy web apps, REST APIs and mobile backends on a managed platform where Azure handles the operating system and servers.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Compute & Containers",
+  "moduleSummary": "Where your code runs in Azure, from full virtual machines to serverless functions and containers.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "The storefront runs on servers we must patch",
+      "body": "Contoso's public website, shop.contoso.com, runs on two VMs behind a manual reverse proxy. Every month, Patch Tuesday forces an engineer to drain traffic, apply Windows updates, reboot each machine and verify Nginx config files did not drift.\n\nWorst of all, deploying a new checkout button requires copying files over SSH and praying both machines stay identical. For a web team that ships twice a day, running servers by hand slows down every release.",
+      "takeaway": "Patching and configuring web VMs by hand steals engineering time from product releases.",
+      "captions": [
+        "Monthly OS patches force maintenance reboots in the middle of the night.",
+        "Config drift and manual file copies turn small deploys into outage risks.",
+        "The web team needs a platform that lets them ship code without touching OS servers."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "02:00 Patch Tuesday", "tone": "warn" },
+          { "label": "02:15 OS Reboot", "tone": "warn" },
+          { "label": "02:18 Shop Drops", "tone": "bad" },
+          { "label": "08:30 Config Drift", "tone": "bad" },
+          { "label": "11:00 Risky Deploy", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Bring your code, Azure runs the servers",
+      "body": "Azure App Service is a Platform as a Service (PaaS) built specifically for HTTP workloads. You pick an App Service Plan—for instance, a Premium P1v3 tier with 2 vCPUs and 8 GB of RAM—push your Node.js, .NET, Python, Java or container build, and Azure brings the site online.\n\nUnlike a VM, you never log into the host to patch the OS or harden TLS ciphers. Azure automatically patches the underlying Windows or Linux image, manages HTTPS certificates and watches process health.",
+      "takeaway": "With PaaS, you manage only your app code and configuration while Azure runs the stack.",
+      "captions": [
+        "Your application code and settings sit cleanly at the top of the stack.",
+        "Azure owns the language runtime, OS security patches and host servers below.",
+        "Pushing code deploys straight into a pre-hardened web runtime."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Storefront Code", "sub": "You write and deploy" },
+          { "label": "App Settings & Slots", "sub": "Your config and staging" },
+          { "label": "Runtime (.NET / Node)", "sub": "Azure keeps up to date" },
+          { "label": "OS & Web Server", "sub": "Auto-patched by Azure" },
+          { "label": "App Service Plan VMs", "sub": "Managed compute pool" }
+        ],
+        "packet": "git push",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Front ends spread requests over your instances",
+      "body": "Inside App Service, shoppers never hit your worker machines directly. Incoming HTTPS requests first arrive at shared Azure Front End load balancers that terminate TLS and check routing rules.\n\nFrom there, the front ends distribute requests evenly across the worker instances inside your App Service Plan—say three P1v3 workers running copies of shop.contoso.com. If one worker hangs or crashes, the front ends stop sending traffic there and spin up a healthy replacement automatically.",
+      "takeaway": "Managed front ends terminate TLS and spread traffic across your plan's worker instances.",
+      "captions": [
+        "A shopper sends an HTTPS request to shop.contoso.com.",
+        "Managed App Service front ends terminate TLS and pick a healthy worker.",
+        "Worker 2 handles GET /shoes while Workers 1 and 3 share parallel load."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Shopper Browser", "x": -3.2, "y": 0, "sub": "HTTPS :443" },
+          { "id": "fe", "label": "Front Ends", "x": -0.8, "y": 0, "sub": "TLS & Routing" },
+          { "id": "w1", "label": "Worker 1", "x": 2.2, "y": 1.3, "sub": "P1v3 Instance" },
+          { "id": "w2", "label": "Worker 2", "x": 2.2, "y": 0, "sub": "P1v3 Instance" },
+          { "id": "w3", "label": "Worker 3", "x": 2.2, "y": -1.3, "sub": "P1v3 Instance" }
+        ],
+        "edges": [
+          ["user", "fe", "shop.contoso.com"],
+          ["fe", "w1", "Health OK"],
+          ["fe", "w2", "Balanced"],
+          ["fe", "w3", "Health OK"]
+        ],
+        "path": ["user", "fe", "w2"],
+        "packet": "GET /shoes"
+      }
+    },
+    {
+      "title": "A Black Friday release with zero downtime",
+      "body": "Pushing a Black Friday promo directly onto live workers risks cold-start delays or a sudden crash. App Service solves this with Deployment Slots—separate live URLs running alongside production inside the same plan.\n\nContoso deploys version 2.4 into the staging slot, warms its caches and verifies /health returns 200 OK. Clicking Swap flips the virtual IP pointers between staging and production in seconds with zero dropped connections. If a bug appears, swapping back restores v2.3 immediately.",
+      "takeaway": "Deployment slots warm up new releases in staging and swap traffic in seconds.",
+      "captions": [
+        "Release v2.4 deploys into the staging slot without touching live shoppers.",
+        "Health probes confirm the staging workers are warm and ready.",
+        "The VIP swap flips production traffic to v2.4 while keeping v2.3 on standby."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Deploy v2.4", "sub": "To staging slot" },
+          { "label": "Warmup Check", "sub": "/health 200 OK" },
+          { "label": "VIP Swap", "sub": "Flip routing pointers" },
+          { "label": "Prod Live", "sub": "Zero dropped users" }
+        ],
+        "packet": "v2.4 Warm",
+        "returnPacket": "v2.3 Instant Undo"
+      }
+    },
+    {
+      "title": "Autoscale, private data and no secrets in code",
+      "body": "On Black Friday morning, traffic jumps fivefold. Autoscale rules watch CPU and HTTP queue length, expanding Contoso's plan from 2 workers up to 8 workers, then shrinking back to 2 overnight to save money.\n\nMeanwhile, the app needs to talk to an internal orders database without exposing it to the internet and without hardcoding passwords. Regional VNet Integration lets App Service call private IPs like 10.10.2.15, while Managed Identity fetches an Entra ID token to read Key Vault cleanly.",
+      "takeaway": "Autoscale handles traffic bursts while VNet integration and Managed Identity lock down data.",
+      "captions": [
+        "App Service connects privately through VNet integration to reach internal resources.",
+        "Managed Identity requests an Entra token instead of storing passwords in config.",
+        "The verified app reads private database records securely inside the VNet."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "App Service", "x": -2.8, "y": 0, "sub": "2-8 Workers" },
+          { "id": "mi", "label": "Managed ID", "x": -0.4, "y": 1.3, "sub": "No Keys in Code" },
+          { "id": "kv", "label": "Key Vault", "x": 2.4, "y": 1.3, "sub": "Secrets & Certs" },
+          { "id": "vnet", "label": "VNet Bridge", "x": -0.4, "y": -1.3, "sub": "10.10.3.0/24" },
+          { "id": "sql", "label": "Orders SQL DB", "x": 2.4, "y": -1.3, "sub": "Private 10.10.2.15" }
+        ],
+        "edges": [
+          ["app", "mi", "Request Token"],
+          ["mi", "kv", "RBAC Check"],
+          ["app", "vnet", "Private Subnet"],
+          ["vnet", "sql", "Port 1433"]
+        ],
+        "path": ["app", "vnet", "sql"],
+        "packet": "Private Query"
+      }
+    },
+    {
+      "title": "The default home for web apps and APIs",
+      "body": "App Service is the natural starting point for most web sites and HTTP APIs in Azure. You get managed TLS, custom domains, Easy Auth sign-in, slot swaps, autoscale and private VNet access out of the box.\n\nWhen does it not fit? If your workload needs GPU nodes, runs dozens of interacting microservices with custom service meshes, or requires deep kernel drivers on the host, look to AKS, Container Apps or a VM instead.",
+      "takeaway": "Pick App Service first for web apps and APIs; switch only if you need GPUs or mesh control.",
+      "captions": [
+        "App Service removes OS patching and brings slots, TLS and autoscale built in.",
+        "Raw VMs require manual maintenance for every layer of the host stack.",
+        "For standard HTTP workloads, PaaS wins on speed and safety."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "App Service (PaaS)",
+          "tone": "good",
+          "items": [
+            "Zero OS patching work",
+            "Built-in TLS & custom domains",
+            "Zero-downtime slot swaps",
+            "Scales to 30+ workers"
+          ]
+        },
+        "right": {
+          "title": "Raw Virtual Machine",
+          "tone": "neutral",
+          "items": [
+            "Manual Windows/Linux updates",
+            "Configure reverse proxy yourself",
+            "Custom deployment scripts",
+            "Full root & GPU access"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure App Service in one picture",
+      "body": "Contoso moved shop.contoso.com onto an App Service Plan and eliminated monthly Patch Tuesday outages overnight. Front ends balance traffic across elastic workers, staging slots take the fear out of Black Friday deploys, and Managed Identity removes connection passwords.\n\nIf your software speaks HTTP and fits cleanly inside one web app or API, App Service gets you to production faster with less operational weight than raw VMs or Kubernetes.",
+      "takeaway": "App Service turns web hosting into pushing code, swapping slots and letting Azure patch.",
+      "captions": [
+        "Managed PaaS handles OS patching, TLS termination and front-end balancing.",
+        "Deployment slots warm releases before swapping production traffic cleanly.",
+        "Autoscale, VNet links and Managed Identity complete a production web stack."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "PaaS Hosting", "text": "Push Node, .NET, Python, Java or containers with zero OS ops", "tone": "good" },
+          { "title": "Slot Swaps", "text": "Warm staging code and flip production traffic in seconds", "tone": "good" },
+          { "title": "Autoscale & VNet", "text": "Burst workers for sales peaks and reach private databases", "tone": "neutral" },
+          { "title": "When to Move", "text": "Choose AKS or Container Apps for dense microservices or GPUs", "tone": "warn" }
+        ]
+      }
+    }
+  ]
+}

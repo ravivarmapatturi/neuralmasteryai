@@ -1,0 +1,177 @@
+{
+  "slug": "az-monitor-policy-backup",
+  "title": "Monitor, Policy & Backup",
+  "summary": "Observe live app latency with Azure Monitor, enforce cloud guardrails with Azure Policy and safeguard recovery points with Azure Backup.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "06",
+  "moduleTitle": "Identity, Security & Management",
+  "moduleSummary": "Cloud identity, secret vaults, threat detection, monitoring, governance and backups.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Black Friday: slow, unruly and unprotected",
+      "body": "Halfway through Contoso's biggest Black Friday sale, three operational headaches strike at once. Checkout latency shoots past 2.1 seconds with zero clue which service stalled; an engineer accidentally creates an unapproved public VM in US West instead of UK South; and a bad cleanup script deletes seven days of ERP reports with no clean snapshot.\n\nRunning production cloud workloads smoothly requires three core management pillars: observability, governance guardrails and immutable recovery.",
+      "takeaway": "Production clouds break silently without live telemetry, deployment rules and isolated backups.",
+      "captions": [
+        "Checkout latency spikes past 2 seconds while engineers lack distributed traces.",
+        "Ad-hoc builds create non-compliant resources outside approved regions and tags.",
+        "Accidental wipes destroy data permanently unless offline recovery vaults exist."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Slow Checkout", "text": "P95 latency hits 2.1s with no trace showing where time went", "tone": "bad" },
+          { "title": "Rule Drift", "text": "Developers deploy VMs in wrong regions with public IPs", "tone": "warn" },
+          { "title": "No Safety Net", "text": "A buggy script or ransomware wipes primary disks cleanly", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Watch it, govern it, back it up",
+      "body": "Three Azure services answer three distinct operational questions. Azure Policy answers 'Are we allowed to build this?'—evaluating every deployment against rules before resources are created. Azure Monitor answers 'What is happening right now?'—collecting Metrics, Logs and Application Insights traces.\n\nAzure Backup answers 'Can we get our data back after loss or ransomware?'—storing point-in-time recovery copies in a separate Recovery Services Vault.",
+      "takeaway": "Policy prevents bad configurations, Monitor observes live health and Backup recovers lost data.",
+      "captions": [
+        "Azure Policy sits at the deployment gate to enforce regions, tags and encryption.",
+        "Azure Monitor continuously collects metrics, logs and traces from running apps.",
+        "Azure Backup snapshots critical VMs and databases into isolated recovery vaults."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Azure Policy (Govern)", "sub": "Enforce rules before creation" },
+          { "label": "Running Cloud Resources", "sub": "VMs, App Service, SQL, Files" },
+          { "label": "Azure Monitor (Watch)", "sub": "Metrics, Logs (KQL) & App Insights" },
+          { "label": "Azure Backup (Recover)", "sub": "Isolated Recovery Services Vault" }
+        ],
+        "packet": "Ops Lifecycle",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Alerts, policy checks and backups",
+      "body": "Watch how all three work in practice across Contoso's subscription. Every Azure Resource Manager (ARM) deployment passes through Azure Policy first—compliant builds proceed, while non-compliant specs get blocked or tagged automatically.\n\nOnce running, resources emit CPU metrics and trace spans to Azure Monitor, triggering Action Group alerts if P95 latency exceeds 500 ms. Overnight, Azure Backup invokes snapshots and ships encrypted recovery points into an isolated vault.",
+      "takeaway": "ARM gates check Policy, live apps feed Monitor alerts and scheduled jobs seal Backup vaults.",
+      "captions": [
+        "Every ARM create or update request checks Azure Policy rules before deploying.",
+        "Running services stream telemetry into Azure Monitor to fire on-call alerts.",
+        "Scheduled backup jobs copy encrypted snapshots into a separate Recovery Vault."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "ARM Deploy", "sub": "New VM or DB" },
+          { "label": "Azure Policy", "sub": "Allow or Deny" },
+          { "label": "Live Telemetry", "sub": "Monitor Metrics/Logs" },
+          { "label": "Backup Vault", "sub": "Daily PITR snaps" }
+        ],
+        "packet": "Deploy + Watch",
+        "returnPacket": "Alert & Restore"
+      }
+    },
+    {
+      "title": "Black Friday: the slow query is found in minutes",
+      "body": "When checkout slows to 1,500 ms on Black Friday, Contoso opens Application Insights inside Azure Monitor. Distributed Tracing breaks a single shopper checkout span down hop by hop: App Gateway took 12 ms, Checkout API took 28 ms, Redis took 2 ms and Stripe took 85 ms—while SQL Query #9 burned 1,420 ms.\n\nOne quick KQL (Kusto Query Language) query in Log Analytics confirms a missing index on OrderDate. Engineers add the index and latency drops immediately.",
+      "takeaway": "Application Insights traces and KQL logs pinpoint exact slow dependencies in minutes.",
+      "captions": [
+        "App Insights distributed tracing measures every hop inside one slow checkout.",
+        "App Gateway (12 ms), API (28 ms) and Redis (2 ms) all stay blazing fast.",
+        "SQL Query #9 stands out at 1,420 ms, pointing straight to the missing index."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Checkout Trace Breakdown (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "App Gateway", "value": 12 },
+          { "label": "Checkout API", "value": 28 },
+          { "label": "Redis Cache", "value": 2 },
+          { "label": "Payment API", "value": 85 },
+          { "label": "SQL Query #9", "value": 1420, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Guardrails that hold and backups that survive",
+      "body": "Azure Policy prevents bad configurations before they ever happen—even for Administrators with Owner rights, since RBAC grants permission while Policy constrains what is allowed. Contoso enforces three policies: allow deployments only in UK South and West Europe, deny public IP creation on data subnets, and require CostCenter tags.\n\nMeanwhile, Contoso enables Immutable Vaults and Multi-User Authorization inside Azure Backup so even stolen admin credentials or ransomware cannot wipe or shorten backup retention.",
+      "takeaway": "Combine Policy Deny rules with immutable Azure Backup vaults to stop drift and ransomware.",
+      "captions": [
+        "Azure Policy blocks non-compliant deployments automatically regardless of RBAC.",
+        "Nightly snapshots land safely inside an immutable Recovery Services Vault.",
+        "Even if ransomware encrypts live VMs, clean recovery points restore safely."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Policy Denies Bad VM", "tone": "good" },
+          { "label": "02:00 Snapshot Taken", "tone": "good" },
+          { "label": "Immutable Vault Lock", "tone": "good" },
+          { "label": "Ransomware Hits VM", "tone": "bad" },
+          { "label": "Restore Clean Copy", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Each tool has a neighbour that looks similar",
+      "body": "Keep these three management tools clear from their close neighbours. Azure Monitor tracks app health, latency and CPU usage—unlike Microsoft Sentinel, which correlates security attacks across logs. Azure Policy governs what resources may look like (no unencrypted disks), whereas RBAC governs who may touch them.\n\nFinally, Azure Backup keeps isolated point-in-time historical copies for weeks or years to survive deletion or ransomware, whereas Availability Zones and geo-replication keep systems online instantaneously during live hardware faults.",
+      "takeaway": "Monitor watches health (not SIEM), Policy limits config (not who) and Backup recovers history.",
+      "captions": [
+        "Monitor observes performance, Policy locks settings and Backup keeps historical copies.",
+        "Sentinel handles security SIEM, RBAC checks who acts and Geo-HA handles live uptime.",
+        "Production workloads need both operational tools and their security/HA neighbours."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Monitor, Policy, Backup",
+          "tone": "good",
+          "items": [
+            "Monitor: app latency & KQL logs",
+            "Policy: enforce config rules",
+            "Backup: restore deleted/old data",
+            "Survives ransomware & user error"
+          ]
+        },
+        "right": {
+          "title": "Look-Alike Neighbours",
+          "tone": "neutral",
+          "items": [
+            "Sentinel: SIEM threat hunting",
+            "Azure RBAC: who has permission",
+            "Geo-replication: live HA failover",
+            "Zone HA keeps uptime at 99.99%"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Monitor, Policy & Backup in one picture",
+      "body": "Contoso runs Black Friday calmly because three invisible pillars guard every workload. Azure Policy stops region drift and open endpoints at deployment time, Azure Monitor and Application Insights spot slow queries in seconds, and immutable Azure Backup vaults guarantee clean recovery.\n\nTogether, these three services turn reactive firefighting into predictable, auditable cloud operations.",
+      "takeaway": "Enforce rules with Policy, observe every hop with Monitor and lock data with Backup.",
+      "captions": [
+        "Azure Policy validates every deployment before resources land in subscriptions.",
+        "Live apps and databases emit metrics, logs and traces into Azure Monitor.",
+        "Automated Backup vaults preserve immutable daily recovery points off-disk."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "pol", "label": "Azure Policy", "x": -3.2, "y": 0, "sub": "Enforce Guardrails" },
+          { "id": "sub", "label": "Prod Subscription", "x": -1.0, "y": 0, "sub": "ARM Deploy Gate" },
+          { "id": "app", "label": "Shop & SQL Apps", "x": 1.2, "y": 0, "sub": "Compliant & Live" },
+          { "id": "mon", "label": "Azure Monitor", "x": 3.3, "y": 1.25, "sub": "App Insights + Alerts" },
+          { "id": "vault", "label": "Backup Vault", "x": 3.3, "y": -1.25, "sub": "Immutable Snapshots" }
+        ],
+        "edges": [
+          ["pol", "sub", "Policy Check"],
+          ["sub", "app", "Approved Build"],
+          ["app", "mon", "Metrics & Traces"],
+          ["app", "vault", "Daily PitR"]
+        ],
+        "path": ["pol", "sub", "app", "mon"],
+        "packet": "Live Ops"
+      }
+    }
+  ]
+}

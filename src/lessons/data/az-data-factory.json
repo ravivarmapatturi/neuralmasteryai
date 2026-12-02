@@ -1,0 +1,178 @@
+{
+  "slug": "az-data-factory",
+  "title": "Azure Data Factory",
+  "summary": "Build, schedule and monitor serverless ETL and ELT data pipelines connecting dozens of cloud and on-premises sources.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "05",
+  "moduleTitle": "AI, Data & Analytics",
+  "moduleSummary": "Platforms and pipelines for AI agents, search, streaming events and lakehouse analytics.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The morning sales report depends on one person",
+      "body": "Every weekday at 06:30, an analyst at Contoso logs into a jump box, launches a fragile Python script to extract yesterday's orders from Azure SQL, and emails regional CSVs before the 08:30 leadership standup. Whenever a schema column shifts or the analyst takes a day off, nobody sees updated sales numbers.\n\nAd-hoc desktop scripts have no retry policies, no lineage logs and no central alerts. Contoso needs automated, serverless data pipelines.",
+      "takeaway": "Manual morning scripts break silently and turn critical business reports into single points of failure.",
+      "captions": [
+        "An analyst wakes early to kick off manual SQL extracts by hand.",
+        "When the script crashes mid-run, the morning executive standup stalls.",
+        "Scheduled cloud pipelines replace fragile laptop scripts with reliable retries."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "06:30 Manual Login", "tone": "neutral" },
+          { "label": "06:45 Python Extract", "tone": "neutral" },
+          { "label": "07:10 Script Crashes", "tone": "bad" },
+          { "label": "08:30 Board Blind", "tone": "bad" },
+          { "label": "09:15 Hotfix CSV", "tone": "warn" }
+        ]
+      }
+    },
+    {
+      "title": "A factory that moves data on schedule",
+      "body": "Azure Data Factory (ADF) is a serverless data integration service built from five clear parts. A Linked Service acts like a connection string (ideally using Managed Identity). A Dataset describes the shape of your data—like the orders table or /bronze/sales folder.\n\nAn Activity performs one action (Copy Data, run a Databricks notebook or execute a stored procedure). Activities chain inside a Pipeline, and a Trigger decides when that pipeline starts.",
+      "takeaway": "ADF connects Linked Services and Datasets via Activities inside triggered Pipelines.",
+      "captions": [
+        "Linked Services and Datasets define where systems live and what data looks like.",
+        "Activities execute copy or transform steps orchestrated together inside a Pipeline.",
+        "Triggers launch pipelines automatically on schedules, windows or storage events."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Linked Service", "text": "Secure connection to SQL, Blob, S3 or Salesforce", "tone": "neutral" },
+          { "title": "Dataset", "text": "Schema and path pointing to a table or folder", "tone": "neutral" },
+          { "title": "Activity", "text": "One step: Copy, Notebook, Web call or SQL proc", "tone": "good" },
+          { "title": "Pipeline & Trigger", "text": "Orchestrated DAG launched by schedule or blob event", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Trigger -> pipeline -> activity -> runtime",
+      "body": "How do bytes actually move when a trigger fires? A Trigger starts the Pipeline, which hands each Copy Activity over to an Integration Runtime (IR)—the compute engine doing the copying.\n\nUse the managed Azure IR (with Managed VNet support) for cloud-to-cloud moves, or install a lightweight Self-Hosted Integration Runtime agent inside head office to push on-premises ERP tables securely over HTTPS without opening inbound office firewall ports.",
+      "takeaway": "Triggers launch pipelines whose activities execute on Cloud or Self-Hosted Integration Runtimes.",
+      "captions": [
+        "The 02:00 UTC schedule trigger launches Contoso's Sales Pipeline.",
+        "The Copy Activity delegates reading and parallel writing to the Integration Runtime.",
+        "4.2 GB lands safely in ADLS Gen2 and reports run success back up."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "02:00 UTC Trigger", "sub": "Schedule fired" },
+          { "label": "Sales Pipeline", "sub": "Orchestrates DAG" },
+          { "label": "Copy Activity", "sub": "SQL -> Parquet" },
+          { "label": "Integration Runtime", "sub": "Cloud or Self-Hosted" },
+          { "label": "ADLS Gen2 Sink", "sub": "4.2 GB written" }
+        ],
+        "packet": "4.2 GB Copy",
+        "returnPacket": "Run Succeeded"
+      }
+    },
+    {
+      "title": "Contoso's nightly sales pipeline",
+      "body": "Every night at 02:00 UTC, Contoso's pipeline executes cleanly across four hops. First, the Copy Activity reads 4.2 GB of new order rows from Azure SQL via Azure IR and writes compressed Parquet files into ADLS Gen2 /bronze/sales.\n\nOnly if Copy succeeds does the pipeline trigger the next activity: launching an Azure Databricks notebook to clean records into /silver and aggregate daily store KPIs into /gold ready for the 08:30 standup.",
+      "takeaway": "Chain Copy and Databricks activities so heavy transforms run only after raw data lands.",
+      "captions": [
+        "Azure IR pulls 4.2 GB of daily orders from Azure SQL DB cleanly.",
+        "Compressed Parquet lands in ADLS Gen2 /bronze before triggering Databricks.",
+        "Databricks refines the data into /gold tables before staff arrive at work."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "sql", "label": "Orders SQL DB", "x": -3.3, "y": 0, "sub": "4.2 GB Daily Delta" },
+          { "id": "ir", "label": "Azure IR", "x": -1.2, "y": 0, "sub": "Parallel Copy" },
+          { "id": "brz", "label": "ADLS /bronze", "x": 0.9, "y": 0, "sub": "Parquet Landed" },
+          { "id": "dbx", "label": "Databricks Job", "x": 3.0, "y": 1.2, "sub": "Spark Clean" },
+          { "id": "gld", "label": "ADLS /gold", "x": 3.0, "y": -1.2, "sub": "Standup Ready" }
+        ],
+        "edges": [
+          ["sql", "ir", "Query Delta"],
+          ["ir", "brz", "Write 4.2 GB"],
+          ["brz", "dbx", "On Success"],
+          ["dbx", "gld", "Save KPIs"]
+        ],
+        "path": ["sql", "ir", "brz", "dbx", "gld"],
+        "packet": "02:00 Batch"
+      }
+    },
+    {
+      "title": "Event triggers, retries, monitoring and alerts",
+      "body": "Pipelines do not have to wait for 02:00 clocks. Storage Event Triggers fire automatically the moment a supplier drops a new stock CSV into Blob Storage. Tumbling Window triggers handle backfill slices hour by hour.\n\nEach activity carries configurable retry counts (say 3 retries, 30s apart) so transient network blips heal automatically. If all retries still fail, Azure Monitor routes an alert straight to Slack or Teams.",
+      "takeaway": "Storage event triggers, per-activity retries and Azure Monitor alerts make ETL resilient.",
+      "captions": [
+        "A supplier upload fires an event trigger immediately without waiting for midnight.",
+        "A transient timeout triggers automatic Retry 1 and succeeds cleanly on Retry 2.",
+        "Monitor logs record every duration and alert teams only on real failures."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "02:00 File Arrives", "tone": "good" },
+          { "label": "02:01 Copy Starts", "tone": "neutral" },
+          { "label": "02:04 Network Blip", "tone": "bad" },
+          { "label": "02:06 Retry 2/3 OK", "tone": "good" },
+          { "label": "02:09 Pipeline Done", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Low-code pipelines, or something else?",
+      "body": "Azure Data Factory excels at orchestrating batch ETL/ELT across 90+ connectors—copying bulk tables from SQL, SAP, S3 or Snowflake into a lakehouse and chaining Spark notebooks. Mapping Data Flows can also run visual Spark transforms.\n\nHowever, do not build real-time per-order HTTP workflows inside Data Factory—that belongs in Logic Apps or Azure Functions. And if your entire estate already runs inside Microsoft Fabric, Fabric Data Pipelines share the same engine natively.",
+      "takeaway": "Use Data Factory for bulk batch ETL and orchestration; use Logic Apps or Functions for event APIs.",
+      "captions": [
+        "Data Factory shines at bulk table movement, 90+ connectors and hybrid Self-Hosted IR.",
+        "Real-time small JSON webhooks and interactive code belong in Functions or Logic Apps.",
+        "Match orchestration to batch data volume rather than per-row app messaging."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Azure Data Factory",
+          "tone": "good",
+          "items": [
+            "90+ enterprise connectors",
+            "Parallel gigabyte bulk copy",
+            "Visual DAG & backfill runs",
+            "On-prem Self-Hosted IR"
+          ]
+        },
+        "right": {
+          "title": "Logic Apps / Spark Code",
+          "tone": "neutral",
+          "items": [
+            "Logic Apps: row/email SaaS flow",
+            "Functions: event webhooks",
+            "Spark code: complex ML math",
+            "Fabric Pipelines: all-SaaS UI"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Data Factory in one picture",
+      "body": "Contoso's morning sales dashboard now refreshes before anyone pours coffee. Triggers kick off nightly DAG pipelines, Azure and Self-Hosted Integration Runtimes copy data cleanly across systems, Databricks transforms run conditionally, and built-in retries handle network hiccups quietly.\n\nWhenever data lives scattered across databases, SaaS tools and on-premises servers, Azure Data Factory acts as the automated assembly line uniting them.",
+      "takeaway": "Triggers, Pipelines, Activities, Integration Runtimes and Linked Services automate cloud ETL.",
+      "captions": [
+        "Schedule and storage event triggers start pipelines automatically.",
+        "Pipelines chain Copy and compute activities over Cloud or Self-Hosted IRs.",
+        "Linked Services reach 90+ cloud and on-prem stores with retries and monitoring."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Triggers (Cron / Event)", "sub": "Runs on schedule or file drop" },
+          { "label": "Pipelines (Control DAG)", "sub": "Chained steps, loops & retries" },
+          { "label": "Activities (Copy / Job)", "sub": "Move bytes or invoke Databricks" },
+          { "label": "Integration Runtime", "sub": "Azure Cloud or Self-Hosted IR" },
+          { "label": "Linked Services & Stores", "sub": "SQL, ADLS Gen2, SAP, S3" }
+        ],
+        "packet": "ETL Pipeline",
+        "roundtrip": true
+      }
+    }
+  ]
+}

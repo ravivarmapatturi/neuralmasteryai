@@ -1,0 +1,181 @@
+{
+  "slug": "az-vm",
+  "title": "Virtual Machines",
+  "summary": "Rent Windows or Linux virtual servers by the second whenever your software requires direct control of the operating system.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Compute & Containers",
+  "moduleSummary": "Where your code runs in Azure, from full virtual machines to serverless functions and containers.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Contoso's ERP server is running out of time",
+      "body": "Contoso runs its warehouse accounting on one ageing Windows Server 2016 box in a back-room rack. With 8 CPU cores, 32 GB of RAM and a 512 GB drive, it still works, until two power supplies fail within six months and spare parts take days to ship.\n\nReplacing the hardware upfront means buying a new server sized for peak year-end traffic and babysitting it for five more years. Instead, Contoso wants a fresh machine ready in minutes with zero hardware maintenance.",
+      "takeaway": "Physical servers age out and force you to buy peak capacity years in advance.",
+      "captions": [
+        "Contoso's 2019 rack server handles daily work until hardware wears down.",
+        "A four-hour outage hits just as the five-year hardware warranty runs out.",
+        "Moving to Azure replaces fixed rack hardware with elastic cloud servers."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "2019 Rack Server", "tone": "neutral" },
+          { "label": "Fans & Disks Wear", "tone": "warn" },
+          { "label": "4h Outage Hits", "tone": "bad" },
+          { "label": "Warranty Expires", "tone": "bad" },
+          { "label": "Move to Azure", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "A virtual machine is a server you rent by the second",
+      "body": "An Azure Virtual Machine (VM) is an Infrastructure as a Service (IaaS) computer carved out of Microsoft's datacenter hardware by a hypervisor. You pick a VM size such as D8s_v5 (8 vCPUs, 32 GB RAM), pick Windows or Linux, and pay only for the seconds it runs.\n\nIaaS splits the stack cleanly. Microsoft owns the building, power, cooling, physical racks and hypervisor isolation. You own everything from the guest operating system upward, including kernels, drivers and your ERP program.",
+      "takeaway": "IaaS rents virtual hardware by the second while giving you full ownership of the OS.",
+      "captions": [
+        "Five layers stack from datacenter racks up to Contoso's ERP software.",
+        "The IaaS marker travels down through the stack to show shared layers.",
+        "Azure runs the physical hardware and hypervisor; you run the OS and app."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Contoso ERP App", "sub": "You install and run" },
+          { "label": "Windows Server OS", "sub": "You patch and secure" },
+          { "label": "Virtual Hardware", "sub": "8 vCPUs, 32 GB RAM" },
+          { "label": "Hypervisor Host", "sub": "Azure isolates tenants" },
+          { "label": "Physical Datacenter", "sub": "Power, cooling, racks" }
+        ],
+        "packet": "IaaS Stack",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Disks, a network card and a locked front door",
+      "body": "A VM needs storage and networking around its CPU to do real work. Contoso attaches a 128 GB OS disk (C:) for Windows and a 512 GB data disk (E:) for accounting ledgers, keeping software and data separate so upgrades stay clean.\n\nOn the network side, a virtual NIC gives the VM private IP 10.1.1.10 inside a virtual network. A Network Security Group (NSG) acts like a bouncer, blocking raw RDP ports from the internet and letting only HTTPS traffic on port 443 reach the server.",
+      "takeaway": "Every VM pairs compute with separate OS and data disks, a virtual NIC and an NSG firewall.",
+      "captions": [
+        "Traffic arrives from Contoso's office toward the locked virtual network edge.",
+        "The NSG checks port 443 before passing packets through NIC 10.1.1.10.",
+        "The VM processes the request and reads accounting rows from the 512 GB disk."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "off", "label": "Office Client", "x": -3.2, "y": 0, "sub": "198.51.100.5" },
+          { "id": "nsg", "label": "NSG Firewall", "x": -1.2, "y": 0, "sub": "Allow TCP 443" },
+          { "id": "nic", "label": "Virtual NIC", "x": 0.8, "y": 0, "sub": "10.1.1.10" },
+          { "id": "vm", "label": "ERP VM", "x": 2.8, "y": 0, "sub": "8 vCPU / 32 GB" },
+          { "id": "os", "label": "OS Disk C:", "x": 2.8, "y": 1.35, "sub": "128 GB SSD" },
+          { "id": "data", "label": "Data Disk E:", "x": 2.8, "y": -1.35, "sub": "512 GB SSD" }
+        ],
+        "edges": [
+          ["off", "nsg", "HTTPS 443"],
+          ["nsg", "nic", "Allowed"],
+          ["nic", "vm", "Private IP"],
+          ["vm", "os", "Boot"],
+          ["vm", "data", "Ledger"]
+        ],
+        "path": ["off", "nsg", "nic", "vm", "data"],
+        "packet": "ERP Query"
+      }
+    },
+    {
+      "title": "Contoso lifts the ERP server into Azure",
+      "body": "Contoso does not have time to rewrite a ten-year-old ERP system. Instead, the team uses Azure Migrate to perform a lift-and-shift move: an appliance discovers the server, captures a snapshot, and streams all 512 GB of disk blocks to Azure in the background.\n\nBefore touching live users, the engineers trigger a test failover into an isolated virtual network to confirm the ERP boots cleanly. On Saturday night, they run one final delta sync, shut down the old rack box, and flip DNS to the new VM.",
+      "takeaway": "Azure Migrate copies disks quietly in the background and lets you test before cutover.",
+      "captions": [
+        "Azure Migrate reads disk blocks from Contoso's running rack server.",
+        "Delta changes replicate continuously and pass a safe test failover.",
+        "Final cutover shuts down the old box and confirms the cloud VM is live."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "On-Prem ERP", "sub": "512 GB disk" },
+          { "label": "Azure Migrate", "sub": "Agentless copy" },
+          { "label": "Delta Sync", "sub": "Background blocks" },
+          { "label": "Test Failover", "sub": "Isolated VNet" },
+          { "label": "Cutover VM", "sub": "10.1.1.10 live" }
+        ],
+        "packet": "Disk Sync",
+        "returnPacket": "Cutover OK"
+      }
+    },
+    {
+      "title": "Zones, scale sets and the price you pay",
+      "body": "One VM inside one datacenter can still go down during maintenance or a power fault. Spreading two or more VMs across Availability Zones—separate buildings with independent power and cooling—earns a 99.99% uptime SLA. A Virtual Machine Scale Set (VMSS) can also add or remove identical VMs automatically when CPU crosses 75%.\n\nPricing changes dramatically with commitment. Contoso runs its ERP 24/7, so a 3-year Reserved Instance cuts compute cost by around 60% versus pay-as-you-go, while Spot VMs offer up to 80% savings for interruptible batch jobs.",
+      "takeaway": "Availability Zones protect uptime, while Reserved Instances and Spot VMs slash costs.",
+      "captions": [
+        "Pay-as-you-go gives flexibility at full list price per second.",
+        "1-year and 3-year reservations discount steady 24/7 servers like the ERP.",
+        "Spot VMs deliver the steepest drop when workloads can tolerate eviction."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Relative VM Price (% of Pay-As-You-Go)",
+        "unit": "%",
+        "bars": [
+          { "label": "Pay-As-You-Go", "value": 100 },
+          { "label": "1-Yr Reserved", "value": 60 },
+          { "label": "3-Yr Reserved", "value": 38, "highlight": true },
+          { "label": "Spot VM", "value": 20, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Full control has a price: you run the OS",
+      "body": "Moving the ERP to an Azure VM fixed the broken fans and failing disks, yet Contoso's sysadmins still have plenty of work. Because IaaS stops at the hypervisor, Azure will never install Windows security patches or restart a hung ERP service for you.\n\nYou are responsible for OS upgrades, antivirus agents, local firewall rules and scheduling disk backups. When an app does not require custom OS tweaks, those chores are pure overhead you can offload to managed services.",
+      "takeaway": "VMs save you from hardware chores, but OS patching and runtime upkeep stay yours.",
+      "captions": [
+        "Every item on the left remains Contoso's weekly operational work.",
+        "Azure handles the physical servers, cooling and hypervisor underneath.",
+        "The verdict is clear: choose VMs only when you truly need OS control."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "You Manage (IaaS)",
+          "tone": "warn",
+          "items": [
+            "OS security patches",
+            "Antivirus & local firewall",
+            "App & runtime upgrades",
+            "OS disk backup schedules"
+          ]
+        },
+        "right": {
+          "title": "Azure Manages",
+          "tone": "good",
+          "items": [
+            "Physical host servers",
+            "Power, cooling & racks",
+            "Hypervisor isolation",
+            "Failed hardware swaps"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Virtual Machines in one picture",
+      "body": "An Azure VM is your go-to option when you need raw control over Windows or Linux, custom kernel modules, or a fast lift-and-shift path for legacy software like Contoso's ERP. Pair it with managed disks, private networking, Availability Zones and a reservation for steady workloads.\n\nWhenever you start building new web apps, APIs or containers from scratch, ask first if a Platform as a Service option can run your code without giving you another operating system to patch.",
+      "takeaway": "Use VMs for legacy lift-and-shift and OS control; prefer PaaS for new web apps.",
+      "captions": [
+        "VMs give complete operating system control for custom and legacy apps.",
+        "Each VM combines compute, OS and data disks, a NIC and NSG rules.",
+        "Commit with reservations for steady servers, or choose PaaS to skip patching."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Full OS Control", "text": "Install any Windows or Linux software or kernel driver", "tone": "good" },
+          { "title": "Attached Parts", "text": "Compute size, OS and data disks, NIC and NSG rules", "tone": "neutral" },
+          { "title": "Lift and Shift", "text": "Move ageing rack servers fast with Azure Migrate", "tone": "good" },
+          { "title": "When to Skip", "text": "Pick App Service or containers when OS control adds work", "tone": "warn" }
+        ]
+      }
+    }
+  ]
+}

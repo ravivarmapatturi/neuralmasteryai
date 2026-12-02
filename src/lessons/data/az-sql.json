@@ -1,0 +1,185 @@
+{
+  "slug": "az-sql",
+  "title": "Azure SQL Database",
+  "summary": "Run relational SQL Server databases as a managed cloud service with built-in high availability and automated backups.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "03",
+  "moduleTitle": "Databases",
+  "moduleSummary": "Managed relational, NoSQL and in-memory data stores built for reliability and speed.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "The orders database lives on one tired server",
+      "body": "Contoso's core orders database (320 GB of customer invoices, payments and stock tables) runs on a single SQL Server 2016 machine. Every afternoon around 14:00, nightly backups collide with reporting queries, disk reaches 92% capacity and CPU spikes to 100%.\n\nIf that single server crashes, checkout stalls completely until an engineer restores last night's tape or SAN backup by hand. Contoso needs full relational ACID guarantees without managing database VMs.",
+      "takeaway": "Single self-hosted database servers fail hard under backup pressure, disk limits and crashes.",
+      "captions": [
+        "Backup stalls and growing table sizes slowly starve the single SQL Server box.",
+        "Afternoon traffic spikes peg CPU at 100% and cause live checkout timeouts.",
+        "Recovering manually takes forty minutes of downtime unless HA is built in."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "01:00 Backup Stalls", "tone": "warn" },
+          { "label": "09:15 Disk 92% Full", "tone": "warn" },
+          { "label": "14:00 CPU 100% Spike", "tone": "bad" },
+          { "label": "14:05 Checkout Errors", "tone": "bad" },
+          { "label": "14:40 Manual Restore", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "A SQL Server database, minus the server",
+      "body": "Azure SQL Database is a Platform as a Service (PaaS) version of Microsoft SQL Server. At the top sits a Logical Server—purely an administrative grouping for firewall rules, Entra ID admins and failover groups, not a VM you patch.\n\nInside lives your orders database, billed under either the modern vCore model (pick exact CPU cores and RAM, e.g., 8 vCores General Purpose) or legacy bundled DTUs. Azure handles OS upgrades, SQL engine patches and storage hardware underneath.",
+      "takeaway": "Azure SQL gives you the SQL Server engine and T-SQL without an OS server to patch.",
+      "captions": [
+        "A logical server holds only admin identities, firewall rules and metadata.",
+        "Your relational tables and indexes live inside the managed Orders database.",
+        "Azure operates the vCore compute, patching and SSD storage stack underneath."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Logical SQL Server", "sub": "Firewall, Entra admin, policies" },
+          { "label": "Orders Database (320 GB)", "sub": "Tables, views, ACID T-SQL" },
+          { "label": "vCore Compute Tier", "sub": "8 vCores General Purpose / BC" },
+          { "label": "Managed Engine & OS", "sub": "Auto-patched with zero ops" }
+        ],
+        "packet": "SELECT * FROM Orders",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Queries, a standby and backups you never run",
+      "body": "When Contoso's checkout API commits an order, Azure SQL Database separates durability from single servers. In General Purpose, data files rest on three-copy Azure Storage and Azure spins up a warm spare instantly on hardware failure; in Business Critical or Zone-Redundant tiers, synchronous local replicas fail over in seconds.\n\nBackups happen automatically without cron scripts: full weekly, differential every 12 hours and transaction logs every 5–10 minutes—giving Contoso Point-in-Time Restore (PITR) to any second up to 35 days.",
+      "takeaway": "Built-in replicas and continuous log backups deliver instant HA and second-level PITR.",
+      "captions": [
+        "Checkout writes an ACID order transaction into the primary Azure SQL database.",
+        "Transaction logs sync continuously to standby replicas and geo-redundant backups.",
+        "The API receives a fast commit reply with 35-day Point-in-Time Restore active."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Checkout API", "sub": "BEGIN TRAN" },
+          { "label": "Primary SQL DB", "sub": "8 vCore compute" },
+          { "label": "Sync Log Stream", "sub": "HA standby ready" },
+          { "label": "Auto PITR Vault", "sub": "Logs every 5-10m" }
+        ],
+        "packet": "INSERT Order",
+        "returnPacket": "Committed 4 ms"
+      }
+    },
+    {
+      "title": "Contoso moves the orders database to Azure SQL",
+      "body": "Contoso migrates its 320 GB database using Azure Database Migration Service (DMS) in online mode, streaming initial tables and live changes so downtime during DNS cutover lasts under two minutes.\n\nInstead of pasting a sa username and SQL password into config files, the team configures Microsoft Entra ID authentication. Now the checkout App Service signs into Azure SQL using its Managed Identity token—no static database passwords anywhere.",
+      "takeaway": "Migrate cleanly with Azure DMS and authenticate apps via Entra ID Managed Identities.",
+      "captions": [
+        "Azure DMS copies the 320 GB orders database online into Azure SQL.",
+        "Checkout authenticates via Entra ID tokens instead of static SQL passwords.",
+        "Once delta sync finishes, Contoso flips connection strings with minimal downtime."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "onprem", "label": "On-Prem SQL", "x": -3.1, "y": 1.2, "sub": "320 GB Orders" },
+          { "id": "dms", "label": "Azure DMS", "x": -0.3, "y": 1.2, "sub": "Online Migration" },
+          { "id": "azsql", "label": "Azure SQL DB", "x": 2.6, "y": 0, "sub": "8 vCore PaaS" },
+          { "id": "app", "label": "Checkout App", "x": -3.1, "y": -1.2, "sub": "Managed Identity" },
+          { "id": "entra", "label": "Entra ID Auth", "x": -0.3, "y": -1.2, "sub": "Short-Lived JWT" }
+        ],
+        "edges": [
+          ["onprem", "dms", "Initial + Delta"],
+          ["dms", "azsql", "320 GB Sync"],
+          ["app", "entra", "Get Token"],
+          ["entra", "azsql", "Passwordless Login"]
+        ],
+        "path": ["onprem", "dms", "azsql"],
+        "packet": "320 GB Sync"
+      }
+    },
+    {
+      "title": "A second region, pools and elastic sizing",
+      "body": "Azure SQL scales in four ways depending on your workload pattern. Failover Groups maintain a readable replica in a second Azure region (like West Europe) with one stable listener URL that switches automatically if UK South goes down.\n\nElastic Pools let multi-tenant apps share one pool of vCores across dozens of spiky customer databases. Serverless auto-scales vCores per second and pauses compute during quiet nights, while Hyperscale decouples storage to grow beyond 100 TB.",
+      "takeaway": "Match Failover Groups, Elastic Pools, Serverless or Hyperscale to each database shape.",
+      "captions": [
+        "Failover Groups replicate asynchronously to a second region with auto-DNS failover.",
+        "Elastic Pools share one compute budget across many spiky tenant databases.",
+        "Serverless pauses idle dev/test DBs while Hyperscale scales beyond 100 TB."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Failover Groups", "text": "Readable regional replica with automatic DNS switch", "tone": "good" },
+          { "title": "Elastic Pools", "text": "Share one vCore budget across dozens of spiky DBs", "tone": "neutral" },
+          { "title": "Serverless Tier", "text": "Scale vCores per second and pause when completely idle", "tone": "good" },
+          { "title": "Hyperscale Tier", "text": "Grow past 100 TB with fast snapshots and read replicas", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Managed SQL — if your app fits a single database",
+      "body": "Azure offers three SQL Server flavours. Single Azure SQL Database is the purest PaaS choice for modern apps scoped to one database, though it omits OS access, SQL Agent and cross-database three-part joins.\n\nIf a lifted ERP relies heavily on cross-database queries, CLR assemblies or SQL Agent jobs, pick Azure SQL Managed Instance (near-100% surface compatibility as PaaS). Keep SQL Server on an Azure VM only when you need legacy OS versions or third-party host extensions.",
+      "takeaway": "Choose Single SQL DB for modern apps, Managed Instance for ERP lifts and VM for OS control.",
+      "captions": [
+        "Compare Azure SQL Database, SQL Managed Instance and SQL Server on a VM.",
+        "Single SQL DB maximizes PaaS simplicity when queries stay inside one database.",
+        "Managed Instance supports cross-DB joins and Agent jobs; VMs grant raw OS access."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["SQL DB", "SQL MI", "SQL VM"],
+        "colLabels": ["PaaS", "X-DB", "OS"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Full" },
+          { "r": 0, "c": 1, "label": "No" },
+          { "r": 0, "c": 2, "label": "No" },
+          { "r": 1, "c": 0, "label": "Full" },
+          { "r": 1, "c": 1, "label": "Yes" },
+          { "r": 1, "c": 2, "label": "No" },
+          { "r": 2, "c": 0, "label": "Self" },
+          { "r": 2, "c": 1, "label": "Yes" },
+          { "r": 2, "c": 2, "label": "Yes" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Azure SQL Database in one picture",
+      "body": "Contoso moved its 320 GB orders database off a strained physical server onto Azure SQL Database. Built-in high availability, automatic 5-minute log backups, Entra ID token login and optional geo-failover replaced manual midnight database chores.\n\nFor structured relational tables needing rock-solid ACID transactions inside one database, Azure SQL Database delivers SQL Server power without owning a single server.",
+      "takeaway": "Azure SQL removes patching and backup drudgery while keeping full relational ACID safety.",
+      "captions": [
+        "Self-hosted SQL servers saddle your team with patches, disks and manual restores.",
+        "Azure SQL Database automates HA, 35-day PITR backups and Entra passwordless auth.",
+        "Scale smoothly from idle-pausing Serverless up to multi-terabyte Hyperscale."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Self-Hosted SQL Box",
+          "tone": "bad",
+          "items": [
+            "Manual OS & SQL patching",
+            "DIY clustering & backups",
+            "Fixed capacity bottlenecks",
+            "Static SQL login passwords"
+          ]
+        },
+        "right": {
+          "title": "Azure SQL Database",
+          "tone": "good",
+          "items": [
+            "99.99%+ managed built-in HA",
+            "Auto PITR to any second (35d)",
+            "Entra ID token sign-in",
+            "Serverless to Hyperscale"
+          ]
+        }
+      }
+    }
+  ]
+}

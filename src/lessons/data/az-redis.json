@@ -1,0 +1,178 @@
+{
+  "slug": "az-redis",
+  "title": "Azure Cache for Redis & Managed Redis",
+  "summary": "Keep hot data, user sessions and live counters in RAM for sub-millisecond reads when databases slow under load.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "03",
+  "moduleTitle": "Databases",
+  "moduleSummary": "Managed relational, NoSQL and in-memory data stores built for reliability and speed.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Black Friday melts the product catalogue",
+      "body": "On a normal Tuesday, Contoso's product catalog serves 400 queries per second from Azure SQL without breaking a sweat. When Black Friday opens at 09:00, traffic surges to 25,000 requests per second—almost all reading the exact same 500 popular winter coats and trainers.\n\nBecause every page load forces the relational database to re-run joins against disk tables, SQL CPU hits 100% and response times climb past four seconds. Scaling SQL vertically costs a fortune for identical repeated reads.",
+      "takeaway": "Repeated identical reads during traffic bursts crush disk-backed relational databases.",
+      "captions": [
+        "Normal days hover around 400 queries per second across Contoso's catalog.",
+        "Launch hours and flash sales push read volume rapidly into the thousands.",
+        "At 25,000 qps on Black Friday, SQL melts down serving the same hot items repeatedly."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Catalog Reads per Second (qps)",
+        "unit": " qps",
+        "bars": [
+          { "label": "Normal Day", "value": 400 },
+          { "label": "Launch Hour", "value": 3200 },
+          { "label": "Flash Sale", "value": 12000 },
+          { "label": "Black Friday", "value": 25000, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Redis: a key-value store that lives in memory",
+      "body": "Redis keeps its dataset directly in RAM instead of waiting on SSD disk seeks, delivering sub-millisecond reads and tens of thousands of operations per second on a single shard. It supports rich structures—strings, hashes, sorted sets for leaderboards and atomic counters.\n\nIn Azure, Azure Managed Redis (built on Redis Enterprise) is now the flagship offering alongside classic Azure Cache for Redis tiers, adding active-active geo-replication, Redis Stack search/JSON modules and lower cost per gigabyte.",
+      "takeaway": "Redis stores keys and data structures in RAM to serve hot lookups in under a millisecond.",
+      "captions": [
+        "Disk databases optimize for durable ACID joins in 5 to 30 milliseconds.",
+        "In-memory Redis trades disk durability for sub-millisecond RAM speed.",
+        "Pairing Redis in front of SQL takes 95% of repeated read pressure off disk."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Disk Database (SQL)",
+          "tone": "neutral",
+          "items": [
+            "5-30 ms query execution",
+            "Complex multi-table joins",
+            "Durable source of truth",
+            "Expensive to scale for reads"
+          ]
+        },
+        "right": {
+          "title": "In-Memory Redis",
+          "tone": "good",
+          "items": [
+            "Sub-1 ms RAM key lookups",
+            "Strings, hashes & sorted sets",
+            "Shared sessions & counters",
+            "Massive throughput per node"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Cache-aside: miss, load, set with a TTL",
+      "body": "Contoso implements the Cache-Aside pattern for sku:409 (Waterproof Trail Boot). First, the Storefront API asks Redis for key sku:409. On a cache miss, Redis returns empty.\n\nThe app immediately falls back to Azure SQL, reads the item once (12 ms), and writes the JSON into Redis with a Time-To-Live (TTL) of 300 seconds. Every single shopper over the next five minutes hits Redis directly in 0.8 ms while SQL rests quietly.",
+      "takeaway": "Cache-aside checks Redis first, loads SQL once on a miss, and caches with a TTL expiry.",
+      "captions": [
+        "Storefront checks Redis first for sku:409 and gets a cold cache miss.",
+        "The app falls back once to Orders SQL DB to load the product JSON.",
+        "Finally, it saves sku:409 into Redis with a 300-second TTL for future hits."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "app", "label": "Storefront API", "x": -2.9, "y": 0, "sub": "Requests sku:409" },
+          { "id": "redis", "label": "Azure Redis", "x": 1.2, "y": 1.3, "sub": "RAM 0.8 ms" },
+          { "id": "sql", "label": "Orders SQL DB", "x": 1.2, "y": -1.3, "sub": "Disk 12 ms" }
+        ],
+        "edges": [
+          ["app", "redis", "1. GET / 3. SET TTL"],
+          ["app", "sql", "2. Load on Miss"]
+        ],
+        "path": ["app", "redis", "app", "sql", "app", "redis"],
+        "packet": "sku:409"
+      }
+    },
+    {
+      "title": "Black Friday served from memory",
+      "body": "With Cache-Aside active, Black Friday traffic shifts 96% of catalog reads to Redis. Contoso also moves shopper login sessions out of single web worker memory into Redis so all 12 App Service instances share the same cart smoothly across restarts.\n\nBecause RAM is finite—say a 4 GB cache tier—Contoso configures an LRU (Least Recently Used) eviction policy. When memory fills up during flash sales, Redis evicts stale cold SKUs automatically while keeping bestsellers hot.",
+      "takeaway": "Redis serves catalog bursts and shared sessions from finite RAM using LRU eviction.",
+      "captions": [
+        "Hot product keys and session tokens fill the fixed 4 GB RAM cache slots.",
+        "Once all four memory slots fill up, new trending items keep arriving.",
+        "LRU eviction automatically pushes out the oldest unused keys to make room."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "LRU Cache Memory Slots",
+        "slots": 4,
+        "items": [
+          { "label": "sku:101 (old)" },
+          { "label": "sku:205 (old)" },
+          { "label": "sku:409 (hot)" },
+          { "label": "sess:asha" },
+          { "label": "sku:880 (new)" },
+          { "label": "sku:912 (new)" }
+        ]
+      }
+    },
+    {
+      "title": "Tiers, clustering, persistence, geo-replication",
+      "body": "Production Redis scales across four dimensions. Azure Managed Redis offers Balanced, Memory Optimized and Compute Optimized SKUs built on Enterprise reliability. Clustering shards keys automatically across multiple memory nodes to exceed single-VM limits.\n\nNeed faster recovery after a reboot? Enable RDB snapshots or Append-Only File (AOF) persistence to Blob storage. Global shops also turn on active-active geo-replication so US and UK caches sync in near real time.",
+      "takeaway": "Scale Redis with clustering, optional RDB/AOF snapshots and active geo-replication.",
+      "captions": [
+        "Azure Managed Redis provides Enterprise-grade memory, compute and Flash tiers.",
+        "Clustering partitions huge keyspaces across multiple shards automatically.",
+        "Persistence snapshots and geo-replication guard warm state across restarts and regions."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Managed Redis SKUs", "text": "Balanced, Memory or Compute tiers on Redis Enterprise", "tone": "good" },
+          { "title": "Cluster Sharding", "text": "Spread huge keyspaces horizontally across RAM nodes", "tone": "neutral" },
+          { "title": "RDB / AOF Snapshots", "text": "Save warm cache snapshots to survive node restarts", "tone": "neutral" },
+          { "title": "Geo-Replication", "text": "Link active caches across continents with low lag", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "A speed layer, not a system of record",
+      "body": "Remember the golden rule of caching: Redis is a speed accelerator, never your sole permanent database. Keys can expire via TTL or get evicted under memory pressure at any second—even with persistence turned on, sudden crashes can drop recent writes.\n\nAlways persist confirmed customer orders, payments and inventory deductions inside Azure SQL or Cosmos DB first, and treat Redis strictly as fast disposable memory that can be rebuilt from the database.",
+      "takeaway": "Keep durable truth in SQL or Cosmos DB; use Redis strictly for fast, rebuildable state.",
+      "captions": [
+        "A read hits Redis in 0.8 ms when the product JSON is warm in memory.",
+        "On a miss or eviction, the app transparently reloads truth from the SQL database.",
+        "Saving the fresh copy back with a TTL keeps the cache fast and safe."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Read Request", "sub": "GET cart:88" },
+          { "label": "Check Redis", "sub": "0.8 ms RAM lookup" },
+          { "label": "Warm Hit?", "sub": "Return or fall back" },
+          { "label": "SQL Source Truth", "sub": "Always authoritative" },
+          { "label": "Refresh + TTL", "sub": "Rebuildable cache" }
+        ],
+        "packet": "GET sku:409",
+        "returnPacket": "0.8 ms Cache Hit"
+      }
+    },
+    {
+      "title": "Redis in one picture",
+      "body": "Contoso weathered Black Friday at 25,000 queries per second without scaling up its orders database. Cache-aside offloaded repeated reads into RAM, shared sessions stabilized 12 web workers, and TTLs plus LRU kept memory clean.\n\nWhenever your app reads the same data repeatedly, shares session state across servers or tracks real-time rate limits, Azure Managed Redis delivers sub-millisecond relief.",
+      "takeaway": "Put Redis in front of slow reads, sessions and counters—and let your database stay durable.",
+      "captions": [
+        "App Service instances share one fast Redis layer for sessions and hot items.",
+        "In-memory data structures deliver sub-millisecond answers across sharded clusters.",
+        "SQL remains the durable anchor underneath for misses and permanent writes."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Storefront Instances", "sub": "12 stateless web workers" },
+          { "label": "Cache-Aside & Sessions", "sub": "TTLs, LRU eviction, rate limits" },
+          { "label": "In-Memory Key-Value", "sub": "Sub-1 ms RAM data structures" },
+          { "label": "Sharded / Geo Cluster", "sub": "Azure Managed Redis engine" },
+          { "label": "Durable DB Underneath", "sub": "SQL / Cosmos holds source truth" }
+        ],
+        "packet": "GET / SET",
+        "roundtrip": true
+      }
+    }
+  ]
+}

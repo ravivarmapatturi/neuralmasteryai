@@ -1,0 +1,177 @@
+{
+  "slug": "az-key-vault",
+  "title": "Azure Key Vault",
+  "summary": "Keep API keys, encryption keys and TLS certificates in an audited cloud vault instead of hardcoding them in code or config.",
+  "minutes": 7,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "06",
+  "moduleTitle": "Identity, Security & Management",
+  "moduleSummary": "Cloud identity, secret vaults, threat detection, monitoring, governance and backups.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "A live payment key sitting in a config file",
+      "body": "During a late-night rush, a developer drops Contoso's live Stripe payment key straight into appsettings.json and commits the file to Git. Twelve laptops clone the repository, CI builds zip the file into logs, and someone accidentally flips an internal fork public for four minutes.\n\nAutomated GitHub secret bots grab the key within seconds, and unauthorized charges hit at 03:00. Plaintext secrets inside source code or config files always leak sooner or later.",
+      "takeaway": "Secrets saved in source code or config files leak across clones, logs and forks.",
+      "captions": [
+        "A live payment API key gets pasted into config and committed to Git.",
+        "Copies spread across laptops and build logs until one fork leaks online.",
+        "Automated bots harvest the exposed key within minutes and trigger fraud."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Paste Key in Config", "tone": "warn" },
+          { "label": "Commit to Git Repo", "tone": "bad" },
+          { "label": "Cloned to 12 Laptops", "tone": "bad" },
+          { "label": "Public Fork Scrape", "tone": "bad" },
+          { "label": "03:00 Fraud Charges", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "A locked vault for secrets, keys and certificates",
+      "body": "Azure Key Vault is a managed hardware-backed vault storing three distinct object types. Secrets hold short strings apps need to read verbatim—like Contoso's Stripe API key or legacy third-party passwords.\n\nKeys store cryptographic RSA or EC keys used to encrypt Managed Disks or Storage Accounts—the raw key never leaves the vault. Certificates manage public/private TLS certificates (like shop.contoso.com), handling issuance and auto-renewal with partners.",
+      "takeaway": "Key Vault separates readable Secrets, non-exportable Keys and auto-renewed Certificates.",
+      "captions": [
+        "Secrets protect short strings such as third-party API keys and passwords.",
+        "Keys stay inside Key Vault to sign or encrypt storage without exporting bytes.",
+        "Certificates manage TLS public/private pairs and automate renewals cleanly."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Secrets", "text": "Store API keys, tokens and third-party strings safely", "tone": "good" },
+          { "title": "Cryptographic Keys", "text": "RSA/EC encryption keys that never leave Key Vault HSMs", "tone": "neutral" },
+          { "title": "TLS Certificates", "text": "Provision, attach and auto-renew HTTPS site certs", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Token from Entra, role check, then the secret",
+      "body": "How does Checkout API read stripe-live-v2 from Key Vault without keeping a Key Vault password in config? It relies on its Azure Managed Identity.\n\nWhen Checkout API starts up, it asks Azure's local instance metadata endpoint for an Entra ID token bound to its Managed Identity. Next, it presents that token to Key Vault. Azure RBAC verifies that Checkout holds the 'Key Vault Secrets User' role and returns the secret over TLS—zero secrets on disk.",
+      "takeaway": "Apps obtain an Entra token via Managed Identity and pass Key Vault RBAC with no stored key.",
+      "captions": [
+        "Checkout API asks its Managed Identity for a fresh Microsoft Entra token.",
+        "Key Vault validates the Entra JWT and checks the 'Key Vault Secrets User' role.",
+        "Key Vault returns stripe-live-v2 securely over TLS without any stored password."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Checkout API", "sub": "Starts without keys" },
+          { "label": "Managed Identity", "sub": "Local metadata call" },
+          { "label": "Entra Token", "sub": "Short-lived JWT" },
+          { "label": "Key Vault RBAC", "sub": "Secrets User check" }
+        ],
+        "packet": "Entra Token",
+        "returnPacket": "Stripe Key v2"
+      }
+    },
+    {
+      "title": "The key and the certificate move into the vault",
+      "body": "Contoso removes every secret from appsettings.json and rewrites Git history. Now Checkout API reads stripe-live-v2 at runtime using Key Vault Secrets User RBAC, while Application Gateway pulls shop-tls-cert straight from Key Vault using Key Vault Certificate User RBAC.\n\nEvery single read, update and renewal emits an immutable log entry into Azure Monitor, so security teams know the exact minute any app or admin touched a credential.",
+      "takeaway": "Apps pull runtime secrets and gateways load TLS certs from Key Vault with full audit logs.",
+      "captions": [
+        "Checkout API fetches stripe-live-v2 and App Gateway loads shop-tls-cert.",
+        "RBAC permissions keep each service limited strictly to the vault objects it needs.",
+        "Every single secret and certificate access writes an immutable audit log event."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "api", "label": "Checkout API", "x": -3.1, "y": 1.2, "sub": "Managed Identity" },
+          { "id": "agw", "label": "App Gateway", "x": -3.1, "y": -1.2, "sub": "Managed Identity" },
+          { "id": "kv_sec", "label": "KV Secret", "x": -0.2, "y": 1.2, "sub": "stripe-live-v2" },
+          { "id": "kv_cert", "label": "KV Certificate", "x": -0.2, "y": -1.2, "sub": "shop-tls-cert" },
+          { "id": "audit", "label": "Monitor Audit Log", "x": 2.9, "y": 0, "sub": "Tracks Every Read" }
+        ],
+        "edges": [
+          ["api", "kv_sec", "Secrets User"],
+          ["agw", "kv_cert", "Cert User"],
+          ["kv_sec", "audit", "Read Event"],
+          ["kv_cert", "audit", "Load Event"]
+        ],
+        "path": ["api", "kv_sec", "audit"],
+        "packet": "RBAC Read"
+      }
+    },
+    {
+      "title": "Versions, rotation, recovery and HSM keys",
+      "body": "Key Vault treats every secret update as an immutable Version (v1 disabled, v2 active) so rolling out a new Stripe key never breaks running workers mid-flight. Wiring Key Vault events to Event Grid + Functions triggers zero-downtime key rotation automatically.\n\nSoft Delete (enabled by default for 7–90 days) plus Purge Protection stops attackers or mistaken scripts from permanently wiping keys. Regulated finance workloads can step up to FIPS 140-3 Level 3 Dedicated HSM or Managed HSM.",
+      "takeaway": "Versioning, automated rotation, soft delete and HSM protection guard critical vault lifecycles.",
+      "captions": [
+        "RBAC gates every call before reaching versioned secrets, keys or certs.",
+        "Event Grid notifies apps on rotation while Soft Delete and Purge Protection block wipes.",
+        "Standard vaults or FIPS 140-3 HSMs provide cryptographic backing underneath."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Azure RBAC & Private Link", "sub": "Fine-grained object access" },
+          { "label": "Immutable Versions", "sub": "v1 retired -> v2 active" },
+          { "label": "Auto-Rotation Events", "sub": "Event Grid triggers key rotation" },
+          { "label": "Soft Delete & Purge Guard", "sub": "90-day recovery safety net" },
+          { "label": "HSM Cryptographic Core", "sub": "Software or FIPS 140-3 Level 3 HSM" }
+        ],
+        "packet": "Version v2",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Best of all is a secret you never need",
+      "body": "Storing a SQL password inside Key Vault beats pasting it into Git, yet you still have to rotate that password periodically and share it across services. Whenever an app talks to another Azure resource—like Blob Storage, SQL Database, Cosmos DB, Service Bus or AI Search—you can eliminate the secret completely.\n\nTurn on Managed Identity on your app and grant it an Azure RBAC role directly on the target resource. No password exists to steal, leak or rotate.",
+      "takeaway": "Use Key Vault for third-party keys and certs; use Managed Identity directly between Azure apps.",
+      "captions": [
+        "Key Vault safely holds third-party API strings and TLS certificates that must exist.",
+        "Between Azure resources, Managed Identity eliminates static passwords altogether.",
+        "The safest credential in production is one that never needs to be stored or rotated."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Secret in Key Vault",
+          "tone": "neutral",
+          "items": [
+            "Needed for external 3rd-party APIs",
+            "Still requires rotation schedule",
+            "Shared string between callers",
+            "Far safer than plain config files"
+          ]
+        },
+        "right": {
+          "title": "Managed Identity Direct",
+          "tone": "good",
+          "items": [
+            "Zero stored passwords anywhere",
+            "Short-lived auto-rotated tokens",
+            "Works natively for SQL, Blob, KV",
+            "Nothing static left to leak"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Key Vault in one picture",
+      "body": "Contoso cleaned secrets out of source code for good. External payment keys and site TLS certificates sit versioned inside Key Vault protected by Soft Delete and RBAC, while internal Azure-to-Azure calls use Managed Identities directly.\n\nKeep secrets out of repositories, enable Purge Protection on production vaults, and monitor vault audit logs for unusual access spikes.",
+      "takeaway": "Pull secrets out of code, lock vaults with RBAC and Soft Delete, and prefer Managed IDs.",
+      "captions": [
+        "Strip hardcoded API keys from code and store them versioned inside Key Vault.",
+        "Enable Soft Delete, Purge Protection and RBAC scoped to Managed Identities.",
+        "Audit every vault read in Monitor while avoiding secrets entirely on Azure links."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Purge Hardcodes", "sub": "Clean Git & config" },
+          { "label": "Store in Key Vault", "sub": "Secrets, Keys, Certs" },
+          { "label": "Soft Delete Lock", "sub": "90d + Purge Guard" },
+          { "label": "RBAC + Audit Log", "sub": "Managed ID reads" }
+        ],
+        "packet": "Zero Keys in Git",
+        "returnPacket": "Audited & Safe"
+      }
+    }
+  ]
+}

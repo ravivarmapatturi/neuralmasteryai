@@ -1,0 +1,183 @@
+{
+  "slug": "az-blob",
+  "title": "Azure Blob Storage",
+  "summary": "Store massive collections of images, backups and PDFs as durable cloud objects accessed over HTTPS.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "02",
+  "moduleTitle": "Storage",
+  "moduleSummary": "Durable cloud storage for objects, shared file drives, VM disks and analytics lakes.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Photos and receipts are outgrowing their disks",
+      "body": "Contoso stores product photography like boot-red.jpg (1.8 MB) and 12 million customer PDF receipts on local file servers. Every year total volume roughly doubles, jumping from 400 GB in 2023 to nearly 5 TB by 2026.\n\nEach time a server disk hits 90%, engineers scramble to expand partitions and copy folders around. Unstructured files like images, videos and PDFs do not belong on fixed VM hard drives.",
+      "takeaway": "Unstructured files grow endlessly and outpace fixed VM disks year after year.",
+      "captions": [
+        "Product photos and PDF receipts double nearly every year on local disks.",
+        "By 2026, 4.8 TB of flat files force repeated server disk expansions.",
+        "Projected growth to 8.5 TB calls for elastic object storage instead of disks."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Unstructured Files (TB)",
+        "unit": " TB",
+        "bars": [
+          { "label": "2023", "value": 0.4 },
+          { "label": "2024", "value": 1.2 },
+          { "label": "2025", "value": 2.6 },
+          { "label": "2026", "value": 4.8, "highlight": true },
+          { "label": "2027 Est", "value": 8.5, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Blob Storage keeps files as objects in containers",
+      "body": "Azure Blob Storage is an object store that scales virtually without limits and charges per gigabyte stored. At the top sits a Storage Account (contosostore) with a unique HTTPS URL. Inside it, you organize objects into Containers such as /photos and /receipts—similar to top-level buckets.\n\nEach file becomes a Blob with metadata tags. Large files like product videos split into parallel 4 MB Block Blobs for fast uploads, while Append Blobs stream logs and Page Blobs back VM disks.",
+      "takeaway": "Storage accounts hold containers, and containers hold flat objects called blobs.",
+      "captions": [
+        "Your Storage Account provides the unique HTTPS endpoint and global settings.",
+        "Containers act as buckets while Block Blobs split large files into parallel chunks.",
+        "A PUT request travels down the object hierarchy to commit the uploaded file."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Storage Account", "sub": "contosostore.blob.core..." },
+          { "label": "Containers", "sub": "/photos and /receipts" },
+          { "label": "Block Blob Object", "sub": "boot-red.jpg + metadata" },
+          { "label": "4 MB Parallel Blocks", "sub": "Fast chunked upload" }
+        ],
+        "packet": "PUT Blob",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Apps write with identity, shoppers read at the edge",
+      "body": "Contoso keeps its Storage Account locked against anonymous uploads. When a staff app saves a new product photo, it authenticates using its Entra ID Managed Identity—so no storage account keys sit in configuration files.\n\nFor shoppers browsing shop.contoso.com, Azure Front Door caches public product photos at edge PoPs near users. For private PDF receipts, the app generates a short-lived Shared Access Signature (SAS) token valid for five minutes so only that shopper can download their receipt.",
+      "takeaway": "Write privately with Entra ID, serve public images via CDN and gate private files with SAS.",
+      "captions": [
+        "The web app uploads boot-red.jpg using an Entra ID token over HTTPS.",
+        "Blob Storage persists the object privately inside the /photos container.",
+        "Edge CDN caches public photos for shoppers while private receipts use short SAS links."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Web App", "sub": "Managed Identity" },
+          { "label": "Blob HTTPS", "sub": "Entra RBAC check" },
+          { "label": "/photos Store", "sub": "boot-red.jpg saved" },
+          { "label": "Edge CDN Cache", "sub": "Public or SAS link" },
+          { "label": "Shopper Browser", "sub": "Loads in 12 ms" }
+        ],
+        "packet": "PUT boot.jpg",
+        "returnPacket": "GET 12ms Hit"
+      }
+    },
+    {
+      "title": "Receipts move down the tiers on their own",
+      "body": "Shoppers rarely open a two-year-old PDF receipt, yet tax laws require Contoso to keep receipts for seven years. Keeping 12 million old PDFs in fast Hot storage wastes money.\n\nBlob Lifecycle Management policies automate tiering based on age. Receipts stay in Hot for 30 days, move to Cool (cheaper storage, small read fee) at day 30, Cold at day 90, Archive (pennies per GB, hours to rehydrate) at day 180, and auto-delete cleanly after seven years.",
+      "takeaway": "Lifecycle rules automatically move aging blobs to cheaper storage tiers as reads drop.",
+      "captions": [
+        "Fresh receipts sit in Hot storage for instant downloads during returns.",
+        "After 30 and 90 days, lifecycle rules slide older files to Cool and Cold tiers.",
+        "At 180 days files enter low-cost Archive until seven-year retention expires."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Day 0: Hot Tier", "tone": "good" },
+          { "label": "Day 30: Cool Tier", "tone": "neutral" },
+          { "label": "Day 90: Cold Tier", "tone": "neutral" },
+          { "label": "Day 180: Archive", "tone": "warn" },
+          { "label": "Year 7: Auto Delete", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Copies in zones, regions and a safety net",
+      "body": "Azure never keeps just a single copy of your data. Locally Redundant Storage (LRS) stores 3 synchronous copies inside one datacenter. Zone-Redundant Storage (ZRS) spreads those 3 copies across three separate Availability Zones so losing an entire building causes zero downtime.\n\nGeo-Redundant Storage (GRS) adds 3 more copies in a paired region hundreds of miles away (6 total). Contoso also turns on Soft Delete (14 days) and Blob Versioning so accidental overwrites recover in one click.",
+      "takeaway": "Pick LRS, ZRS or GRS for durability, and enable soft delete plus versioning against mistakes.",
+      "captions": [
+        "LRS keeps 3 synchronous copies inside a single datacenter zone.",
+        "ZRS distributes 1 copy each across three independent Availability Zones.",
+        "GRS protects against regional disasters with 3 copies locally plus 3 in a paired region."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 4,
+        "rowLabels": ["LRS", "ZRS", "GRS"],
+        "colLabels": ["Z1", "Z2", "Z3", "Reg2"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "3x" },
+          { "r": 0, "c": 1, "label": "0" },
+          { "r": 0, "c": 2, "label": "0" },
+          { "r": 0, "c": 3, "label": "0" },
+          { "r": 1, "c": 0, "label": "1x" },
+          { "r": 1, "c": 1, "label": "1x" },
+          { "r": 1, "c": 2, "label": "1x" },
+          { "r": 1, "c": 3, "label": "0" },
+          { "r": 2, "c": 0, "label": "3x" },
+          { "r": 2, "c": 1, "label": "0" },
+          { "r": 2, "c": 2, "label": "0" },
+          { "r": 2, "c": 3, "label": "3x" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3]]
+      }
+    },
+    {
+      "title": "Whole files over HTTPS, not drives or tables",
+      "body": "Blob Storage handles whole objects read and written over REST and HTTPS APIs. It excels for images, audio, videos, backups, logs and static websites where applications pull entire files by key.\n\nIt is not a database for updating one row inside a million-line table, nor is it an SMB network drive you map as S: in Windows Explorer. If apps expect mounted drives, choose Azure Files; if a VM needs a boot volume, choose Managed Disks.",
+      "takeaway": "Blob Storage serves flat objects over HTTPS; it is neither a shared drive nor a database.",
+      "captions": [
+        "Whole files like photos, videos, logs and backups thrive in Blob Storage.",
+        "Operations needing mounted SMB drives or row-level SQL updates belong elsewhere.",
+        "Match object storage strictly to flat unstructured file workloads."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Great for Blob",
+          "tone": "good",
+          "items": [
+            "Product images & videos",
+            "PDF receipts & backups",
+            "Static HTML & JS assets",
+            "Massive flat log archives"
+          ]
+        },
+        "right": {
+          "title": "Wrong Fit for Blob",
+          "tone": "bad",
+          "items": [
+            "SQL row updates & joins",
+            "Windows S: mapped drives",
+            "Random byte disk writes",
+            "Sub-ms VM boot volumes"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Azure Blob Storage in one picture",
+      "body": "Contoso freed its servers from 4.8 TB of images and receipts by putting them into Azure Blob Storage. Apps authenticate via Entra ID, shoppers load cached images in 12 ms, and lifecycle rules automatically sweep aging receipts from Hot down to Archive.\n\nWith ZRS or GRS redundancy plus 14-day soft delete enabled, Contoso gets near-infinite capacity without ever resizing a disk again.",
+      "takeaway": "Containers, access tiers, HTTPS security and redundancy make Blob Storage limitless.",
+      "captions": [
+        "Storage accounts hold flat containers of objects accessed over HTTPS.",
+        "Lifecycle rules transition cold files automatically down to pennies-per-GB tiers.",
+        "ZRS, GRS, Entra RBAC, SAS links and soft delete safeguard every blob."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Account & Containers", "text": "Store unlimited block blobs inside flat named buckets", "tone": "neutral" },
+          { "title": "Auto Lifecycle Tiers", "text": "Shift Hot -> Cool -> Cold -> Archive based on file age", "tone": "good" },
+          { "title": "ZRS & GRS Safety", "text": "3 copies across zones or 6 across paired regions", "tone": "good" },
+          { "title": "Identity & Soft Delete", "text": "Use Entra RBAC, short SAS tokens and 14-day recovery", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "slug": "az-entra",
+  "title": "Microsoft Entra ID",
+  "summary": "Unify staff sign-ins, multi-factor checks, app tokens and least-privilege Azure permissions in one cloud identity directory.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "06",
+  "moduleTitle": "Identity, Security & Management",
+  "moduleSummary": "Cloud identity, secret vaults, threat detection, monitoring, governance and backups.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Three apps, three passwords, no second factor",
+      "body": "At Contoso, new hires receive three separate usernames and passwords on day one: one for the ERP, one for Shop Admin and one for the HR Portal. None of the apps ask for a second verification factor, and when someone leaves the company, IT often forgets to remove all three accounts.\n\nInevitably, staff reuse the same password across tools. One leaked credential from a third-party site lets attackers walk straight into Contoso's HR and admin dashboards.",
+      "takeaway": "Separate per-app password tables invite credential reuse, no MFA and orphaned accounts.",
+      "captions": [
+        "Every staff member manages three isolated logins across ERP, Admin and HR.",
+        "Password reuse links separate apps together without any second factor.",
+        "A single leaked password exposes multiple internal Contoso apps at once."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "staff", "label": "Staff Member", "x": -3.1, "y": 0, "sub": "Reuses Password" },
+          { "id": "erp", "label": "ERP Login", "x": -0.3, "y": 1.3, "sub": "Local User pw1" },
+          { "id": "adm", "label": "Shop Admin", "x": -0.3, "y": 0, "sub": "Local User pw2" },
+          { "id": "hr", "label": "HR Portal", "x": -0.3, "y": -1.3, "sub": "Local User pw3" },
+          { "id": "risk", "label": "Breach Exposure", "x": 2.9, "y": 0, "sub": "No MFA Check" }
+        ],
+        "edges": [
+          ["staff", "erp", "Password 1"],
+          ["staff", "adm", "Password 2"],
+          ["staff", "hr", "Password 3"],
+          ["erp", "risk", "Leaked Cred"]
+        ],
+        "path": ["staff", "erp", "risk"],
+        "packet": "Same Password"
+      }
+    },
+    {
+      "title": "One directory that every app trusts",
+      "body": "Microsoft Entra ID (formerly Azure Active Directory) replaces scattered password lists with one central cloud identity provider. Your organization gets a dedicated Tenant (like contoso.com) holding Users, Groups (such as Finance-Team), Enterprise App registrations and Managed Identities for cloud workloads.\n\nInstead of storing passwords inside every web app, apps delegate login checks completely to Entra ID. Disable one account in Entra when an employee leaves, and access stops everywhere immediately.",
+      "takeaway": "Entra ID centralizes users, groups, app registrations and workload identities in one tenant.",
+      "captions": [
+        "Your Entra ID Tenant acts as the single trusted root for contoso.com.",
+        "Users and security groups organize staff while Enterprise Apps register logins.",
+        "Managed Identities represent Azure services like App Service and VMs cleanly."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Entra Tenant (contoso.com)", "sub": "Isolated organization directory" },
+          { "label": "Users & Security Groups", "sub": "Staff + Finance-Team + Admins" },
+          { "label": "Enterprise Applications", "sub": "ERP, Shop Admin, HR, M365" },
+          { "label": "Managed Identities", "sub": "Passwordless IDs for Azure apps" }
+        ],
+        "packet": "Central Auth",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Sign in once, get a token, open any app",
+      "body": "Contoso integrates its ERP, Admin and HR portals with Entra ID using OpenID Connect (OIDC) and OAuth 2.0. When Asha opens the ERP in the morning, her browser redirects to Entra ID, completes one MFA prompt, and receives signed cryptographic tokens (an ID token proving who she is, and an Access token scoping what she can read).\n\nWhen Asha opens HR ten minutes later, her active Entra session issues an HR token silently with Single Sign-On (SSO)—zero extra passwords typed.",
+      "takeaway": "OIDC issues signed tokens once after login + MFA so SSO opens every connected app.",
+      "captions": [
+        "Asha's browser redirects from the ERP straight to Microsoft Entra ID.",
+        "Entra verifies her password plus MFA challenge and mints signed OIDC tokens.",
+        "Asha enters ERP and opens HR later via silent Single Sign-On."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Staff Browser", "sub": "Opens ERP / HR" },
+          { "label": "Microsoft Entra", "sub": "Checks password" },
+          { "label": "MFA Challenge", "sub": "Passkey / Push OK" },
+          { "label": "Signed JWTs", "sub": "ID + Access tokens" },
+          { "label": "ERP & HR Apps", "sub": "SSO session active" }
+        ],
+        "packet": "Sign In + MFA",
+        "returnPacket": "JWT Token"
+      }
+    },
+    {
+      "title": "Contoso turns on SSO and Conditional Access",
+      "body": "Not every login carries the same risk. A sign-in from Asha's corporate laptop in London at 09:00 differs sharply from a 03:00 attempt from an unfamiliar IP. Conditional Access acts as Entra ID's automated policy engine.\n\nContoso defines clear If-Then rules: require phishing-resistant MFA (FIDO2 passkey or Authenticator) for all admins, block logins from non-compliant devices, and step up verification whenever sign-in risk climbs—all evaluated in milliseconds before granting a token.",
+      "takeaway": "Conditional Access evaluates user, device, location and risk before issuing any token.",
+      "captions": [
+        "A sign-in attempt triggers Entra Conditional Access policy evaluation.",
+        "Policies verify managed device compliance and low sign-in risk first.",
+        "Passing the MFA check issues a bounded 8-hour token for the ERP."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "09:00 ERP Request", "tone": "neutral" },
+          { "label": "Device Compliant", "tone": "good" },
+          { "label": "Policy Requires MFA", "tone": "warn" },
+          { "label": "FIDO2 Passkey OK", "tone": "good" },
+          { "label": "Grant 8h JWT Token", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Identities for apps, roles at a scope",
+      "body": "Entra ID governs Azure resources themselves via Azure Role-Based Access Control (RBAC). Every RBAC assignment pairs three pieces: Who (a user, group or Managed Identity), What Role (Reader, Contributor, Storage Blob Data Reader) and Which Scope.\n\nScopes inherit downward from Management Groups -> Subscriptions -> Resource Groups -> single Resources. Granting Finance-Team 'Reader' on RG1 lets them inspect VM1 and SQL1 inside RG1 without ever seeing Dev environments.",
+      "takeaway": "Azure RBAC grants least-privilege roles at the exact inherited scope needed.",
+      "captions": [
+        "Azure organizes permissions in a downward tree from Root down to resources.",
+        "Assigning RBAC roles at a scope flows down automatically to child items.",
+        "Granting access at RG1 covers SQL1 without exposing unrelated Dev resources."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "root", "label": "Root" },
+          { "id": "mg", "label": "MG", "parent": "root" },
+          { "id": "prod", "label": "Prod", "parent": "mg" },
+          { "id": "dev", "label": "Dev", "parent": "mg" },
+          { "id": "rg1", "label": "RG1", "parent": "prod" },
+          { "id": "vm1", "label": "VM1", "parent": "rg1" },
+          { "id": "sql1", "label": "SQL1", "parent": "rg1" }
+        ],
+        "path": ["root", "mg", "prod", "rg1", "sql1"]
+      }
+    },
+    {
+      "title": "Staff, customers and old servers differ",
+      "body": "Azure offers three identity directories for three distinct audiences. Use Microsoft Entra ID (Workforce tenant) for employees, partners and Azure RBAC. Use Microsoft Entra External ID when Contoso shoppers sign up on shop.contoso.com using Google, Apple or email one-time codes—keeping millions of customer logins out of your staff directory.\n\nKeep Active Directory Domain Services (AD DS) or Entra Domain Services solely for legacy Windows servers requiring Kerberos, NTLM, LDAP and Group Policy Objects.",
+      "takeaway": "Use Entra ID for staff, External ID for customers and AD DS only for legacy Windows domains.",
+      "captions": [
+        "Entra ID & External ID serve cloud-native SSO over OIDC, OAuth2 and SAML.",
+        "Active Directory DS supports legacy Windows domain joins, Kerberos and GPOs.",
+        "Pick the directory matching modern web tokens versus legacy server joins."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Entra ID / External ID",
+          "tone": "good",
+          "items": [
+            "Workforce & customer SSO",
+            "OIDC, OAuth 2.0 & SAML tokens",
+            "Conditional Access & passkeys",
+            "Zero domain controllers needed"
+          ]
+        },
+        "right": {
+          "title": "Active Directory DS",
+          "tone": "neutral",
+          "items": [
+            "Legacy Windows domain join",
+            "Kerberos, NTLM & LDAP bind",
+            "Group Policy Objects (GPO)",
+            "Runs on VMs or Managed DS"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Microsoft Entra ID in one picture",
+      "body": "Contoso eliminated password reuse and manual offboarding bugs by making Microsoft Entra ID its single directory. Staff sign in once with MFA and Conditional Access, apps call databases passwordlessly via Managed Identities, and Azure RBAC scopes limit engineers strictly to what they own.\n\nIdentity is the true outer perimeter in cloud security—lock it down first before opening a single firewall port.",
+      "takeaway": "Entra ID secures users and workloads with SSO, MFA, Conditional Access and scoped RBAC.",
+      "captions": [
+        "One cloud tenant authenticates every staff user, enterprise app and Managed ID.",
+        "OIDC tokens, MFA and Conditional Access check every login before issuing access.",
+        "Scoped RBAC keeps Azure infrastructure locked cleanly to least privilege."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "One Tenant", "text": "Manage staff, groups and apps cleanly in one directory", "tone": "neutral" },
+          { "title": "SSO + MFA", "text": "Sign in once with OIDC tokens and phishing-safe keys", "tone": "good" },
+          { "title": "Conditional Access", "text": "Gate tokens on device health, location and live risk", "tone": "good" },
+          { "title": "RBAC & Managed ID", "text": "Assign least-privilege roles at exact resource scopes", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "slug": "az-container-apps",
+  "title": "Azure Container Apps",
+  "summary": "Run serverless microservices, APIs and background workers inside containers that scale to zero without operating Kubernetes.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Compute & Containers",
+  "moduleSummary": "Where your code runs in Azure, from full virtual machines to serverless functions and containers.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "A small team, two containers, no Kubernetes",
+      "body": "Contoso's three-person Returns team builds two Docker images: a Python FastAPI returns-api and a Go refund-worker that reads a queue. Because they use custom PDF libraries inside Docker, App Service feels cramped—yet standing up a full AKS cluster just for two services feels like buying a cargo ship to deliver two parcels.\n\nThe team wants container packaging, scale-to-zero and traffic splitting without ever touching Kubernetes node upgrades or CNI CIDR math.",
+      "takeaway": "Small container teams want microservices features without managing a Kubernetes cluster.",
+      "captions": [
+        "Running full AKS asks a small team to manage node pools, YAML and upgrades.",
+        "Azure Container Apps abstracts the cluster completely behind a managed plane.",
+        "For two microservices, skipping cluster ops saves weeks of platform work."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Full AKS Cluster",
+          "tone": "warn",
+          "items": [
+            "Manage VM node pools",
+            "Upgrade K8s 3 times a year",
+            "Configure Ingress & YAML",
+            "Heavy ops for 2 services"
+          ]
+        },
+        "right": {
+          "title": "Container Apps",
+          "tone": "good",
+          "items": [
+            "Push any Docker image",
+            "Managed Envoy ingress",
+            "Zero K8s API upkeep",
+            "Built-in scale to zero"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Bring a container, Azure runs the platform",
+      "body": "Azure Container Apps actually runs on top of managed Kubernetes and Envoy under the hood, while hiding cluster administration from you. You create one Container Apps Environment—a shared VNet boundary and log workspace—and deploy your apps inside it.\n\nEach deploy creates an immutable Revision (like returns-api--v1). A revision spins up replicas when requests or queue events arrive and scales right back down when traffic stops.",
+      "takeaway": "Environments group your apps together while immutable Revisions manage running replicas.",
+      "captions": [
+        "One Container Apps Environment shares a private VNet and Log Analytics sink.",
+        "Each container app tracks immutable Revisions such as v1 and v2.",
+        "Replicas scale dynamically inside the revision as live demand shifts."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Container Apps Env", "sub": "Shared VNet and logging" },
+          { "label": "Container App", "sub": "returns-api & refund-worker" },
+          { "label": "Immutable Revision", "sub": "Snapshot v1 config & image" },
+          { "label": "Active Replicas", "sub": "0 to 30+ running containers" }
+        ],
+        "packet": "Deploy Image",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "KEDA rules scale each app from zero",
+      "body": "Container Apps integrates KEDA (Kubernetes Event-driven Autoscaling) out of the box. You can scale HTTP apps on concurrent requests, or scale background workers directly on external triggers like Service Bus queue length, Kafka lag or Event Hubs partitions.\n\nWhen Contoso's refund queue sits empty at 03:00, refund-worker drops to 0 replicas and bills nothing on Consumption pricing. When 500 return claims land after a holiday weekend, KEDA scales replicas up to 10 in seconds.",
+      "takeaway": "KEDA scales containers from zero based on HTTP load, queues, Kafka or schedules.",
+      "captions": [
+        "At zero queued messages overnight, refund-worker rests at 0 replicas.",
+        "As 50 to 250 claims enter the queue, KEDA adds replicas proportionally.",
+        "At 500 queued messages, all 10 replicas drain the backlog in parallel."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "KEDA Replicas by Queue Depth",
+        "unit": " pods",
+        "bars": [
+          { "label": "0 msgs", "value": 0, "highlight": true },
+          { "label": "50 msgs", "value": 2 },
+          { "label": "250 msgs", "value": 5 },
+          { "label": "500 msgs", "value": 10, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "A safe release with a 90/10 traffic split",
+      "body": "When the Returns team ships v2 of returns-api with a new label printer format, they keep v1 running at 90% traffic and send just 10% of live requests to Revision v2 through the built-in Envoy ingress.\n\nEngineers watch error rates and latency on that 10% canary slice for twenty minutes. Once metrics look solid, one command shifts 100% of traffic to v2 and deactivates v1—or flips back to 100% v1 instantly if errors appear.",
+      "takeaway": "Revisions and built-in Envoy weights let you run canary 90/10 splits with one setting.",
+      "captions": [
+        "Shopper traffic enters the managed Envoy ingress with weighted routing rules.",
+        "90% of requests stay on stable Revision v1 while 10% test Revision v2.",
+        "Healthy telemetry on v2 lets the team promote it safely to 100%."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Shopper Requests", "x": -3.2, "y": 0, "sub": "HTTPS :443" },
+          { "id": "ing", "label": "Envoy Ingress", "x": -0.6, "y": 0, "sub": "90 / 10 Split" },
+          { "id": "v1", "label": "Revision v1", "x": 2.2, "y": 1.2, "sub": "90% Stable" },
+          { "id": "v2", "label": "Revision v2", "x": 2.2, "y": -1.2, "sub": "10% Canary" }
+        ],
+        "edges": [
+          ["user", "ing", "POST /return"],
+          ["ing", "v1", "90% Weight"],
+          ["ing", "v2", "10% Canary"]
+        ],
+        "path": ["user", "ing", "v2"],
+        "packet": "10% Canary"
+      }
+    },
+    {
+      "title": "Dapr, jobs, identity and workload profiles",
+      "body": "Container Apps includes four extra production tools without extra setup. Built-in Dapr sidecars provide pub/sub messaging and service invocation APIs without hardcoding cloud SDKs. Container Apps Jobs run scheduled cron cleanups or one-off batch tasks to completion.\n\nManaged Identity lets pods access Key Vault cleanly, while Workload Profiles let you mix pay-per-use Consumption containers with Dedicated GPU or high-memory VMs inside the same environment.",
+      "takeaway": "Dapr, batch jobs, Managed Identity and flexible workload profiles come ready to enable.",
+      "captions": [
+        "Dapr sidecars give microservices portable pub/sub and state APIs.",
+        "Jobs handle scheduled cron runs and event-driven batch tasks to exit.",
+        "Managed Identity and Workload Profiles cover auth and dedicated GPU needs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Dapr Sidecars", "text": "Portable pub/sub, state and service calls over HTTP/gRPC", "tone": "good" },
+          { "title": "Container Jobs", "text": "Run manual, scheduled or queue-triggered batch tasks", "tone": "neutral" },
+          { "title": "Managed Identity", "text": "Fetch secrets from Key Vault with zero stored keys", "tone": "good" },
+          { "title": "Workload Profiles", "text": "Mix serverless Consumption with dedicated memory/GPU", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Containers without the cluster work",
+      "body": "Choosing among Azure's compute services comes down to control versus convenience. Use App Service when you want straightforward PaaS hosting for web apps or APIs. Use Azure Functions for short event snippets. Use Container Apps when you have containerized microservices or workers that benefit from KEDA scale-to-zero and traffic splits.\n\nSave AKS for teams that genuinely need direct Kubernetes API access, custom operators or large multi-team cluster governance.",
+      "takeaway": "Container Apps sits right between App Service and AKS: full containers, zero cluster ops.",
+      "captions": [
+        "Compare four Azure compute options across Kubernetes control, scale-to-zero and Docker.",
+        "App Service and Functions focus on web apps and short code without cluster ops.",
+        "Container Apps brings full Docker, KEDA and scale-to-zero while AKS exposes raw K8s."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["AppSvc", "Func", "ACA", "AKS"],
+        "colLabels": ["K8s", "To 0", "Mesh"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "No" },
+          { "r": 0, "c": 1, "label": "No" },
+          { "r": 0, "c": 2, "label": "No" },
+          { "r": 1, "c": 0, "label": "No" },
+          { "r": 1, "c": 1, "label": "Yes" },
+          { "r": 1, "c": 2, "label": "No" },
+          { "r": 2, "c": 0, "label": "No" },
+          { "r": 2, "c": 1, "label": "Yes" },
+          { "r": 2, "c": 2, "label": "Dapr" },
+          { "r": 3, "c": 0, "label": "Full" },
+          { "r": 3, "c": 1, "label": "KEDA" },
+          { "r": 3, "c": 2, "label": "Full" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2]]
+      }
+    },
+    {
+      "title": "Azure Container Apps in one picture",
+      "body": "Contoso's Returns team ships both returns-api and refund-worker inside one Container Apps Environment. Envoy splits 90/10 canary releases safely, KEDA scales idle workers down to zero overnight, and Dapr plus Managed Identity handle queues and secrets.\n\nYou get modern container microservices without paying an engineer to upgrade Kubernetes nodes—making Container Apps the natural default for small and medium container architectures.",
+      "takeaway": "Push Docker images, wire KEDA and Envoy rules, and leave Kubernetes ops to Azure.",
+      "captions": [
+        "Docker images deploy into a managed Environment behind Envoy ingress.",
+        "KEDA adjusts running replicas automatically from zero up to peak burst.",
+        "Dapr sidecars and batch jobs handle microservices glue while returning clean replies."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Docker Image", "sub": "API or worker" },
+          { "label": "Environment", "sub": "Shared VNet & logs" },
+          { "label": "Envoy Ingress", "sub": "90 / 10 traffic split" },
+          { "label": "KEDA Replicas", "sub": "Scale 0 -> N pods" },
+          { "label": "Dapr & Jobs", "sub": "Pub/sub & batch" }
+        ],
+        "packet": "HTTP / Event",
+        "returnPacket": "200 OK"
+      }
+    }
+  ]
+}

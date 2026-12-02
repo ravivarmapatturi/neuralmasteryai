@@ -1,0 +1,184 @@
+{
+  "slug": "az-foundry",
+  "title": "Microsoft Foundry",
+  "summary": "Build, evaluate, secure and monitor generative AI models and tool-using agents from one Azure workspace.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "05",
+  "moduleTitle": "AI, Data & Analytics",
+  "moduleSummary": "Platforms and pipelines for AI agents, search, streaming events and lakehouse analytics.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Shoppers ask questions the chatbot can't answer",
+      "body": "Contoso's old help chatbot matches hardcoded keywords like 'return' or 'track order'. When a shopper asks, 'Will your trail boots hold up in Scottish rain and are size 9s left in Leeds?', the scripted bot replies with a generic FAQ link and drops the sale.\n\nTo answer real questions accurately, Contoso needs an AI shopping assistant that understands intent, searches product manuals, calls a live inventory API and cites facts without making up stock counts.",
+      "takeaway": "Rule-based chatbots fail natural questions; grounded AI agents reason and call live tools.",
+      "captions": [
+        "Keyword bots break on typos, multi-part questions and live stock lookups.",
+        "An AI shopping assistant reasons over intent and queries live catalog tools.",
+        "Grounded agents turn dead-end FAQ chats into helpful, accurate answers."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Scripted Rule Bot",
+          "tone": "bad",
+          "items": [
+            "Matches fixed keywords only",
+            "Fails on typos & complex intent",
+            "Cannot query live inventory",
+            "Dead-end fallback replies"
+          ]
+        },
+        "right": {
+          "title": "Foundry AI Agent",
+          "tone": "good",
+          "items": [
+            "Understands natural questions",
+            "Searches catalog & care docs",
+            "Calls live order APIs safely",
+            "Grounded, cited store answers"
+          ]
+        }
+      }
+    },
+    {
+      "title": "One platform for models, agents and their tools",
+      "body": "Microsoft Foundry (formerly Azure AI Foundry) brings Azure's generative AI stack into one engineering workspace. At the root sits a Foundry Resource handling billing, private networking and RBAC. Inside, teams organize work into Foundry Projects—isolated workspaces with their own connections, files and logs.\n\nEach project taps into a catalog of deployed foundation models (like GPT, Phi or embedding models) alongside the Foundry Agent Service, which manages conversation threads and tool execution.",
+      "takeaway": "Foundry organizes billing at the resource level and models, tools and evals inside projects.",
+      "captions": [
+        "The Foundry Resource governs security, RBAC and private VNet boundaries.",
+        "Projects isolate each team's deployed models, data connections and agents.",
+        "Requests travel cleanly through models and the managed Agent Service."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Foundry Resource", "sub": "Billing, RBAC, private network" },
+          { "label": "Foundry Project", "sub": "contoso-shop-assistant scope" },
+          { "label": "Model Deployments", "sub": "Chat, reasoning & embeddings" },
+          { "label": "Foundry Agent Service", "sub": "Threads, tools & state loops" }
+        ],
+        "packet": "Project Scope",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "An agent thinks with a model and acts with tools",
+      "body": "An AI model alone cannot read Contoso's warehouse database. Inside Foundry Agent Service, an agent runs an orchestration loop pairing a chat model (the brain) with typed tools (the hands).\n\nWhen a shopper asks about waterproof boots in Leeds, the Foundry Agent sends the prompt to the Chat Model, which asks to call the AI Search catalog tool. The Agent executes that tool, feeds the real JSON results back to the model, and returns a grounded reply.",
+      "takeaway": "The model chooses which tool to invoke while Foundry Agent Service runs it and feeds facts back.",
+      "captions": [
+        "A shopper asks the Foundry Agent whether trail boots are waterproof.",
+        "The Chat Model decides to invoke the AI Search catalog tool for live specs.",
+        "Foundry returns tool results to the model and delivers a grounded answer."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Shopper", "x": -3.2, "y": 0, "sub": "Chat Window" },
+          { "id": "agent", "label": "Foundry Agent", "x": -0.5, "y": 0, "sub": "Orchestrator Loop" },
+          { "id": "llm", "label": "Chat Model", "x": 2.6, "y": 1.25, "sub": "Selects Tools" },
+          { "id": "tool", "label": "AI Search Tool", "x": 2.6, "y": -1.25, "sub": "Live Catalog & Stock" }
+        ],
+        "edges": [
+          ["user", "agent", "Question & Reply"],
+          ["agent", "llm", "Prompt / Reason"],
+          ["agent", "tool", "Execute Search"]
+        ],
+        "path": ["user", "agent", "llm", "agent", "tool", "agent", "user"],
+        "packet": "Waterproof?"
+      }
+    },
+    {
+      "title": "Contoso launches its shopping assistant",
+      "body": "Wiring contoso-shop-agent end to end takes four connected stages inside Foundry. First, a shopper sends a query into the app. Second, Prompt Shields screen the text for jailbreaks before anything hits the model.\n\nThird, the Foundry Agent runs its model-and-tool loop against Azure AI Search (product specs) and Contoso's Orders API (stock by store). Finally, a checked, cited reply naming three in-stock size-9 waterproof picks reaches the customer in under two seconds.",
+      "takeaway": "End-to-end Foundry flows pair safety shields, agent tool loops and cited responses.",
+      "captions": [
+        "Incoming shopper messages pass through Content Safety shields first.",
+        "The Foundry Agent queries product docs and live store inventory tools.",
+        "A verified, cited recommendation flows back cleanly to the storefront."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Shopper Query", "sub": "Size 9 waterproof?" },
+          { "label": "Safety Shield", "sub": "Blocks injection" },
+          { "label": "Foundry Agent", "sub": "Model + tool loop" },
+          { "label": "Search & Orders", "sub": "Live stock check" },
+          { "label": "Cited Reply", "sub": "3 Leeds picks" }
+        ],
+        "packet": "Size 9 trails?",
+        "returnPacket": "3 In-Stock Picks"
+      }
+    },
+    {
+      "title": "Guardrails, evaluations, tracing and identity",
+      "body": "Shipping an AI agent without tests or safety gates invites embarrassing hallucinations. Foundry builds four production controls straight into every project. Azure AI Content Safety blocks prompt injection and policy violations.\n\nAutomated Evaluations score test sets of 200+ shopper questions for groundedness and accuracy before every prompt change deploys. OpenTelemetry Tracing logs every token, millisecond and tool payload, while Entra ID authenticates models and tools without API keys.",
+      "takeaway": "Pair Content Safety, automated evals, OpenTelemetry tracing and Entra ID before going live.",
+      "captions": [
+        "Content Safety shields guard inputs and outputs against jailbreaks and harm.",
+        "Evaluations benchmark groundedness on 200+ questions before releasing updates.",
+        "OpenTelemetry tracing and Entra ID keep production agents visible and keyless."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Content Safety", "text": "Filter prompt injections and unsafe model outputs", "tone": "warn" },
+          { "title": "Automated Evals", "text": "Score groundedness and accuracy before every release", "tone": "good" },
+          { "title": "OTel Tracing", "text": "Inspect every prompt, latency spike and tool step", "tone": "neutral" },
+          { "title": "Entra Identity", "text": "Call models and search indexes with zero API keys", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Pro-code AI apps here, low-code elsewhere",
+      "body": "Microsoft Foundry targets engineering teams writing custom Python, C# or TypeScript applications that embed models, custom tool schemas and CI/CD evaluation pipelines.\n\nWhen HR or Finance wants a point-and-click internal bot connected to SharePoint and Teams without writing code, pick Copilot Studio. When employees just need AI assistance inside Outlook, Word and Excel, license Microsoft 365 Copilot instead of building anything custom.",
+      "takeaway": "Use Foundry for pro-code custom apps, Copilot Studio for low-code and M365 Copilot for office work.",
+      "captions": [
+        "Compare Microsoft Foundry, Copilot Studio and M365 Copilot by build style.",
+        "Foundry gives engineers full code control, custom model choice and API billing.",
+        "Copilot Studio targets low-code bots while M365 Copilot serves off-the-shelf seats."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["Fndry", "Copil", "M365"],
+        "colLabels": ["Code", "Modl", "Bill"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Full" },
+          { "r": 0, "c": 1, "label": "Any" },
+          { "r": 0, "c": 2, "label": "API" },
+          { "r": 1, "c": 0, "label": "Low" },
+          { "r": 1, "c": 1, "label": "Mgd" },
+          { "r": 1, "c": 2, "label": "Msg" },
+          { "r": 2, "c": 0, "label": "None" },
+          { "r": 2, "c": 1, "label": "SaaS" },
+          { "r": 2, "c": 2, "label": "Seat" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Microsoft Foundry in one picture",
+      "body": "Contoso ships a reliable shopping assistant by following Foundry's lifecycle: create a project, deploy the right model, attach AI Search and order tools, verify quality with evaluations and shields, and watch live OpenTelemetry traces.\n\nKeeping models, tool specs, evals and safety policies inside one project turns fragile prompt experiments into maintainable cloud software.",
+      "takeaway": "Foundry unites models, agents, guardrails, evaluations and tracing into one lifecycle.",
+      "captions": [
+        "Start by creating a Foundry Project and deploying the required foundation models.",
+        "Attach Search and API tools, then verify answers with evaluations and safety shields.",
+        "Ship to shoppers with continuous OpenTelemetry tracing watching every turn."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Create Project", "tone": "neutral" },
+          { "label": "2. Deploy Model", "tone": "neutral" },
+          { "label": "3. Wire Agent Tools", "tone": "good" },
+          { "label": "4. Eval & Guardrails", "tone": "warn" },
+          { "label": "5. Trace in Prod", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "slug": "az-databricks-fabric",
+  "title": "Azure Databricks & Microsoft Fabric",
+  "summary": "Turn raw lakehouse files into forecasts and dashboards using Spark engineering in Databricks or Microsoft Fabric's unified SaaS estate.",
+  "minutes": 9,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "05",
+  "moduleTitle": "AI, Data & Analytics",
+  "moduleSummary": "Platforms and pipelines for AI agents, search, streaming events and lakehouse analytics.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Raw sales in the lake, forecasts in Excel",
+      "body": "Contoso's ADLS Gen2 lake now holds 50 million point-of-sale checkout lines, yet store planners still pull a truncated 1-million-row sample into Excel every Friday to guess next week's coat stock using brittle VLOOKUP formulas.\n\nExcel chokes past a million rows, lacks automated ML seasonality models and ships stale forecasts by Monday afternoon. Contoso needs distributed compute engines that read all 50 million rows directly inside the lake.",
+      "takeaway": "Pulling huge lake data down into laptop spreadsheets caps scale and breaks forecasts.",
+      "captions": [
+        "Fifty million raw sales lines sit ready in ADLS Gen2 storage.",
+        "Exporting down to Excel slices off rows past the 1-million-row ceiling.",
+        "Manual spreadsheets yield stale forecasts instead of daily store predictions."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "lake", "label": "50M Lake Rows", "x": -3.2, "y": 0, "sub": "ADLS /bronze" },
+          { "id": "exp", "label": "Sample Export", "x": -1.1, "y": 0, "sub": "1M Row Cap" },
+          { "id": "xls", "label": "Laptop Excel", "x": 1.1, "y": 0, "sub": "Fragile VLOOKUP" },
+          { "id": "miss", "label": "Forecast Miss", "x": 3.2, "y": 0, "sub": "Empty Shelves" }
+        ],
+        "edges": [
+          ["lake", "exp", "Truncated"],
+          ["exp", "xls", "Manual CSV"],
+          ["xls", "miss", "Stale Guess"]
+        ],
+        "path": ["lake", "exp", "xls", "miss"],
+        "packet": "1M Row Cap"
+      }
+    },
+    {
+      "title": "Two platforms, one open table format",
+      "body": "Azure offers two flagship lakehouse platforms that actually speak the exact same storage language: Delta Lake—open Parquet files wrapped in an ACID transaction log so multiple engines read and write safely at once without vendor lock-in.\n\nAzure Databricks gives data engineering and ML teams a high-performance Apache Spark workspace with Unity Catalog governance. Microsoft Fabric gives organizations an all-in-one SaaS analytics suite built around OneLake, blending Data Factory, Spark, T-SQL Warehouses and Power BI.",
+      "takeaway": "Both Databricks and Fabric build on open Delta Lake Parquet tables governed cleanly in the cloud.",
+      "captions": [
+        "Multiple Spark, SQL and Power BI engines sit at the top of the lakehouse stack.",
+        "Governance layers like Unity Catalog or Fabric Purview enforce row and table security.",
+        "Open Delta Lake files on ADLS Gen2 or OneLake guarantee zero-copy interoperability."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Analytics & ML Engines", "sub": "Spark, T-SQL, MLflow, Power BI" },
+          { "label": "Governance Catalogs", "sub": "Unity Catalog / Microsoft Purview" },
+          { "label": "Delta Lake (Parquet + Log)", "sub": "Open ACID tables, time travel" },
+          { "label": "Cloud Object Storage", "sub": "ADLS Gen2 or Fabric OneLake" }
+        ],
+        "packet": "Delta Table",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Spark refines data: bronze -> silver -> gold",
+      "body": "Inside Azure Databricks, Spark clusters split work across dozens of parallel workers to refine all 50 million events through the Medallion pipeline. Bronze ingests raw JSON receipts untouched.\n\nSilver jobs drop malformed rows, deduplicate late till retries and save typed Delta tables. Finally, Gold pipelines join store calendars and weather to train store-SKU demand tables—with Unity Catalog enforcing column-level security and tracking complete lineage.",
+      "takeaway": "Distributed Spark transforms raw Bronze events into clean Silver and Gold Delta tables.",
+      "captions": [
+        "Spark clusters ingest 50 million raw POS lines into immutable Bronze tables.",
+        "Silver transforms deduplicate and enforce clean column schemas across partitions.",
+        "Gold pipelines compute daily store KPIs and return fresh features for ML forecasting."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Bronze Raw", "sub": "50M POS JSON rows" },
+          { "label": "Spark Clean", "sub": "Parallel workers" },
+          { "label": "Silver Delta", "sub": "Deduped & typed" },
+          { "label": "Spark Aggregate", "sub": "Store x SKU joins" },
+          { "label": "Gold Forecast", "sub": "Daily store KPIs" }
+        ],
+        "packet": "50M Events",
+        "returnPacket": "Store KPIs"
+      }
+    },
+    {
+      "title": "Daily demand forecasts for every store",
+      "body": "Instead of manual VLOOKUP guesses, Contoso trains a Python forecasting model tracked in MLflow inside Databricks over Gold Delta tables. Every morning at 05:00, a scheduled Databricks Job predicts next-week jacket and boot demand for all 60 stores.\n\nStore 44 in rainy Glasgow sees winter coat demand forecast at 210 units versus 140 in Store 12—sending automated replenishment alerts directly to warehouse buyers and updating Power BI.",
+      "takeaway": "Databricks pairs Spark Gold tables with MLflow to publish automated store forecasts daily.",
+      "captions": [
+        "Trained ML models forecast coat and boot demand across every store.",
+        "Store 12 projects 140 coats and 95 boots based on historical weather and sales.",
+        "Store 44 spikes to 210 coats, driving automated warehouse restock orders."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Predicted Weekly Demand by Store",
+        "unit": " units",
+        "bars": [
+          { "label": "S12 Coats", "value": 140 },
+          { "label": "S12 Boots", "value": 95 },
+          { "label": "S44 Coats", "value": 210, "highlight": true },
+          { "label": "S44 Boots", "value": 180, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Fabric: one lake, many engines",
+      "body": "Microsoft Fabric approaches analytics as one unified SaaS product billed via shared Capacity Units (CUs). At the center sits OneLake—essentially one logical data lake for your entire company—where Shortcuts mount existing ADLS Gen2 or AWS S3 folders without copying a single byte.\n\nSpark Lakehouses, T-SQL Data Warehouses, Data Factory pipelines and Real-Time Intelligence all share those Delta tables, while Power BI Direct Lake reads Parquet columns straight from OneLake at in-memory speed without slow nightly imports.",
+      "takeaway": "Fabric unifies OneLake Shortcuts, Spark, Warehouses and Power BI Direct Lake in one SaaS.",
+      "captions": [
+        "OneLake Shortcuts link external ADLS Gen2 folders in place with zero copying.",
+        "Data Factory, Spark Lakehouse and T-SQL Warehouse share the exact same Delta files.",
+        "Power BI Direct Lake queries OneLake Parquet columns fast without nightly imports."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "adls", "label": "ADLS Gen2 Lake", "x": -3.1, "y": 0, "sub": "Existing Gold Data" },
+          { "id": "one", "label": "OneLake (Delta)", "x": -0.4, "y": 0, "sub": "Shortcut Zero-Copy" },
+          { "id": "df", "label": "Data Factory", "x": 2.7, "y": 1.45, "sub": "Ingest Pipelines" },
+          { "id": "spk", "label": "Fabric Spark", "x": 2.7, "y": 0, "sub": "Lakehouse Notebooks" },
+          { "id": "pbi", "label": "Power BI Direct", "x": 2.7, "y": -1.45, "sub": "Direct Lake Mode" }
+        ],
+        "edges": [
+          ["adls", "one", "Shortcut Link"],
+          ["one", "df", "Ingest"],
+          ["one", "spk", "Notebooks"],
+          ["one", "pbi", "Direct Lake"]
+        ],
+        "path": ["adls", "one", "pbi"],
+        "packet": "Zero-Copy Read"
+      }
+    },
+    {
+      "title": "Databricks, Fabric, or both?",
+      "body": "You do not have to treat Databricks and Fabric as bitter rivals—because both read open Delta Lake tables cleanly, many enterprises actually run both together. Choose Azure Databricks when data engineers and ML scientists want deep Spark/Scala/Python control, custom GPU training, Delta Live Tables and strict VNet injection.\n\nChoose Microsoft Fabric when BI and analytics teams want one integrated SaaS capacity covering Power BI Direct Lake, SQL warehouses and low-friction lakehouses.",
+      "takeaway": "Pick Databricks for heavy Spark/ML engineering, Fabric for unified BI SaaS, or connect both via Delta.",
+      "captions": [
+        "Databricks specializes in deep code-first Spark, custom GPUs, MLflow and VNet control.",
+        "Microsoft Fabric unifies pipelines, SQL warehouses and Direct Lake BI in one SaaS.",
+        "Because both speak open Delta Lake, teams often run Databricks ETL plus Fabric BI."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Azure Databricks",
+          "tone": "good",
+          "items": [
+            "Code-first Spark & Python/SQL",
+            "Custom MLflow & GPU training",
+            "Delta Live Tables pipelines",
+            "Deep VNet & Unity Catalog"
+          ]
+        },
+        "right": {
+          "title": "Microsoft Fabric",
+          "tone": "good",
+          "items": [
+            "All-in-one SaaS data suite",
+            "OneLake & zero-copy Shortcuts",
+            "Power BI Direct Lake speed",
+            "Unified Capacity Unit billing"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Databricks & Fabric in one picture",
+      "body": "Contoso eliminated manual Excel forecasting completely. Databricks Spark clusters turn 50 million raw lake rows into clean Medallion tables and daily ML demand forecasts, while Fabric OneLake Shortcuts let Power BI dashboards read those exact Gold Delta files directly.\n\nStandardizing storage on open Delta Lake Parquet tables ensures you never get locked into a single compute tool as your data estate grows.",
+      "takeaway": "Open Delta tables power both Databricks Spark/ML pipelines and Fabric's OneLake + Power BI.",
+      "captions": [
+        "Delta Lake keeps one open ACID Parquet source shared cleanly across engines.",
+        "Medallion pipelines turn messy raw clicks and sales into trusted Gold KPIs.",
+        "Shortcuts and Direct Lake link engineering and Power BI without copying bytes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Open Delta Lake", "text": "ACID Parquet tables shared natively by Databricks & Fabric", "tone": "good" },
+          { "title": "Medallion Flow", "text": "Spark refines Bronze -> Silver -> Gold forecasts at scale", "tone": "neutral" },
+          { "title": "OneLake & Direct Lake", "text": "Shortcut ADLS folders and query fast straight in Power BI", "tone": "good" },
+          { "title": "Choose or Pair", "text": "Databricks for deep ML/Spark; Fabric for unified SaaS BI", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

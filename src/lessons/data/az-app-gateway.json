@@ -1,0 +1,184 @@
+{
+  "slug": "az-app-gateway",
+  "title": "Azure Application Gateway",
+  "summary": "Route regional web traffic by URL path or hostname, terminate TLS certificates and stop web exploits with a built-in WAF.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "04",
+  "moduleTitle": "Networking",
+  "moduleSummary": "Private virtual networks, load balancers, global edge routing and hybrid links.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Contoso's shop needs a smarter front end",
+      "body": "Contoso's web store serves two very different workloads under shop.contoso.com: heavy product photos at /images/* and critical payment calls at /api/*. Behind a basic Layer-4 load balancer, every request looks identical on TCP port 443—so photo downloads flood the payment API servers.\n\nWorse, managing TLS certificates on twenty separate backend workers is tedious, and bots keep probing login forms for SQL injection. Contoso needs a gateway that understands HTTP itself.",
+      "takeaway": "Layer-4 routers cannot split URL paths, offload TLS certificates or inspect HTTP attacks.",
+      "captions": [
+        "Layer-4 load balancers treat /images/* and /api/* identically on port 443.",
+        "A smart HTTP front end separates paths, terminates TLS and blocks exploits.",
+        "Web apps need Layer-7 routing intelligence rather than blind TCP forwarding."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Layer-4 Blind Router",
+          "tone": "bad",
+          "items": [
+            "Sees only TCP port 443",
+            "Sends /images to checkout",
+            "Every backend manages TLS",
+            "Cannot inspect SQL injection"
+          ]
+        },
+        "right": {
+          "title": "Smart Web Front End",
+          "tone": "good",
+          "items": [
+            "Splits /images vs /api paths",
+            "Offloads TLS once at edge",
+            "Blocks bad HTTP payloads",
+            "Scales web pools independently"
+          ]
+        }
+      }
+    },
+    {
+      "title": "A load balancer that reads HTTP",
+      "body": "Azure Application Gateway is a regional Layer-7 (HTTP/HTTPS) load balancer deployed into a dedicated subnet inside your VNet. Unlike a Layer-4 Load Balancer, it actually terminates the shopper's TLS connection using a certificate pulled from Key Vault.\n\nOnce decrypted, Application Gateway reads the hostname, cookies, headers and URL path, inspects the payload through an optional Web Application Firewall (WAF) and forwards clean traffic to the exact matching backend pool.",
+      "takeaway": "Application Gateway terminates TLS inside your VNet and routes based on HTTP content.",
+      "captions": [
+        "Incoming HTTPS traffic hits the Application Gateway Listener on port 443.",
+        "The gateway decrypts TLS, scans via WAF rules and evaluates URL routing paths.",
+        "Clean HTTP/HTTPS requests forward onto the right private backend pool."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "HTTPS Listener (:443)", "sub": "Accepts shopper connections" },
+          { "label": "TLS Termination", "sub": "Cert loaded from Key Vault" },
+          { "label": "WAF Policy Inspection", "sub": "OWASP Core Rule Set checks" },
+          { "label": "URL & Host Rules", "sub": "Reads /images/* vs /api/*" },
+          { "label": "Backend Target Pool", "sub": "App Service, AKS or VMs" }
+        ],
+        "packet": "HTTPS GET",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Decrypt, read the path, pick the pool",
+      "body": "Watch one shopper checkout flow in UK South. The browser requests https://shop.contoso.com/api/cart. Application Gateway terminates TLS at its listener, checks path-based routing rules and sees /api/*.\n\nInstead of bothering the static image servers, it sends /api/cart straight to the private Checkout API pool inside the VNet (while /images/* goes solely to the media pool). Cookie-based session affinity can also keep legacy stateful sessions pinned when needed.",
+      "takeaway": "Path-based routing lets one domain steer /images and /api to separate specialized pools.",
+      "captions": [
+        "A shopper browser sends an HTTPS GET /api/cart request to shop.contoso.com.",
+        "Application Gateway decrypts TLS and matches the /api/* path rule.",
+        "The call reaches the Checkout Pool cleanly without touching image servers."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "user", "label": "Shopper Browser", "x": -3.2, "y": 0, "sub": "HTTPS GET" },
+          { "id": "agw", "label": "App Gateway v2", "x": -0.5, "y": 0, "sub": "TLS + Path Map" },
+          { "id": "img", "label": "Images Pool", "x": 2.7, "y": 1.25, "sub": "/images/* -> Blob" },
+          { "id": "api", "label": "Checkout Pool", "x": 2.7, "y": -1.25, "sub": "/api/* -> AKS" }
+        ],
+        "edges": [
+          ["user", "agw", "shop.contoso.com"],
+          ["agw", "img", "Path /images/*"],
+          ["agw", "api", "Path /api/*"]
+        ],
+        "path": ["user", "agw", "api"],
+        "packet": "GET /api/cart"
+      }
+    },
+    {
+      "title": "The WAF stops a SQL-injection attempt",
+      "body": "Shortly after launch, an attacker submits ' OR 1=1-- inside a product search parameter hoping to dump database rows. Because Contoso enabled the Web Application Firewall (WAF v2) in Prevention mode, the gateway inspects the decrypted query string against OWASP Core Rule Sets.\n\nRule 942100 catches the SQL-injection signature right at the VNet edge, logs the blocked IP to Azure Monitor and returns HTTP 403 Forbidden—so the malicious string never even touches Contoso's backend code.",
+      "takeaway": "WAF Prevention mode blocks OWASP exploits like SQL injection before reaching your app.",
+      "captions": [
+        "An attacker injects ' OR 1=1-- into an HTTPS search query.",
+        "After decrypting TLS, the WAF flags the OWASP SQL-injection pattern.",
+        "Application Gateway blocks the attack with 403 Forbidden while keeping APIs safe."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Attacker", "sub": "Sends ' OR 1=1--" },
+          { "label": "Listener :443", "sub": "Decrypts HTTPS" },
+          { "label": "WAF (OWASP)", "sub": "Matches SQLi rule" },
+          { "label": "Blocked at Edge", "sub": "API untouched" }
+        ],
+        "packet": "' OR 1=1--",
+        "returnPacket": "403 Forbidden"
+      }
+    },
+    {
+      "title": "Host routing, autoscale and zones",
+      "body": "Application Gateway v2 brings enterprise reliability out of the box. Multi-site hosting lets one gateway IP serve shop.contoso.com, blog.contoso.com and admin.contoso.com with separate certificates and backend pools.\n\nAutoscaling scales gateway instances automatically as Black Friday TLS handshakes climb—no manual sizing guesswork—while Zone Redundancy spreads gateway instances across Availability Zones 1, 2 and 3 inside your region.",
+      "takeaway": "v2 adds multi-host routing, automatic TLS scaling and regional zone redundancy.",
+      "captions": [
+        "Host-based routing serves multiple domains cleanly behind one gateway IP.",
+        "v2 autoscaling grows and shrinks capacity automatically during traffic peaks.",
+        "Zone redundancy and private VNet integration keep regional backends protected."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Multi-Site Hosting", "text": "Serve shop, blog and admin domains on one gateway IP", "tone": "neutral" },
+          { "title": "Autoscaling v2", "text": "Add TLS and WAF compute automatically on Black Friday", "tone": "good" },
+          { "title": "Zone Redundant", "text": "Spread gateway nodes across 3 zones inside one region", "tone": "good" },
+          { "title": "VNet Private Pools", "text": "Forward straight to private VMs, AKS or App Services", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Regional web traffic is its sweet spot",
+      "body": "How do Azure's three load balancers divide the work? Use Standard Load Balancer for raw Layer-4 TCP/UDP speed inside or in front of VMs. Use Application Gateway when you need Layer-7 URL/host routing, TLS offload and WAF inside a single region's VNet.\n\nWhen shoppers connect from around the world and need edge caching or multi-region failover across UK South and West Europe, step up to Azure Front Door.",
+      "takeaway": "Load Balancer handles regional L4, App Gateway handles regional L7, Front Door handles global edge.",
+      "captions": [
+        "Compare Scope, OSI Layer and WAF capability across Azure's three balancers.",
+        "Load Balancer stays fast at regional Layer 4; App Gateway adds Layer 7 + WAF in-VNet.",
+        "Front Door extends Layer 7 and WAF out to Microsoft's global edge locations."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["LB", "AppGW", "AFD"],
+        "colLabels": ["Scope", "Layer", "WAF"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Reg" },
+          { "r": 0, "c": 1, "label": "L4" },
+          { "r": 0, "c": 2, "label": "No" },
+          { "r": 1, "c": 0, "label": "Reg" },
+          { "r": 1, "c": 1, "label": "L7" },
+          { "r": 1, "c": 2, "label": "Yes" },
+          { "r": 2, "c": 0, "label": "Glob" },
+          { "r": 2, "c": 1, "label": "L7" },
+          { "r": 2, "c": 2, "label": "Edge" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Application Gateway in one picture",
+      "body": "Every HTTP request reaching Contoso's UK South VNet follows one clear path: listen on 443, decrypt TLS via Key Vault certificates, block OWASP attacks in the WAF, match host and path rules, and forward cleanly to specialized backend pools.\n\nFor regional web apps needing fine-grained HTTP routing inside a VNet—including internal employee portals that never touch the public internet—Application Gateway is the right tool.",
+      "takeaway": "Application Gateway listens on 443, decrypts TLS, blocks WAF threats and routes by HTTP path.",
+      "captions": [
+        "Requests arrive at the port 443 listener and decrypt TLS using Key Vault certs.",
+        "WAF OWASP rules filter attacks before path and host rules pick a pool.",
+        "Verified HTTP traffic lands on healthy private backends inside your VNet."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Listen :443", "tone": "neutral" },
+          { "label": "2. Decrypt TLS", "tone": "neutral" },
+          { "label": "3. WAF Inspection", "tone": "good" },
+          { "label": "4. Match Path / Host", "tone": "neutral" },
+          { "label": "5. Route to Pool", "tone": "good" }
+        ]
+      }
+    }
+  ]
+}

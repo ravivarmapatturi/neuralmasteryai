@@ -1,0 +1,186 @@
+{
+  "slug": "az-firewall-hybrid",
+  "title": "Firewall, VPN Gateway & ExpressRoute",
+  "summary": "Control outbound traffic through a central Azure Firewall and link physical offices privately with VPN Gateway or ExpressRoute.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "04",
+  "moduleTitle": "Networking",
+  "moduleSummary": "Private virtual networks, load balancers, global edge routing and hybrid links.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Open egress and offices on the internet",
+      "body": "Inside Contoso's peered VNets, outbound traffic still sneaks straight to the public internet by default—meaning a compromised script on the ERP VM could upload customer files to any random server online. Meanwhile, 40 retail stores and Head Office still reach Azure apps over public internet links.\n\nSecurity auditors ask two blunt questions: where are outbound cloud connections inspected, and how do offices talk to private 10.x VNet addresses without touching public endpoints?",
+      "takeaway": "Unfiltered outbound internet egress and public office access leave dangerous security gaps.",
+      "captions": [
+        "Shop and ERP spokes send unfiltered outbound packets straight to the open web.",
+        "Head Office and branches lack a private encrypted bridge to 10.x resources.",
+        "A central Hub VNet solves both outbound inspection and hybrid office links."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "shop", "label": "Shop Spoke", "x": -3.0, "y": 1.2, "sub": "10.10.0.0/16" },
+          { "id": "erp", "label": "ERP Spoke", "x": -3.0, "y": -1.2, "sub": "10.20.0.0/16" },
+          { "id": "net", "label": "Open Internet", "x": 0.1, "y": 0, "sub": "Unchecked Egress" },
+          { "id": "hq", "label": "Head Office", "x": 3.1, "y": 0, "sub": "No Private Link" }
+        ],
+        "edges": [
+          ["shop", "net", "Unfiltered"],
+          ["erp", "net", "0.0.0.0/0 Direct"],
+          ["net", "hq", "Public Route"]
+        ],
+        "path": ["erp", "net", "hq"],
+        "packet": "Unchecked Hop"
+      }
+    },
+    {
+      "title": "Three services that live in the hub",
+      "body": "In a hub-and-spoke network, you deploy shared security and connectivity tools once inside the central Hub VNet (10.0.0.0/16) rather than duplicating them inside every team spoke.\n\nThree services carry the load: Azure Firewall (a managed cloud-native stateful firewall filtering Layer-3 to Layer-7 traffic), VPN Gateway (encrypted IPsec tunnels over the public internet) and ExpressRoute (dedicated private fiber linking your corporate network directly into Microsoft's edge).",
+      "takeaway": "Azure Firewall inspects traffic while VPN Gateway and ExpressRoute link external sites.",
+      "captions": [
+        "Azure Firewall enforces central L3-L7 allow rules and logs across all spokes.",
+        "VPN Gateway builds encrypted IPsec tunnels over ordinary broadband internet.",
+        "ExpressRoute establishes private, predictable fiber links bypassing the public web."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Azure Firewall", "text": "Stateful L3-L7 hub firewall filtering by IP and domain name", "tone": "good" },
+          { "title": "VPN Gateway", "text": "Encrypted IPsec tunnels linking offices over the internet", "tone": "neutral" },
+          { "title": "ExpressRoute", "text": "Private dedicated telecom fiber directly into Azure edge", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Every spoke's egress goes through the firewall",
+      "body": "How does Contoso force ERP traffic through the Hub Firewall instead of sneaking straight out? Engineers attach a User-Defined Route (UDR) on the ERP subnet (10.20.1.0/24) pointing default route 0.0.0.0/0 to the Firewall's private IP (10.0.1.4).\n\nNow every outbound call hits Azure Firewall first. An application rule lets HTTPS go strictly to api.stripe.com and updates.ubuntu.com by domain name (FQDN)—blocking unknown external IPs and logging every attempt.",
+      "takeaway": "Use a 0.0.0.0/0 User-Defined Route to funnel spoke egress through Azure Firewall FQDN rules.",
+      "captions": [
+        "An ERP VM initiates an outbound payment API call inside spoke 10.20.0.0/16.",
+        "A UDR redirects 0.0.0.0/0 through Azure Firewall in the central Hub VNet.",
+        "The firewall checks FQDN allow rules, forwards api.stripe.com and logs the session."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "ERP Spoke (.20)", "sub": "Outbound call" },
+          { "label": "UDR 0.0.0.0/0", "sub": "Next hop -> Hub" },
+          { "label": "Azure Firewall", "sub": "FQDN & Threat Intel" },
+          { "label": "api.stripe.com", "sub": "Allowed & logged" }
+        ],
+        "packet": "HTTPS Egress",
+        "returnPacket": "Allowed & Logged"
+      }
+    },
+    {
+      "title": "Stores on VPN, head office on ExpressRoute",
+      "body": "Contoso connects external buildings to the same Hub VNet based on what each site needs. For 40 regional retail stores sending light till traffic, local routers open Site-to-Site IPsec tunnels to Azure's VPN Gateway—cost-effective and quick to spin up over existing store internet.\n\nFor Head Office—where 400 staff run ERP clients, File Sync and nightly migrations—Contoso orders a 1 Gbps ExpressRoute circuit through a telecom partner, giving private, predictable sub-10 ms bandwidth directly into the hub.",
+      "takeaway": "Connect smaller branches via VPN Gateway and heavy headquarters via ExpressRoute circuits.",
+      "captions": [
+        "40 retail stores establish encrypted IPsec tunnels through Azure VPN Gateway.",
+        "Head Office rides a private 1 Gbps ExpressRoute fiber link bypassing the internet.",
+        "Both hybrid paths enter the Hub VNet and reach spokes through inspected peering."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "stores", "label": "40 Retail Stores", "x": -3.2, "y": 1.2, "sub": "Light Branch Traffic" },
+          { "id": "hq", "label": "Head Office", "x": -3.2, "y": -1.2, "sub": "400 Staff + Migrations" },
+          { "id": "vpn", "label": "VPN Gateway", "x": -0.7, "y": 1.2, "sub": "IPsec Internet" },
+          { "id": "er", "label": "ExpressRoute", "x": -0.7, "y": -1.2, "sub": "1 Gbps Fiber" },
+          { "id": "hub", "label": "Hub VNet", "x": 1.4, "y": 0, "sub": "10.0.0.0/16" },
+          { "id": "erp", "label": "ERP Spoke", "x": 3.4, "y": 0, "sub": "10.20.0.0/16" }
+        ],
+        "edges": [
+          ["stores", "vpn", "IPsec Tunnel"],
+          ["hq", "er", "Private Circuit"],
+          ["vpn", "hub", "Gateway Subnet"],
+          ["er", "hub", "BGP Route"],
+          ["hub", "erp", "Peered Spoke"]
+        ],
+        "path": ["hq", "er", "hub", "erp"],
+        "packet": "Private Fiber"
+      }
+    },
+    {
+      "title": "VPN or ExpressRoute: how they compare",
+      "body": "Picking between VPN Gateway and ExpressRoute boils down to transport path, throughput, predictability and budget. VPN Gateway encrypts packets across the open internet (IPsec/IKE), topping out around 10 Gbps on high SKUs with variable internet jitter.\n\nExpressRoute runs over private carrier fiber with a 99.95% SLA, circuits from 50 Mbps to 10 Gbps (or 100 Gbps on Direct) and consistent low latency—at higher monthly carrier cost and longer setup lead times. Many enterprises keep a VPN as backup failover for ExpressRoute.",
+      "takeaway": "VPN trades internet jitter for low cost and fast setup; ExpressRoute buys private fiber SLA.",
+      "captions": [
+        "VPN Gateway entry SKUs run around 0.65 Gbps and reach 10 Gbps on top SKUs.",
+        "ExpressRoute circuits span 1 to 10 Gbps over private fiber without internet hops.",
+        "ExpressRoute Direct scales up to 100 Gbps for massive datacenter interconnects."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Max Hybrid Gateway Throughput (Gbps)",
+        "unit": " Gbps",
+        "bars": [
+          { "label": "VPN Gw1", "value": 0.65 },
+          { "label": "VPN Gw5", "value": 10 },
+          { "label": "ExRt 1G", "value": 1 },
+          { "label": "ExRt 10G", "value": 10, "highlight": true },
+          { "label": "ExRt Direct", "value": 100, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Pick the right tool for each job",
+      "body": "Keep the boundaries crisp so you never buy the wrong box. Azure Firewall filters east-west traffic between VNets and outbound internet egress using Threat Intelligence and FQDN rules—unlike basic NSGs, which only inspect IPs and ports.\n\nVPN Gateway connects remote sites or laptops (Point-to-Site) quickly over encrypted internet. ExpressRoute links primary offices and colocation racks when latency predictability, compliance isolation or multi-gigabit transfer matters most.",
+      "takeaway": "Use Firewall for L3-L7 filtering, VPN for flexible internet tunnels and ExpressRoute for SLA fiber.",
+      "captions": [
+        "Compare VPN Gateway and ExpressRoute across path, encryption, latency and cost.",
+        "VPN excels for rapid deployment, branches and individual remote worker clients.",
+        "ExpressRoute wins for predictable low latency, high throughput and private fiber SLAs."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "VPN Gateway",
+          "tone": "neutral",
+          "items": [
+            "Encrypted IPsec over internet",
+            "Ready in minutes via portal",
+            "Supports Point-to-Site laptops",
+            "Low cost for branch offices"
+          ]
+        },
+        "right": {
+          "title": "ExpressRoute",
+          "tone": "good",
+          "items": [
+            "Dedicated private telecom fiber",
+            "Predictable low-ms latency",
+            "99.95% SLA up to 100 Gbps",
+            "Can encrypt via MACsec/IPsec"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Hub security and hybrid links in one picture",
+      "body": "Contoso's Hub VNet now ties hybrid connectivity and security into one architecture. Forty branches ride encrypted VPN tunnels, Head Office runs over 1 Gbps ExpressRoute, and User-Defined Routes pull every spoke's outbound traffic through Azure Firewall.\n\nInstead of configuring firewalls on forty individual subnets or managing complex mesh routers, teams govern one central hub cleanly as the company expands.",
+      "takeaway": "Centralize Firewall, VPN and ExpressRoute in one Hub VNet to govern every spoke and office.",
+      "captions": [
+        "Spoke VNets send egress and cross-spoke traffic up through UDRs and Peering.",
+        "Azure Firewall inspects L3-L7 traffic centrally inside the Hub VNet.",
+        "VPN Gateway and ExpressRoute extend that same private hub down to stores and HQ."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Spoke VNets (Shop / ERP)", "sub": "Isolated team workloads" },
+          { "label": "UDRs & VNet Peering", "sub": "Steer 0.0.0.0/0 to hub" },
+          { "label": "Azure Firewall (Hub)", "sub": "FQDN rules & Threat Intel" },
+          { "label": "VPN / ExpressRoute GW", "sub": "Encrypted or fiber bridge" },
+          { "label": "40 Stores & Head Office", "sub": "Private 10.x hybrid access" }
+        ],
+        "packet": "Inspected Flow",
+        "roundtrip": true
+      }
+    }
+  ]
+}

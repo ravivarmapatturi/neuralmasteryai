@@ -1,0 +1,184 @@
+{
+  "slug": "az-ai-search",
+  "title": "Azure AI Search",
+  "summary": "Index product catalogs and documents for fast keyword, vector and hybrid search powering apps and AI agents.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "05",
+  "moduleTitle": "AI, Data & Analytics",
+  "moduleSummary": "Platforms and pipelines for AI agents, search, streaming events and lakehouse analytics.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Shoppers type \"trainres\" and find nothing",
+      "body": "When a shopper types 'waterproof red trainres' into Contoso's search bar—misspelling 'trainers'—the storefront's SQL LIKE '%trainres%' query scans 40,000 rows and returns zero items. Worse, searching 'muddy mountain shoes' also misses a product titled 'Alpine Trail Runner'.\n\nRelational databases compare literal character strings; they lack typo forgiveness, synonyms, faceted size filters and semantic meaning. Contoso needs a dedicated search index built for human queries.",
+      "takeaway": "SQL LIKE scans fail on typos, synonyms and meaning, costing real storefront conversions.",
+      "captions": [
+        "SQL substring matching fails completely on small typos and natural phrasing.",
+        "Azure AI Search handles fuzzy spellings, size facets and semantic meaning.",
+        "A dedicated search index returns the right products in tens of milliseconds."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "SQL LIKE '%trainres%'",
+          "tone": "bad",
+          "items": [
+            "Zero tolerance for typos",
+            "Misses 'running shoes' intent",
+            "Slow full-table string scans",
+            "No dynamic size/price facets"
+          ]
+        },
+        "right": {
+          "title": "Azure AI Search",
+          "tone": "good",
+          "items": [
+            "Fuzzy typo & synonym matching",
+            "Vector meaning understanding",
+            "Filterable brand & size facets",
+            "Sub-50 ms ranked results"
+          ]
+        }
+      }
+    },
+    {
+      "title": "A search engine with your data in an index",
+      "body": "Azure AI Search is a managed retrieval service built specifically for keyword, vector and Retrieval-Augmented Generation (RAG) search. You provision a Search Service (contoso-search) and define a Search Index—a schema storing searchable text fields, filterable facets like price or size, and vector arrays.\n\nTo populate that index without writing custom cron jobs, you configure an Indexer that pulls changes from Blob Storage or Cosmos DB and runs an AI Skillset to chunk text and compute embeddings.",
+      "takeaway": "A Search Service holds Indexes populated automatically by Indexers and AI Skillsets.",
+      "captions": [
+        "Your Search Service hosts the managed search compute and storage units.",
+        "Each Search Index defines text fields, filterable attributes and vector dimensions.",
+        "Indexers and Skillsets extract, chunk and embed documents automatically on schedule."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Search Service", "sub": "contoso-search (Basic/Std)" },
+          { "label": "Search Index", "sub": "Text + facets + 1536-d vectors" },
+          { "label": "Automated Indexer", "sub": "Tracks updates in Blob / Cosmos" },
+          { "label": "AI Skillset Pipeline", "sub": "OCR, split chunks, embed" }
+        ],
+        "packet": "40k SKUs",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Indexer -> skillset -> index, then query",
+      "body": "Watch Contoso's 40,000-SKU product catalog flow into search readiness. Every five minutes, the Indexer polls Blob Storage and Cosmos DB for modified product sheets or care PDFs. New documents enter the Skillset pipeline, which extracts PDF text, splits long manuals into 500-token chunks and calls an embedding model to turn each chunk into a numeric vector.\n\nBoth clean text and vectors write into the Search Index. Seconds later, apps and Foundry agents query that index over REST.",
+      "takeaway": "Indexers pull source changes through Skillsets to keep text and vectors current in the Index.",
+      "captions": [
+        "Blob Storage and Cosmos DB feed new catalog items into the Search Indexer.",
+        "The Skillset splits long care guides into chunks and computes embedding vectors.",
+        "Upserted chunks become searchable immediately via the Query API."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Blob / Cosmos", "sub": "40k SKUs & PDFs" },
+          { "label": "Indexer Crawler", "sub": "Detects changes" },
+          { "label": "Skillset (Embed)", "sub": "Chunk + vectors" },
+          { "label": "Search Index", "sub": "Inverted + HNSW" },
+          { "label": "Query API", "sub": "App & AI Agent" }
+        ],
+        "packet": "Catalog Sync",
+        "returnPacket": "Top 10 Ranked"
+      }
+    },
+    {
+      "title": "Hybrid search finds the red trainers",
+      "body": "When our shopper types 'waterproof red trainres' and selects 'Under £120', Azure AI Search executes Hybrid Search in one call. It runs traditional BM25 keyword search (catching exact SKU codes and fuzzy matches) in parallel with HNSW vector search (finding 'trail running shoes' by meaning).\n\nReciprocal Rank Fusion (RRF) merges both candidate lists cleanly, applies strict price/in-stock filters, and an optional Semantic Ranker re-scores the top 50 hits using a deep language model.",
+      "takeaway": "Hybrid search combines BM25 keywords, vector embeddings, RRF fusion and semantic reranking.",
+      "captions": [
+        "One shopper query triggers BM25 keyword matching and vector search in parallel.",
+        "Reciprocal Rank Fusion merges exact token hits with semantic vector neighbors.",
+        "The Semantic Ranker reorders top candidates so the red waterproof trainers sit first."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "q", "label": "Query: trainres", "x": -3.2, "y": 0, "sub": "Filter: price<120" },
+          { "id": "bm25", "label": "BM25 Keyword", "x": -0.6, "y": 1.25, "sub": "Fuzzy + Exact SKU" },
+          { "id": "vec", "label": "Vector HNSW", "x": -0.6, "y": -1.25, "sub": "Meaning Match" },
+          { "id": "rrf", "label": "RRF Fusion", "x": 1.6, "y": 0, "sub": "Merges Rankings" },
+          { "id": "sem", "label": "Semantic Rank", "x": 3.5, "y": 0, "sub": "Top Picks Ready" }
+        ],
+        "edges": [
+          ["q", "bm25", "Text Terms"],
+          ["q", "vec", "Embedding"],
+          ["bm25", "rrf", "BM25 List"],
+          ["vec", "rrf", "Vector List"],
+          ["rrf", "sem", "Top 50"]
+        ],
+        "path": ["q", "vec", "rrf", "sem"],
+        "packet": "Hybrid Query"
+      }
+    },
+    {
+      "title": "Replicas for traffic, partitions for size",
+      "body": "Scaling Azure AI Search follows a simple two-axis rule: Search Units = Replicas × Partitions. Partitions divide your index across more storage shards so millions of documents or huge vector indexes fit cleanly.\n\nReplicas create full copies of those partitions to serve more concurrent queries per second (QPS) and maintain high availability—Microsoft recommends 3+ replicas for SLA-backed uptime. Contoso runs 2 Replicas × 3 Partitions on Black Friday to keep query times flat.",
+      "takeaway": "Add Partitions to store larger indexes and add Replicas to serve higher query traffic.",
+      "captions": [
+        "Partitions slice Contoso's large catalog and vector index across three storage shards.",
+        "Adding Replica 2 duplicates all three shards to double query-per-second capacity.",
+        "Scaling Replicas handles Black Friday bursts without touching partition layout."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 2,
+        "cols": 3,
+        "rowLabels": ["Rep 1", "Rep 2"],
+        "colLabels": ["Part 1", "Part 2", "Part 3"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "S1" },
+          { "r": 0, "c": 1, "label": "S2" },
+          { "r": 0, "c": 2, "label": "S3" },
+          { "r": 1, "c": 0, "label": "S1" },
+          { "r": 1, "c": 1, "label": "S2" },
+          { "r": 1, "c": 2, "label": "S3" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]]
+      }
+    },
+    {
+      "title": "A dedicated search engine, or search in the DB?",
+      "body": "Both PostgreSQL (pgvector + full-text) and Cosmos DB (DiskANN vector search) now support vector similarity alongside data rows. For simple single-table similarity lookups under moderate scale inside an existing DB, keeping search inside the database saves syncing another service.\n\nReach for Azure AI Search when you need full hybrid BM25 + vector fusion, semantic reranking, dynamic faceted product catalogs, multi-source PDF skillsets and dedicated low-latency RAG retrieval across millions of documents.",
+      "takeaway": "Use DB vectors for basic in-DB filtering; choose AI Search for hybrid, facets and PDF skillsets.",
+      "captions": [
+        "Raw SQL LIKE scans lag at 420 ms and fail on typos and meaning.",
+        "Built-in database full-text/vector tools drop simple queries near 95 ms.",
+        "Dedicated Azure AI Search serves rich hybrid + semantic queries around 32 ms."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Catalog Search Response Time (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "SQL LIKE Scan", "value": 420 },
+          { "label": "DB Built-In", "value": 95 },
+          { "label": "AI Search", "value": 32, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Azure AI Search in one picture",
+      "body": "Contoso turned zero-result typos into fast, relevant storefront results and grounded its Foundry shopping assistant with live catalog facts. Indexers and Skillsets keep chunks and vectors current automatically, while Hybrid Search merges exact SKUs with semantic intent.\n\nWith Replicas for QPS and Partitions for volume, Azure AI Search scales cleanly from early catalogs to enterprise-wide RAG knowledge bases.",
+      "takeaway": "Indexers feed Skillsets into Hybrid Indexes scaled by Replicas and Partitions.",
+      "captions": [
+        "Indexers and Skillsets convert raw blobs and rows into chunked text + vectors.",
+        "Hybrid BM25, vector search and Semantic Ranker order the best results fast.",
+        "Scale storage with Partitions and handle higher QPS by adding Replicas."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Index & Indexer", "text": "Crawl Blob, SQL or Cosmos automatically into schema", "tone": "neutral" },
+          { "title": "AI Skillsets", "text": "Run OCR, chunk long PDFs and compute embeddings", "tone": "good" },
+          { "title": "Hybrid + Semantic", "text": "Combine BM25, HNSW vectors, RRF and reranking", "tone": "good" },
+          { "title": "Replicas x Partitions", "text": "Scale traffic with replicas and index size with partitions", "tone": "neutral" }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "slug": "az-defender-sentinel",
+  "title": "Defender for Cloud & Sentinel",
+  "summary": "Find risky Azure misconfigurations early with Defender for Cloud and unify security alerts into Microsoft Sentinel to catch and stop attacks.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "06",
+  "moduleTitle": "Identity, Security & Management",
+  "moduleSummary": "Cloud identity, secret vaults, threat detection, monitoring, governance and backups.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "An open storage account and nobody watching",
+      "body": "While rushing a holiday promo test, someone flips allowBlobPublicAccess on a staging storage account holding real customer receipt exports. Nobody in Contoso's security team gets an alert because posture scanning is off and resource logs sit uncollected.\n\nTwo days later an automated cloud bucket scanner finds the container and downloads 50,000 receipts. Security needs two layers: one to catch weak settings before attackers do, and one to detect active break-ins in seconds.",
+      "takeaway": "Silent misconfigurations and uncollected logs let attackers find and drain open data unnoticed.",
+      "captions": [
+        "An accidentally public Blob container exposes exported receipts to the web.",
+        "Automated internet scanners discover and pull files while nobody watches.",
+        "The security team remains blind until posture and SIEM tools connect the signals."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "blob", "label": "Public Blob", "x": -3.0, "y": 1.1, "sub": "Anon Read On" },
+          { "id": "scan", "label": "Web Scanner", "x": 0.0, "y": 1.1, "sub": "Finds Receipts" },
+          { "id": "leak", "label": "Data Exposure", "x": 3.0, "y": 1.1, "sub": "50k Files Lost" },
+          { "id": "sec", "label": "Security Team", "x": 0.0, "y": -1.2, "sub": "Disconnected / Blind" }
+        ],
+        "edges": [
+          ["blob", "scan", "Public URL"],
+          ["scan", "leak", "Exfiltrates"]
+        ],
+        "path": ["blob", "scan", "leak"],
+        "packet": "Open Blob"
+      }
+    },
+    {
+      "title": "Find the weak spots, then watch everything",
+      "body": "Modern cloud security pairs two complementary disciplines. Cloud Security Posture Management (CSPM) inside Microsoft Defender for Cloud continuously audits your configuration—flagging open RDP ports, unencrypted disks and public blobs as a Secure Score percentage.\n\nNext, Cloud Workload Protection (Defender plans) watches live behavior inside VMs, SQL and Storage, while a SIEM (Security Information and Event Management) like Microsoft Sentinel collects signals across Entra, Azure and firewalls to investigate active attacks.",
+      "takeaway": "Defender for Cloud prevents weak setups (CSPM) and guards resources; Sentinel correlates threats.",
+      "captions": [
+        "CSPM scans configurations continuously to raise your preventive Secure Score.",
+        "Workload Defender plans and Sentinel SIEM detect live intrusions across systems.",
+        "Together, prevention and active correlation close both configuration and runtime gaps."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Posture (CSPM)",
+          "tone": "neutral",
+          "items": [
+            "Audits cloud misconfigurations",
+            "Computes Secure Score %",
+            "Flags public blobs & RDP",
+            "Proactive pre-attack hardening"
+          ]
+        },
+        "right": {
+          "title": "Workload + SIEM (Active)",
+          "tone": "good",
+          "items": [
+            "Watches live VM, SQL & Blob I/O",
+            "Correlates Entra + network logs",
+            "Raises prioritized Incidents",
+            "Fires automated playbooks"
+          ]
+        }
+      }
+    },
+    {
+      "title": "From scattered signals to one incident",
+      "body": "Real attacks touch multiple services in minutes—starting with an Entra login, touching Storage and probing Key Vault. Looking at raw alerts one by one buries analysts in noise.\n\nMicrosoft Sentinel pulls Entra ID sign-in logs, Defender for Storage alerts and Firewall telemetry into one Log Analytics Workspace. Sentinel analytic rules correlate related events across time and entity (same user or IP) into one prioritized Security Incident ready for investigation.",
+      "takeaway": "Sentinel ingests logs into Log Analytics and merges related raw alerts into one Incident.",
+      "captions": [
+        "Entra logins, Defender workload alerts and Firewall logs flow into Log Analytics.",
+        "Sentinel analytic rules correlate shared user IDs and IPs across raw signals.",
+        "Analysts inspect one unified Security Incident instead of hundreds of isolated rows."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Entra & Firewall", "sub": "Raw activity logs" },
+          { "label": "Defender Alerts", "sub": "VM, SQL, Storage" },
+          { "label": "Log Analytics", "sub": "Central SIEM store" },
+          { "label": "Sentinel Incident", "sub": "1 correlated case" }
+        ],
+        "packet": "3 Raw Signals",
+        "returnPacket": "Incident #409"
+      }
+    },
+    {
+      "title": "A stolen password, caught and contained",
+      "body": "Watch Contoso's new defense catch a real phishing compromise. At 00s, a staff user logs in normally from London. Twelve seconds later, the same account authenticates from an unfamiliar IP overseas and starts enumerating Blob containers.\n\nSentinel immediately stitches the Entra risky sign-in with Defender for Storage's anomalous download alert into a High-Severity Incident at 32s. A SOAR automation playbook (Logic Apps) runs at 45s—revoking all refresh tokens and disabling the account before receipts leave.",
+      "takeaway": "Sentinel SOAR playbooks automatically revoke compromised sessions in seconds, not hours.",
+      "captions": [
+        "After a normal UK sign-in, an anomalous IP logs in and starts scanning Blobs.",
+        "Sentinel correlates both alerts into one high-severity incident within 32 seconds.",
+        "An automated Logic Apps playbook revokes tokens and locks the account at 45s."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "00s London Login OK", "tone": "good" },
+          { "label": "12s Anomalous IP Login", "tone": "bad" },
+          { "label": "20s Mass Blob Scan", "tone": "bad" },
+          { "label": "32s Sentinel Incident", "tone": "warn" },
+          { "label": "45s Playbook Locks", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Secure score, Defender plans and smart SIEM",
+      "body": "Contoso tracks hardening visually using Defender for Cloud's Secure Score—starting at 58% with open ports and public storage. Enforcing MFA climbs to 72%, closing public RDP reaches 80%, locking Blob public access hits 86%, and enabling disk encryption pushes 94%.\n\nEnabling per-resource Defender plans (Defender for Servers, SQL, Storage and Containers) feeds deep runtime threat signals straight into Sentinel's KQL workbooks, threat hunting and automated SOAR playbooks.",
+      "takeaway": "Raise Secure Score step by step while Defender plans feed deep signals into Sentinel KQL.",
+      "captions": [
+        "Contoso starts at a 58% Secure Score with open management ports and public blobs.",
+        "Turning on MFA and shutting public RDP quickly lift posture up to 80%.",
+        "Locking public storage and enforcing disk encryption pushes Secure Score to 94%."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Contoso Secure Score Improvement (%)",
+        "unit": "%",
+        "bars": [
+          { "label": "Baseline", "value": 58 },
+          { "label": "+MFA", "value": 72 },
+          { "label": "-Public RDP", "value": 80 },
+          { "label": "Lock Blob", "value": 86, "highlight": true },
+          { "label": "Encrypt Disks", "value": 94, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Different tools for different questions",
+      "body": "Microsoft's security names overlap slightly, so map each tool to its exact question. Foundational CSPM checks posture ('Are any buckets public?'). Defender for Cloud workload plans guard Azure resources ('Is SQL seeing injection or unusual exfiltration?').\n\nMicrosoft Defender XDR protects employee endpoints, laptops and Office 365 email. Microsoft Sentinel sits above everything as your cloud-native SIEM + SOAR, ingesting Azure, M365, AWS and firewall logs into one place.",
+      "takeaway": "CSPM checks config, Defender guards cloud workloads, XDR guards endpoints and Sentinel is the SIEM.",
+      "captions": [
+        "Compare CSPM, Defender Plans, Sentinel SIEM and Defender XDR by focus and action.",
+        "CSPM and Defender focus on Azure posture and live cloud workload protection.",
+        "Sentinel unifies all logs via SIEM/SOAR while Defender XDR secures laptops and email."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["CSPM", "Defend", "Sentnl", "XDR"],
+        "colLabels": ["Focus", "Scope", "Fix"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Post" },
+          { "r": 0, "c": 1, "label": "Clod" },
+          { "r": 0, "c": 2, "label": "Scor" },
+          { "r": 1, "c": 0, "label": "Thrt" },
+          { "r": 1, "c": 1, "label": "Res" },
+          { "r": 1, "c": 2, "label": "Alrt" },
+          { "r": 2, "c": 0, "label": "SIEM" },
+          { "r": 2, "c": 1, "label": "All" },
+          { "r": 2, "c": 2, "label": "Play" },
+          { "r": 3, "c": 0, "label": "Endp" },
+          { "r": 3, "c": 1, "label": "M365" },
+          { "r": 3, "c": 2, "label": "Isol" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2]]
+      }
+    },
+    {
+      "title": "Defender for Cloud & Sentinel in one picture",
+      "body": "Contoso eliminated blind spots at both ends of the attack timeline. Defender for Cloud prevents open storage accounts with Secure Score posture recommendations and monitors live workloads, while Sentinel collects every log in Log Analytics to spot multi-stage intrusions.\n\nCombined with automated SOAR playbooks that freeze stolen accounts in 45 seconds, Contoso's small security team responds at cloud speed.",
+      "takeaway": "Harden posture with Defender for Cloud and investigate plus automate threats in Sentinel.",
+      "captions": [
+        "Every Azure resource emits posture settings and runtime telemetry upward.",
+        "Defender for Cloud flags weak configs and catches resource-level anomalies.",
+        "Log Analytics feeds Microsoft Sentinel to correlate incidents and trigger playbooks."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Cloud Resources", "sub": "VMs, SQL, Storage, AKS, Entra" },
+          { "label": "Defender Posture & Plans", "sub": "Secure Score + runtime alerts" },
+          { "label": "Log Analytics Workspace", "sub": "Unified KQL log repository" },
+          { "label": "Microsoft Sentinel SIEM", "sub": "Cross-source incident rules" },
+          { "label": "SOAR Playbooks", "sub": "Auto-revoke & isolate in 45s" }
+        ],
+        "packet": "Threat Signal",
+        "roundtrip": true
+      }
+    }
+  ]
+}

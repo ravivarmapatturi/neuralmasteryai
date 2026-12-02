@@ -1,0 +1,175 @@
+{
+  "slug": "az-event-hubs",
+  "title": "Azure Event Hubs",
+  "summary": "Ingest millions of telemetry, clickstream and checkout events per second into partitioned streams for real-time analytics.",
+  "minutes": 8,
+  "track": "Azure Cloud",
+  "trackOrder": 2,
+  "moduleNumber": "05",
+  "moduleTitle": "AI, Data & Analytics",
+  "moduleSummary": "Platforms and pipelines for AI agents, search, streaming events and lakehouse analytics.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Black Friday floods the ingest API",
+      "body": "Contoso's 200 retail stores and website fire checkout events, barcode scans and page clicks continuously. On normal days a small REST endpoint inserts each event straight into SQL. On Black Friday morning, volume leaps to 15,000 events per second.\n\nThe ingest API buffer fills within seconds, database connection pools choke, and incoming till events start dropping with 503 Service Unavailable errors. Real-time telemetry needs a durable shock absorber designed for high-velocity streams.",
+      "takeaway": "Direct HTTP-to-SQL ingestion overflows and drops events during high-speed traffic spikes.",
+      "captions": [
+        "Ordinary event batches arrive cleanly into the fixed ingest API server buffer.",
+        "As Black Friday bursts push past capacity, the server buffer hits its ceiling.",
+        "Overflow pushes older packets out and drops incoming clicks with 503 errors."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Ingest API Server Buffer",
+        "slots": 4,
+        "items": [
+          { "label": "Batch 1 (OK)" },
+          { "label": "Batch 2 (OK)" },
+          { "label": "Batch 3 (OK)" },
+          { "label": "Batch 4 (Full)" },
+          { "label": "Spike 5 (Drop)" },
+          { "label": "503 Overflow" }
+        ]
+      }
+    },
+    {
+      "title": "A managed front door for event streams",
+      "body": "Azure Event Hubs is a fully managed big-data streaming platform capable of absorbing millions of events per second with low latency. Inside an Event Hubs Namespace (contoso-events), you create individual Event Hubs (such as till-stream) acting like partitioned append-only logs.\n\nProducers—store tills, mobile apps, IoT sensors—push events continuously over HTTPS, AMQP or Apache Kafka protocols. Consumers read at their own pace without ever slowing down producers.",
+      "takeaway": "Event Hubs decouples high-speed producers from consumers using an append-only streaming log.",
+      "captions": [
+        "Producers like retail tills and web apps fire events into the Event Hubs Namespace.",
+        "The Event Hub appends bursts durably without waiting on slow downstream databases.",
+        "Independent consumer engines read events smoothly at their own pace."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "200 Store Tills", "sub": "15,000 events/sec" },
+          { "label": "Event Hubs NS", "sub": "contoso-events" },
+          { "label": "Partitioned Log", "sub": "Durable buffer" },
+          { "label": "Consumer Groups", "sub": "Parallel readers" }
+        ],
+        "packet": "15k events/s",
+        "returnPacket": "Offset Stored"
+      }
+    },
+    {
+      "title": "Partitions, consumer groups and checkpoints",
+      "body": "Three ideas power Event Hubs scale. First, Partitions (say 8 slices) split one stream across parallel lanes—using a partition key like storeId keeps all events for Store 12 strictly in order inside one lane.\n\nSecond, Consumer Groups give each downstream app its own independent view of the same immutable log without deleting events for others. Third, Checkpointing lets each reader track its own offset (e.g., Fraud reads offset 7 while BI sits at offset 4).",
+      "takeaway": "Partitions scale throughput, Consumer Groups isolate apps and Checkpoints track each app's offset.",
+      "captions": [
+        "Events append sequentially into a numbered partition log (e0 through e7).",
+        "The Fraud consumer group races ahead to offset 7 while BI reads steadily behind.",
+        "Each group saves its own checkpoint offset so restarts never lose place."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["e0", "e1", "e2", "e3", "e4", "e5", "e6", "e7"],
+        "pointers": [
+          { "name": "Fraud", "path": [0, 2, 5, 7], "color": "#2563eb" },
+          { "name": "BI", "path": [0, 1, 2, 4], "color": "#16a34a" }
+        ],
+        "highlight": [4, 7]
+      }
+    },
+    {
+      "title": "Black Friday, streamed in real time",
+      "body": "On Black Friday, all 200 Contoso tills and web checkouts publish 15,000 events per second into an 8-partition till-stream Event Hub. Because Event Hubs decouples writers from readers, zero events drop during morning rushes.\n\nThree separate consumers read the exact same stream concurrently: a Fraud Detection group flags suspicious card velocity in under 2 seconds, a Live Dashboard group updates store manager screens, and Capture saves every raw event safely to the lake.",
+      "takeaway": "One Event Hub stream fans out simultaneously to fraud alerts, live dashboards and lake storage.",
+      "captions": [
+        "All 200 tills publish sale events cleanly into the 8-partition Event Hub.",
+        "Three independent consumer paths read the stream in parallel without blocking.",
+        "Fraud detection reacts in real time while dashboards and lake archives run alongside."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "tills", "label": "200 Store Tills", "x": -3.2, "y": 0, "sub": "15k events/s" },
+          { "id": "eh", "label": "Event Hub (8P)", "x": -0.4, "y": 0, "sub": "till-stream" },
+          { "id": "fraud", "label": "Fraud Consumer", "x": 2.7, "y": 1.45, "sub": "Real-Time Alerts" },
+          { "id": "dash", "label": "Live Sales BI", "x": 2.7, "y": 0, "sub": "Store Screens" },
+          { "id": "cap", "label": "Capture -> ADLS", "x": 2.7, "y": -1.45, "sub": "Auto Archive" }
+        ],
+        "edges": [
+          ["tills", "eh", "AMQP / Kafka"],
+          ["eh", "fraud", "Group 1"],
+          ["eh", "dash", "Group 2"],
+          ["eh", "cap", "Zero-Code Sink"]
+        ],
+        "path": ["tills", "eh", "fraud"],
+        "packet": "Sale $149"
+      }
+    },
+    {
+      "title": "Capacity units, Kafka and Capture",
+      "body": "Event Hubs scales cleanly across four operational features. Capacity is metered in Throughput Units (1 TU = 1 MB/s ingress, 2 MB/s egress on Standard) or Processing Units on Premium and Dedicated tiers, with Auto-Inflate bumping limits automatically during bursts.\n\nExisting Apache Kafka apps connect simply by swapping one bootstrap URL—no code rewrites or ZooKeeper clusters. Turn on Event Hubs Capture to dump streams into ADLS Gen2 Parquet/Avro automatically, with 1 to 90 days retention.",
+      "takeaway": "Auto-Inflate TUs, native Kafka compatibility and Capture to ADLS simplify stream ops.",
+      "captions": [
+        "Standard Throughput Units or Premium Processing Units scale stream bandwidth.",
+        "Native Kafka protocol support lets existing apps stream in with zero broker ops.",
+        "Capture writes streams directly to ADLS Gen2 while keeping configurable retention."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          { "title": "Throughput Units", "text": "1 TU = 1 MB/s in, 2 MB/s out; Auto-Inflate handles bursts", "tone": "good" },
+          { "title": "Kafka Endpoint", "text": "Point existing Kafka producers straight to Event Hubs", "tone": "good" },
+          { "title": "Capture to ADLS", "text": "Archive raw streams to Parquet/Avro with zero code", "tone": "neutral" },
+          { "title": "1-90 Day Retention", "text": "Replay historical stream offsets whenever bugs need fixes", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Streams, messages or notifications?",
+      "body": "Azure offers three messaging services that look similar until you check their purpose. Event Hubs handles high-volume continuous telemetry streams (millions of events/sec) where readers pull from replayable offset logs.\n\nAzure Service Bus handles enterprise transactional messages—orders, payments, refunds—needing strict FIFO, dead-letter queues and per-message locks. Azure Event Grid routes lightweight reactive push notifications ('a blob was uploaded') to webhooks or Functions.",
+      "takeaway": "Event Hubs streams telemetry, Service Bus delivers transactional jobs and Event Grid pushes alerts.",
+      "captions": [
+        "Compare Event Hubs, Service Bus and Event Grid by pattern, delivery and scale.",
+        "Event Hubs excels at continuous high-rate telemetry streams read by offset.",
+        "Service Bus guards transactional order queues while Event Grid pushes discrete events."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["EvHub", "SvcBus", "EvGrid"],
+        "colLabels": ["Kind", "Read", "Scale"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Strm" },
+          { "r": 0, "c": 1, "label": "Pull" },
+          { "r": 0, "c": 2, "label": "1M/s" },
+          { "r": 1, "c": 0, "label": "Msg" },
+          { "r": 1, "c": 1, "label": "Lock" },
+          { "r": 1, "c": 2, "label": "FIFO" },
+          { "r": 2, "c": 0, "label": "Note" },
+          { "r": 2, "c": 1, "label": "Push" },
+          { "r": 2, "c": 2, "label": "Hook" }
+        ],
+        "order": [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]
+      }
+    },
+    {
+      "title": "Azure Event Hubs in one picture",
+      "body": "Contoso's Black Friday till and clickstream traffic now pours smoothly into Event Hubs without dropping a single event. Producers speak AMQP, HTTPS or Kafka; 8 partitions parallelize writes; independent consumer groups power real-time fraud checks and dashboards simultaneously.\n\nPaired with zero-code Capture straight into ADLS Gen2, Event Hubs bridges live telemetry cleanly with historical lakehouse analytics.",
+      "takeaway": "Partitions, consumer groups, Kafka support and Capture turn burst telemetry into reliable streams.",
+      "captions": [
+        "Producers emit events over Kafka, AMQP or HTTPS into partitioned logs.",
+        "Consumer groups and checkpoint offsets isolate real-time fraud, BI and analytics.",
+        "Capture archives raw event batches automatically down into ADLS Gen2 storage."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Producers (200 Tills / Web)", "sub": "15,000+ events/sec burst" },
+          { "label": "Kafka / AMQP / HTTPS", "sub": "No ZooKeeper clusters needed" },
+          { "label": "Partitioned Append Log", "sub": "Ordered slices + Auto-Inflate" },
+          { "label": "Consumer Groups + Offsets", "sub": "Fraud, live BI & Stream Analytics" },
+          { "label": "Capture -> ADLS Gen2", "sub": "Zero-code Parquet lake archive" }
+        ],
+        "packet": "Stream Event",
+        "roundtrip": false
+      }
+    }
+  ]
+}
