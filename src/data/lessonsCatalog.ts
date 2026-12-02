@@ -56,6 +56,7 @@ export const LESSON_TRACKS: LessonTrack[] = [
             title: 'Embeddings & RAG',
             summary: 'Turn meaning into vectors, fetch the right passages, and ground the answer in them.',
             minutes: 9,
+            load: () => import('../lessons/EmbeddingsRag'),
           },
         ],
       },

@@ -46,13 +46,18 @@
 .lsn-hint { font-size: 0.88rem; color: var(--nm-text-secondary); }
 
 .lsn-field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 1rem; color: var(--nm-text-secondary); }
-.lsn-field input:not([type='range']) {
-  min-height: 46px; padding: 0.5rem 0.8rem; font: inherit; font-size: 1.1rem; color: var(--nm-text-primary);
+.lsn-field + .lsn-field { margin-top: 0.65rem; }
+.lsn-field input:not([type='range']),
+.lsn-field textarea {
+  min-height: 46px; padding: 0.5rem 0.8rem; font: inherit; font-size: 1.05rem; color: var(--nm-text-primary);
   background: var(--nm-bg); border: 1.5px solid var(--nm-border); border-radius: 10px;
 }
+.lsn-field textarea { min-height: 92px; resize: vertical; line-height: 1.45; }
 .lsn-field--range input { width: 100%; accent-color: var(--nm-accent-primary); }
 .lsn-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.9rem 0 0.6rem; }
 .lsn-chip { display: inline-flex; flex-direction: column; align-items: center; padding: 0.3rem 0.55rem; border-radius: 8px; color: #1f2937; border: 1px solid rgba(0,0,0,.08); }
+.lsn-chip--chunk { align-items: flex-start; max-width: 100%; gap: 0.15rem; padding: 0.4rem 0.65rem; }
+.lsn-chip--chunk span { font-size: 0.96rem; line-height: 1.38; }
 .lsn-chip b { font-size: 1.05rem; white-space: pre; }
 .lsn-chip small { font-size: 0.78rem; opacity: 0.75; }
 .lsn-stats { font-size: 0.98rem; color: var(--nm-text-secondary); }
@@ -143,6 +148,7 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 .m3d-bar input[type='range'] { flex: 1; accent-color: var(--nm-accent-primary); }
 .m3d-time { font-size: 0.9rem; color: var(--nm-text-secondary); min-width: 5.5rem; text-align: right; }
 .m3d-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+.m3d-controls__note { flex: 1 0 100%; margin: 0; font-size: 0.92rem; color: var(--nm-text-secondary); line-height: 1.4; }
 .m3d-range { display: flex; align-items: center; gap: 0.6rem; flex: 1 1 14rem; font-size: 1rem; }
 .m3d-range input { flex: 1; accent-color: var(--nm-accent-primary); }
 .lsn-try { margin: 1rem 0 0.3rem; font-size: 1.15rem; }
