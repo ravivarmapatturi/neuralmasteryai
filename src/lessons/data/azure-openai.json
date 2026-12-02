@@ -1,0 +1,321 @@
+{
+ "slug": "azure-openai",
+ "title": "Azure OpenAI in Microsoft Foundry",
+ "summary": "How a company runs GPT-style models on Azure: deployments, keyless sign-in, filters and quotas.",
+ "minutes": 9,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "06",
+ "moduleTitle": "Azure AI Services",
+ "moduleSummary": "Running models, search and agents as managed Azure services.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Models live in a Foundry resource",
+   "body": "Contoso, an online shop, wants a support assistant. On Azure, models are not called from a public website. You create a Foundry resource in your own subscription and region, and models are made available inside it.\n\nThat resource is yours: it has its own endpoint, its own access rules and its own bill, separate from every other company.",
+   "takeaway": "Your models live inside a resource you own.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Contoso subscription",
+      "sub": "billing + policies"
+     },
+     {
+      "label": "Foundry resource",
+      "sub": "eastus2, one endpoint"
+     },
+     {
+      "label": "Project: support-bot",
+      "sub": "team workspace"
+     },
+     {
+      "label": "Model deployments",
+      "sub": "gpt-4o-mini, embeddings"
+     }
+    ]
+   },
+   "captions": [
+    "Everything sits inside your own subscription",
+    "The resource holds projects and deployments"
+   ]
+  },
+  {
+   "title": "You call a deployment, not a model",
+   "body": "Before you can use a model you deploy it and give the deployment a name, such as \"chat-main\". Your code calls that name. The deployment fixes the model version and how much capacity you reserved.\n\nSwapping to a newer model later means pointing the deployment at a new version, not rewriting the app.",
+   "takeaway": "Code talks to deployment names, so models can change underneath.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Support app",
+      "sub": "calls chat-main"
+     },
+     {
+      "label": "Deployment",
+      "sub": "chat-main"
+     },
+     {
+      "label": "Model",
+      "sub": "gpt-4o-mini v2024"
+     }
+    ],
+    "packet": "request",
+    "returnPacket": "answer"
+   },
+   "captions": [
+    "The app only knows the name chat-main",
+    "The deployment decides which model runs"
+   ]
+  },
+  {
+   "title": "Keyless auth with a managed identity",
+   "body": "API keys pasted into code get leaked. Instead, the app runs with a managed identity: an identity Azure creates for it. The app asks Entra ID for a short-lived token and sends it with each call.\n\nThe Foundry resource checks that this identity has the \"Cognitive Services OpenAI User\" role. No secret is stored anywhere.",
+   "takeaway": "No keys in code: identities and short-lived tokens instead.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Support app",
+      "x": -3.2,
+      "y": 0
+     },
+     {
+      "id": "entra",
+      "label": "Entra ID",
+      "x": 0,
+      "y": 1.4
+     },
+     {
+      "id": "foundry",
+      "label": "Foundry",
+      "x": 3.2,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "app",
+      "entra",
+      "get token"
+     ],
+     [
+      "entra",
+      "app"
+     ],
+     [
+      "app",
+      "foundry",
+      "token"
+     ]
+    ],
+    "path": [
+     "app",
+     "entra",
+     "app",
+     "foundry"
+    ],
+    "packet": "token"
+   },
+   "captions": [
+    "The app asks Entra ID for a token",
+    "The token goes with the request; no key needed"
+   ]
+  },
+  {
+   "title": "The request path, with content filtering",
+   "body": "Every request passes a content filter before it reaches the model, and the reply passes another one on the way out. The filters look for hate, violence, sexual content, self-harm and prompt-injection attempts.\n\nIf something is blocked, the API returns a clear error instead of an answer, and your app decides what to tell the user.",
+   "takeaway": "Filters check both the prompt and the answer.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Prompt",
+      "sub": "user text"
+     },
+     {
+      "label": "Input filter",
+      "sub": "safety check"
+     },
+     {
+      "label": "Model",
+      "sub": "generates"
+     },
+     {
+      "label": "Output filter",
+      "sub": "safety check"
+     },
+     {
+      "label": "Reply",
+      "sub": "to the app"
+     }
+    ],
+    "packet": "prompt",
+    "returnPacket": "reply"
+   },
+   "captions": [
+    "The prompt is checked before the model",
+    "The answer is checked before it leaves"
+   ]
+  },
+  {
+   "title": "Quotas: TPM, RPM and the 429",
+   "body": "Each deployment has a quota measured in tokens per minute (TPM) and requests per minute (RPM). With 50,000 TPM, a busy minute that needs 80,000 tokens cannot all go through.\n\nWhen you go over, Azure answers HTTP 429 \"too many requests\" with a Retry-After header saying how long to wait.",
+   "takeaway": "Over the quota, requests get a 429 and must wait.",
+   "scene": {
+    "type": "bars",
+    "title": "tokens per minute",
+    "bars": [
+     {
+      "label": "quota",
+      "value": 50000
+     },
+     {
+      "label": "quiet minute",
+      "value": 22000
+     },
+     {
+      "label": "sale rush",
+      "value": 80000,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "The quota is 50,000 tokens a minute",
+    "A sale rush needs 80,000: the extra gets 429s"
+   ]
+  },
+  {
+   "title": "Spread the load: retries, PTU and an AI gateway",
+   "body": "Three tools help. Retry with backoff: wait as long as Retry-After says, then try again. Provisioned throughput (PTU): pay for reserved capacity that is always yours. An AI gateway in front (Azure API Management) can spread calls across deployments in several regions and fail over when one is full.",
+   "takeaway": "Retry politely, reserve capacity, and spread load across regions.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "App",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "gw",
+      "label": "AI gateway",
+      "x": -0.6,
+      "y": 0
+     },
+     {
+      "id": "east",
+      "label": "East US",
+      "x": 2.6,
+      "y": 1.3
+     },
+     {
+      "id": "west",
+      "label": "West Europe",
+      "x": 2.6,
+      "y": -1.3
+     }
+    ],
+    "edges": [
+     [
+      "app",
+      "gw"
+     ],
+     [
+      "gw",
+      "east",
+      "429 full"
+     ],
+     [
+      "gw",
+      "west",
+      "has room"
+     ]
+    ],
+    "path": [
+     "app",
+     "gw",
+     "west"
+    ],
+    "packet": "call"
+   },
+   "captions": [
+    "East US is full and answers 429",
+    "The gateway sends the call to West Europe"
+   ]
+  },
+  {
+   "title": "Keep traffic off the public internet",
+   "body": "By default the endpoint is reachable from the internet. For company data, turn public access off and add a private endpoint: a private IP address inside your virtual network.\n\nThe app, running in the same network, reaches the model privately. Anyone outside gets refused.",
+   "takeaway": "Private endpoints keep model traffic inside your network.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Public endpoint",
+     "items": [
+      "reachable from anywhere",
+      "relies on keys and tokens",
+      "easy to start"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Private endpoint",
+     "items": [
+      "private IP in your VNet",
+      "public access turned off",
+      "traffic never leaves Azure"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Public: anyone can reach the endpoint",
+    "Private: only your network can"
+   ]
+  },
+  {
+   "title": "The production checklist",
+   "body": "Before launch: deploy named models, sign in with managed identity, keep content filters on, size the quota from real traffic, add retries and a gateway, and close public access.\n\nThen watch token use and 429s on a dashboard so you see trouble before users do.",
+   "takeaway": "Identity, filters, quota, gateway, private network, monitoring.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Managed identity",
+      "text": "no keys in code",
+      "tone": "good"
+     },
+     {
+      "title": "Content filters",
+      "text": "on for input and output"
+     },
+     {
+      "title": "Quota sized",
+      "text": "from real peak traffic"
+     },
+     {
+      "title": "Retries + gateway",
+      "text": "survive 429s",
+      "tone": "good"
+     },
+     {
+      "title": "Private endpoint",
+      "text": "no public access"
+     },
+     {
+      "title": "Dashboards",
+      "text": "tokens and errors",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Six things every production deployment needs"
+   ]
+  }
+ ]
+}

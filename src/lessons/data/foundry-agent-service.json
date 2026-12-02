@@ -1,0 +1,352 @@
+{
+ "slug": "foundry-agent-service",
+ "title": "Foundry Agent Service",
+ "summary": "A managed service that runs the agent loop for you: threads, runs, tools and tracing.",
+ "minutes": 9,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "06",
+ "moduleTitle": "Azure AI Services",
+ "moduleSummary": "Running models, search and agents as managed Azure services.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A managed home for agents",
+   "body": "Building an agent yourself means writing the loop, storing conversations, calling tools and logging everything. Foundry Agent Service does that plumbing for you.\n\nYou describe the agent (model, instructions, tools) and the service runs it, keeps its conversations and records each step.",
+   "takeaway": "You define the agent; the service runs the loop.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Build it yourself",
+     "items": [
+      "write the agent loop",
+      "store chat history",
+      "wire every tool",
+      "build logging"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Agent Service",
+     "items": [
+      "loop is managed",
+      "threads stored for you",
+      "built-in tools",
+      "tracing included"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Doing it all yourself is a lot of plumbing",
+    "The managed service handles it"
+   ]
+  },
+  {
+   "title": "Agents, threads, messages and runs",
+   "body": "Four objects. An agent is the definition: model, instructions, tools. A thread is one conversation. Messages are the turns in the thread. A run is one time the agent processes the thread and adds a reply.\n\nOne agent can serve thousands of threads at once.",
+   "takeaway": "Agent = who; thread = conversation; run = one round of work.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Agent",
+      "sub": "model + instructions + tools"
+     },
+     {
+      "label": "Thread",
+      "sub": "one user conversation"
+     },
+     {
+      "label": "Messages",
+      "sub": "the turns"
+     },
+     {
+      "label": "Run",
+      "sub": "agent works on the thread"
+     }
+    ]
+   },
+   "captions": [
+    "The agent is the definition",
+    "Runs process one thread at a time"
+   ]
+  },
+  {
+   "title": "Inside a run",
+   "body": "A run moves through states: queued, in progress, then either completed or \"requires action\" when the agent wants to call one of your functions. Your app runs the function, posts the result, and the run continues.\n\nPolling the run status shows exactly where it is.",
+   "takeaway": "A run is a small state machine.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "queued",
+      "tone": "neutral"
+     },
+     {
+      "label": "in progress",
+      "tone": "neutral"
+     },
+     {
+      "label": "requires action",
+      "tone": "warn"
+     },
+     {
+      "label": "tool output sent",
+      "tone": "neutral"
+     },
+     {
+      "label": "completed",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The run starts queued",
+    "It pauses when a tool call needs your code"
+   ]
+  },
+  {
+   "title": "Knowledge tools ground the answers",
+   "body": "Knowledge tools give the agent facts: file search over uploaded documents, Azure AI Search indexes, or Bing grounding for public web results.\n\nThe agent decides when to search, reads the results and cites them, just like the RAG lesson, but without you writing the retrieval code.",
+   "takeaway": "Knowledge tools let the agent look things up.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "agent",
+      "label": "Agent",
+      "x": -2.6,
+      "y": 0
+     },
+     {
+      "id": "files",
+      "label": "File search",
+      "x": 1.6,
+      "y": 1.5
+     },
+     {
+      "id": "search",
+      "label": "AI Search",
+      "x": 1.6,
+      "y": 0
+     },
+     {
+      "id": "bing",
+      "label": "Bing grounding",
+      "x": 1.6,
+      "y": -1.5
+     }
+    ],
+    "edges": [
+     [
+      "agent",
+      "files"
+     ],
+     [
+      "agent",
+      "search"
+     ],
+     [
+      "agent",
+      "bing"
+     ]
+    ],
+    "path": [
+     "agent",
+     "search",
+     "agent"
+    ],
+    "packet": "query"
+   },
+   "captions": [
+    "The agent picks a knowledge source",
+    "Results come back with citations"
+   ]
+  },
+  {
+   "title": "Action tools reach your systems",
+   "body": "Action tools let the agent do things: call your function, call an OpenAPI endpoint, run code in a sandbox, or use a Logic App workflow. Each tool has a description and a JSON schema so the model knows how to call it.\n\nRisky actions should still ask a human before running.",
+   "takeaway": "Action tools change things, so guard them.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Agent",
+      "sub": "decides"
+     },
+     {
+      "label": "Tool call",
+      "sub": "create_ticket"
+     },
+     {
+      "label": "Your API",
+      "sub": "helpdesk"
+     },
+     {
+      "label": "Result",
+      "sub": "ticket #4812"
+     }
+    ],
+    "packet": "arguments",
+    "returnPacket": "result"
+   },
+   "captions": [
+    "The agent calls create_ticket",
+    "Your API returns ticket #4812"
+   ]
+  },
+  {
+   "title": "Connected agents: delegate to specialists",
+   "body": "One agent can hand work to others. A front-desk agent sends billing questions to a billing agent and order questions to an orders agent, then combines their answers.\n\nEach specialist has fewer tools and simpler instructions, so it makes fewer mistakes.",
+   "takeaway": "Big jobs go to focused specialist agents.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "front",
+      "label": "Front desk",
+      "x": -2.8,
+      "y": 0
+     },
+     {
+      "id": "bill",
+      "label": "Billing agent",
+      "x": 1.4,
+      "y": 1.3
+     },
+     {
+      "id": "orders",
+      "label": "Orders agent",
+      "x": 1.4,
+      "y": -1.3
+     }
+    ],
+    "edges": [
+     [
+      "front",
+      "bill",
+      "refund?"
+     ],
+     [
+      "front",
+      "orders",
+      "where is it?"
+     ]
+    ],
+    "path": [
+     "front",
+     "bill",
+     "front",
+     "orders"
+    ],
+    "packet": "task"
+   },
+   "captions": [
+    "The front desk delegates",
+    "Specialists answer their part"
+   ]
+  },
+  {
+   "title": "Standard setup: bring your own resources",
+   "body": "In the standard setup, threads, files and vectors are stored in resources you own: your Cosmos DB, your Storage account, your AI Search, all inside your virtual network.\n\nCompanies with strict data rules choose this so conversation data never leaves their control.",
+   "takeaway": "Keep agent data in your own resources.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Agent Service",
+      "sub": "runs the loop"
+     },
+     {
+      "label": "Your Cosmos DB",
+      "sub": "threads and messages"
+     },
+     {
+      "label": "Your Storage",
+      "sub": "uploaded files"
+     },
+     {
+      "label": "Your AI Search",
+      "sub": "vector stores"
+     }
+    ]
+   },
+   "captions": [
+    "The service runs the agent",
+    "Your own resources hold the data"
+   ]
+  },
+  {
+   "title": "Trace every step",
+   "body": "Every run can be traced with OpenTelemetry: each model call, tool call, token count and duration appears as a span. You see that the run took 6.2 seconds, of which 4.1 were the helpdesk API.\n\nTraces are how you debug a bad answer and find slow tools.",
+   "takeaway": "Traces show what the agent did and how long it took.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds per step in one run",
+    "bars": [
+     {
+      "label": "model call 1",
+      "value": 1.1
+     },
+     {
+      "label": "helpdesk API",
+      "value": 4.1,
+      "highlight": true
+     },
+     {
+      "label": "model call 2",
+      "value": 0.8
+     },
+     {
+      "label": "safety check",
+      "value": 0.2
+     }
+    ]
+   },
+   "captions": [
+    "Each step of the run is timed",
+    "The slow tool stands out"
+   ]
+  },
+  {
+   "title": "Agent Service at a glance",
+   "body": "Define an agent with a model, instructions and tools. Each user gets a thread. Runs process threads, calling knowledge and action tools, delegating to connected agents, and every step is traced.\n\nYou focus on instructions and tools; the service handles the loop.",
+   "takeaway": "Definition, threads, runs, tools, traces.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Agent",
+      "text": "model + instructions"
+     },
+     {
+      "title": "Thread",
+      "text": "one conversation"
+     },
+     {
+      "title": "Run",
+      "text": "one round of work"
+     },
+     {
+      "title": "Tools",
+      "text": "knowledge + actions",
+      "tone": "good"
+     },
+     {
+      "title": "Connected agents",
+      "text": "specialists"
+     },
+     {
+      "title": "Tracing",
+      "text": "every step",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "The whole service in six parts"
+   ]
+  }
+ ]
+}

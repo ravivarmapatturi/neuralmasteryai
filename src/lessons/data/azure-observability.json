@@ -1,0 +1,267 @@
+{
+ "slug": "azure-observability",
+ "title": "Observability for AI Agents",
+ "summary": "Trace, measure and alert on agents so you know why they said what they said.",
+ "minutes": 8,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "07",
+ "moduleTitle": "Azure Platform",
+ "moduleSummary": "The compute, data, messaging, security and monitoring around an AI app.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "\"Why did the agent say that?\"",
+   "body": "A customer complains the support agent promised a refund it should not have. Without records you cannot tell whether the prompt, the retrieved documents or a tool result caused it.\n\nObservability means recording enough to answer that question for any conversation.",
+   "takeaway": "You cannot fix what you cannot see.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No telemetry",
+     "items": [
+      "only the final answer",
+      "no idea which tool ran",
+      "cannot reproduce"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Full traces",
+     "items": [
+      "every prompt and tool call",
+      "documents retrieved",
+      "replay the run"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Without traces you are guessing",
+    "With traces you can replay the run"
+   ]
+  },
+  {
+   "title": "OpenTelemetry: one trace per agent run",
+   "body": "OpenTelemetry is an open standard for traces. One user question becomes one trace; inside it, each model call, search and tool call is a span with timing, token counts and inputs.\n\nApplication Insights stores and shows these traces.",
+   "takeaway": "A trace is the full story of one run.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "request in",
+      "tone": "neutral"
+     },
+     {
+      "label": "search 120 ms",
+      "tone": "neutral"
+     },
+     {
+      "label": "model 1.4 s",
+      "tone": "neutral"
+     },
+     {
+      "label": "refund tool 900 ms",
+      "tone": "warn"
+     },
+     {
+      "label": "reply out",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Each step of the run becomes a span",
+    "Timings show where time went"
+   ]
+  },
+  {
+   "title": "Log Analytics and KQL",
+   "body": "Logs and traces land in a Log Analytics workspace. You query them with KQL, a query language. For example: count failed tool calls per hour for the last day, or list conversations where the refund tool ran.\n\nQueries turn piles of logs into answers.",
+   "takeaway": "KQL turns logs into answers.",
+   "scene": {
+    "type": "bars",
+    "title": "failed tool calls per hour",
+    "bars": [
+     {
+      "label": "8 am",
+      "value": 3
+     },
+     {
+      "label": "9 am",
+      "value": 4
+     },
+     {
+      "label": "10 am",
+      "value": 41,
+      "highlight": true
+     },
+     {
+      "label": "11 am",
+      "value": 5
+     }
+    ]
+   },
+   "captions": [
+    "A query counts failures per hour",
+    "The 10 am spike stands out"
+   ]
+  },
+  {
+   "title": "Tokens are latency and money",
+   "body": "Every token costs money and time. Record input and output tokens per call. If an average answer uses 6,000 input tokens because the whole chat history is resent, trimming history to 2,000 can cut cost and latency by more than half.\n\nTrack tokens like you track server CPU.",
+   "takeaway": "Watch tokens: they are your cost and speed.",
+   "scene": {
+    "type": "bars",
+    "title": "input tokens per answer",
+    "bars": [
+     {
+      "label": "before trim",
+      "value": 6000,
+      "highlight": true
+     },
+     {
+      "label": "after trim",
+      "value": 2000
+     }
+    ]
+   },
+   "captions": [
+    "History made prompts huge",
+    "Trimming cut them to a third"
+   ]
+  },
+  {
+   "title": "Measuring quality with Foundry",
+   "body": "Speed is not enough; answers must be right. Foundry evaluations score answers for groundedness (is it supported by the sources?), relevance and safety, on a test set and on samples of real traffic.\n\nA drop from 92% to 78% groundedness after a prompt change is a clear warning.",
+   "takeaway": "Score answer quality, not just uptime.",
+   "scene": {
+    "type": "bars",
+    "title": "groundedness score (%)",
+    "bars": [
+     {
+      "label": "version 1",
+      "value": 92
+     },
+     {
+      "label": "version 2",
+      "value": 78,
+      "highlight": true
+     },
+     {
+      "label": "version 3",
+      "value": 94
+     }
+    ]
+   },
+   "captions": [
+    "Version 2 dropped in quality",
+    "Version 3 fixed it"
+   ]
+  },
+  {
+   "title": "Alerts reach a human",
+   "body": "Set alerts on what matters: 429 rate above 5%, p95 latency above 8 seconds, groundedness below 85%, or daily cost above budget. Alerts send a message to the on-call engineer through email, Teams or a paging tool.\n\nAlerts should be few and actionable.",
+   "takeaway": "Alert on user pain, not on noise.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Metric",
+      "sub": "p95 = 11 s"
+     },
+     {
+      "label": "Alert rule",
+      "sub": "> 8 s"
+     },
+     {
+      "label": "Action group",
+      "sub": "Teams + page"
+     },
+     {
+      "label": "On-call",
+      "sub": "investigates"
+     }
+    ],
+    "packet": "alert"
+   },
+   "captions": [
+    "Latency crosses the threshold",
+    "The on-call engineer is paged"
+   ]
+  },
+  {
+   "title": "Dashboards for the whole team",
+   "body": "A shared dashboard shows requests, latency, errors, tokens, cost and quality scores side by side. Product managers see usage, engineers see errors, finance sees spend.\n\nEveryone looks at the same numbers.",
+   "takeaway": "One shared view of health, cost and quality.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Requests",
+      "text": "12,400 today"
+     },
+     {
+      "title": "p95 latency",
+      "text": "3.8 s",
+      "tone": "good"
+     },
+     {
+      "title": "Error rate",
+      "text": "0.7%",
+      "tone": "good"
+     },
+     {
+      "title": "Cost",
+      "text": "$84 today",
+      "tone": "warn"
+     },
+     {
+      "title": "Groundedness",
+      "text": "91%",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Key numbers on one screen"
+   ]
+  },
+  {
+   "title": "The observability loop",
+   "body": "Instrument every run, collect traces and logs, evaluate quality, alert on problems, fix, and watch the numbers improve. Each production incident becomes a new test case.\n\nThe loop never ends; that is how agents get better.",
+   "takeaway": "Instrument, measure, alert, fix, repeat.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "instrument",
+      "tone": "neutral"
+     },
+     {
+      "label": "collect traces",
+      "tone": "neutral"
+     },
+     {
+      "label": "evaluate",
+      "tone": "neutral"
+     },
+     {
+      "label": "alert",
+      "tone": "warn"
+     },
+     {
+      "label": "fix",
+      "tone": "good"
+     },
+     {
+      "label": "new test case",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Every incident makes the system better"
+   ]
+  }
+ ]
+}

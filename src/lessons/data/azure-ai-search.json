@@ -1,0 +1,372 @@
+{
+ "slug": "azure-ai-search",
+ "title": "Azure AI Search for RAG",
+ "summary": "Index company files, search them by keywords and meaning, and ground every answer in them.",
+ "minutes": 10,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "06",
+ "moduleTitle": "Azure AI Services",
+ "moduleSummary": "Running models, search and agents as managed Azure services.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "The answers are in your files",
+   "body": "An employee asks the HR bot \"how many days of parental leave do I get?\". The answer is in a 40-page PDF on SharePoint, not in the model. Retrieval-augmented generation (RAG) finds the right paragraph first and gives it to the model.\n\nAzure AI Search is the service that stores and searches those paragraphs.",
+   "takeaway": "RAG starts with finding the right passage.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Model alone",
+     "items": [
+      "guesses a number",
+      "no source",
+      "may be out of date"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Model + search",
+     "items": [
+      "reads the policy page",
+      "quotes the source",
+      "always current"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Without search the model guesses",
+    "With search it reads your policy"
+   ]
+  },
+  {
+   "title": "An indexer pulls documents in",
+   "body": "An indexer is a scheduled job that connects to a data source, such as Blob Storage or SharePoint, reads new and changed files, extracts their text and writes them into a search index.\n\nIt runs every hour, so a policy updated at 9:00 is searchable by 10:00 without any code.",
+   "takeaway": "Indexers keep the index in sync with your files.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "SharePoint",
+      "sub": "HR policies"
+     },
+     {
+      "label": "Indexer",
+      "sub": "runs hourly"
+     },
+     {
+      "label": "Text extraction",
+      "sub": "PDF to text"
+     },
+     {
+      "label": "Search index",
+      "sub": "hr-docs"
+     }
+    ],
+    "packet": "policy.pdf"
+   },
+   "captions": [
+    "The indexer reads new files on a schedule",
+    "Their text lands in the index"
+   ]
+  },
+  {
+   "title": "Integrated vectorization: chunk and embed",
+   "body": "Long documents are split into chunks of a few hundred tokens. Each chunk is sent to an embedding model, which returns a vector of numbers that captures its meaning.\n\nAzure AI Search can do both steps inside the indexing pipeline, so every chunk is stored with its text and its vector.",
+   "takeaway": "Each chunk is stored as text plus a meaning vector.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Document",
+      "sub": "40 pages"
+     },
+     {
+      "label": "Chunker",
+      "sub": "500 tokens each"
+     },
+     {
+      "label": "Embedding model",
+      "sub": "text to vector"
+     },
+     {
+      "label": "Index",
+      "sub": "text + vector"
+     }
+    ],
+    "packet": "chunk"
+   },
+   "captions": [
+    "The document is cut into chunks",
+    "Each chunk gets an embedding vector"
+   ]
+  },
+  {
+   "title": "Hybrid query: keywords + vectors",
+   "body": "A question is searched two ways at once. Keyword search (BM25) is great at exact words like \"parental leave\" or a form number. Vector search finds passages with the same meaning even when the words differ, such as \"time off for new parents\".\n\nHybrid search merges both ranked lists into one.",
+   "takeaway": "Keywords catch exact terms; vectors catch meaning.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "q",
+      "label": "Question",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "kw",
+      "label": "Keyword BM25",
+      "x": -0.4,
+      "y": 1.3
+     },
+     {
+      "id": "vec",
+      "label": "Vector search",
+      "x": -0.4,
+      "y": -1.3
+     },
+     {
+      "id": "merge",
+      "label": "Merged list",
+      "x": 2.9,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "q",
+      "kw"
+     ],
+     [
+      "q",
+      "vec"
+     ],
+     [
+      "kw",
+      "merge"
+     ],
+     [
+      "vec",
+      "merge"
+     ]
+    ],
+    "path": [
+     "q",
+     "kw",
+     "merge"
+    ],
+    "packet": "query"
+   },
+   "captions": [
+    "The same question runs as keywords and as vectors",
+    "Both result lists are merged"
+   ]
+  },
+  {
+   "title": "The semantic ranker reorders the top results",
+   "body": "The merged list is good but not perfect. The semantic ranker reads the top 50 results together with the question using a language model and scores how well each one actually answers it.\n\nThe passage that truly answers \"how many days\" rises to the top.",
+   "takeaway": "A second, smarter pass reorders the best candidates.",
+   "scene": {
+    "type": "bars",
+    "title": "relevance after reranking",
+    "bars": [
+     {
+      "label": "p.12 leave",
+      "value": 3.6,
+      "highlight": true
+     },
+     {
+      "label": "p.3 intro",
+      "value": 1.2
+     },
+     {
+      "label": "p.30 sick days",
+      "value": 1.9
+     },
+     {
+      "label": "p.12 table",
+      "value": 2.8
+     }
+    ]
+   },
+   "captions": [
+    "The ranker scores each candidate against the question",
+    "The real answer moves to the top"
+   ]
+  },
+  {
+   "title": "Filters and security trimming",
+   "body": "Not everyone may see every document. Each chunk stores who may read it, such as a group id. At query time the app adds a filter with the user's groups, so search only returns chunks that person is allowed to see.\n\nA contractor never gets salary-band documents in the answer.",
+   "takeaway": "Search returns only what the user may read.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No filter",
+     "items": [
+      "all 1,200 chunks searched",
+      "salary bands can leak",
+      "one answer for everyone"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Group filter",
+     "items": [
+      "only chunks for my groups",
+      "secrets stay hidden",
+      "answer fits the user"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Without filters, anything can be retrieved",
+    "With filters, only allowed chunks come back"
+   ]
+  },
+  {
+   "title": "Agentic retrieval: plan, fan out, merge",
+   "body": "Some questions need several searches: \"compare parental leave in India and the UK\". Agentic retrieval uses a model to split the question into sub-queries, runs them in parallel, and merges the results.\n\nEach sub-query is simpler, so each search finds better passages.",
+   "takeaway": "Split hard questions into several simple searches.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "q",
+      "label": "Question",
+      "x": -3.5,
+      "y": 0
+     },
+     {
+      "id": "plan",
+      "label": "Planner",
+      "x": -1.2,
+      "y": 0
+     },
+     {
+      "id": "in",
+      "label": "India policy",
+      "x": 1.3,
+      "y": 1.3
+     },
+     {
+      "id": "uk",
+      "label": "UK policy",
+      "x": 1.3,
+      "y": -1.3
+     },
+     {
+      "id": "m",
+      "label": "Merge",
+      "x": 3.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "q",
+      "plan"
+     ],
+     [
+      "plan",
+      "in"
+     ],
+     [
+      "plan",
+      "uk"
+     ],
+     [
+      "in",
+      "m"
+     ],
+     [
+      "uk",
+      "m"
+     ]
+    ],
+    "path": [
+     "q",
+     "plan",
+     "in",
+     "m"
+    ],
+    "packet": "sub-query"
+   },
+   "captions": [
+    "The planner writes two sub-queries",
+    "They run in parallel and are merged"
+   ]
+  },
+  {
+   "title": "A grounded answer with citations",
+   "body": "The top passages go into the prompt with an instruction: answer only from these sources and cite them. The model replies \"26 weeks [hr-policy.pdf, p.12]\".\n\nThe user can click the citation and check the original page, which builds trust and catches mistakes.",
+   "takeaway": "Answers cite the passages they came from.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Top passages",
+      "sub": "3 chunks"
+     },
+     {
+      "label": "Prompt",
+      "sub": "question + sources"
+     },
+     {
+      "label": "Model",
+      "sub": "answers"
+     },
+     {
+      "label": "Reply",
+      "sub": "26 weeks [p.12]"
+     }
+    ],
+    "packet": "sources"
+   },
+   "captions": [
+    "The best passages join the prompt",
+    "The reply cites page 12"
+   ]
+  },
+  {
+   "title": "The retrieval pipeline end to end",
+   "body": "Offline: files are pulled in, chunked, embedded and indexed. Online: a question is searched by keywords and vectors, filtered for the user, reranked, and the best passages ground the answer.\n\nMost quality problems come from the offline half, so check chunking and freshness first.",
+   "takeaway": "Ingest well offline; retrieve carefully online.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "files indexed",
+      "tone": "neutral"
+     },
+     {
+      "label": "chunks embedded",
+      "tone": "neutral"
+     },
+     {
+      "label": "question asked",
+      "tone": "neutral"
+     },
+     {
+      "label": "hybrid search",
+      "tone": "good"
+     },
+     {
+      "label": "rerank + filter",
+      "tone": "good"
+     },
+     {
+      "label": "cited answer",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Offline: ingest and index",
+    "Online: search, filter, rerank, answer"
+   ]
+  }
+ ]
+}

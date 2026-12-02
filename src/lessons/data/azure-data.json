@@ -1,0 +1,259 @@
+{
+ "slug": "azure-data",
+ "title": "Azure Data for AI Apps",
+ "summary": "Which Azure data store holds what in an AI app: chats, files, vectors, caches.",
+ "minutes": 8,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "07",
+ "moduleTitle": "Azure Platform",
+ "moduleSummary": "The compute, data, messaging, security and monitoring around an AI app.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "An AI app has many kinds of data",
+   "body": "A support assistant stores chat threads, agent memory, the source PDFs, searchable chunks with vectors, product data with prices, and short-lived caches. Each kind has different needs for speed, size and structure.\n\nNo single database is best at all of them.",
+   "takeaway": "Different data, different stores.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Chat threads",
+      "text": "Cosmos DB"
+     },
+     {
+      "title": "Source files",
+      "text": "Blob Storage"
+     },
+     {
+      "title": "Chunks + vectors",
+      "text": "AI Search"
+     },
+     {
+      "title": "Products + prices",
+      "text": "SQL / PostgreSQL"
+     },
+     {
+      "title": "Cache + sessions",
+      "text": "Redis",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Each kind of data has a natural home"
+   ]
+  },
+  {
+   "title": "Cosmos DB: threads and agent memory",
+   "body": "Cosmos DB stores JSON documents and answers reads in a few milliseconds anywhere in the world. Each conversation can be one document per message, keyed by thread id.\n\nThe agent loads the last 20 messages of a thread before every reply.",
+   "takeaway": "Cosmos DB keeps conversations fast and global.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Agent",
+      "sub": "new turn"
+     },
+     {
+      "label": "Cosmos DB",
+      "sub": "read thread t-42"
+     },
+     {
+      "label": "Last 20 msgs",
+      "sub": "JSON docs"
+     },
+     {
+      "label": "Prompt",
+      "sub": "with history"
+     }
+    ],
+    "packet": "thread id"
+   },
+   "captions": [
+    "The agent reads thread t-42",
+    "History goes into the prompt"
+   ]
+  },
+  {
+   "title": "Partition keys decide how it scales",
+   "body": "Cosmos DB splits data across partitions using a partition key you choose. Using the user id or thread id spreads data evenly and keeps one conversation together.\n\nUsing something like \"country\" puts most traffic on one hot partition and slows everyone down.",
+   "takeaway": "Pick a key that spreads load evenly.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Key = country",
+     "items": [
+      "India gets 70% of traffic",
+      "one hot partition",
+      "throttling at peak"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Key = thread id",
+     "items": [
+      "millions of small groups",
+      "load spreads evenly",
+      "one chat stays together"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "A bad key creates a hot spot",
+    "A good key spreads the load"
+   ]
+  },
+  {
+   "title": "Blob Storage: the source documents",
+   "body": "Blob Storage holds the original files: PDFs, Word documents, images. It is cheap per gigabyte and can grow without limits.\n\nIt is the starting point of the RAG pipeline: indexers read from it, and citations link back to the original file in it.",
+   "takeaway": "Blob Storage is the cheap home for original files.",
+   "scene": {
+    "type": "bars",
+    "title": "rough cost per GB-month (USD)",
+    "bars": [
+     {
+      "label": "Hot blob",
+      "value": 0.02
+     },
+     {
+      "label": "Cool blob",
+      "value": 0.01
+     },
+     {
+      "label": "Archive",
+      "value": 0.002,
+      "highlight": true
+     },
+     {
+      "label": "Premium SSD",
+      "value": 0.15
+     }
+    ]
+   },
+   "captions": [
+    "Blob tiers are cheap",
+    "Archive is cheapest for old files"
+   ]
+  },
+  {
+   "title": "AI Search: the retrieval layer",
+   "body": "Chunks and their vectors live in Azure AI Search, which combines keyword search, vector search, filters and semantic ranking in one query.\n\nIt does not replace your databases; it is a search copy built from them, refreshed by indexers.",
+   "takeaway": "AI Search is a searchable copy, not the source of truth.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Blob + SQL",
+      "sub": "sources"
+     },
+     {
+      "label": "Indexer",
+      "sub": "copies + embeds"
+     },
+     {
+      "label": "AI Search",
+      "sub": "chunks + vectors"
+     },
+     {
+      "label": "Agent",
+      "sub": "queries"
+     }
+    ],
+    "packet": "docs"
+   },
+   "captions": [
+    "Sources are copied into the index",
+    "The agent queries the index"
+   ]
+  },
+  {
+   "title": "Vectors next to relational data",
+   "body": "Sometimes you want vectors right beside structured data, for example \"find similar products under 2,000 rupees in stock\". PostgreSQL with the pgvector extension, or Azure SQL vector support, lets one query combine a price filter with similarity.\n\nThat avoids keeping two systems in sync.",
+   "takeaway": "Vectors in your database allow filters plus similarity in one query.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Separate vector store",
+     "items": [
+      "two systems to sync",
+      "filter in one, rank in other",
+      "more moving parts"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "pgvector in Postgres",
+     "items": [
+      "one query: price + similarity",
+      "one source of truth",
+      "familiar SQL"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two systems mean syncing",
+    "One query can do both"
+   ]
+  },
+  {
+   "title": "Redis: semantic cache and sessions",
+   "body": "Redis keeps data in memory and answers in under a millisecond. Store sessions and rate-limit counters there. A semantic cache stores past answers by question vector: if a new question is 97% similar to one answered an hour ago, return the saved answer and skip the model.\n\nThat saves money and time.",
+   "takeaway": "Redis makes repeat questions nearly free.",
+   "scene": {
+    "type": "bars",
+    "title": "time to answer (ms)",
+    "bars": [
+     {
+      "label": "model call",
+      "value": 1800
+     },
+     {
+      "label": "cache hit",
+      "value": 2,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "A model call takes about 1.8 s",
+    "A cache hit takes about 2 ms"
+   ]
+  },
+  {
+   "title": "Each store has a job",
+   "body": "Threads and memory in Cosmos DB. Files in Blob Storage. Searchable chunks in AI Search. Products and orders in SQL or PostgreSQL, with vectors when useful. Sessions and cache in Redis.\n\nKnowing each store's job keeps the design simple.",
+   "takeaway": "One job per store.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Redis",
+      "sub": "cache, sessions"
+     },
+     {
+      "label": "AI Search",
+      "sub": "chunks + vectors"
+     },
+     {
+      "label": "Cosmos DB",
+      "sub": "threads, memory"
+     },
+     {
+      "label": "SQL / Postgres",
+      "sub": "products, orders"
+     },
+     {
+      "label": "Blob Storage",
+      "sub": "original files"
+     }
+    ]
+   },
+   "captions": [
+    "Five stores, five jobs"
+   ]
+  }
+ ]
+}

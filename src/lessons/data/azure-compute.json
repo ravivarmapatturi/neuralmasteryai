@@ -1,0 +1,274 @@
+{
+ "slug": "azure-compute",
+ "title": "Azure Compute for AI Apps",
+ "summary": "Where AI code runs on Azure, from simple web hosts to Kubernetes with GPUs.",
+ "minutes": 8,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "07",
+ "moduleTitle": "Azure Platform",
+ "moduleSummary": "The compute, data, messaging, security and monitoring around an AI app.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Your AI code has to run somewhere",
+   "body": "The model runs in Foundry, but your app still needs a home: the web page, the API that builds prompts, the background jobs. Azure offers several hosts, from fully managed to fully in your control.\n\nThe more control you take, the more you have to operate yourself.",
+   "takeaway": "More control means more work to run it.",
+   "scene": {
+    "type": "bars",
+    "title": "how much you manage",
+    "bars": [
+     {
+      "label": "Static Web",
+      "value": 1
+     },
+     {
+      "label": "Functions",
+      "value": 2
+     },
+     {
+      "label": "App Service",
+      "value": 3
+     },
+     {
+      "label": "Container Apps",
+      "value": 4
+     },
+     {
+      "label": "AKS",
+      "value": 7,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Each host trades convenience for control"
+   ]
+  },
+  {
+   "title": "App Service: the simple web host",
+   "body": "App Service runs a web app or API from your code or a container. Azure patches the servers, handles HTTPS and scales out when traffic rises.\n\nIt is the easiest home for a chat API that receives a question, calls the model and returns the answer.",
+   "takeaway": "App Service hosts web apps without managing servers.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Browser",
+      "sub": "chat page"
+     },
+     {
+      "label": "App Service",
+      "sub": "chat API"
+     },
+     {
+      "label": "Foundry",
+      "sub": "model"
+     },
+     {
+      "label": "Reply",
+      "sub": "streamed"
+     }
+    ],
+    "packet": "question",
+    "returnPacket": "answer"
+   },
+   "captions": [
+    "The chat API runs on App Service",
+    "It calls the model and streams the reply"
+   ]
+  },
+  {
+   "title": "Functions: code that wakes on events",
+   "body": "Azure Functions run small pieces of code when something happens: a file lands in storage, a message arrives, a timer fires. You pay only while the code runs.\n\nA function can embed each new document the moment it is uploaded.",
+   "takeaway": "Functions run only when an event arrives.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Upload",
+      "sub": "new PDF"
+     },
+     {
+      "label": "Event",
+      "sub": "blob created"
+     },
+     {
+      "label": "Function",
+      "sub": "embed text"
+     },
+     {
+      "label": "Index",
+      "sub": "updated"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "A new upload triggers the function",
+    "The function embeds and indexes it"
+   ]
+  },
+  {
+   "title": "Durable Functions: long agent workflows",
+   "body": "Normal functions should finish quickly. Durable Functions let you write a long workflow, such as \"research, wait for approval, then send\", that can pause for hours and resume exactly where it stopped.\n\nThe framework saves progress after each step, so a crash does not lose work.",
+   "takeaway": "Durable Functions remember progress across long waits.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "research step",
+      "tone": "good"
+     },
+     {
+      "label": "draft written",
+      "tone": "good"
+     },
+     {
+      "label": "wait for approval",
+      "tone": "warn"
+     },
+     {
+      "label": "approved next day",
+      "tone": "good"
+     },
+     {
+      "label": "email sent",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Each step is saved",
+    "The workflow can wait a whole day"
+   ]
+  },
+  {
+   "title": "Container Apps: agents that scale to zero",
+   "body": "Container Apps runs containers without you managing Kubernetes. It scales by HTTP traffic or queue length, and down to zero replicas when idle, so a quiet agent costs nothing at night.\n\nA burst of 500 queued jobs can scale it to 20 replicas automatically.",
+   "takeaway": "Container Apps scales with demand, even to zero.",
+   "scene": {
+    "type": "bars",
+    "title": "replicas over a day",
+    "bars": [
+     {
+      "label": "3 am",
+      "value": 0
+     },
+     {
+      "label": "9 am",
+      "value": 4
+     },
+     {
+      "label": "noon rush",
+      "value": 20,
+      "highlight": true
+     },
+     {
+      "label": "evening",
+      "value": 6
+     }
+    ]
+   },
+   "captions": [
+    "Zero replicas at night",
+    "Twenty at the noon rush"
+   ]
+  },
+  {
+   "title": "AKS: full control and GPUs",
+   "body": "Azure Kubernetes Service gives you a full Kubernetes cluster. You choose node sizes, including GPU nodes for running your own open models, and control networking and scaling in detail.\n\nIt is powerful but needs a team that knows Kubernetes.",
+   "takeaway": "AKS is for full control, own models and GPUs.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Your pods",
+      "sub": "agent + vLLM server"
+     },
+     {
+      "label": "Kubernetes",
+      "sub": "scheduling, scaling"
+     },
+     {
+      "label": "Node pools",
+      "sub": "CPU nodes + GPU nodes"
+     },
+     {
+      "label": "Azure VMs",
+      "sub": "the machines"
+     }
+    ]
+   },
+   "captions": [
+    "Your containers run on Kubernetes",
+    "GPU nodes can host your own models"
+   ]
+  },
+  {
+   "title": "Static Web Apps: the front end",
+   "body": "The chat page itself is just HTML, CSS and JavaScript. Static Web Apps serves those files from a global network close to users, with free HTTPS, and can connect to an API backend.\n\nThe heavy work stays in the API; the front end stays fast and cheap.",
+   "takeaway": "Serve the front end statically, close to users.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "User",
+      "sub": "opens page"
+     },
+     {
+      "label": "Static Web Apps",
+      "sub": "HTML + JS"
+     },
+     {
+      "label": "API",
+      "sub": "App Service"
+     },
+     {
+      "label": "Model",
+      "sub": "Foundry"
+     }
+    ],
+    "packet": "page load"
+   },
+   "captions": [
+    "The page loads from the edge",
+    "It calls the API for answers"
+   ]
+  },
+  {
+   "title": "Choosing the right host",
+   "body": "Start simple. A chat API fits App Service or Container Apps. Event-driven jobs fit Functions; long approvals fit Durable Functions. Choose AKS only when you need GPUs for your own models or Kubernetes-level control.\n\nThe front end goes on Static Web Apps.",
+   "takeaway": "Pick the simplest host that does the job.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Chat API",
+      "text": "App Service or Container Apps",
+      "tone": "good"
+     },
+     {
+      "title": "Event jobs",
+      "text": "Functions"
+     },
+     {
+      "title": "Long workflows",
+      "text": "Durable Functions"
+     },
+     {
+      "title": "Own models on GPUs",
+      "text": "AKS",
+      "tone": "warn"
+     },
+     {
+      "title": "Front end",
+      "text": "Static Web Apps"
+     }
+    ]
+   },
+   "captions": [
+    "Match each job to a host"
+   ]
+  }
+ ]
+}

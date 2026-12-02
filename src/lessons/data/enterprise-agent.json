@@ -1,0 +1,369 @@
+{
+ "slug": "enterprise-agent",
+ "title": "A Production Agent on Azure",
+ "summary": "Follow one employee question through every service of a real agent architecture.",
+ "minutes": 10,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "08",
+ "moduleTitle": "Putting It Together",
+ "moduleSummary": "One real question followed through a production agent on Azure.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "One question, many hops",
+   "body": "An employee at Contoso types \"Book me a laptop replacement, mine is broken\" into the IT help agent. Before the answer appears, the request passes through about ten services.\n\nThis lesson follows that single question hop by hop.",
+   "takeaway": "One question touches many services.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Browser",
+      "sub": "question"
+     },
+     {
+      "label": "Front Door",
+      "sub": "edge"
+     },
+     {
+      "label": "Chat API",
+      "sub": "Container Apps"
+     },
+     {
+      "label": "Agent",
+      "sub": "model + tools"
+     },
+     {
+      "label": "Reply",
+      "sub": "to user"
+     }
+    ],
+    "packet": "question",
+    "returnPacket": "reply"
+   },
+   "captions": [
+    "The question enters at the edge",
+    "The reply comes back the same way"
+   ]
+  },
+  {
+   "title": "Front Door, WAF and Entra ID",
+   "body": "The request first reaches Azure Front Door, whose firewall blocks attack patterns. The employee is already signed in with Entra ID, so the request carries a token naming the user and their groups.\n\nThe chat API rejects anything without a valid token.",
+   "takeaway": "Filter at the edge, verify the user.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Front Door + WAF",
+      "sub": "blocks attacks"
+     },
+     {
+      "label": "Entra ID token",
+      "sub": "user = Priya, group = Sales"
+     },
+     {
+      "label": "Chat API",
+      "sub": "checks token"
+     }
+    ],
+    "packet": "request"
+   },
+   "captions": [
+    "Attacks are stopped at the edge",
+    "The token proves who Priya is"
+   ]
+  },
+  {
+   "title": "Load the conversation from Cosmos DB",
+   "body": "The chat API loads Priya's thread from Cosmos DB, partitioned by user id, in about 10 milliseconds. It also loads her saved memory: department, office location, laptop model.\n\nNow the agent knows the context of the request.",
+   "takeaway": "Load history and memory before thinking.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Chat API",
+      "sub": "thread id"
+     },
+     {
+      "label": "Cosmos DB",
+      "sub": "read history"
+     },
+     {
+      "label": "Memory",
+      "sub": "office: Pune"
+     },
+     {
+      "label": "Prompt",
+      "sub": "with context"
+     }
+    ],
+    "packet": "thread"
+   },
+   "captions": [
+    "History and memory are read",
+    "They join the prompt"
+   ]
+  },
+  {
+   "title": "Ground the answer with AI Search",
+   "body": "The agent searches the IT policy index in Azure AI Search with a hybrid query, filtered to documents Priya may see. It finds \"broken laptops are replaced within 3 working days via the asset portal\".\n\nThat passage will ground the answer.",
+   "takeaway": "Policy facts come from search, not from the model's memory.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Question",
+      "sub": "broken laptop"
+     },
+     {
+      "label": "Hybrid search",
+      "sub": "keywords + vectors"
+     },
+     {
+      "label": "Filter",
+      "sub": "Priya's groups"
+     },
+     {
+      "label": "Passage",
+      "sub": "3 working days"
+     }
+    ],
+    "packet": "query"
+   },
+   "captions": [
+    "Search finds the replacement policy",
+    "Only documents Priya may see"
+   ]
+  },
+  {
+   "title": "Reason through the AI gateway",
+   "body": "The prompt, with history, memory and the policy passage, goes through the AI gateway in API Management. The gateway checks the team's token budget and sends the call to a model deployment with free capacity.\n\nThe model decides it should open a replacement ticket.",
+   "takeaway": "All model calls pass the gateway.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "agent",
+      "label": "Agent",
+      "x": -3.3,
+      "y": 0
+     },
+     {
+      "id": "gw",
+      "label": "AI gateway",
+      "x": -0.5,
+      "y": 0
+     },
+     {
+      "id": "eu",
+      "label": "Model (EU)",
+      "x": 2.8,
+      "y": 1.2
+     },
+     {
+      "id": "us",
+      "label": "Model (US)",
+      "x": 2.8,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "agent",
+      "gw"
+     ],
+     [
+      "gw",
+      "eu"
+     ],
+     [
+      "gw",
+      "us"
+     ]
+    ],
+    "path": [
+     "agent",
+     "gw",
+     "eu",
+     "gw",
+     "agent"
+    ],
+    "packet": "prompt"
+   },
+   "captions": [
+    "The gateway checks the budget",
+    "It picks a model with room"
+   ]
+  },
+  {
+   "title": "Act through MCP tools",
+   "body": "The model asks to call create_replacement_ticket. The agent reaches the asset system through an MCP server that only exposes the tools the IT agent needs, using Priya's permissions.\n\nThe ticket INC-20417 is created.",
+   "takeaway": "Tools act with the user's permissions only.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Model",
+      "sub": "tool call"
+     },
+     {
+      "label": "MCP client",
+      "sub": "in the agent"
+     },
+     {
+      "label": "MCP server",
+      "sub": "asset system"
+     },
+     {
+      "label": "Ticket",
+      "sub": "INC-20417"
+     }
+    ],
+    "packet": "create_ticket",
+    "returnPacket": "ticket id"
+   },
+   "captions": [
+    "The tool call goes through MCP",
+    "The asset system returns a ticket"
+   ]
+  },
+  {
+   "title": "Hand long work to Service Bus",
+   "body": "Ordering the laptop and booking a courier takes minutes and talks to slow vendor systems. The agent puts a \"fulfil INC-20417\" message on a Service Bus queue and replies to Priya right away.\n\nA background worker finishes the job and notifies her later.",
+   "takeaway": "Slow work goes to a queue; the user gets an answer now.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Agent",
+      "sub": "reply now"
+     },
+     {
+      "label": "Service Bus",
+      "sub": "fulfil job"
+     },
+     {
+      "label": "Worker",
+      "sub": "vendor APIs"
+     },
+     {
+      "label": "Teams message",
+      "sub": "courier booked"
+     }
+    ],
+    "packet": "job"
+   },
+   "captions": [
+    "The slow part is queued",
+    "Priya hears back when it is done"
+   ]
+  },
+  {
+   "title": "Every hop, traced",
+   "body": "Each hop above is a span in one OpenTelemetry trace in Application Insights: 15 ms edge, 10 ms Cosmos DB, 180 ms search, 1.6 s model, 420 ms ticket tool. Engineers can open this exact trace if Priya reports a problem.\n\nQuality and cost are recorded too.",
+   "takeaway": "One trace shows the whole journey.",
+   "scene": {
+    "type": "bars",
+    "title": "ms per hop",
+    "bars": [
+     {
+      "label": "edge",
+      "value": 15
+     },
+     {
+      "label": "Cosmos",
+      "value": 10
+     },
+     {
+      "label": "search",
+      "value": 180
+     },
+     {
+      "label": "model",
+      "value": 1600,
+      "highlight": true
+     },
+     {
+      "label": "ticket tool",
+      "value": 420
+     }
+    ]
+   },
+   "captions": [
+    "The model is the slowest hop",
+    "Everything else is fast"
+   ]
+  },
+  {
+   "title": "When a region throttles: 429",
+   "body": "At 9:30 on Monday, half the company asks questions. The EU deployment hits its quota and returns 429. The gateway retries once after the Retry-After delay, then sends the call to the US deployment.\n\nPriya never sees an error, just a slightly slower answer.",
+   "takeaway": "Throttling is handled before users notice.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "Monday 9:30 rush",
+      "tone": "warn"
+     },
+     {
+      "label": "EU returns 429",
+      "tone": "bad"
+     },
+     {
+      "label": "gateway waits",
+      "tone": "neutral"
+     },
+     {
+      "label": "routes to US",
+      "tone": "good"
+     },
+     {
+      "label": "answer delivered",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The EU deployment is full",
+    "The gateway quietly fails over"
+   ]
+  },
+  {
+   "title": "The complete architecture",
+   "body": "Edge firewall, identity, a chat API on Container Apps, Cosmos DB for threads, AI Search for policies, an AI gateway in front of the models, MCP tools for actions, Service Bus for slow work and traces for everything.\n\nEach service does one job well.",
+   "takeaway": "Small, focused services, connected carefully.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Front Door + Entra ID",
+      "sub": "edge and identity"
+     },
+     {
+      "label": "Chat API + agent",
+      "sub": "Container Apps"
+     },
+     {
+      "label": "Cosmos DB + AI Search",
+      "sub": "memory and knowledge"
+     },
+     {
+      "label": "AI gateway + models",
+      "sub": "reasoning"
+     },
+     {
+      "label": "MCP tools + Service Bus",
+      "sub": "actions and slow work"
+     },
+     {
+      "label": "App Insights",
+      "sub": "traces"
+     }
+    ]
+   },
+   "captions": [
+    "The whole agent, layer by layer"
+   ]
+  }
+ ]
+}

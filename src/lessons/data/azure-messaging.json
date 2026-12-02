@@ -1,0 +1,287 @@
+{
+ "slug": "azure-messaging",
+ "title": "Azure Messaging & Events",
+ "summary": "Decouple slow agents from impatient users with queues, topics and event streams.",
+ "minutes": 8,
+ "track": "LLMs & AI Agents",
+ "trackOrder": 1,
+ "moduleNumber": "07",
+ "moduleTitle": "Azure Platform",
+ "moduleSummary": "The compute, data, messaging, security and monitoring around an AI app.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Agents are slow; HTTP is impatient",
+   "body": "A report agent may need 3 minutes to research and write. Browsers and gateways often give up on a request after 30 to 230 seconds. Holding the connection open also ties up a server.\n\nThe fix is to accept the job quickly, then do the work in the background.",
+   "takeaway": "Long work should not hold a web request open.",
+   "scene": {
+    "type": "bars",
+    "title": "seconds",
+    "bars": [
+     {
+      "label": "HTTP timeout",
+      "value": 30
+     },
+     {
+      "label": "report agent",
+      "value": 180,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "The request times out at 30 s",
+    "The agent needs 180 s"
+   ]
+  },
+  {
+   "title": "Put the job on a Service Bus queue",
+   "body": "The API writes a message \"make report 77\" to an Azure Service Bus queue and immediately answers 202 Accepted with a job id. A worker reads from the queue and runs the agent.\n\nIf 200 jobs arrive at once, they wait safely in the queue.",
+   "takeaway": "The queue absorbs bursts and decouples the API from workers.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "User",
+      "sub": "asks for report"
+     },
+     {
+      "label": "API",
+      "sub": "202 + job id"
+     },
+     {
+      "label": "Service Bus queue",
+      "sub": "job 77"
+     },
+     {
+      "label": "Worker",
+      "sub": "runs agent"
+     }
+    ],
+    "packet": "job 77"
+   },
+   "captions": [
+    "The API answers instantly",
+    "A worker picks the job from the queue"
+   ]
+  },
+  {
+   "title": "Clients poll (or get pushed) the result",
+   "body": "The client checks GET /jobs/77 every few seconds, or the server pushes an update through WebSockets or SignalR when the worker finishes. The worker writes the result to a database first.\n\nThe user sees \"working...\" then the finished report.",
+   "takeaway": "Fetch results later by job id.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "job accepted",
+      "tone": "neutral"
+     },
+     {
+      "label": "status: queued",
+      "tone": "neutral"
+     },
+     {
+      "label": "status: running",
+      "tone": "warn"
+     },
+     {
+      "label": "result saved",
+      "tone": "good"
+     },
+     {
+      "label": "client shows report",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The status changes as the job moves",
+    "The client shows the result when done"
+   ]
+  },
+  {
+   "title": "Peek-lock, retries, sessions, dead-letters",
+   "body": "With peek-lock, a worker locks a message while working and deletes it only after success. If the worker crashes, the lock expires and another worker retries. After 10 failed tries the message moves to a dead-letter queue for a human to inspect.\n\nSessions keep messages of one conversation in order.",
+   "takeaway": "Messages are not lost when workers fail.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "locked by worker A",
+      "tone": "neutral"
+     },
+     {
+      "label": "worker A crashes",
+      "tone": "bad"
+     },
+     {
+      "label": "lock expires",
+      "tone": "warn"
+     },
+     {
+      "label": "worker B retries",
+      "tone": "good"
+     },
+     {
+      "label": "completed",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "A crash does not lose the message",
+    "Another worker finishes it"
+   ]
+  },
+  {
+   "title": "Topics: one message, many subscribers",
+   "body": "A topic is like a queue with several subscriptions. One \"order placed\" message is copied to the email service, the invoice service and the analytics service, each reading at its own pace.\n\nAdding a new consumer means adding a subscription, not changing the sender.",
+   "takeaway": "Topics fan one message out to many consumers.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "shop",
+      "label": "Shop API",
+      "x": -3.3,
+      "y": 0
+     },
+     {
+      "id": "topic",
+      "label": "Topic: orders",
+      "x": -0.5,
+      "y": 0
+     },
+     {
+      "id": "email",
+      "label": "Email",
+      "x": 2.8,
+      "y": 1.5
+     },
+     {
+      "id": "inv",
+      "label": "Invoices",
+      "x": 2.8,
+      "y": 0
+     },
+     {
+      "id": "an",
+      "label": "Analytics",
+      "x": 2.8,
+      "y": -1.5
+     }
+    ],
+    "edges": [
+     [
+      "shop",
+      "topic"
+     ],
+     [
+      "topic",
+      "email"
+     ],
+     [
+      "topic",
+      "inv"
+     ],
+     [
+      "topic",
+      "an"
+     ]
+    ],
+    "path": [
+     "shop",
+     "topic",
+     "inv"
+    ],
+    "packet": "order"
+   },
+   "captions": [
+    "One order message goes to the topic",
+    "Every subscriber gets a copy"
+   ]
+  },
+  {
+   "title": "Event Grid: react when something happens",
+   "body": "Event Grid delivers small notifications about things that happened: a blob was created, a resource changed. It pushes them to handlers such as a Function within seconds.\n\nUse it for \"something changed, react now\", not for carrying heavy work.",
+   "takeaway": "Event Grid pushes \"this happened\" notices.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Blob Storage",
+      "sub": "file uploaded"
+     },
+     {
+      "label": "Event Grid",
+      "sub": "BlobCreated"
+     },
+     {
+      "label": "Function",
+      "sub": "start indexing"
+     }
+    ],
+    "packet": "event"
+   },
+   "captions": [
+    "A file upload raises an event",
+    "Event Grid triggers the indexing function"
+   ]
+  },
+  {
+   "title": "Event Hubs: streams of telemetry",
+   "body": "Event Hubs takes in millions of events per second, such as clicks, logs or token-usage records from every agent call. Consumers read the stream in order and can replay it.\n\nIt is built for high-volume streams, not for individual jobs.",
+   "takeaway": "Event Hubs handles huge, ordered event streams.",
+   "scene": {
+    "type": "bars",
+    "title": "events per second (typical)",
+    "bars": [
+     {
+      "label": "Service Bus",
+      "value": 1000
+     },
+     {
+      "label": "Event Hubs",
+      "value": 1000000,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Job queues handle thousands",
+    "Event Hubs handles millions"
+   ]
+  },
+  {
+   "title": "Choosing a messaging service",
+   "body": "Jobs that must be done exactly once: Service Bus queue. One event, many reactions: Service Bus topic. \"Something changed\" notices: Event Grid. Big telemetry streams: Event Hubs.\n\nMany AI apps use two or three of them together.",
+   "takeaway": "Jobs, fan-out, notices, streams.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Service Bus queue",
+      "text": "background jobs",
+      "tone": "good"
+     },
+     {
+      "title": "Service Bus topic",
+      "text": "fan-out to many"
+     },
+     {
+      "title": "Event Grid",
+      "text": "react to changes"
+     },
+     {
+      "title": "Event Hubs",
+      "text": "telemetry streams",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Pick by the shape of the traffic"
+   ]
+  }
+ ]
+}
