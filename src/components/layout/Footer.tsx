@@ -16,7 +16,7 @@ const INTERVIEW_ROOM_ROUTE = /^\/interview\/q(\/.*)?$/;
 export default function Footer() {
   const { pathname } = useLocation();
   const year = new Date().getFullYear();
-  if (WORKSPACE_ROUTE.test(pathname) || INTERVIEW_ROOM_ROUTE.test(pathname)) return null;
+  if (WORKSPACE_ROUTE.test(pathname) || INTERVIEW_ROOM_ROUTE.test(pathname) || /^\/lessons\/[^/]+/.test(pathname)) return null;
   return (
     <footer
       data-pagefind-ignore

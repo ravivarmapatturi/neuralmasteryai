@@ -171,6 +171,7 @@ export default function PlaygroundPage() {
                 </button>
               )}
             </span>
+            <Link to="/lessons" className="pgh-labs">New: 3D guided lessons →</Link>
             <Link to="/labs" className="pgh-labs">Want to write code? Labs →</Link>
           </div>
         </nav>

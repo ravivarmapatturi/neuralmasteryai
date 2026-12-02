@@ -29,6 +29,8 @@ const VoiceTestPage = lazyWithRetry(() => import('./components/VoiceTestPage'));
 const VizAuditPage = lazyWithRetry(() => import('./components/VizAuditPage'));
 const PlaygroundPage = lazyWithRetry(() => import('./pages/PlaygroundPage'));
 const PlaygroundToolPage = lazyWithRetry(() => import('./pages/PlaygroundToolPage'));
+const LessonPage = lazyWithRetry(() => import('./pages/LessonsPage'));
+const LessonsIndexPage = lazyWithRetry(() => import('./pages/LessonsPage').then((m) => ({ default: m.LessonsIndexPage })));
 import PracticeTrackPage from './components/PracticeTrackPage';
 import ProgressPage from './components/ProgressPage';
 import FocusPage from './components/focus/FocusPage';
@@ -104,6 +106,8 @@ export default function App() {
                         <Route path="/learn" element={<Home />} />
                         <Route path="/labs" element={<ErrorBoundary level="route"><Suspense fallback={<p role="status" style={{ padding: '3rem', textAlign: 'center' }}>Loading labs…</p>}><PracticeListPage /></Suspense></ErrorBoundary>} />
                         <Route path="/playground" element={<ErrorBoundary level="route"><Suspense fallback={<p role="status" style={{ padding: '3rem', textAlign: 'center' }}>Loading playground…</p>}><PlaygroundPage /></Suspense></ErrorBoundary>} />
+                        <Route path="/lessons" element={<ErrorBoundary level="route"><Suspense fallback={<p role="status" style={{ padding: '3rem', textAlign: 'center' }}>Loading lessons…</p>}><LessonsIndexPage /></Suspense></ErrorBoundary>} />
+                        <Route path="/lessons/:slug" element={<ErrorBoundary level="route"><Suspense fallback={<p role="status" style={{ padding: '3rem', textAlign: 'center' }}>Loading lesson…</p>}><LessonPage /></Suspense></ErrorBoundary>} />
                         <Route path="/playground/:slug" element={<ErrorBoundary level="route"><Suspense fallback={<p role="status" style={{ padding: '3rem', textAlign: 'center' }}>Loading workbench…</p>}><PlaygroundToolPage /></Suspense></ErrorBoundary>} />
                         {(!import.meta.env.PROD || import.meta.env.VITE_ENABLE_LABS === 'true') && (
                           <>

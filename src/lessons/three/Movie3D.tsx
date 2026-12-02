@@ -1,0 +1,126 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePrefersReducedMotion } from '../../viz/primitives';
+import { NotesContext } from '../notesContext';
+
+/* ---------- time helpers ---------- */
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+/** progress of t inside [a, b], 0..1 */
+export const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
+export const ease = (v: number) => (v < 0.5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2);
+export const lerp = (a: number, b: number, v: number) => a + (b - a) * v;
+export const FONT = '/fonts/Itim-Regular.ttf';
+
+const TimeCtx = createContext(0);
+/** Current scene time in seconds. */
+export const useSceneTime = () => useContext(TimeCtx);
+
+function Ticker({ playing, duration, onTick }: { playing: boolean; duration: number; onTick: (dt: number) => void }) {
+  useFrame((_, dt) => {
+    if (playing) onTick(Math.min(dt, 0.05));
+  });
+  void duration;
+  return null;
+}
+
+/** Moves the picture right so the notes panel on the left does not cover it. */
+function ViewShift({ shift }: { shift: number }) {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const cam = camera as import('three').PerspectiveCamera;
+    if (shift > 0 && size.width > 700) cam.setViewOffset(size.width, size.height, -size.width * shift, 0, size.width, size.height);
+    else cam.clearViewOffset();
+    cam.updateProjectionMatrix();
+  }, [camera, size.width, size.height, shift]);
+  return null;
+}
+
+export interface MovieProps {
+  /** Length of the animation in seconds. */
+  duration: number;
+  children: ReactNode;
+  camera?: [number, number, number];
+  /** Extra HTML controls under the picture (sliders, buttons). */
+  controls?: ReactNode;
+  /** Short line describing what is on screen right now. */
+  caption?: (t: number) => string;
+  height?: number;
+  loop?: boolean;
+}
+
+export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false }: MovieProps) {
+  const reduced = usePrefersReducedMotion();
+  const [t, setT] = useState(reduced ? duration : 0);
+  const [playing, setPlaying] = useState(!reduced);
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  useEffect(() => {
+    if (reduced) { setPlaying(false); setT(duration); }
+  }, [reduced, duration]);
+
+  const onTick = (dt: number) => {
+    const next = tRef.current + dt;
+    if (next >= duration) {
+      if (loop) setT(0);
+      else { setT(duration); setPlaying(false); }
+    } else setT(next);
+  };
+
+  const notes = useContext(NotesContext);
+  const shift = notes?.open ? 0.17 : 0;
+  const done = t >= duration;
+  return (
+    <div className="m3d">
+      <div className="m3d-canvas" style={height ? { height } : undefined}>
+        <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true }} flat>
+          <color attach="background" args={['#f8fafc']} />
+          <ambientLight intensity={1.15} />
+          <directionalLight position={[4, 8, 6]} intensity={1.5} />
+          <directionalLight position={[-6, 3, -4]} intensity={0.35} />
+          <ViewShift shift={shift} />
+          <Ticker playing={playing} duration={duration} onTick={onTick} />
+          <TimeCtx.Provider value={t}>{children}</TimeCtx.Provider>
+          <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
+        </Canvas>
+        {caption && <p className="m3d-caption" style={shift ? { left: `${50 + shift * 100}%` } : undefined}>{caption(t)}</p>}
+        {notes && (notes.open ? (
+          <aside className="m3d-notes" aria-label="Step notes">
+            <button type="button" className="m3d-notes__close" aria-label="Hide notes" onClick={() => notes.setOpen(false)}>‹ Hide</button>
+            <p className="lsn-count">{notes.count}</p>
+            <h2>{notes.title}</h2>
+            <div className="lsn-body">{notes.body}</div>
+            {notes.takeaway && <p className="lsn-takeaway">{notes.takeaway}</p>}
+          </aside>
+        ) : (
+          <button type="button" className="m3d-notes__open" onClick={() => notes.setOpen(true)}>☰ Notes: {notes.title}</button>
+        ))}
+        <span className="m3d-hint">drag to turn</span>
+      </div>
+      <div className="m3d-bar">
+        <button
+          type="button"
+          className="m3d-play"
+          aria-label={playing ? 'Pause' : done ? 'Replay' : 'Play'}
+          onClick={() => {
+            if (done) { setT(0); setPlaying(true); } else setPlaying((p) => !p);
+          }}
+        >
+          {playing ? '❚❚' : done ? '↻' : '▶'}
+        </button>
+        <input
+          type="range"
+          aria-label="Scrub the animation"
+          min={0}
+          max={duration}
+          step={0.01}
+          value={t}
+          onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }}
+        />
+        <span className="m3d-time">{t.toFixed(1)}s / {duration}s</span>
+      </div>
+      {controls && <div className="m3d-controls">{controls}</div>}
+    </div>
+  );
+}
