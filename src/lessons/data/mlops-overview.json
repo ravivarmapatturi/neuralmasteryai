@@ -1,0 +1,236 @@
+{
+ "slug": "mlops-overview",
+ "title": "What is MLOps?",
+ "summary": "Engineering practices that take ML models from notebook to reliable production.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "Build & Track Models",
+ "moduleSummary": "Version data, track experiments and govern models.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A model file copied by hand",
+   "body": "ShopKart's fraud model was trained in a notebook and copied to a server as model_final_v3_REAL.pkl. Nobody knows which data trained it, and when it starts blocking good customers, nobody can rebuild the previous version.",
+   "takeaway": "Hand-copied models cannot be trusted or rebuilt.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "By hand",
+     "items": [
+      "model_final_v3.pkl",
+      "unknown training data",
+      "no way back"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With MLOps",
+     "items": [
+      "registered version 14",
+      "linked data snapshot",
+      "one-click rollback"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Chaos vs control"
+   ]
+  },
+  {
+   "title": "MLOps: DevOps for machine learning",
+   "body": "MLOps applies DevOps habits to ML: version everything, automate testing and deployment, monitor in production. The difference is that ML has three moving parts, code, data and the trained model, not just code.",
+   "takeaway": "Code, data and models all need engineering.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Monitoring",
+      "sub": "drift, accuracy"
+     },
+     {
+      "label": "Deployment",
+      "sub": "serving, rollout"
+     },
+     {
+      "label": "Training",
+      "sub": "experiments, registry"
+     },
+     {
+      "label": "Data",
+      "sub": "versions, features"
+     }
+    ]
+   },
+   "captions": [
+    "MLOps covers the whole stack"
+   ]
+  },
+  {
+   "title": "Six steps that run as a loop",
+   "body": "Prepare data, train and track experiments, register the best model, test and deploy it, serve predictions, and monitor them. When monitoring finds the model getting worse, the loop starts again with fresh data.",
+   "takeaway": "Data, train, register, deploy, serve, monitor.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "prepare data",
+      "tone": "neutral"
+     },
+     {
+      "label": "train",
+      "tone": "neutral"
+     },
+     {
+      "label": "register",
+      "tone": "neutral"
+     },
+     {
+      "label": "deploy",
+      "tone": "warn"
+     },
+     {
+      "label": "serve",
+      "tone": "good"
+     },
+     {
+      "label": "monitor",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The ML lifecycle"
+   ]
+  },
+  {
+   "title": "ShopKart's next release, done properly",
+   "body": "The new fraud model is trained on data snapshot v12, logged as run #27 with its metrics, registered as version 15, tested automatically, deployed to 5% of traffic first, and watched for a day before full rollout.",
+   "takeaway": "Every step recorded and reversible.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Snapshot v12",
+      "sub": "data"
+     },
+     {
+      "label": "Run #27",
+      "sub": "tracked"
+     },
+     {
+      "label": "Model v15",
+      "sub": "registered"
+     },
+     {
+      "label": "5% canary",
+      "sub": "watched"
+     },
+     {
+      "label": "100%",
+      "sub": "released"
+     }
+    ],
+    "packet": "model"
+   },
+   "captions": [
+    "A safe, traceable release"
+   ]
+  },
+  {
+   "title": "Code, data and model: all versioned",
+   "body": "Code lives in Git. Data snapshots get version ids. Trained models are stored in a registry with links to the code commit and data snapshot that produced them. Any prediction can be traced back to exactly how its model was made.",
+   "takeaway": "Three things to version.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Code",
+      "text": "Git commit a3f9c2"
+     },
+     {
+      "title": "Data",
+      "text": "snapshot v12"
+     },
+     {
+      "title": "Model",
+      "text": "registry v15",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Every model has a full history"
+   ]
+  },
+  {
+   "title": "Start small, automate what hurts",
+   "body": "You do not need everything on day one. Start with experiment tracking and a model registry, then automate deployment, then add monitoring and retraining. Automate the step that causes the most pain first.",
+   "takeaway": "Grow MLOps step by step.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "track experiments",
+      "tone": "good"
+     },
+     {
+      "label": "model registry",
+      "tone": "good"
+     },
+     {
+      "label": "automated deploy",
+      "tone": "neutral"
+     },
+     {
+      "label": "monitoring",
+      "tone": "neutral"
+     },
+     {
+      "label": "auto retrain",
+      "tone": "neutral"
+     }
+    ]
+   },
+   "captions": [
+    "A sensible order to adopt"
+   ]
+  },
+  {
+   "title": "MLOps in one picture",
+   "body": "Versioned data and code produce tracked experiments; the best model is registered, tested and deployed safely, served to users, and monitored. When it drifts, the loop retrains it.",
+   "takeaway": "A repeatable, monitored model lifecycle.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Data + code",
+      "sub": "versioned"
+     },
+     {
+      "label": "Experiments",
+      "sub": "tracked"
+     },
+     {
+      "label": "Registry",
+      "sub": "approved"
+     },
+     {
+      "label": "Serving",
+      "sub": "live"
+     },
+     {
+      "label": "Monitoring",
+      "sub": "drift"
+     }
+    ],
+    "packet": "model"
+   },
+   "captions": [
+    "The MLOps loop"
+   ]
+  }
+ ]
+}

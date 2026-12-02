@@ -1,0 +1,241 @@
+{
+ "slug": "mlops-serving",
+ "title": "Model Serving & Inference",
+ "summary": "Put a trained model to work: real-time APIs and overnight batch scoring.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "Ship & Run Models",
+ "moduleSummary": "Test, deploy, serve and monitor models in production.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A model that only lives in a notebook",
+   "body": "The fraud model works perfectly in a notebook, but checkout needs a fraud score for each order within 50 milliseconds. A notebook cannot answer requests from the website.",
+   "takeaway": "A model is useless until it can answer requests.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "In a notebook",
+     "items": [
+      "runs by hand",
+      "one at a time",
+      "no API"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Served",
+     "items": [
+      "HTTP API",
+      "1,000s per second",
+      "scales with traffic"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "From notebook to service"
+   ]
+  },
+  {
+   "title": "Inference: putting a trained model to work",
+   "body": "Inference means using a trained model to make predictions on new data. Serving is the system that does this reliably: it loads the model, receives inputs, computes features and returns predictions.",
+   "takeaway": "Serving makes predictions available.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Input",
+      "sub": "new order"
+     },
+     {
+      "label": "Features",
+      "sub": "from store"
+     },
+     {
+      "label": "Model",
+      "sub": "scores"
+     },
+     {
+      "label": "Prediction",
+      "sub": "fraud 0.03"
+     }
+    ],
+    "packet": "order",
+    "returnPacket": "score"
+   },
+   "captions": [
+    "Input in, prediction out"
+   ]
+  },
+  {
+   "title": "Real-time: a score back in about 30 ms",
+   "body": "Checkout calls POST /score with the order. The service fetches the user's features from the online feature store (3 ms), runs the model (15 ms), and returns a score in about 30 ms total, well inside checkout's 50 ms budget.",
+   "takeaway": "Every millisecond counts in online serving.",
+   "scene": {
+    "type": "bars",
+    "title": "milliseconds",
+    "bars": [
+     {
+      "label": "network",
+      "value": 8
+     },
+     {
+      "label": "features",
+      "value": 3
+     },
+     {
+      "label": "model",
+      "value": 15
+     },
+     {
+      "label": "other",
+      "value": 4
+     },
+     {
+      "label": "budget",
+      "value": 50,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "30 ms used of a 50 ms budget"
+   ]
+  },
+  {
+   "title": "Diwali sale: more traffic, more replicas",
+   "body": "Normal traffic is 200 orders a second, handled by 4 replicas of the scoring service. On sale night it reaches 1,500 per second, so the autoscaler adds replicas up to 30, then removes them after midnight.",
+   "takeaway": "Scale replicas with traffic.",
+   "scene": {
+    "type": "bars",
+    "title": "replicas",
+    "bars": [
+     {
+      "label": "normal day",
+      "value": 4
+     },
+     {
+      "label": "sale peak",
+      "value": 30,
+      "highlight": true
+     },
+     {
+      "label": "after midnight",
+      "value": 6
+     }
+    ]
+   },
+   "captions": [
+    "Replicas follow the load"
+   ]
+  },
+  {
+   "title": "Batch: a whole week scored overnight",
+   "body": "Some predictions are not urgent: a weekly \"likely to stop buying\" score for every customer. A batch job reads 8 million customers at 2 am, scores them all in parallel, and writes results to a table for the marketing team.",
+   "takeaway": "Batch scoring is cheap and simple when nobody is waiting.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "2 am trigger",
+      "sub": "schedule"
+     },
+     {
+      "label": "Read",
+      "sub": "8M customers"
+     },
+     {
+      "label": "Score",
+      "sub": "in parallel"
+     },
+     {
+      "label": "Results table",
+      "sub": "for marketing"
+     }
+    ],
+    "packet": "batch"
+   },
+   "captions": [
+    "Millions scored overnight"
+   ]
+  },
+  {
+   "title": "Online or batch? Ask who is waiting",
+   "body": "If a person or system is waiting for the answer, like checkout, serve online with low latency. If results can be ready by morning, like weekly churn scores, use batch: cheaper, simpler and easier to debug.",
+   "takeaway": "Waiting users need online; reports can be batch.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Online",
+     "items": [
+      "checkout fraud score",
+      "answer in ms",
+      "always-on service"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Batch",
+     "items": [
+      "weekly churn scores",
+      "ready by morning",
+      "runs then stops"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Choose by who waits"
+   ]
+  },
+  {
+   "title": "Two ways to serve one model",
+   "body": "The same registered model can be served both ways: a real-time API for live decisions and a batch job for bulk scoring. Both load the same version from the registry and the same features from the feature store.",
+   "takeaway": "One model, two serving modes.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "reg",
+      "label": "Registry v15",
+      "x": 0,
+      "y": 1.4
+     },
+     {
+      "id": "api",
+      "label": "Real-time API",
+      "x": -2.6,
+      "y": -1
+     },
+     {
+      "id": "bat",
+      "label": "Batch job",
+      "x": 2.6,
+      "y": -1
+     }
+    ],
+    "edges": [
+     [
+      "reg",
+      "api"
+     ],
+     [
+      "reg",
+      "bat"
+     ]
+    ],
+    "path": [
+     "reg",
+     "api"
+    ],
+    "packet": "model"
+   },
+   "captions": [
+    "Same model, two uses"
+   ]
+  }
+ ]
+}

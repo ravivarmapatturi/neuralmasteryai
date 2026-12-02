@@ -1,0 +1,221 @@
+{
+ "slug": "aiops-prediction",
+ "title": "Predictive Insights & Capacity Forecasting",
+ "summary": "Use trends to see failures and capacity limits before they happen.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "03",
+ "moduleTitle": "Predict, Heal & Learn",
+ "moduleSummary": "See problems coming, fix them automatically, and learn from each one.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Last year: a full disk at 03:00",
+   "body": "Last year the order database disk filled up at 03:00 on the third sale night. Orders stopped for 40 minutes. Looking back, the disk had been growing 4% a day for two weeks; anyone could have seen it coming.",
+   "takeaway": "Many outages are visible days ahead.",
+   "scene": {
+    "type": "bars",
+    "title": "disk used %",
+    "bars": [
+     {
+      "label": "day 1",
+      "value": 52
+     },
+     {
+      "label": "day 5",
+      "value": 68
+     },
+     {
+      "label": "day 9",
+      "value": 84
+     },
+     {
+      "label": "day 12",
+      "value": 100,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Steady growth until full"
+   ]
+  },
+  {
+   "title": "Use the past to see what's coming",
+   "body": "Predictive AIOps fits a trend to history and projects it forward. It answers questions like \"when will this disk be full?\" or \"how many servers will the sale peak need?\" in time to act.",
+   "takeaway": "Project the trend before it hurts.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "History",
+      "sub": "past weeks"
+     },
+     {
+      "label": "Trend model",
+      "sub": "growth + season"
+     },
+     {
+      "label": "Forecast",
+      "sub": "next 14 days"
+     },
+     {
+      "label": "Warning",
+      "sub": "act now"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "From history to early warning"
+   ]
+  },
+  {
+   "title": "Find the trend, extend it, find the limit",
+   "body": "The model finds the growth rate (4% a day) and weekly pattern, extends the line into the future, and finds where it crosses the limit (100% disk). Here that is 4 days away, so the warning fires today.",
+   "takeaway": "Where the line meets the limit is your deadline.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "today 84%",
+      "tone": "warn"
+     },
+     {
+      "label": "+2 days 92%",
+      "tone": "warn"
+     },
+     {
+      "label": "+4 days 100%",
+      "tone": "bad"
+     },
+     {
+      "label": "act before",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The forecast shows the deadline"
+   ]
+  },
+  {
+   "title": "Act early: expand, renew, scale out and back",
+   "body": "With warnings days ahead, teams act calmly: grow the disk, renew a certificate before it expires, add servers before the sale and remove them after it ends.\n\nPlanned changes in daytime beat emergency fixes at 3 am.",
+   "takeaway": "Predictions buy time for calm fixes.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Expand disk",
+      "text": "before it fills",
+      "tone": "good"
+     },
+     {
+      "title": "Renew certificate",
+      "text": "14 days early",
+      "tone": "good"
+     },
+     {
+      "title": "Scale out",
+      "text": "before the sale"
+     },
+     {
+      "title": "Scale back",
+      "text": "after the sale"
+     }
+    ]
+   },
+   "captions": [
+    "Four early actions"
+   ]
+  },
+  {
+   "title": "Failure prediction and capacity planning",
+   "body": "Failure prediction spots components heading for trouble, like a disk with rising error counts. Capacity planning forecasts demand, like orders per minute during the sale, and sizes the system for it.",
+   "takeaway": "Predict breakdowns and predict demand.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Failure prediction",
+     "items": [
+      "which part will fail",
+      "disk errors rising",
+      "days ahead"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Capacity planning",
+     "items": [
+      "how much is needed",
+      "sale-night traffic",
+      "weeks ahead"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two kinds of prediction"
+   ]
+  },
+  {
+   "title": "A forecast is a range, not a promise",
+   "body": "Forecasts are uncertain: \"full in 3 to 6 days, most likely 4\". A surprise marketing push can bend the trend. Plan for the pessimistic end of the range, and re-check forecasts every day as new data arrives.",
+   "takeaway": "Plan for the range.",
+   "scene": {
+    "type": "bars",
+    "title": "days until full",
+    "bars": [
+     {
+      "label": "optimistic",
+      "value": 6
+     },
+     {
+      "label": "likely",
+      "value": 4
+     },
+     {
+      "label": "pessimistic",
+      "value": 3,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Plan for the earliest date"
+   ]
+  },
+  {
+   "title": "Predictive insights in one picture",
+   "body": "History feeds trend models that forecast usage and failures. Where a forecast crosses a limit, a warning goes out early enough to fix things calmly, and outages that were coming never happen.",
+   "takeaway": "See it coming, fix it early.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "History",
+      "sub": "metrics"
+     },
+     {
+      "label": "Forecast",
+      "sub": "trend + range"
+     },
+     {
+      "label": "Limit check",
+      "sub": "when crossed"
+     },
+     {
+      "label": "Early fix",
+      "sub": "daytime, calm"
+     }
+    ],
+    "packet": "trend"
+   },
+   "captions": [
+    "Prevention instead of firefighting"
+   ]
+  }
+ ]
+}

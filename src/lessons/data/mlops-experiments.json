@@ -1,0 +1,219 @@
+{
+ "slug": "mlops-experiments",
+ "title": "Experiment Tracking & Reproducibility",
+ "summary": "Log every training run so the best one can be found, compared and rebuilt.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "Build & Track Models",
+ "moduleSummary": "Version data, track experiments and govern models.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Forty tries, and no record",
+   "body": "A data scientist tries 40 combinations of settings over two weeks. One of them scored best, but the notes say only \"try lr 0.01??\". Nobody can say which run it was or reproduce it.",
+   "takeaway": "Untracked experiments are lost experiments.",
+   "scene": {
+    "type": "bars",
+    "title": "runs",
+    "bars": [
+     {
+      "label": "tried",
+      "value": 40
+     },
+     {
+      "label": "recorded",
+      "value": 3,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Forty runs, three remembered"
+   ]
+  },
+  {
+   "title": "Log every run, automatically",
+   "body": "Experiment tracking tools like MLflow record each training run automatically: settings, code version, data version, metrics, charts and the model file. Runs can be searched and compared side by side.",
+   "takeaway": "Every run is saved and searchable.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Training script",
+      "sub": "runs"
+     },
+     {
+      "label": "Tracker",
+      "sub": "MLflow"
+     },
+     {
+      "label": "Run record",
+      "sub": "params + metrics"
+     },
+     {
+      "label": "Compare",
+      "sub": "side by side"
+     }
+    ],
+    "packet": "run"
+   },
+   "captions": [
+    "The script logs itself"
+   ]
+  },
+  {
+   "title": "What gets logged for each run",
+   "body": "Parameters (learning rate 0.01, 300 trees), metrics (precision 0.91, recall 0.84), the Git commit, the data snapshot id, the environment (library versions), and artifacts like the model file and charts.",
+   "takeaway": "Log inputs, outputs and environment.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Parameters",
+      "text": "lr 0.01, 300 trees"
+     },
+     {
+      "title": "Metrics",
+      "text": "precision 0.91",
+      "tone": "good"
+     },
+     {
+      "title": "Code + data",
+      "text": "commit a3f9c2, v12"
+     },
+     {
+      "title": "Environment",
+      "text": "Python 3.12, xgboost 2.1"
+     },
+     {
+      "title": "Artifacts",
+      "text": "model file, charts"
+     }
+    ]
+   },
+   "captions": [
+    "A complete run record"
+   ]
+  },
+  {
+   "title": "Run #27 wins",
+   "body": "Sorting the 40 runs by recall at 1% false alarms, run #27 is best: it catches 84% of fraud while flagging only 1 in 100 good orders. Because it is fully logged, it can be rebuilt and registered.",
+   "takeaway": "Compare fairly, choose clearly.",
+   "scene": {
+    "type": "bars",
+    "title": "fraud caught at 1% false alarms (%)",
+    "bars": [
+     {
+      "label": "run #12",
+      "value": 71
+     },
+     {
+      "label": "run #19",
+      "value": 78
+     },
+     {
+      "label": "run #27",
+      "value": 84,
+      "highlight": true
+     },
+     {
+      "label": "run #33",
+      "value": 80
+     }
+    ]
+   },
+   "captions": [
+    "Run #27 is clearly best"
+   ]
+  },
+  {
+   "title": "Precision, recall and false alarms",
+   "body": "Precision: of the orders flagged as fraud, how many really were. Recall: of all real fraud, how much was caught. Raising recall usually adds false alarms that annoy good customers, so teams pick a threshold that balances both.",
+   "takeaway": "Choose the balance the business needs.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "High precision",
+     "items": [
+      "few good orders blocked",
+      "some fraud slips through"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "High recall",
+     "items": [
+      "catches most fraud",
+      "more good orders blocked"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "A trade-off, not a free win"
+   ]
+  },
+  {
+   "title": "Same inputs, same result",
+   "body": "Reproducibility means running the same code, data and environment gives the same model. Fix random seeds, pin library versions, record the data snapshot, and use containers for the environment.",
+   "takeaway": "Pin everything that can change.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Random seed",
+      "text": "fixed: 42"
+     },
+     {
+      "title": "Libraries",
+      "text": "pinned versions"
+     },
+     {
+      "title": "Data",
+      "text": "snapshot id"
+     },
+     {
+      "title": "Container",
+      "text": "same image",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Four things to pin"
+   ]
+  },
+  {
+   "title": "Every run logged, every result repeatable",
+   "body": "With tracking, every training run is recorded with its settings, data, code and metrics. The best one is easy to find, explain and rebuild, and it can move on to the registry with confidence.",
+   "takeaway": "Tracked runs feed the registry.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Many runs",
+      "sub": "logged"
+     },
+     {
+      "label": "Compare",
+      "sub": "metrics"
+     },
+     {
+      "label": "Best run",
+      "sub": "#27"
+     },
+     {
+      "label": "Registry",
+      "sub": "next step"
+     }
+    ],
+    "packet": "run"
+   },
+   "captions": [
+    "From experiments to a chosen model"
+   ]
+  }
+ ]
+}

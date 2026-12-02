@@ -1,0 +1,248 @@
+{
+ "slug": "aiops-rca",
+ "title": "Automated Root Cause Analysis",
+ "summary": "Follow dependencies and changes back to the most likely cause of an incident.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Detect & Diagnose",
+ "moduleSummary": "Turn alert storms into one incident and find the cause.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A 14-person bridge call, guessing",
+   "body": "In the old way, every team joins a call: \"is it the database?\", \"is it the network?\". Each team checks its own dashboards. It takes 90 minutes to agree that a config change broke payments.",
+   "takeaway": "Guessing is slow.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "20:15 call opens",
+      "tone": "bad"
+     },
+     {
+      "label": "20:40 DB team checks",
+      "tone": "neutral"
+     },
+     {
+      "label": "21:05 network checks",
+      "tone": "neutral"
+     },
+     {
+      "label": "21:45 config found",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Ninety minutes of guessing"
+   ]
+  },
+  {
+   "title": "Follow the chain back to where it started",
+   "body": "Problems spread along dependencies: if payment is slow, checkout and the app fail too. Root cause analysis walks the dependency graph backwards to the earliest, most upstream component that went wrong.",
+   "takeaway": "Symptoms spread downstream; causes sit upstream.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "app",
+      "label": "Mobile app",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "ck",
+      "label": "Checkout",
+      "x": -1,
+      "y": 0
+     },
+     {
+      "id": "pay",
+      "label": "Payment",
+      "x": 1.4,
+      "y": 0
+     },
+     {
+      "id": "cfg",
+      "label": "Config v7.3",
+      "x": 3.5,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "app",
+      "ck"
+     ],
+     [
+      "ck",
+      "pay"
+     ],
+     [
+      "pay",
+      "cfg"
+     ]
+    ],
+    "path": [
+     "app",
+     "ck",
+     "pay",
+     "cfg"
+    ],
+    "packet": "trace back"
+   },
+   "captions": [
+    "Walk back from symptom to source"
+   ]
+  },
+  {
+   "title": "Three inputs, one ranked answer",
+   "body": "The engine combines three inputs: the dependency map (who calls whom), timing (what went wrong first), and recent changes (deploys and config edits). It outputs a ranked list of likely causes with a confidence score.",
+   "takeaway": "Topology + timing + changes = ranked causes.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Dependency map",
+      "sub": "who calls whom"
+     },
+     {
+      "label": "Timing",
+      "sub": "what broke first"
+     },
+     {
+      "label": "Changes",
+      "sub": "deploys, configs"
+     },
+     {
+      "label": "Ranked causes",
+      "sub": "with scores"
+     }
+    ],
+    "packet": "evidence"
+   },
+   "captions": [
+    "Three kinds of evidence combine"
+   ]
+  },
+  {
+   "title": "Tracing the Diwali outage back to config v7.3",
+   "body": "Payment errors started at 20:14, one minute after config v7.3 cut the database connection pool from 200 to 20. Everything downstream failed after that. The engine ranks \"payment config v7.3\" first with 87% confidence.",
+   "takeaway": "The top cause comes with evidence.",
+   "scene": {
+    "type": "bars",
+    "title": "cause confidence %",
+    "bars": [
+     {
+      "label": "config v7.3",
+      "value": 87,
+      "highlight": true
+     },
+     {
+      "label": "database",
+      "value": 8
+     },
+     {
+      "label": "network",
+      "value": 3
+     },
+     {
+      "label": "app release",
+      "value": 2
+     }
+    ]
+   },
+   "captions": [
+    "Config v7.3 is the clear favourite"
+   ]
+  },
+  {
+   "title": "Dependency mapping and probable cause",
+   "body": "Dependency maps come from traces (who actually calls whom) and the service catalogue. Probable cause scoring weighs how early each component failed, how central it is, and whether it changed recently.",
+   "takeaway": "Maps from traces, scores from evidence.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Dependency mapping",
+     "items": [
+      "built from traces",
+      "shows who calls whom",
+      "kept up to date"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Probable cause",
+     "items": [
+      "earliest failure",
+      "most central",
+      "recent change"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two parts of RCA"
+   ]
+  },
+  {
+   "title": "Probable, not proven",
+   "body": "The engine gives the most likely cause, not certainty. Two changes at the same minute, or a missing dependency in the map, can point it the wrong way. Engineers confirm before taking big actions, and record whether the suggestion was right.",
+   "takeaway": "Treat it as a strong hint.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Show evidence",
+      "text": "why this cause",
+      "tone": "good"
+     },
+     {
+      "title": "Human confirms",
+      "text": "before big actions"
+     },
+     {
+      "title": "Record outcome",
+      "text": "right or wrong",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Hints, not verdicts"
+   ]
+  },
+  {
+   "title": "Root cause analysis in one picture",
+   "body": "Correlated alerts plus the dependency map, timing and recent changes go into the engine. It walks back to the source and ranks causes, so engineers start with the right suspect.",
+   "takeaway": "Start the investigation at the right place.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Incident",
+      "sub": "correlated alerts"
+     },
+     {
+      "label": "Walk back",
+      "sub": "dependency map"
+     },
+     {
+      "label": "Weigh",
+      "sub": "timing + changes"
+     },
+     {
+      "label": "Answer",
+      "sub": "config v7.3, 87%"
+     }
+    ],
+    "packet": "incident"
+   },
+   "captions": [
+    "From incident to likely cause"
+   ]
+  }
+ ]
+}

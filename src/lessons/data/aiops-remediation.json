@@ -1,0 +1,226 @@
+{
+ "slug": "aiops-remediation",
+ "title": "Automated Remediation (Self-Healing)",
+ "summary": "Let the platform run safe, verified fixes, with humans approving risky ones.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "03",
+ "moduleTitle": "Predict, Heal & Learn",
+ "moduleSummary": "See problems coming, fix them automatically, and learn from each one.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Diwali sale, 20:15: the fix is all by hand",
+   "body": "Even after finding config v7.3, an engineer has to log in, find the previous version, roll it back, and watch the graphs. Under pressure at night, that takes 25 minutes and a typo could make it worse.",
+   "takeaway": "Manual fixes are slow and risky.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "cause found",
+      "tone": "neutral"
+     },
+     {
+      "label": "log in",
+      "tone": "neutral"
+     },
+     {
+      "label": "find old config",
+      "tone": "warn"
+     },
+     {
+      "label": "roll back by hand",
+      "tone": "warn"
+     },
+     {
+      "label": "25 min later",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Many manual steps under stress"
+   ]
+  },
+  {
+   "title": "Self-healing: the platform runs the fix",
+   "body": "Automated remediation turns known fixes into runbooks the platform can execute: restart a stuck pod, roll back a bad config, add servers, clear a full queue. It runs them in seconds, the same way every time.",
+   "takeaway": "Known fixes become automatic.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Incident",
+      "sub": "known type"
+     },
+     {
+      "label": "Runbook",
+      "sub": "tested steps"
+     },
+     {
+      "label": "Execute",
+      "sub": "seconds"
+     },
+     {
+      "label": "Healthy",
+      "sub": "errors drop"
+     }
+    ],
+    "packet": "fix"
+   },
+   "captions": [
+    "A tested fix runs automatically"
+   ]
+  },
+  {
+   "title": "Trigger, check the risk, fix, verify",
+   "body": "A trigger (incident type plus cause) selects a runbook. A risk check decides: low risk runs automatically, high risk asks a human. After the fix, the platform verifies the metrics recovered, and rolls back if they did not.",
+   "takeaway": "Every automatic fix is checked before and after.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Trigger",
+      "sub": "cause matched"
+     },
+     {
+      "label": "Risk check",
+      "sub": "low or high"
+     },
+     {
+      "label": "Fix",
+      "sub": "run runbook"
+     },
+     {
+      "label": "Verify",
+      "sub": "metrics ok?"
+     }
+    ],
+    "packet": "incident"
+   },
+   "captions": [
+    "Four guarded steps"
+   ]
+  },
+  {
+   "title": "The v7.3 rollback, approved in one click",
+   "body": "A config rollback in production is marked high risk, so at 20:17 the on-call engineer gets a message: \"Roll back payment config to v7.2? Evidence: errors started 1 min after v7.3.\" She clicks approve; errors fall to 0.1% by 20:20.",
+   "takeaway": "Humans approve; machines execute.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "20:16 cause found",
+      "tone": "warn"
+     },
+     {
+      "label": "20:17 approval asked",
+      "tone": "neutral"
+     },
+     {
+      "label": "20:17 approved",
+      "tone": "good"
+     },
+     {
+      "label": "20:18 rollback",
+      "tone": "good"
+     },
+     {
+      "label": "20:20 healthy",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "One click instead of 25 minutes"
+   ]
+  },
+  {
+   "title": "Runbook automation and human-in-the-loop",
+   "body": "Runbook automation runs well-understood fixes with no person needed, like restarting a crashed pod. Human-in-the-loop adds an approval step for changes that could cause harm, such as rollbacks or deleting data.",
+   "takeaway": "Automate the safe, approve the risky.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Fully automatic",
+     "items": [
+      "restart a pod",
+      "add a server",
+      "clear temp files"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Human approves",
+     "items": [
+      "roll back production",
+      "fail over a region",
+      "delete data"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Match autonomy to risk"
+   ]
+  },
+  {
+   "title": "Verify every fix, and have a way back",
+   "body": "A fix that is not checked can make things worse. Each runbook defines what \"healthy\" means (errors under 0.5% for 5 minutes) and how to undo itself. Rate-limit automation so a bug cannot restart every server at once.",
+   "takeaway": "Check results, keep an undo, limit blast radius.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Health check",
+      "text": "errors < 0.5% for 5 min",
+      "tone": "good"
+     },
+     {
+      "title": "Undo step",
+      "text": "for every action"
+     },
+     {
+      "title": "Rate limit",
+      "text": "max 3 actions/hour",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Three safety rules"
+   ]
+  },
+  {
+   "title": "Self-healing in one picture",
+   "body": "Incidents with a known cause trigger tested runbooks. Low-risk fixes run straight away, risky ones wait for one-click approval, and every fix is verified and can be undone.",
+   "takeaway": "Fast, safe, verified fixes.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Known cause",
+      "sub": "from RCA"
+     },
+     {
+      "label": "Runbook",
+      "sub": "tested"
+     },
+     {
+      "label": "Approve?",
+      "sub": "if risky"
+     },
+     {
+      "label": "Verify",
+      "sub": "or undo"
+     }
+    ],
+    "packet": "incident"
+   },
+   "captions": [
+    "From cause to verified fix"
+   ]
+  }
+ ]
+}

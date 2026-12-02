@@ -1,0 +1,215 @@
+{
+ "slug": "mlops-drift",
+ "title": "Drift Detection & Monitoring",
+ "summary": "Notice when the world changes under a model, and decide when to retrain.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "Ship & Run Models",
+ "moduleSummary": "Test, deploy, serve and monitor models in production.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "January: same model, a changed world",
+   "body": "In January the fraud model's performance drops: it misses new scams that use gift cards. The model did not change; the world did. Customer behaviour after Diwali, and new fraud tricks, look different from the training data.",
+   "takeaway": "Models age as the world moves on.",
+   "scene": {
+    "type": "bars",
+    "title": "fraud recall (%)",
+    "bars": [
+     {
+      "label": "November",
+      "value": 84
+     },
+     {
+      "label": "December",
+      "value": 80
+     },
+     {
+      "label": "January",
+      "value": 66,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Performance slides over time"
+   ]
+  },
+  {
+   "title": "Two kinds of drift",
+   "body": "Data drift: the inputs change, for example many more gift-card orders than in training. Concept drift: the relationship changes, for example the same order pattern now means fraud when it did not before.",
+   "takeaway": "Inputs can change, and so can their meaning.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Data drift",
+     "items": [
+      "input mix changes",
+      "gift cards 5% to 30%",
+      "detectable at once"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Concept drift",
+     "items": [
+      "meaning changes",
+      "new fraud tricks",
+      "needs true labels"
+     ],
+     "tone": "bad"
+    }
+   },
+   "captions": [
+    "Two different problems"
+   ]
+  },
+  {
+   "title": "Monitoring: compare today with training",
+   "body": "The monitor compares the distribution of each input today with the training data using statistics like PSI. It also tracks prediction scores and, when true outcomes arrive (chargebacks after 30 days), real accuracy.",
+   "takeaway": "Watch inputs, outputs and outcomes.",
+   "scene": {
+    "type": "bars",
+    "title": "drift score (PSI)",
+    "bars": [
+     {
+      "label": "order value",
+      "value": 0.04
+     },
+     {
+      "label": "device type",
+      "value": 0.06
+     },
+     {
+      "label": "payment method",
+      "value": 0.41,
+      "highlight": true
+     },
+     {
+      "label": "country",
+      "value": 0.03
+     }
+    ]
+   },
+   "captions": [
+    "Payment method has drifted a lot"
+   ]
+  },
+  {
+   "title": "Alert, retrain, canary",
+   "body": "Payment-method drift passes the 0.25 threshold, so an alert fires. Continuous training retrains on the last 60 days, the new model beats the old one on recent data, and it goes out through a 5% canary before full rollout.",
+   "takeaway": "Drift triggers a guarded retrain.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Drift alert",
+      "sub": "PSI 0.41"
+     },
+     {
+      "label": "Retrain",
+      "sub": "last 60 days"
+     },
+     {
+      "label": "Evaluate",
+      "sub": "beats current"
+     },
+     {
+      "label": "Canary",
+      "sub": "5% first"
+     }
+    ],
+    "packet": "signal"
+   },
+   "captions": [
+    "From alert to safe update"
+   ]
+  },
+  {
+   "title": "Watch the inputs and the answers",
+   "body": "Input monitoring catches change early, before labels arrive. Output monitoring watches the share of orders flagged and score distributions. Outcome monitoring confirms real accuracy later. Together they give early warning and proof.",
+   "takeaway": "Early signals plus final proof.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Inputs",
+      "text": "feature distributions"
+     },
+     {
+      "title": "Outputs",
+      "text": "flag rate, scores",
+      "tone": "warn"
+     },
+     {
+      "title": "Outcomes",
+      "text": "true accuracy, later",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three things to monitor"
+   ]
+  },
+  {
+   "title": "Not every drift needs a retrain",
+   "body": "A sale week shifts many inputs but the model may still be accurate. Retraining on unusual data can even make it worse. Check whether accuracy actually dropped, and whether the change is lasting, before retraining.",
+   "takeaway": "Drift is a question, not an order.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Retrain",
+     "items": [
+      "accuracy dropped",
+      "change is lasting"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Wait",
+     "items": [
+      "seasonal blip",
+      "accuracy still fine"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Judge before acting"
+   ]
+  },
+  {
+   "title": "Drift in one loop",
+   "body": "Monitors compare live data and predictions with training. Significant, lasting drift with lower accuracy triggers retraining, which flows through the same tests and canary as any release.",
+   "takeaway": "Monitor, decide, retrain, release.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Live data",
+      "sub": "monitored"
+     },
+     {
+      "label": "Drift check",
+      "sub": "inputs + outputs"
+     },
+     {
+      "label": "Decide",
+      "sub": "lasting? worse?"
+     },
+     {
+      "label": "Retrain",
+      "sub": "via CI/CD/CT"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "The drift loop"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "slug": "mlops-versioning",
+ "title": "Data & Feature Versioning",
+ "summary": "Know exactly which data trained a model, and share features between training and serving.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "Build & Track Models",
+ "moduleSummary": "Version data, track experiments and govern models.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Which data trained this model?",
+   "body": "The fraud model suddenly blocks many good customers. To debug, the team needs the exact data it was trained on, but the training table has been overwritten every night since. The evidence is gone.",
+   "takeaway": "Without data versions, you cannot debug a model.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "model trained",
+      "tone": "neutral"
+     },
+     {
+      "label": "table overwritten",
+      "tone": "bad"
+     },
+     {
+      "label": "model misbehaves",
+      "tone": "bad"
+     },
+     {
+      "label": "data lost",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "The training data no longer exists"
+   ]
+  },
+  {
+   "title": "Version the data, and share the features",
+   "body": "Data versioning saves a snapshot (or a pointer to one) for every training run, like Git for datasets. A feature store keeps computed features, such as \"orders in the last hour per user\", in one place for both training and live predictions.",
+   "takeaway": "Snapshots for history, a feature store for consistency.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Data versioning",
+     "items": [
+      "snapshot per training run",
+      "tools: DVC, lakeFS, Delta",
+      "rebuild any model"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Feature store",
+     "items": [
+      "features defined once",
+      "same values offline + online",
+      "shared across teams"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two complementary tools"
+   ]
+  },
+  {
+   "title": "From raw logs to one shared feature",
+   "body": "Raw order logs are turned into a feature, \"orders_last_hour\", by one tested piece of code. The feature store writes it to an offline store for training and an online store (fast, like Redis) for real-time scoring.",
+   "takeaway": "One definition, two stores.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Order logs",
+      "sub": "raw"
+     },
+     {
+      "label": "Feature code",
+      "sub": "tested"
+     },
+     {
+      "label": "Offline store",
+      "sub": "training"
+     },
+     {
+      "label": "Online store",
+      "sub": "live scoring"
+     }
+    ],
+    "packet": "feature"
+   },
+   "captions": [
+    "Define once, use twice"
+   ]
+  },
+  {
+   "title": "Snapshots v11 and v12 at ShopKart",
+   "body": "Model v14 was trained on snapshot v11 (October). Model v15 on snapshot v12 (November, with Diwali traffic). Comparing the two snapshots shows v12 has three times more first-time buyers, which explains v15's different behaviour.",
+   "takeaway": "Comparable snapshots explain model changes.",
+   "scene": {
+    "type": "bars",
+    "title": "first-time buyers (%)",
+    "bars": [
+     {
+      "label": "snapshot v11",
+      "value": 9
+     },
+     {
+      "label": "snapshot v12",
+      "value": 27,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "The data changed, so the model changed"
+   ]
+  },
+  {
+   "title": "Training/serving skew, and the cure",
+   "body": "Skew happens when a feature is computed one way for training (in a Python notebook) and another way in production (in Java), so the live model sees different numbers than it learned from. A feature store prevents this by computing features once.",
+   "takeaway": "Same code for training and serving.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Two code paths",
+     "items": [
+      "notebook vs Java",
+      "values drift apart",
+      "silent accuracy loss"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Feature store",
+     "items": [
+      "one definition",
+      "identical values",
+      "no skew"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Skew is a silent bug"
+   ]
+  },
+  {
+   "title": "Snapshots cost space; features need care",
+   "body": "Keeping every snapshot forever is expensive; keep the ones linked to registered models and delete the rest after a while. Features also need owners, tests and documentation, or the store fills with half-broken duplicates.",
+   "takeaway": "Version with purpose.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Retention",
+      "text": "keep snapshots of real models",
+      "tone": "warn"
+     },
+     {
+      "title": "Owners",
+      "text": "one team per feature"
+     },
+     {
+      "title": "Tests",
+      "text": "check feature values",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Housekeeping matters"
+   ]
+  },
+  {
+   "title": "Data and features, versioned and shared",
+   "body": "Every training run points to an exact data snapshot, and every feature is computed by one shared definition used in both training and serving. Models can be rebuilt and debugged at any time.",
+   "takeaway": "Reproducible data, consistent features.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Model v15",
+      "sub": "registry"
+     },
+     {
+      "label": "Training run #27",
+      "sub": "tracked"
+     },
+     {
+      "label": "Snapshot v12",
+      "sub": "exact data"
+     },
+     {
+      "label": "Feature store",
+      "sub": "shared features"
+     }
+    ]
+   },
+   "captions": [
+    "Everything traceable"
+   ]
+  }
+ ]
+}

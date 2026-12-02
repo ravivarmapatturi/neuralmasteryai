@@ -1,0 +1,226 @@
+{
+ "slug": "aiops-anomaly",
+ "title": "Dynamic Baselining & Anomaly Detection",
+ "summary": "Learn what normal looks like for each metric and flag what is truly unusual.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Detect & Diagnose",
+ "moduleSummary": "Turn alert storms into one incident and find the cause.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Fixed rules: wrong alarm, missed alarm",
+   "body": "A fixed rule \"alert if CPU above 80%\" fires every evening during normal sale traffic, so people ignore it. Meanwhile payment latency slowly creeps from 200 ms to 600 ms, never crossing its fixed 1-second rule, and nobody is warned.",
+   "takeaway": "Fixed thresholds both cry wolf and stay silent.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Fixed rule",
+     "items": [
+      "fires every busy evening",
+      "misses slow creep",
+      "same limit all day"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Learned baseline",
+     "items": [
+      "busy evenings are normal",
+      "creep is flagged",
+      "limit follows the pattern"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Fixed rules fail both ways"
+   ]
+  },
+  {
+   "title": "Learn normal, then spot the odd",
+   "body": "Dynamic baselining learns each metric's normal pattern from weeks of history: busier evenings, quieter nights, bigger weekends. Anomaly detection then flags values that fall outside the expected range for that time.",
+   "takeaway": "Normal depends on the time.",
+   "scene": {
+    "type": "bars",
+    "title": "expected checkouts per minute",
+    "bars": [
+     {
+      "label": "3 am",
+      "value": 40
+     },
+     {
+      "label": "11 am",
+      "value": 300
+     },
+     {
+      "label": "8 pm",
+      "value": 900,
+      "highlight": true
+     },
+     {
+      "label": "11 pm",
+      "value": 500
+     }
+    ]
+   },
+   "captions": [
+    "Each hour has its own normal"
+   ]
+  },
+  {
+   "title": "Learn the pattern, draw a band, compare",
+   "body": "The model learns the seasonal pattern, predicts the expected value for each minute, and draws a band around it (say expected plus or minus 3 standard deviations). A point outside the band is an anomaly.",
+   "takeaway": "Predict, band, compare.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "History",
+      "sub": "6 weeks"
+     },
+     {
+      "label": "Model",
+      "sub": "learn seasonality"
+     },
+     {
+      "label": "Band",
+      "sub": "expected +/- 3 sd"
+     },
+     {
+      "label": "Compare",
+      "sub": "outside = anomaly"
+     }
+    ],
+    "packet": "metric"
+   },
+   "captions": [
+    "Build the band from history"
+   ]
+  },
+  {
+   "title": "20:14: the creep is caught, the busy CPU isn't",
+   "body": "At 20:14 CPU is 88%, but for Diwali evenings the band reaches 92%, so no alert. Payment latency is 450 ms against an expected 210 ms with a band up to 300 ms: anomaly. The right thing alerts.",
+   "takeaway": "Context decides what is odd.",
+   "scene": {
+    "type": "bars",
+    "title": "value vs band top",
+    "bars": [
+     {
+      "label": "CPU %",
+      "value": 88
+     },
+     {
+      "label": "CPU band",
+      "value": 92
+     },
+     {
+      "label": "latency ms",
+      "value": 450,
+      "highlight": true
+     },
+     {
+      "label": "lat. band",
+      "value": 300
+     }
+    ]
+   },
+   "captions": [
+    "CPU is inside its band",
+    "Latency is far outside"
+   ]
+  },
+  {
+   "title": "Sudden spikes and slow creep",
+   "body": "Spikes jump far outside the band in one step and are easy to catch. Slow creep stays near the band edge for a long time; detectors catch it by watching trends or how long values stay high, not just single points.",
+   "takeaway": "Watch both jumps and drifts.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "normal",
+      "tone": "good"
+     },
+     {
+      "label": "slow rise",
+      "tone": "warn"
+     },
+     {
+      "label": "still rising",
+      "tone": "warn"
+     },
+     {
+      "label": "creep flagged",
+      "tone": "bad"
+     },
+     {
+      "label": "spike",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Two shapes of trouble"
+   ]
+  },
+  {
+   "title": "Baselines need history, and judgement",
+   "body": "A new service has no history, so its band is unreliable for a few weeks. A one-off event like the first Diwali sale may look abnormal. Teams mark planned events and review anomalies before trusting them for paging.",
+   "takeaway": "Models need history and human context.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "New service",
+      "text": "weeks before reliable",
+      "tone": "warn"
+     },
+     {
+      "title": "Planned events",
+      "text": "mark them in advance"
+     },
+     {
+      "title": "Review",
+      "text": "check before paging",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "Three cautions"
+   ]
+  },
+  {
+   "title": "Baselines and anomalies in one picture",
+   "body": "Each metric gets its own learned pattern and band. Values outside the band, or drifting toward its edge, become anomalies with a score, and only meaningful ones become alerts.",
+   "takeaway": "Learned normal beats fixed limits.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Metric",
+      "sub": "every minute"
+     },
+     {
+      "label": "Baseline",
+      "sub": "learned pattern"
+     },
+     {
+      "label": "Score",
+      "sub": "how unusual"
+     },
+     {
+      "label": "Alert",
+      "sub": "only if meaningful"
+     }
+    ],
+    "packet": "value"
+   },
+   "captions": [
+    "From raw metric to smart alert"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,219 @@
+{
+ "slug": "mlops-cicd-ct",
+ "title": "CI/CD/CT for Machine Learning",
+ "summary": "Automatically test code, data and models, release safely, and retrain on schedule.",
+ "minutes": 8,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "Ship & Run Models",
+ "moduleSummary": "Test, deploy, serve and monitor models in production.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Untested code and data go straight to production",
+   "body": "A small feature-code change divides by order count, which is zero for new users. Without tests it ships, the feature turns into errors, and fraud scores become nonsense for every first-time buyer.",
+   "takeaway": "Untested changes break models silently.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "code changed",
+      "tone": "neutral"
+     },
+     {
+      "label": "no tests",
+      "tone": "bad"
+     },
+     {
+      "label": "deployed",
+      "tone": "bad"
+     },
+     {
+      "label": "bad scores",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "A tiny bug, a big impact"
+   ]
+  },
+  {
+   "title": "Three pillars: CI, CD and CT",
+   "body": "Continuous integration (CI) tests code, data and models on every change. Continuous delivery (CD) releases models safely, step by step. Continuous training (CT) retrains models automatically when new data arrives or drift is detected.",
+   "takeaway": "Test, release, retrain: all automatic.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "CI",
+      "text": "test code, data, model",
+      "tone": "good"
+     },
+     {
+      "title": "CD",
+      "text": "release step by step"
+     },
+     {
+      "title": "CT",
+      "text": "retrain automatically",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Three pillars"
+   ]
+  },
+  {
+   "title": "From Git push to production, step by step",
+   "body": "A push runs unit tests and data checks, trains a candidate model, evaluates it against the current one, registers it if better, deploys it to a small share of traffic, and promotes it when live metrics look good.",
+   "takeaway": "Every step is a gate.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Git push",
+      "sub": "change"
+     },
+     {
+      "label": "Tests",
+      "sub": "code + data"
+     },
+     {
+      "label": "Train + eval",
+      "sub": "vs current"
+     },
+     {
+      "label": "Canary",
+      "sub": "5% traffic"
+     },
+     {
+      "label": "Production",
+      "sub": "promoted"
+     }
+    ],
+    "packet": "change"
+   },
+   "captions": [
+    "The pipeline, gate by gate"
+   ]
+  },
+  {
+   "title": "A failing check and a gate that says no",
+   "body": "The divide-by-zero change now fails a data test: \"orders_last_hour has 12% nulls, limit 1%\". The pipeline stops; nothing is deployed. The engineer fixes the code and the next run passes.",
+   "takeaway": "Gates stop bad changes early.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Without gate",
+     "items": [
+      "bug reaches users",
+      "found by complaints"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With gate",
+     "items": [
+      "test fails at commit",
+      "nothing deployed"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "The gate catches it"
+   ]
+  },
+  {
+   "title": "Shadow vs canary: two ways to test safely",
+   "body": "In shadow mode the new model scores real traffic but its answers are only logged, not used. In a canary, the new model really serves a small share, like 5%, and is watched closely before getting more.",
+   "takeaway": "Shadow is risk-free; canary is real but small.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Shadow",
+     "items": [
+      "sees real traffic",
+      "answers not used",
+      "zero user risk"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Canary",
+     "items": [
+      "serves 5% for real",
+      "real outcomes",
+      "small, controlled risk"
+     ],
+     "tone": "warn"
+    }
+   },
+   "captions": [
+    "Two safe test styles"
+   ]
+  },
+  {
+   "title": "CT starts the loop; the gate protects it",
+   "body": "Continuous training retrains the model every week or when drift is detected. The new model still has to pass every gate: data checks, evaluation against the current model, and a canary. Automation never skips the safety checks.",
+   "takeaway": "Retrain automatically, release carefully.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Drift / schedule",
+      "sub": "trigger"
+     },
+     {
+      "label": "Retrain",
+      "sub": "new data"
+     },
+     {
+      "label": "Gates",
+      "sub": "tests + eval"
+     },
+     {
+      "label": "Canary",
+      "sub": "small rollout"
+     }
+    ],
+    "packet": "model"
+   },
+   "captions": [
+    "CT feeds the same gates"
+   ]
+  },
+  {
+   "title": "CI, CD and CT in one picture",
+   "body": "Changes and new data enter the pipeline. CI checks them, CT retrains models, CD rolls winners out through shadow or canary, and every gate can stop a bad model before users see it.",
+   "takeaway": "An automated, guarded path to production.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "CT",
+      "sub": "retrain on new data"
+     },
+     {
+      "label": "CI",
+      "sub": "test code, data, model"
+     },
+     {
+      "label": "CD",
+      "sub": "shadow, canary, promote"
+     },
+     {
+      "label": "Production",
+      "sub": "monitored"
+     }
+    ]
+   },
+   "captions": [
+    "The whole pipeline"
+   ]
+  }
+ ]
+}

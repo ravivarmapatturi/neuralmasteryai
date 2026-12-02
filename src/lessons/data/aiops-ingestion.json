@@ -1,0 +1,261 @@
+{
+ "slug": "aiops-ingestion",
+ "title": "Data Ingestion & Aggregation",
+ "summary": "Bring logs, metrics, traces and events from every system into one place.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "01",
+ "moduleTitle": "Collect & Prepare",
+ "moduleSummary": "Gather operational data and make it clean and meaningful.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Diwali sale, 20:15: the clues are everywhere",
+   "body": "It is 20:15 on the first night of ShopKart's Diwali sale. Checkout errors jump from 0.1% to 9%, but the clues are spread out: payment logs in one tool, database metrics in another, traces in a third, deploy events in a chat channel. Nobody sees them together.",
+   "takeaway": "Scattered clues hide the story.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "pay",
+      "label": "Payment logs",
+      "x": -3,
+      "y": 1.3
+     },
+     {
+      "id": "db",
+      "label": "DB metrics",
+      "x": 0,
+      "y": 1.6
+     },
+     {
+      "id": "tr",
+      "label": "Traces",
+      "x": 3,
+      "y": 1.3
+     },
+     {
+      "id": "dep",
+      "label": "Deploy chat",
+      "x": 0,
+      "y": -1.2
+     }
+    ],
+    "edges": []
+   },
+   "captions": [
+    "Four tools, four separate views"
+   ]
+  },
+  {
+   "title": "Bring all the data into one place",
+   "body": "Ingestion means collecting telemetry from every source into one platform. Agents and collectors (like the OpenTelemetry Collector) run next to each service and ship data continuously.\n\nOnce in one place, data can be searched and linked.",
+   "takeaway": "One platform, every source.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "pay",
+      "label": "Payment",
+      "x": -3.4,
+      "y": 1.4
+     },
+     {
+      "id": "db",
+      "label": "Database",
+      "x": -3.4,
+      "y": 0
+     },
+     {
+      "id": "k8s",
+      "label": "Kubernetes",
+      "x": -3.4,
+      "y": -1.4
+     },
+     {
+      "id": "col",
+      "label": "Collector",
+      "x": 0,
+      "y": 0
+     },
+     {
+      "id": "plat",
+      "label": "AIOps platform",
+      "x": 3.2,
+      "y": 0
+     }
+    ],
+    "edges": [
+     [
+      "pay",
+      "col"
+     ],
+     [
+      "db",
+      "col"
+     ],
+     [
+      "k8s",
+      "col"
+     ],
+     [
+      "col",
+      "plat"
+     ]
+    ],
+    "path": [
+     "db",
+     "col",
+     "plat"
+    ],
+    "packet": "metrics"
+   },
+   "captions": [
+    "Collectors gather from every system",
+    "Everything lands in one platform"
+   ]
+  },
+  {
+   "title": "Two speeds: a live stream and a long memory",
+   "body": "Data takes two paths. A stream path (for example Kafka or Event Hubs) feeds real-time detection within seconds. A storage path keeps months of history in cheap storage for training baselines and investigations.",
+   "takeaway": "Real-time for alerts, history for learning.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Stream (hot)",
+     "items": [
+      "seconds old",
+      "feeds live detection",
+      "kept for hours"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Store (cold)",
+     "items": [
+      "months of history",
+      "trains baselines",
+      "cheap storage"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Fast path and long memory"
+   ]
+  },
+  {
+   "title": "Diwali sale with every clue in one place",
+   "body": "With everything ingested, one search shows the picture at 20:14: payment-service errors rising, its database connection pool at 100%, and a deploy event for payment config v7.3 one minute earlier.",
+   "takeaway": "Together, the clues tell a story.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "20:13 deploy v7.3",
+      "tone": "warn"
+     },
+     {
+      "label": "20:14 pool at 100%",
+      "tone": "bad"
+     },
+     {
+      "label": "20:14 errors rise",
+      "tone": "bad"
+     },
+     {
+      "label": "20:15 alert storm",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "Lined up in time, the cause is visible"
+   ]
+  },
+  {
+   "title": "Four kinds of operational data",
+   "body": "Metrics are numbers over time (CPU 85%). Logs are text records of events (\"payment timeout\"). Traces follow one request across services. Events are discrete changes such as deploys or config updates.\n\nAIOps needs all four.",
+   "takeaway": "Metrics, logs, traces, events.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Metrics",
+      "text": "CPU 85%, 120 req/s"
+     },
+     {
+      "title": "Logs",
+      "text": "ERROR payment timeout"
+     },
+     {
+      "title": "Traces",
+      "text": "one request, 6 services"
+     },
+     {
+      "title": "Events",
+      "text": "deploy v7.3 at 20:13",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Each kind answers a different question"
+   ]
+  },
+  {
+   "title": "More data is not always better",
+   "body": "Collecting every debug log from 400 services can cost more than the outages it prevents and slows queries. Keep what helps diagnose problems, sample high-volume traces, and drop noisy debug logs in production.",
+   "takeaway": "Collect with purpose.",
+   "scene": {
+    "type": "bars",
+    "title": "daily data volume (GB)",
+    "bars": [
+     {
+      "label": "everything",
+      "value": 4000,
+      "highlight": true
+     },
+     {
+      "label": "with sampling",
+      "value": 600
+     }
+    ]
+   },
+   "captions": [
+    "Sampling cuts volume a lot"
+   ]
+  },
+  {
+   "title": "Data ingestion in one picture",
+   "body": "Collectors next to every service send metrics, logs, traces and events into a stream for real-time detection and a store for history. Everything is now in one place and ready to be cleaned.",
+   "takeaway": "Every clue, one place, two speeds.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Services",
+      "sub": "all of them"
+     },
+     {
+      "label": "Collectors",
+      "sub": "OpenTelemetry"
+     },
+     {
+      "label": "Stream",
+      "sub": "real time"
+     },
+     {
+      "label": "Store",
+      "sub": "history"
+     }
+    ],
+    "packet": "telemetry"
+   },
+   "captions": [
+    "From services to stream and store"
+   ]
+  }
+ ]
+}

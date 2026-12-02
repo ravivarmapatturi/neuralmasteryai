@@ -1,0 +1,227 @@
+{
+ "slug": "aiops-overview",
+ "title": "What is AIOps?",
+ "summary": "AI that watches IT systems, finds problems and helps fix them.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "01",
+ "moduleTitle": "Collect & Prepare",
+ "moduleSummary": "Gather operational data and make it clean and meaningful.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Diwali sale, 20:15: everything is on fire",
+   "body": "It is 20:15 on the first night of ShopKart's Diwali sale. Checkout errors jump from 0.1% to 9%, and 3,400 alerts arrive from six monitoring tools in ten minutes. Engineers scroll through dashboards trying to find what actually broke while sales are lost every second.",
+   "takeaway": "Too many signals, too few people.",
+   "scene": {
+    "type": "bars",
+    "title": "alerts per minute",
+    "bars": [
+     {
+      "label": "normal",
+      "value": 4
+     },
+     {
+      "label": "sale night",
+      "value": 340,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Normally a few alerts a minute",
+    "Tonight: hundreds"
+   ]
+  },
+  {
+   "title": "AIOps: AI that watches your systems for you",
+   "body": "AIOps means using machine learning on operations data: logs, metrics, traces and events. It groups related alerts, spots unusual behaviour, suggests the likely cause and can even run the fix.\n\nPeople still decide; AIOps does the sorting and searching at machine speed.",
+   "takeaway": "Machines sort the noise; people decide.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Ops data",
+      "sub": "logs, metrics"
+     },
+     {
+      "label": "AIOps models",
+      "sub": "learn normal"
+     },
+     {
+      "label": "Insight",
+      "sub": "likely cause"
+     },
+     {
+      "label": "Action",
+      "sub": "fix or page"
+     }
+    ],
+    "packet": "signals"
+   },
+   "captions": [
+    "Raw data goes in",
+    "A ranked insight comes out"
+   ]
+  },
+  {
+   "title": "Eight stages that run as a loop",
+   "body": "AIOps works as a loop: collect data, clean and label it, reduce noise, detect anomalies, find the root cause, predict trouble, fix it automatically, and feed what was learned back into the models.\n\nEach later lesson covers one stage.",
+   "takeaway": "Collect, clean, group, detect, diagnose, predict, heal, learn.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "collect",
+      "tone": "neutral"
+     },
+     {
+      "label": "clean",
+      "tone": "neutral"
+     },
+     {
+      "label": "group",
+      "tone": "neutral"
+     },
+     {
+      "label": "detect",
+      "tone": "warn"
+     },
+     {
+      "label": "diagnose",
+      "tone": "warn"
+     },
+     {
+      "label": "heal",
+      "tone": "good"
+     },
+     {
+      "label": "learn",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The stages form a loop"
+   ]
+  },
+  {
+   "title": "The same outage, with AIOps",
+   "body": "With AIOps the 3,400 alerts become one incident within a minute: \"checkout errors, started 20:14, right after config change v7.3 to the payment service\". The on-call engineer approves a rollback and errors drop back to 0.1% by 20:22.",
+   "takeaway": "Minutes instead of hours.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Without AIOps",
+     "items": [
+      "3,400 separate alerts",
+      "14 people on a call",
+      "fixed after 2 hours"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With AIOps",
+     "items": [
+      "1 grouped incident",
+      "cause suggested: v7.3",
+      "fixed in 7 minutes"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Same outage, two outcomes"
+   ]
+  },
+  {
+   "title": "Data, models and automation",
+   "body": "AIOps rests on three things. Data: complete, timely telemetry from every system. Models: learned baselines, correlation and cause ranking. Automation: runbooks the platform can execute safely.\n\nWeak data makes the other two useless.",
+   "takeaway": "Data feeds models; models drive automation.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Automation",
+      "sub": "runbooks, rollbacks"
+     },
+     {
+      "label": "Models",
+      "sub": "baselines, correlation"
+     },
+     {
+      "label": "Data",
+      "sub": "logs, metrics, traces, events"
+     }
+    ]
+   },
+   "captions": [
+    "Three layers, data at the bottom"
+   ]
+  },
+  {
+   "title": "AIOps is only as good as its data",
+   "body": "If half the services do not send logs, or clocks disagree by minutes, the models learn the wrong picture. Before buying AI, make sure every service reports metrics, logs and traces with correct timestamps and service names.",
+   "takeaway": "Garbage in, garbage out.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Patchy data",
+     "items": [
+      "missing services",
+      "clocks off by 3 min",
+      "unnamed hosts"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Good data",
+     "items": [
+      "every service reports",
+      "synced clocks (NTP)",
+      "clear service tags"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Bad data misleads the models"
+   ]
+  },
+  {
+   "title": "AIOps in one picture",
+   "body": "Signals from every system flow into one platform. Models clean, group and analyse them, suggest a cause, and trigger a safe fix or page a person. Every incident teaches the models something new.",
+   "takeaway": "A loop that gets smarter with each incident.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Signals",
+      "sub": "all systems"
+     },
+     {
+      "label": "Platform",
+      "sub": "clean + group"
+     },
+     {
+      "label": "Models",
+      "sub": "detect + diagnose"
+     },
+     {
+      "label": "Fix",
+      "sub": "auto or human"
+     },
+     {
+      "label": "Learn",
+      "sub": "feedback"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "From raw signals to learning"
+   ]
+  }
+ ]
+}

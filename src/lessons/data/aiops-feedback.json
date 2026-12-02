@@ -1,0 +1,226 @@
+{
+ "slug": "aiops-feedback",
+ "title": "Continuous Feedback Loop",
+ "summary": "Turn every incident into better models, so the platform improves over time.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "03",
+ "moduleTitle": "Predict, Heal & Learn",
+ "moduleSummary": "See problems coming, fix them automatically, and learn from each one.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Months later: the same mistakes, again",
+   "body": "Three months after Diwali, a similar config change breaks search. The correlation model again misses that search and recommendations failed together, because nobody told it what happened last time.\n\nWithout feedback, the platform never learns.",
+   "takeaway": "A platform that does not learn repeats mistakes.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No feedback",
+     "items": [
+      "same miss twice",
+      "models frozen",
+      "trust drops"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "With feedback",
+     "items": [
+      "miss fixed after review",
+      "models improve",
+      "trust grows"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Learning makes the difference"
+   ]
+  },
+  {
+   "title": "Feedback loop: every incident teaches the models",
+   "body": "After each incident, people mark what the platform got right and wrong: was the grouping correct, was the cause right, did the fix work? Those labels become training data for the next model version.",
+   "takeaway": "Human verdicts become training data.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Incident",
+      "sub": "resolved"
+     },
+     {
+      "label": "Review",
+      "sub": "right or wrong"
+     },
+     {
+      "label": "Labels",
+      "sub": "training data"
+     },
+     {
+      "label": "Better model",
+      "sub": "next version"
+     }
+    ],
+    "packet": "verdict"
+   },
+   "captions": [
+    "Reviews turn into labels"
+   ]
+  },
+  {
+   "title": "Record, review, retrain, test, go live",
+   "body": "Record everything about the incident. Review it in a post-incident meeting. Retrain models with the new labels. Test the new model on past incidents to be sure it is better. Then go live, gradually.",
+   "takeaway": "Five steps close the loop.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "record",
+      "tone": "neutral"
+     },
+     {
+      "label": "review",
+      "tone": "neutral"
+     },
+     {
+      "label": "retrain",
+      "tone": "warn"
+     },
+     {
+      "label": "test on past",
+      "tone": "warn"
+     },
+     {
+      "label": "go live",
+      "tone": "good"
+     }
+    ]
+   },
+   "captions": [
+    "The loop, step by step"
+   ]
+  },
+  {
+   "title": "Priya's post-incident review",
+   "body": "Priya, the on-call engineer, reviews the Diwali incident: grouping correct, cause correct, rollback worked. One miss: a search alert was wrongly grouped in. She marks it, and adds \"config changes to connection pools\" as a high-risk change type.",
+   "takeaway": "Specific feedback, specific improvement.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Grouping",
+      "text": "correct, 1 wrong alert",
+      "tone": "warn"
+     },
+     {
+      "title": "Cause",
+      "text": "config v7.3, correct",
+      "tone": "good"
+     },
+     {
+      "title": "Fix",
+      "text": "rollback worked",
+      "tone": "good"
+     },
+     {
+      "title": "New rule",
+      "text": "pool configs = high risk"
+     }
+    ]
+   },
+   "captions": [
+    "What the review recorded"
+   ]
+  },
+  {
+   "title": "Model refinement: sharper every month",
+   "body": "With each month of labelled incidents, the models improve. Wrongly grouped alerts drop, root cause accuracy rises, and more fixes can be trusted to run automatically.",
+   "takeaway": "Accuracy grows with feedback.",
+   "scene": {
+    "type": "bars",
+    "title": "correct root cause %",
+    "bars": [
+     {
+      "label": "month 1",
+      "value": 61
+     },
+     {
+      "label": "month 3",
+      "value": 72
+     },
+     {
+      "label": "month 6",
+      "value": 84,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Better every month"
+   ]
+  },
+  {
+   "title": "Don't teach the models the wrong lesson",
+   "body": "Rushed reviews can label things wrong, and one strange incident can bias the model. Validate labels, test new models against a fixed set of past incidents, and keep the old version ready if the new one is worse.",
+   "takeaway": "Bad labels make worse models.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Check labels",
+      "text": "two reviewers",
+      "tone": "good"
+     },
+     {
+      "title": "Benchmark",
+      "text": "fixed past incidents"
+     },
+     {
+      "title": "Keep old model",
+      "text": "quick rollback",
+      "tone": "warn"
+     }
+    ]
+   },
+   "captions": [
+    "Protect the training data"
+   ]
+  },
+  {
+   "title": "The loop closes",
+   "body": "Data flows in, incidents are detected and fixed, people review the outcome, and the models retrain. Each turn of the loop makes the next incident shorter.",
+   "takeaway": "Every incident makes the next one shorter.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Detect",
+      "sub": "anomaly"
+     },
+     {
+      "label": "Diagnose",
+      "sub": "cause"
+     },
+     {
+      "label": "Heal",
+      "sub": "fix"
+     },
+     {
+      "label": "Review",
+      "sub": "labels"
+     },
+     {
+      "label": "Retrain",
+      "sub": "better model"
+     }
+    ],
+    "packet": "lesson"
+   },
+   "captions": [
+    "The full AIOps loop"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,227 @@
+{
+ "slug": "mlops-in-aiops",
+ "title": "MLOps inside AIOps",
+ "summary": "AIOps runs on ML models, and MLOps is what keeps those models healthy.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "Ship & Run Models",
+ "moduleSummary": "Test, deploy, serve and monitor models in production.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Two teams, two loops, no connection",
+   "body": "ShopKart's operations team runs the AIOps platform; the ML team builds models. The anomaly detector inside AIOps was trained once, two years ago, and never updated. Its false alarms keep growing and the ops team starts ignoring it.",
+   "takeaway": "AI in operations also needs maintenance.",
+   "scene": {
+    "type": "bars",
+    "title": "false alarms per week",
+    "bars": [
+     {
+      "label": "year 1",
+      "value": 12
+     },
+     {
+      "label": "year 2",
+      "value": 48
+     },
+     {
+      "label": "now",
+      "value": 130,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "An unmaintained model gets worse"
+   ]
+  },
+  {
+   "title": "AIOps uses models. MLOps runs them.",
+   "body": "Every smart part of AIOps is an ML model: anomaly detection, alert correlation, root-cause ranking, forecasting. MLOps is how those models are versioned, tested, deployed and monitored, just like any other model.",
+   "takeaway": "AIOps is a consumer; MLOps is the supplier.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "AIOps features",
+      "sub": "detect, correlate, predict"
+     },
+     {
+      "label": "ML models",
+      "sub": "baselines, rankers"
+     },
+     {
+      "label": "MLOps",
+      "sub": "train, register, deploy, monitor"
+     }
+    ]
+   },
+   "captions": [
+    "MLOps sits underneath AIOps"
+   ]
+  },
+  {
+   "title": "One combined loop",
+   "body": "Operations data trains AIOps models through the MLOps pipeline. The deployed models watch production. Incident reviews create labels that flow back as new training data. The two loops become one.",
+   "takeaway": "Ops data trains models; models improve ops.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Ops data",
+      "sub": "telemetry"
+     },
+     {
+      "label": "MLOps",
+      "sub": "train + deploy"
+     },
+     {
+      "label": "AIOps models",
+      "sub": "watch prod"
+     },
+     {
+      "label": "Incidents",
+      "sub": "reviewed"
+     },
+     {
+      "label": "Labels",
+      "sub": "back to data"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "Two loops joined"
+   ]
+  },
+  {
+   "title": "Diwali with all five connections",
+   "body": "The anomaly model (registry v9) spots the latency creep. The correlation model groups 3,400 alerts. The RCA ranker names config v7.3. The forecaster had warned about database load. Each model was retrained after last month's review.",
+   "takeaway": "Five healthy models, one fast recovery.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Anomaly v9",
+      "text": "caught the creep",
+      "tone": "good"
+     },
+     {
+      "title": "Correlation v6",
+      "text": "grouped 3,400 alerts",
+      "tone": "good"
+     },
+     {
+      "title": "RCA ranker v4",
+      "text": "named config v7.3",
+      "tone": "good"
+     },
+     {
+      "title": "Forecaster v3",
+      "text": "warned about load",
+      "tone": "good"
+     },
+     {
+      "title": "Remediation",
+      "text": "rollback approved"
+     }
+    ]
+   },
+   "captions": [
+    "Every model played its part"
+   ]
+  },
+  {
+   "title": "Five AIOps features, five MLOps pieces",
+   "body": "Data ingestion needs data versioning. Anomaly detection needs experiment tracking. Correlation and RCA need a registry. Remediation needs safe deployment. The feedback loop needs drift monitoring and retraining.",
+   "takeaway": "Each AIOps feature leans on an MLOps practice.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "AIOps feature",
+     "items": [
+      "ingestion",
+      "anomaly detection",
+      "correlation + RCA",
+      "feedback loop"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "MLOps piece",
+     "items": [
+      "data versioning",
+      "experiment tracking",
+      "model registry",
+      "drift + retraining"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Matching pairs"
+   ]
+  },
+  {
+   "title": "Each loop depends on the other",
+   "body": "Without MLOps, AIOps models decay and teams stop trusting them. Without AIOps data and incident labels, the models have nothing current to learn from. Both teams share ownership of the combined loop.",
+   "takeaway": "Shared ownership keeps both healthy.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Apart",
+     "items": [
+      "models decay",
+      "no fresh labels",
+      "trust lost"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Together",
+     "items": [
+      "models retrained",
+      "incidents become data",
+      "trust grows"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two loops need each other"
+   ]
+  },
+  {
+   "title": "MLOps keeps AIOps smart",
+   "body": "AIOps turns operations data into fast detection, diagnosis and healing. MLOps keeps the models behind it versioned, tested, deployed safely and retrained as systems change. Together they keep improving with every incident.",
+   "takeaway": "Smart operations need well-run models.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Telemetry",
+      "sub": "AIOps data"
+     },
+     {
+      "label": "Models",
+      "sub": "MLOps-managed"
+     },
+     {
+      "label": "Insights",
+      "sub": "detect + fix"
+     },
+     {
+      "label": "Feedback",
+      "sub": "retrain"
+     }
+    ],
+    "packet": "loop"
+   },
+   "captions": [
+    "The combined system"
+   ]
+  }
+ ]
+}

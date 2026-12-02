@@ -1,0 +1,221 @@
+{
+ "slug": "aiops-normalization",
+ "title": "Normalization & Enrichment",
+ "summary": "Make data from different tools look the same, then add useful context.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "01",
+ "moduleTitle": "Collect & Prepare",
+ "moduleSummary": "Gather operational data and make it clean and meaningful.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Diwali sale, 20:15: three formats, three clocks",
+   "body": "One tool writes \"sev=CRIT host=pay-03\", another \"severity: P1, node: payment-3\", a third uses Unix timestamps in UTC while the others use India time. The same problem looks like three unrelated things.",
+   "takeaway": "Different formats hide the same fact.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "As received",
+     "items": [
+      "sev=CRIT host=pay-03",
+      "severity P1 node payment-3",
+      "1733237100 (UTC)"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Normalized",
+     "items": [
+      "severity: critical",
+      "host: pay-03",
+      "2026-12-03 20:15 IST"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Three spellings of one event"
+   ]
+  },
+  {
+   "title": "Clean it up, then label it",
+   "body": "Normalization puts every record into one shape: the same field names, units and time zone. Enrichment then adds context the raw record did not have: which service, which team owns it, which region, what changed recently.",
+   "takeaway": "Same shape first, then context.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Raw record",
+      "sub": "tool format"
+     },
+     {
+      "label": "Normalize",
+      "sub": "one schema"
+     },
+     {
+      "label": "Enrich",
+      "sub": "add context"
+     },
+     {
+      "label": "Ready",
+      "sub": "for models"
+     }
+    ],
+    "packet": "record"
+   },
+   "captions": [
+    "First make it uniform",
+    "Then add meaning"
+   ]
+  },
+  {
+   "title": "Parse, convert, map, then look up context",
+   "body": "Parse text into fields. Convert units (ms to seconds) and times to one zone. Map tool-specific values to a common scale (CRIT and P1 become \"critical\"). Then look up the host in the service catalogue to add owner, service and environment.",
+   "takeaway": "Four small steps make data usable.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Parse",
+      "sub": "text to fields"
+     },
+     {
+      "label": "Convert",
+      "sub": "units + time"
+     },
+     {
+      "label": "Map",
+      "sub": "CRIT to critical"
+     },
+     {
+      "label": "Look up",
+      "sub": "owner, service"
+     }
+    ],
+    "packet": "alert"
+   },
+   "captions": [
+    "Each step fixes one kind of mess"
+   ]
+  },
+  {
+   "title": "One Diwali alert, before and after",
+   "body": "Before: \"sev=CRIT host=pay-03 msg=timeout\". After: severity critical, service payment, team Payments-India, region Mumbai, last change config v7.3 at 20:13, time 20:15 IST.\n\nThe enriched alert already hints at the cause.",
+   "takeaway": "Context turns an alert into a clue.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Raw",
+      "sub": "sev=CRIT host=pay-03"
+     },
+     {
+      "label": "Normalized",
+      "sub": "critical, pay-03, 20:15 IST"
+     },
+     {
+      "label": "Enriched",
+      "sub": "payment, Payments-India, Mumbai"
+     },
+     {
+      "label": "With change info",
+      "sub": "config v7.3 at 20:13"
+     }
+    ]
+   },
+   "captions": [
+    "Each layer adds meaning"
+   ]
+  },
+  {
+   "title": "Normalization vs enrichment",
+   "body": "Normalization changes how data looks so all sources match. Enrichment adds new information from other systems, like the CMDB, deploy history or on-call schedule. You need both: matching shape to compare, extra context to understand.",
+   "takeaway": "Normalize the shape; enrich the meaning.",
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Normalization",
+     "items": [
+      "same field names",
+      "same units",
+      "same time zone"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Enrichment",
+     "items": [
+      "owner team",
+      "service and region",
+      "recent changes"
+     ],
+     "tone": "good"
+    }
+   },
+   "captions": [
+    "Two different jobs"
+   ]
+  },
+  {
+   "title": "Stale labels give wrong answers",
+   "body": "Enrichment is only as good as the catalogue it reads. If pay-03 was moved to the Orders team last month but the catalogue still says Payments, alerts page the wrong people. Keep the service catalogue updated automatically from deploy tooling.",
+   "takeaway": "Outdated context misleads.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "host moved to Orders",
+      "tone": "neutral"
+     },
+     {
+      "label": "catalogue not updated",
+      "tone": "bad"
+     },
+     {
+      "label": "alert pages Payments",
+      "tone": "bad"
+     },
+     {
+      "label": "wrong team wakes up",
+      "tone": "bad"
+     }
+    ]
+   },
+   "captions": [
+    "An old label sends the alert to the wrong team"
+   ]
+  },
+  {
+   "title": "Normalization & enrichment in one picture",
+   "body": "Raw records from many tools are parsed, converted and mapped into one schema, then enriched with owner, service, region and recent changes. Clean, labelled data is what the detection models need.",
+   "takeaway": "Uniform and labelled: ready for AI.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Many tools",
+      "sub": "many formats"
+     },
+     {
+      "label": "Normalize",
+      "sub": "one schema"
+     },
+     {
+      "label": "Enrich",
+      "sub": "catalogue + changes"
+     },
+     {
+      "label": "Models",
+      "sub": "clean input"
+     }
+    ],
+    "packet": "data"
+   },
+   "captions": [
+    "From mess to model-ready"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,236 @@
+{
+ "slug": "mlops-registry",
+ "title": "Model Registry & Governance",
+ "summary": "A central catalogue of approved models with stages, approvals and rollback.",
+ "minutes": 7,
+ "track": "AIOps & MLOps",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "Build & Track Models",
+ "moduleSummary": "Version data, track experiments and govern models.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Models as loose files",
+   "body": "ShopKart has model files in shared folders, on laptops and in cloud buckets. Which one is in production? Who approved it? Which is the previous good version? Nobody is sure, and auditors are asking.",
+   "takeaway": "Loose files mean no control.",
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "Laptop",
+      "x": -3,
+      "y": 1.3
+     },
+     {
+      "id": "b",
+      "label": "Shared drive",
+      "x": 0,
+      "y": 1.6
+     },
+     {
+      "id": "c",
+      "label": "Bucket",
+      "x": 3,
+      "y": 1.3
+     },
+     {
+      "id": "p",
+      "label": "Production?",
+      "x": 0,
+      "y": -1.2
+     }
+    ],
+    "edges": [
+     [
+      "a",
+      "p"
+     ],
+     [
+      "b",
+      "p"
+     ],
+     [
+      "c",
+      "p"
+     ]
+    ]
+   },
+   "captions": [
+    "Which file is live?"
+   ]
+  },
+  {
+   "title": "A catalog for validated models",
+   "body": "A model registry is one central catalogue. Each model has numbered versions, each linked to its training run, data and metrics, and each has a stage such as staging, production or archived.",
+   "takeaway": "One place for every model version.",
+   "scene": {
+    "type": "stack",
+    "title": "fraud-model versions",
+    "items": [
+     {
+      "label": "v12 archived"
+     },
+     {
+      "label": "v13 archived"
+     },
+     {
+      "label": "v14 production"
+     },
+     {
+      "label": "v15 staging"
+     }
+    ]
+   },
+   "captions": [
+    "Versions with clear stages"
+   ]
+  },
+  {
+   "title": "Register, stage, approve, promote",
+   "body": "A trained model is registered as a new version, moved to staging for tests, approved by a reviewer, then promoted to production. The previous production version moves to archived but stays available.",
+   "takeaway": "A controlled path to production.",
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "register v15",
+      "tone": "neutral"
+     },
+     {
+      "label": "staging tests",
+      "tone": "warn"
+     },
+     {
+      "label": "approved",
+      "tone": "good"
+     },
+     {
+      "label": "promote",
+      "tone": "good"
+     },
+     {
+      "label": "v14 archived",
+      "tone": "neutral"
+     }
+    ]
+   },
+   "captions": [
+    "Each step is recorded"
+   ]
+  },
+  {
+   "title": "ShopKart's fraud-model versions",
+   "body": "Version 14 has been in production since October. Version 15, trained with Diwali data, passed tests with better recall (84% vs 79%) and was approved by the risk team on 2 December.",
+   "takeaway": "Clear history of each version.",
+   "scene": {
+    "type": "bars",
+    "title": "fraud recall (%)",
+    "bars": [
+     {
+      "label": "v13",
+      "value": 74
+     },
+     {
+      "label": "v14",
+      "value": 79
+     },
+     {
+      "label": "v15",
+      "value": 84,
+      "highlight": true
+     }
+    ]
+   },
+   "captions": [
+    "Each version measured the same way"
+   ]
+  },
+  {
+   "title": "Promotion, rollback and the audit trail",
+   "body": "Promoting v15 changes a pointer, not files. If v15 misbehaves, rollback points production back to v14 in one step. Every action, who did it and when, is logged for auditors.",
+   "takeaway": "Fast rollback, full audit.",
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "v15 live",
+      "sub": "issue found"
+     },
+     {
+      "label": "Rollback",
+      "sub": "one step"
+     },
+     {
+      "label": "v14 live",
+      "sub": "safe again"
+     },
+     {
+      "label": "Audit log",
+      "sub": "who, when, why"
+     }
+    ],
+    "packet": "pointer"
+   },
+   "captions": [
+    "Rollback is just moving a pointer"
+   ]
+  },
+  {
+   "title": "Governance needs real habits",
+   "body": "A registry only helps if teams use it: every production model must come from it, approvals must be meaningful, and model cards should explain intended use and known limits. Tools do not replace these habits.",
+   "takeaway": "Process plus tooling.",
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Registry only",
+      "text": "no side doors",
+      "tone": "good"
+     },
+     {
+      "title": "Real approvals",
+      "text": "reviewers check"
+     },
+     {
+      "title": "Model cards",
+      "text": "use + limits"
+     }
+    ]
+   },
+   "captions": [
+    "Habits make governance real"
+   ]
+  },
+  {
+   "title": "One catalog, one trail, one-step rollback",
+   "body": "Every model version lives in the registry with its history and stage. Promotion is approved and logged, and rollback is one step. Production is always known and always reversible.",
+   "takeaway": "Known, approved, reversible.",
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Production",
+      "sub": "v15"
+     },
+     {
+      "label": "Staging",
+      "sub": "next candidate"
+     },
+     {
+      "label": "Archive",
+      "sub": "v14, v13..."
+     },
+     {
+      "label": "Audit log",
+      "sub": "every change"
+     }
+    ]
+   },
+   "captions": [
+    "The registry at a glance"
+   ]
+  }
+ ]
+}
