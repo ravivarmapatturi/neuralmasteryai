@@ -49,6 +49,7 @@ export const LESSON_TRACKS: LessonTrack[] = [
             title: 'The context window',
             summary: 'Why the model forgets you between calls, and what happens when the conversation stops fitting.',
             minutes: 8,
+            load: () => import('../lessons/ContextWindow'),
           },
           {
             slug: 'embeddings-and-rag',
