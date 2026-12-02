@@ -142,6 +142,35 @@ export const LESSON_TRACKS: LessonTrack[] = [
           },
         ],
       },
+      {
+        id: 'agentic-patterns',
+        number: '05',
+        title: 'Agentic Patterns',
+        summary: 'ReAct loops, upfront planning, reflection, routing, parallel fan-out, and layered safety guardrails.',
+        lessons: [
+          {
+            slug: 'react-planning',
+            title: 'ReAct & Planning',
+            summary: 'Alternate between thinking, acting, and observing, and know when to map out a full plan first.',
+            minutes: 9,
+            load: () => import('../lessons/ReactPlanning'),
+          },
+          {
+            slug: 'reflection-routing',
+            title: 'Reflection, Routing & Fan-out',
+            summary: 'Improve answers with critique loops, route tickets to the cheapest lane, and fan out independent work.',
+            minutes: 8,
+            load: () => import('../lessons/ReflectionRouting'),
+          },
+          {
+            slug: 'guardrails-hitl',
+            title: 'Guardrails & Human-in-the-Loop',
+            summary: 'Every text source an agent reads can hide an attack. Layer input checks, scoped tools, output guards, and approvals.',
+            minutes: 8,
+            load: () => import('../lessons/GuardrailsHitl'),
+          },
+        ],
+      },
     ],
   },
 ];

@@ -499,3 +499,164 @@ export function MeterBar({
     </group>
   );
 }
+
+/** 3D shield gate badge for guardrails, filters, and policy checkpoints. */
+export function ShieldBadge({
+  position,
+  title,
+  sub,
+  color = '#dbeafe',
+  border = '#2563eb',
+  textColor = '#1e3a8a',
+  w = 1.85,
+  h = 1.45,
+  glow = 0,
+  scale = 1,
+  opacity = 1,
+}: {
+  position: Vec3;
+  title: string;
+  sub?: string;
+  color?: string;
+  border?: string;
+  textColor?: string;
+  w?: number;
+  h?: number;
+  glow?: number;
+  scale?: number;
+  opacity?: number;
+}) {
+  if (scale <= 0.001 || opacity <= 0.001) return null;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[w + 0.1, h + 0.1, 0.2]} radius={0.14} position={[0, 0, -0.02]}>
+        <meshStandardMaterial color={border} transparent opacity={opacity} roughness={0.45} />
+      </RoundedBox>
+      <RoundedBox args={[w, h, 0.24]} radius={0.12}>
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          emissive={border}
+          emissiveIntensity={glow * 0.4}
+          roughness={0.35}
+        />
+      </RoundedBox>
+      {/* Top shield emblem */}
+      <mesh position={[0, h * 0.34, 0.14]} rotation={[0, 0, Math.PI / 4]}>
+        <boxGeometry args={[0.28, 0.28, 0.06]} />
+        <meshStandardMaterial color={border} emissive={border} emissiveIntensity={0.25 + glow * 0.5} transparent opacity={opacity} />
+      </mesh>
+      <Text
+        font={FONT}
+        position={[0, sub ? -0.02 : -0.1, 0.15]}
+        fontSize={0.21}
+        color={textColor}
+        anchorX="center"
+        anchorY="middle"
+        textAlign="center"
+        maxWidth={w * 0.88}
+        fillOpacity={opacity}
+      >
+        {title}
+      </Text>
+      {sub && (
+        <Text
+          font={FONT}
+          position={[0, -h * 0.3, 0.15]}
+          fontSize={0.18}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+          textAlign="center"
+          maxWidth={w * 0.88}
+          fillOpacity={opacity * 0.88}
+        >
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
+
+/** 3D human reviewer badge for approval gates and HITL checkpoints. */
+export function HumanBadge({
+  position,
+  title,
+  sub,
+  color = '#fef3c7',
+  border = '#d97706',
+  textColor = '#92400e',
+  w = 2.0,
+  h = 1.5,
+  glow = 0,
+  scale = 1,
+  opacity = 1,
+}: {
+  position: Vec3;
+  title: string;
+  sub?: string;
+  color?: string;
+  border?: string;
+  textColor?: string;
+  w?: number;
+  h?: number;
+  glow?: number;
+  scale?: number;
+  opacity?: number;
+}) {
+  if (scale <= 0.001 || opacity <= 0.001) return null;
+  return (
+    <group position={position} scale={scale}>
+      <RoundedBox args={[w + 0.08, h + 0.08, 0.18]} radius={0.1} position={[0, 0, -0.02]}>
+        <meshStandardMaterial color={border} transparent opacity={opacity} roughness={0.5} />
+      </RoundedBox>
+      <RoundedBox args={[w, h, 0.22]} radius={0.1}>
+        <meshStandardMaterial
+          color={color}
+          transparent
+          opacity={opacity}
+          emissive={border}
+          emissiveIntensity={glow * 0.4}
+          roughness={0.4}
+        />
+      </RoundedBox>
+      {/* Person silhouette */}
+      <mesh position={[0, h * 0.29, 0.15]}>
+        <sphereGeometry args={[0.14, 16, 16]} />
+        <meshStandardMaterial color={border} transparent opacity={opacity} />
+      </mesh>
+      <RoundedBox args={[0.42, 0.2, 0.1]} radius={0.07} position={[0, h * 0.08, 0.15]}>
+        <meshStandardMaterial color={border} transparent opacity={opacity} />
+      </RoundedBox>
+      <Text
+        font={FONT}
+        position={[0, -h * 0.14, 0.14]}
+        fontSize={0.2}
+        color={textColor}
+        anchorX="center"
+        anchorY="middle"
+        textAlign="center"
+        maxWidth={w * 0.88}
+        fillOpacity={opacity}
+      >
+        {title}
+      </Text>
+      {sub && (
+        <Text
+          font={FONT}
+          position={[0, -h * 0.34, 0.14]}
+          fontSize={0.18}
+          color={textColor}
+          anchorX="center"
+          anchorY="middle"
+          textAlign="center"
+          maxWidth={w * 0.88}
+          fillOpacity={opacity * 0.88}
+        >
+          {sub}
+        </Text>
+      )}
+    </group>
+  );
+}
