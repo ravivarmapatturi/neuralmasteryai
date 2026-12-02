@@ -1,0 +1,266 @@
+{
+ "slug": "ds-graph-basics",
+ "title": "Graphs: Representations, BFS & DFS",
+ "summary": "Model networks with adjacency lists instead of huge sparse grids, then explore level by level with BFS or deep first with DFS.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "07",
+ "moduleTitle": "Graphs & Networks",
+ "moduleSummary": "Model connected items, explore with BFS and DFS, order tasks, route weighted paths, and test resilience.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A table with a trillion mostly empty cells",
+   "body": "Maya maps Contoso's \"Frequently Bought Together\" links across 1,000,000 products where each item pairs with about 5 others. Storing a V x V boolean grid needs a trillion cells—99.9995% of them zeros!\n\nEven on a tiny 20-product test with 30 links, a 20 x 20 matrix burns 400 cells while an adjacency list holds only 60 entries (`2 * E` for undirected edges). Storing only actual neighbors saves petabytes.",
+   "takeaway": "Sparse graphs waste O(V^2) space in matrices; adjacency lists store only actual edges in O(V + E).",
+   "captions": [
+    "A 20-node adjacency matrix allocates 400 mostly zero cells.",
+    "An adjacency list stores only the 60 half-edges present.",
+    "At 1,000,000 nodes, adjacency lists save orders of magnitude."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Storage entries for 20 products, 30 co-buy edges",
+    "unit": " cells",
+    "bars": [
+     { "label": "Matrix (V^2)", "value": 400 },
+     { "label": "Adj List (2E)", "value": 60, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Vertices, edges and what kind of graph",
+   "body": "A graph `G = (V, E)` models things as vertices (nodes) and their links as edges. Before writing any traversal, ask four quick questions about your graph.\n\nAre links mutual (undirected, like co-buys) or one-way (directed, like task dependencies)? Do edges carry costs (weights like km or latency)? And can paths loop back on themselves (cyclic) or never repeat a node (a Directed Acyclic Graph, DAG)?",
+   "takeaway": "Classify every graph by direction, edge weights, and whether cycles can exist.",
+   "captions": [
+    "Vertices represent items; edges represent links.",
+    "Directed edges follow one arrow; undirected go both ways.",
+    "Weights and cycles decide which algorithm fits."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Vertices & Edges", "text": "V = nodes (products/sites); E = connections.", "tone": "neutral" },
+     { "title": "Directed vs Undirected", "text": "Mutual links add both ways; one-way keeps direction.", "tone": "neutral" },
+     { "title": "Weighted vs Unweighted", "text": "Costs on edges shift shortest paths away from hop count.", "tone": "warn" },
+     { "title": "Cycles vs DAG", "text": "DAGs never loop back, unlocking dependency ordering.", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Adjacency list, matrix or edge list",
+   "body": "Pick your graph representation by density and queries. An **adjacency list** (`dict` or array of neighbor lists) uses `O(V + E)` space and iterates a node's neighbors in `O(deg(u))`—ideal for almost all real-world sparse graphs.\n\nAn **adjacency matrix** uses `O(V^2)` memory for `O(1)` \"does edge (u, v) exist?\" checks on small dense graphs. An **edge list** (`[(u, v, w), ...]`) stays flat and compact for sorting edges in Kruskal's MST.",
+   "takeaway": "Default to adjacency lists for O(V + E) memory and fast neighbor iteration on sparse graphs.",
+   "captions": [
+    "Adjacency lists store only existing neighbors per node.",
+    "Adjacency matrices answer edge checks in O(1) at O(V^2) RAM.",
+    "Most real networks are sparse, so lists win by far."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Adjacency List",
+     "items": [
+      "Space: O(V + E) sparse-friendly",
+      "Loop neighbors in O(degree)",
+      "Edge check takes O(degree)",
+      "Standard for BFS, DFS, Dijkstra"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Adjacency Matrix",
+     "items": [
+      "Space: O(V^2) even when empty",
+      "Loop neighbors scans all V cols",
+      "O(1) edge existence check",
+      "Fits tiny dense graphs (V <= 500)"
+     ],
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "title": "BFS step 1: Tent’s neighbours join the queue",
+   "body": "Look at Contoso's 6-item camping graph: `Tent` links to `Lamp` and `Mat`; `Lamp` links to `Bag`; `Mat` links to `Stove` and `Pot`.\n\nStarting Breadth-First Search (BFS) from `Tent`, mark `Tent` visited immediately (before popping!) and push it into a FIFO queue. Pop `Tent`, inspect its neighbors `Lamp` and `Mat`, mark both visited at distance 1, and enqueue them into Ring 1.",
+   "takeaway": "Mark nodes visited the moment you enqueue them so no node joins the BFS queue twice.",
+   "captions": [
+    "BFS starts at Tent and marks it visited at distance 0.",
+    "Popping Tent discovers Ring 1 neighbors Lamp and Mat.",
+    "Both Lamp and Mat enter the queue at distance 1."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "tent", "label": "Tent (0)", "x": -3.2, "y": 0 },
+     { "id": "lamp", "label": "Lamp (1)", "x": -1.1, "y": 1.3 },
+     { "id": "mat", "label": "Mat (1)", "x": -1.1, "y": -1.3 },
+     { "id": "bag", "label": "Bag", "x": 1.2, "y": 1.3 },
+     { "id": "stove", "label": "Stove", "x": 1.2, "y": -0.2 },
+     { "id": "pot", "label": "Pot", "x": 3.3, "y": -1.3 }
+    ],
+    "edges": [
+     ["tent", "lamp"],
+     ["tent", "mat"],
+     ["lamp", "bag"],
+     ["mat", "stove"],
+     ["mat", "pot"],
+     ["stove", "pot"]
+    ],
+    "path": ["tent", "lamp", "tent", "mat"],
+    "packet": "BFS ring 1"
+   }
+  },
+  {
+   "title": "BFS step 2: the second ring",
+   "body": "Next, pop `Lamp(1)` from the queue front and enqueue its unseen neighbor `Bag(2)` at distance 2. Notice `Tent` is already marked visited, so BFS skips it.\n\nThen pop `Mat(1)` from the front and enqueue its unseen neighbors `Stove(2)` and `Pot(2)`! The FIFO queue finishes all distance-1 nodes before touching any distance-2 item.",
+   "takeaway": "Popping Ring 1 items expands Ring 2 in exact distance order without revisiting seen nodes.",
+   "captions": [
+    "Lamp(1) pops from front and adds Bag(2) to rear.",
+    "Mat(1) pops from front and adds Stove(2) and Pot(2).",
+    "All distance-2 nodes line up behind Ring 1."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "BFS Queue: Ring 1 -> Ring 2",
+    "vertical": false,
+    "slots": 4,
+    "items": [
+     { "label": "Lamp (d=1)" },
+     { "label": "Mat (d=1)" },
+     { "label": "Bag (d=2)" },
+     { "label": "Stove (d=2)" },
+     { "label": "Pot (d=2)" }
+    ]
+   }
+  },
+  {
+   "title": "Fewest hops from Tent to Pot",
+   "body": "Because BFS explores unweighted edges strictly ring by ring, the VERY FIRST time BFS discovers `Pot`, it arrived along a shortest hop-count path!\n\nPopping `Mat(1)` discovers `Pot(2)` in 2 hops (`Tent -> Mat -> Pot`), saving parent pointers `parent[Pot] = Mat`, `parent[Mat] = Tent` so Maya can reconstruct the recommendation chain in `O(V + E)` total time.",
+   "takeaway": "Unweighted BFS guarantees the first arrival at any node uses the fewest possible edges.",
+   "captions": [
+    "BFS steps Tent -> Mat (1 hop).",
+    "Mat expands directly to Pot (2 hops).",
+    "Tracking parent[] pointers recovers the shortest hop chain."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "tent", "label": "Tent (0)", "x": -3.2, "y": 0 },
+     { "id": "lamp", "label": "Lamp (1)", "x": -1.1, "y": 1.3 },
+     { "id": "mat", "label": "Mat (1)", "x": -1.1, "y": -1.3 },
+     { "id": "bag", "label": "Bag (2)", "x": 1.2, "y": 1.3 },
+     { "id": "stove", "label": "Stove (2)", "x": 1.2, "y": -0.2 },
+     { "id": "pot", "label": "Pot (2!)", "x": 3.3, "y": -1.3 }
+    ],
+    "edges": [
+     ["tent", "lamp"],
+     ["tent", "mat"],
+     ["lamp", "bag"],
+     ["mat", "stove"],
+     ["mat", "pot"],
+     ["stove", "pot"]
+    ],
+    "path": ["tent", "mat", "pot"],
+    "packet": "2 hops"
+   }
+  },
+  {
+   "title": "DFS goes deep, then counts components",
+   "body": "Depth-First Search (DFS) swaps the queue for recursion or a stack: follow one neighbor branch as deep as it goes before backtracking. While DFS does NOT guarantee shortest paths, it excels at exploring reachability and counting disconnected clusters.\n\nLoop over every vertex `v`: whenever `v` is still unvisited, launch `dfs(v)` to mark its entire connected component (`{Tent, Lamp, Bag}` is component 1; `{Stove, Pot}` is component 2).",
+   "takeaway": "Run DFS from every unvisited node in an outer loop to discover all connected components in O(V + E).",
+   "captions": [
+    "DFS plunges along Tent -> Lamp -> Bag in component 1.",
+    "An outer loop skips visited nodes and starts on Stove.",
+    "Second DFS marks component 2 ({Stove, Pot})."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "tent", "label": "Tent", "x": -3.2, "y": 0.6 },
+     { "id": "lamp", "label": "Lamp", "x": -1.1, "y": 1.3 },
+     { "id": "bag", "label": "Bag", "x": 1.0, "y": 1.3 },
+     { "id": "stove", "label": "Stove (C2)", "x": 1.2, "y": -0.9 },
+     { "id": "pot", "label": "Pot (C2)", "x": 3.3, "y": -0.9 }
+    ],
+    "edges": [
+     ["tent", "lamp"],
+     ["lamp", "bag"],
+     ["stove", "pot"]
+    ],
+    "path": ["tent", "lamp", "bag"],
+    "packet": "DFS"
+   }
+  },
+  {
+   "title": "Finding cycles: parent check and colours",
+   "body": "Detecting cycles depends on whether edges have arrows. In an undirected graph, hitting a visited neighbor `nbr` means a cycle ONLY if `nbr != parent` (remembering the road you just walked in on does not count!).\n\nIn a directed graph (`A -> B`, `A -> C`, `C -> B` is NOT a cycle!), use 3 states: `0 = unvisited`, `1 = active on current path`, `2 = done`. Only an edge hitting a state-`1` ancestor proves a directed cycle.",
+   "takeaway": "Undirected cycles check nbr != parent; directed cycles check for edges into an active (gray) node.",
+   "captions": [
+    "Undirected DFS ignores the immediate parent edge.",
+    "Directed DFS needs 3 states (0 new, 1 active, 2 done).",
+    "Hitting a state-1 node confirms a directed cycle."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Undirected Cycle Check",
+     "items": [
+      "2 states: visited or not",
+      "Pass parent down DFS(u, p)",
+      "Seen neighbor != p => cycle!"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Directed Cycle Check",
+     "items": [
+      "3 colors: 0 new, 1 active, 2 done",
+      "Cross edge to 2 (done) is safe",
+      "Back edge to 1 (active) => cycle!"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Recursion depth, weights, dense storage",
+   "body": "Watch three graph pitfalls. First, on a 50,000-node path graph, recursive DFS crashes Python's 1,000-frame call limit—use an iterative stack or queue instead.\n\nSecond, BFS assumes all edges have equal weight `1`: if `Tent -> Lamp` is 10 km and `Tent -> Mat -> Pot` is 2 + 2 = 4 km, BFS picks the wrong route unless you upgrade to Dijkstra. Third, stick to adjacency lists on sparse data.",
+   "takeaway": "Switch deep recursive DFS to an iterative stack, and upgrade from BFS whenever edge weights vary.",
+   "captions": [
+    "Deep chains overflow recursive DFS call stacks.",
+    "BFS ignores road lengths or costs on weighted edges.",
+    "Adjacency matrices waste O(V^2) RAM on sparse graphs."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Deep recursion crash", "text": "Use iterative stack DFS on chains deeper than ~1,000.", "tone": "bad" },
+     { "title": "BFS ignores weights", "text": "Fewest edges != lowest cost when edges carry weights.", "tone": "warn" },
+     { "title": "Dense O(V^2) traps", "text": "Only pick an adjacency matrix when E is near V^2.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Store neighbours, then search in O(V + E)",
+   "body": "Represent connected data with an adjacency list so memory tracks real edges in `O(V + E)` rather than storing empty zeros.\n\nThen run BFS with a FIFO queue for shortest unweighted hops and level layers, or DFS with a stack/recursion for deep paths, components, and cycles—visiting every vertex and edge once in `O(V + E)`.",
+   "takeaway": "Adjacency lists + BFS/DFS explore any graph cleanly in linear O(V + E) time.",
+   "captions": [
+    "Build adjacency lists in O(V + E) memory.",
+    "Mark visited before pushing to avoid duplicate work.",
+    "Run BFS for fewest hops or DFS for components and cycles."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Adj List O(V+E)", "sub": "sparse neighbors" },
+     { "label": "Visited array/set", "sub": "mark on discover" },
+     { "label": "BFS Queue / DFS", "sub": "hops vs depth" },
+     { "label": "Done in O(V + E)", "sub": "every edge touched" }
+    ],
+    "packet": "O(V + E)"
+   }
+  }
+ ]
+}

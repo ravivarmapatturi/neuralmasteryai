@@ -1,0 +1,225 @@
+{
+ "slug": "ds-balanced-trees",
+ "title": "Self-Balancing Trees: AVL, Red-Black & B-Trees",
+ "summary": "Keep search tree height logarithmic for any input order using AVL rotations, Red-Black coloring rules, and disk-friendly B+ trees.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "05",
+ "moduleTitle": "Trees & Search Trees",
+ "moduleSummary": "Traverse hierarchies in four orders, search ordered binary trees, and keep tree height logarithmic.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Order numbers that grow a crooked index",
+   "body": "Contoso assigns sequential order numbers `10, 20, 30, 40, 50` all day long. When Maya inserts them straight into an unguarded BST, every new order is larger than the previous and hangs off the right pointer.\n\nWithin hours, the index turns into a crooked chain of height `n - 1` instead of `log2(n)`, turning every customer order lookup into a slow O(n) linear scan.",
+   "takeaway": "Sequential IDs naturally skew a plain BST into a linear O(n) chain.",
+   "captions": [
+    "Sequential IDs 10 through 50 always branch right.",
+    "The left half of the tree stays completely empty.",
+    "Lookup degrades from O(log n) to O(n)."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "10", "label": "10" },
+     { "id": "20", "label": "20", "parent": "10" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "40", "label": "40", "parent": "30" },
+     { "id": "50", "label": "50", "parent": "40" }
+    ],
+    "path": ["10", "20", "30", "40", "50"]
+   }
+  },
+  {
+   "title": "Keep the height logarithmic",
+   "body": "Every BST operation costs O(h), so keeping height `h` close to `log2(n)` guarantees fast lookups regardless of insert order. On just 64 keys, an unbalanced chain hits height 64.\n\nA Red-Black tree caps height at `2 * log2(64 + 1)` <= 12, an AVL tree locks it at <= 8, and a wide 16-way B+ tree fits 64 keys in height 2—saving disk hops.",
+   "takeaway": "Self-balancing rules guarantee O(log n) height even when keys arrive strictly sorted.",
+   "captions": [
+    "An unbalanced 64-key chain stretches to height 64.",
+    "Red-Black caps at 12 and AVL tightens height to 8.",
+    "High fan-out B+ trees compress 64 keys to height 2."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Worst-case tree height for 64 sorted keys",
+    "unit": " lvls",
+    "bars": [
+     { "label": "Unbalanced", "value": 64 },
+     { "label": "Red-Black", "value": 12 },
+     { "label": "AVL Tree", "value": 8, "highlight": true },
+     { "label": "B+ Tree (16)", "value": 2, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: an AVL balance factor hits −2",
+   "body": "An AVL tree stores each node's height and checks its balance factor: `bf = height(left) - height(right)`. Whenever every node keeps `bf` in `{-1, 0, +1}`, height stays strictly logarithmic.\n\nInsert `10`, `20`, `30`: `30` has `bf = 0`, `20` has `bf = -1` (right height 1), and root `10` hits `bf = 0 - 2 = -2`! That Right-Right (RR) imbalance signals it is time to rotate left.",
+   "takeaway": "AVL trees compute height(left) - height(right) and rebalance the moment any node reaches ±2.",
+   "captions": [
+    "Keys 10, 20, 30 insert sequentially to the right.",
+    "Node 20 has balance factor -1 (right-heavy by 1).",
+    "Root 10 hits balance factor -2 (Right-Right case)."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "10", "label": "10" },
+     { "id": "20", "label": "20", "parent": "10" },
+     { "id": "30", "label": "30", "parent": "20" }
+    ],
+    "path": ["10", "20", "30"]
+   }
+  },
+  {
+   "title": "Step 2: one left rotation restores balance",
+   "body": "A single left rotation around `10` promotes middle key `20` to root! `10` drops down as `20.left`, while `30` stays as `20.right` (and any old `20.left` subtree would attach to `10.right`, keeping inorder `10 < 20 < 30` identical).\n\nLook at the result: every node now has balance factor `0`, tree height shrunk from 2 to 1, and only 3 pointers changed in O(1) time.",
+   "takeaway": "A single O(1) rotation lifts the middle node up while keeping inorder key order untouched.",
+   "captions": [
+    "Left rotation lifts 20 up to become the new root.",
+    "10 drops down as 20's left child; 30 stays right.",
+    "Balance factors return to 0 with height reduced to 1."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "20", "label": "20" },
+     { "id": "10", "label": "10", "parent": "20" },
+     { "id": "30", "label": "30", "parent": "20" }
+    ],
+    "path": ["20", "10", "30"]
+   }
+  },
+  {
+   "title": "Step 3: zig-zags need a double rotation",
+   "body": "What if keys arrive as a zig-zag, like `30`, `10`, `20` (Left-Right case: `30` goes left to `10`, then right to `20`)? A single right rotation on `30` would just flip the zig-zag backwards.\n\nInstead, run two O(1) rotations: first rotate `10` left so `20` sits above `10` in a straight left line (`30 -> 20 -> 10`), then rotate `30` right so `20` rises to the root with `10` on the left and `30` on the right!",
+   "takeaway": "Left-Right and Right-Left zig-zags straighten with a child rotation, then lift with a parent rotation.",
+   "captions": [
+    "30 -> 10 -> 20 forms a Left-Right zig-zag.",
+    "First rotate child 10 left into straight line 30-20-10.",
+    "Then rotate root 30 right to finish balanced 20 (10, 30)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "30 -> 10 -> 20", "sub": "LR zig-zag (bf = +2)" },
+     { "label": "Rotate 10 left", "sub": "straighten to LL" },
+     { "label": "Rotate 30 right", "sub": "lift 20 to root" },
+     { "label": "20 -> (10, 30)", "sub": "balanced O(1) fix" }
+    ],
+    "packet": "LR fix"
+   }
+  },
+  {
+   "title": "Red-black trees: balance by colour rules",
+   "body": "Red-Black trees color every node Red or Black and enforce simple invariants: the root is Black, no Red node has a Red child, and every root-to-Null path counts the exact same number of Black nodes.\n\nThat ensures the longest path is at most twice the shortest path (`h <= 2 log2(n + 1)`). Because Red-Black inserts need at most 2 rotations and deletes at most 3, C++ `std::map` and Java `TreeMap` prefer them for mixed read/write workloads.",
+   "takeaway": "Red-Black trees allow slightly taller heights than AVL in exchange for fewer rotations on writes.",
+   "captions": [
+    "AVL maintains strict +-1 balance for fastest lookups.",
+    "Red-Black caps longest/shortest path ratio at 2x.",
+    "Fewer rotations make Red-Black standard in C++/Java maps."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "AVL Tree",
+     "items": [
+      "|height(L) - height(R)| <= 1",
+      "Shorter tree (~1.44 log2 n)",
+      "Up to O(log n) rotations on del",
+      "Great for read-heavy indexes"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Red-Black Tree",
+     "items": [
+      "No Red-Red; equal Black depth",
+      "Height <= 2 log2(n + 1)",
+      "<= 2 rot insert, <= 3 delete",
+      "Powers std::map and TreeMap"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "B-trees and B+ trees: wide nodes for disks",
+   "body": "Binary trees store 1 key per node, so searching 1 billion rows on disk could trigger 30 separate 4 KB SSD reads. Database engines (PostgreSQL, MySQL InnoDB, SQLite) use B+ trees instead!\n\nA B+ tree packs hundreds of sorted keys into each 4 KB page (branching factor 200+). Branch nodes hold routing keys only, while leaves store row data linked in a doubly linked list—keeping a billion-row index only 3 to 4 pages deep.",
+   "takeaway": "Wide multi-key B+ tree nodes match 4 KB disk pages, shrinking tree height to 3-4 hops.",
+   "captions": [
+    "Queries enter hot cached B+ root and branch pages in RAM.",
+    "High fan-out reaches the leaf page in 3-4 hops.",
+    "Leaf pages store values and link sideways for fast range scans."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "CPU / L1 Cache", "sub": "binary search inside node" },
+     { "label": "B+ Root Page (RAM)", "sub": "200+ routing keys" },
+     { "label": "B+ Branch Page (RAM)", "sub": "narrows to 1 leaf" },
+     { "label": "SSD 4 KB Leaf Page", "sub": "linked leaves -> ranges" }
+    ],
+    "packet": "4KB page",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Order search on a B+ tree index",
+   "body": "Follow Maya's lookup for Contoso order `#18` on a B+ tree with 4 KB pages. The root holds separators `[30 | 60]`: since `18 < 30`, take the left child pointer.\n\nThat branch page `[10 | 20]` routes `10 <= 18 < 20` down to leaf `[12, 18, 19]`, which returns order `#18`! Range queries (`18 <= id <= 45`) simply walk sideways across leaf pointers without re-climbing the tree.",
+   "takeaway": "B+ tree lookups follow wide routing keys down to linked leaves in O(log_B n) page reads.",
+   "captions": [
+    "Root separators [30 | 60] route 18 left.",
+    "Branch [10 | 20] picks the middle leaf pointer.",
+    "Leaf page reads #18 and links sideways for ranges."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Root [30 | 60]", "sub": "18 < 30 -> left" },
+     { "label": "Branch [10 | 20]", "sub": "10 <= 18 < 20" },
+     { "label": "Leaf [12, 18, 19]", "sub": "linked list of leaves" },
+     { "label": "Found #18", "sub": "3 hops total" }
+    ],
+    "packet": "id = 18"
+   }
+  },
+  {
+   "title": "Pick the right balanced tree for the job",
+   "body": "Choose your balanced tree by where it lives and your read/write mix. Keep AVL for read-heavy in-memory indexes where shaving 20% height beats occasional extra rotations.\n\nUse Red-Black trees for write-heavy in-memory maps (`std::map`, `TreeMap`, Linux scheduler), and always choose B+ trees whenever pages live on SSD or large cache blocks need sequential range scans.",
+   "takeaway": "Pick AVL for read-heavy RAM, Red-Black for balanced RAM writes, and B+ trees for disk/DB storage.",
+   "captions": [
+    "Read-heavy in-memory lookups favor tighter AVL balance.",
+    "Write-heavy in-memory maps favor Red-Black rotation bounds.",
+    "Disk and database engines standardize on B+ trees."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "AVL: Read-heavy RAM", "text": "Tightest binary height; cheapest lookup paths.", "tone": "neutral" },
+     { "title": "Red-Black: General RAM", "text": "Bounded rotations; great for frequent inserts/deletes.", "tone": "good" },
+     { "title": "B+ Tree: Disk & DBs", "text": "Wide 4KB pages, depth 3-4, linked leaves for ranges.", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Balanced height, guaranteed log n",
+   "body": "Self-balancing trees turn worst-case O(n) sorted-input disasters into rock-solid O(log n) guarantees. Whether via AVL height factors, Red-Black color bounds, or B+ page splits, height stays strictly logarithmic.\n\nBecause every insert or delete walks one path and fixes violations with local rotations or splits, lookups stay predictably fast for any key arrival order.",
+   "takeaway": "Detect imbalance on edits and fix locally with rotations or splits to lock height at O(log n).",
+   "captions": [
+    "Insert or delete along one root-to-leaf path.",
+    "Spot any height, color, or page-fill violation.",
+    "Rotate or split locally so height stays O(log n)."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Sorted key arrives", "tone": "neutral" },
+     { "label": "Check balance / fill", "tone": "warn" },
+     { "label": "Rotate or split node", "tone": "good" },
+     { "label": "Height stays O(log n)", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

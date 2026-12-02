@@ -1,0 +1,235 @@
+{
+ "slug": "ds-backtracking",
+ "title": "Backtracking",
+ "summary": "Build valid combinations step by step—choosing, exploring, undoing, and pruning dead branches early to skip wasted exponential work.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "09",
+ "moduleTitle": "Problem-Solving Strategies",
+ "moduleSummary": "Split inputs recursively, explore and undo choices, and prove when local picks stay globally optimal.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Every possible gift bundle, then filter",
+   "body": "Maya builds Contoso's custom gift-bundle tool where shoppers list items that fit within a `$15` budget (`Candle $8`, `Mug $9`, `Tea $5`). Generating all `2^n` subsets first and filtering valid totals afterward checks every impossible branch.\n\nAcross 10 items (`2^10 = 1,024` combinations), brute force builds hundreds of over-budget subsets, while pruning dead paths early checks a tiny fraction (like 68 nodes).",
+   "takeaway": "Generating all subsets before filtering wastes work on impossible prefixes; prune early instead.",
+   "captions": [
+    "Brute-force subset enumeration builds all 1,024 combinations.",
+    "Backtracking stops any branch the instant cost exceeds budget.",
+    "Early pruning slashes explored states dramatically."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Search states explored across 10 gift items",
+    "unit": " states",
+    "bars": [
+     { "label": "Brute (2^10)", "value": 1024 },
+     { "label": "Pruned search", "value": 68, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Choose, explore, un-choose, prune",
+   "body": "Backtracking walks a **state-space tree** of partial choices via a crisp four-word rhythm. First, **Prune**: if the partial state already violates a rule (sum > `$15`), return immediately.\n\nOtherwise, **Choose** one candidate (`path.append(x)`), **Explore** deeper recursively (`dfs(i + 1)`), and **Un-choose** (`path.pop()`) right when recursion returns so the next branch sees a clean slate.",
+   "takeaway": "Backtracking builds solutions incrementally with four steps: prune, choose, explore, and un-choose.",
+   "captions": [
+    "Check budget or constraint bounds before expanding.",
+    "Append a choice and recurse deeper down the branch.",
+    "Pop (un-choose) upon return to explore sibling choices."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Prune (sum > 15?)", "sub": "stop dead branch early" },
+     { "label": "Choose item", "sub": "path.append(x)" },
+     { "label": "Explore deeper", "sub": "recurse(i + 1)" },
+     { "label": "Un-choose item", "sub": "path.pop() undo!" }
+    ],
+    "packet": "undo step"
+   }
+  },
+  {
+   "title": "Step 1: take Candle, try Mug, hit the budget",
+   "body": "Trace Maya's bundle items `[Candle $8, Mug $9, Tea $5]` under budget `$15` starting at `$0`. First, choose `Candle ($8)` (`total = $8 <= $15`, fine!).\n\nNext, try choosing `Mug ($9)`: running total shoots to `$8 + $9 = $17 > $15`! Instead of continuing to try `Tea` on top of `$17`, our pruning guard spots `$17 > $15` immediately and refuses to go deeper.",
+   "takeaway": "Stop descending the instant a partial choice breaks the budget or constraint.",
+   "captions": [
+    "Start with empty bundle ($0) on the search stack.",
+    "Choose Candle ($8), keeping total inside $15.",
+    "Trying Mug pushes total to $17 > $15 -> prune right here!"
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Active Bundle Stack (Budget $15)",
+    "vertical": true,
+    "slots": 3,
+    "items": [
+     { "label": "$0 empty" },
+     { "label": "+ Candle ($8)" },
+     { "label": "+ Mug ($17>15!)" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: un-choose Mug, explore Tea",
+   "body": "Because `Candle + Mug ($17)` hit the budget ceiling, recursion returns immediately and **un-chooses** `Mug` (`path.pop()`, returning running total back to `$8`).\n\nNow explore the \"skip Mug\" sibling branch and try `Tea ($5)`: `$8 + $5 = $13 <= $15`! We hit the end of the item list with a valid bundle `[Candle, Tea]` totaling `$13`, save it, and pop `Tea` to check the remaining branches.",
+   "takeaway": "Undoing the failed choice restores the exact parent state so alternative branches explore cleanly.",
+   "captions": [
+    "Pop Mug off the bundle stack, restoring $8 (Candle only).",
+    "Skip Mug and try Tea (+$5) -> total $13 <= $15.",
+    "Record valid bundle [Candle, Tea] ($13) and continue."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pop Mug ($8 left)", "sub": "un-choose Mug" },
+     { "label": "Try Tea (+$5)", "sub": "total = $13" },
+     { "label": "$13 <= $15 valid!", "sub": "keep [Candle, Tea]" },
+     { "label": "Pop Tea -> explore", "sub": "next sibling branch" }
+    ],
+    "packet": "undo + try"
+   }
+  },
+  {
+   "title": "Step 3: the whole tree, with one branch cut",
+   "body": "Look at the full state-space tree over `[Candle $8, Mug $9, Tea $5]`. Under `C:8`, the `M:17` node terminates immediately—no `Tea` child (`$22`) is ever generated or visited!\n\nMeanwhile, skipping `Mug` (`xM:8`) yields `[Candle, Tea]` (`T:13`) and `[Candle]` (`xT:8`), and skipping `Candle` (`xC:0`) yields `[Mug, Tea]` (`$14`), `[Mug]` (`$9`), `[Tea]` (`$5`), and `[]` (`$0`). Pruning shaved off an entire subtree cleanly.",
+   "takeaway": "Pruning turns exponential state trees into much smaller trees by cutting dead subtrees at their root.",
+   "captions": [
+    "Tree splits take/skip at Candle (C), Mug (M), and Tea (T).",
+    "Branch C:8 -> M:17 exceeds $15 and cuts off before Tea.",
+    "All remaining valid bundles under $15 complete cleanly."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "$0" },
+     { "id": "c", "label": "C:8", "parent": "r" },
+     { "id": "xc", "label": "xC:0", "parent": "r" },
+     { "id": "cm", "label": "M:17", "parent": "c" },
+     { "id": "cxm", "label": "xM:8", "parent": "c" },
+     { "id": "cxmt", "label": "T:13", "parent": "cxm" },
+     { "id": "cxmxt", "label": "xT:8", "parent": "cxm" },
+     { "id": "xcm", "label": "M:9", "parent": "xc" },
+     { "id": "xcxm", "label": "xM:0", "parent": "xc" },
+     { "id": "xcmt", "label": "T:14", "parent": "xcm" },
+     { "id": "xcmxt", "label": "xT:9", "parent": "xcm" },
+     { "id": "xcxmt", "label": "T:5", "parent": "xcxm" },
+     { "id": "xcxmxt", "label": "xT:0", "parent": "xcxm" }
+    ],
+    "path": ["r", "c", "cm", "cxm", "cxmt", "xc", "xcm", "xcmt"]
+   }
+  },
+  {
+   "title": "The bundle builder Maya ships",
+   "body": "Maya ships the backtracking bundle builder in Contoso's gift wizard. Sorting prices from high to low first (`$9, $8, $5`) triggers budget pruning even higher up the tree, skipping millions of dead combos when catalogs hold dozens of gifts.\n\nEvery valid bundle builds in-place on one shared `path` list and copies only when reaching a leaf (`path.copy()`).",
+   "takeaway": "Sort candidates to fail fast near the root and mutate one shared path list until saving results.",
+   "captions": [
+    "Generate-all enumerates dead branches down to leaves.",
+    "Backtracking prunes over-budget prefixes near the root.",
+    "Only valid bundles copy the shared path array."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Generate All Then Filter",
+     "items": [
+      "Builds every invalid subset",
+      "Allocates arrays at every step",
+      "Explores 2^n leaves always"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Pruned Backtracking",
+     "items": [
+      "Cuts branches when sum > budget",
+      "Shares 1 mutable path + pop()",
+      "Sort descending to prune earlier"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Subsets, permutations and combinations",
+   "body": "Nearly every backtracking problem uses one of three templates. **Subsets** branch on each index `i` (take or skip) and pass `i + 1` forward, generating `2^n` sets.\n\n**Combinations of size k** run a loop `for j in range(start, n)` passing `j + 1` so order does not repeat (`[1, 2]` without `[2, 1]`), stopping when `len(path) == k`. **Permutations** check every position using a `used[]` boolean array so order matters (`n!`), unmarking `used[j] = False` on backtrack.",
+   "takeaway": "Pass i + 1 for order-free subsets/combinations, or loop 0..n-1 with a used[] mask for permutations.",
+   "captions": [
+    "Subsets decide take/skip per index moving forward.",
+    "Combinations pick k items starting from index start.",
+    "Permutations loop all unused items via used[] flags."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Subsets: O(n * 2^n)", "text": "Recurse with start + 1; copy path at every node.", "tone": "neutral" },
+     { "title": "Combinations: C(n, k)", "text": "Loop start..n; prune when remaining items < k - len(path).", "tone": "good" },
+     { "title": "Permutations: O(n * n!)", "text": "Track used[i] flags and unmark on backtrack.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "N-Queens and Sudoku: check before you place",
+   "body": "Constraint puzzles like **N-Queens** and **Sudoku** show pruning at full power. Placing 4 queens on a 4x4 board row by row leaves 256 blind placements, yet checking column and diagonal conflicts (`col`, `r - c`, `r + c` sets) BEFORE recursing reduces valid paths to almost zero!\n\nOn row 0 try col 1 (`Q`), row 1 forces col 3 (`Q`), row 2 forces col 0 (`Q`), row 3 lands col 2 (`Q`)—solving 4-Queens cleanly via O(1) conflict sets.",
+   "takeaway": "Maintain O(1) conflict sets for rows, columns, and diagonals so invalid placements never recurse.",
+   "captions": [
+    "Place one queen per row from row 0 down to row 3.",
+    "O(1) sets block occupied columns and both diagonals.",
+    "Valid 4-Queens solution places [0,1], [1,3], [2,0], [3,2]."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["r0", "r1", "r2", "r3"],
+    "colLabels": ["c0", "c1", "c2", "c3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "." }, { "r": 0, "c": 1, "label": "Q" }, { "r": 0, "c": 2, "label": "." }, { "r": 0, "c": 3, "label": "." },
+     { "r": 1, "c": 0, "label": "." }, { "r": 1, "c": 1, "label": "." }, { "r": 1, "c": 2, "label": "." }, { "r": 1, "c": 3, "label": "Q" },
+     { "r": 2, "c": 0, "label": "Q" }, { "r": 2, "c": 1, "label": "." }, { "r": 2, "c": 2, "label": "." }, { "r": 2, "c": 3, "label": "." },
+     { "r": 3, "c": 0, "label": "." }, { "r": 3, "c": 1, "label": "." }, { "r": 3, "c": 2, "label": "Q" }, { "r": 3, "c": 3, "label": "." }
+    ],
+    "order": [
+     [0, 1], [1, 3], [2, 0], [3, 2]
+    ]
+   }
+  },
+  {
+   "title": "Exponential trees and forgotten undo steps",
+   "body": "Watch three classic backtracking traps. First, forgetting `path.pop()` or forgetting to clear `used[i] = False` corrupts sibling branches silently.\n\nSecond, forgetting `path.copy()` when storing a solution pushes a reference to the shared list—by the time recursion ends, every saved answer turns into `[]`! Third, worst-case backtracking stays exponential (`O(2^n)` or `O(n!)`), so keep `n` small (`<= 25`) or switch to DP if subproblems overlap.",
+   "takeaway": "Always undo state, copy saved solutions, and switch to DP if overlapping states repeat.",
+   "captions": [
+    "Forgetting pop() or unmark leaks choices into siblings.",
+    "Appending path without .copy() turns all answers empty.",
+    "Exponential worst case means sorting & pruning matter."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Always pop / unmark", "text": "Every choice before recurse() needs its exact pop/unmark.", "tone": "bad" },
+     { "title": "Copy on save: path[:]", "text": "Otherwise all saved solutions mutate back to [].", "tone": "warn" },
+     { "title": "Exponential ceiling", "text": "Add strong pruning or use DP when states overlap.", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Choose, explore, un-choose, prune",
+   "body": "Whenever a task asks for **all valid configurations**, constraint puzzles, or exact search where greedy fails and states do not overlap neatly, reach for backtracking.\n\nCheck constraints upfront to prune dead branches immediately, make one choice, recurse deeper, and cleanly undo that choice on return.",
+   "takeaway": "Prune first, choose one step, explore recursively, and undo cleanly upon return.",
+   "captions": [
+    "Prune any partial path breaking constraints.",
+    "Append choice and recurse into the smaller subproblem.",
+    "Pop choice cleanly so the next branch starts fresh."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Prune invalid bounds", "tone": "warn" },
+     { "label": "Choose & update state", "tone": "neutral" },
+     { "label": "Explore recursively", "tone": "good" },
+     { "label": "Un-choose (pop item)", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

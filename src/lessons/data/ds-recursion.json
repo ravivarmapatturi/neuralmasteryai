@@ -1,0 +1,243 @@
+{
+ "slug": "ds-recursion",
+ "title": "Recursion, Call Stacks & Recurrences",
+ "summary": "Break problems into smaller self-similar pieces, trace the call stack frame by frame, and calculate total cost with recurrences.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "01",
+ "moduleTitle": "Cost & Complexity Thinking",
+ "moduleSummary": "Count operations, trace recursive calls, handle primes and modular math, and manipulate bits directly.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Counting products in a tree of unknown depth",
+   "body": "Maya needs to total all products inside Contoso's category tree. Some branches hold products directly, while others nest three or six departments deep.\n\nWriting one for-loop per level fails the instant merchandisers add a sub-category. Instead, the structure repeats at every branch: total a category by summing its sub-categories.",
+   "takeaway": "Nested loops break when depth varies; trees invite code that matches their self-similar shape.",
+   "captions": [
+    "Shop splits into nested department branches.",
+    "Leaves hold actual product counts at varying depths.",
+    "Every subtree looks like a smaller copy of Shop."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "grdn", "label": "Grdn", "parent": "shop" },
+     { "id": "kit", "label": "Kit", "parent": "shop" },
+     { "id": "pot", "label": "Pot4", "parent": "grdn" },
+     { "id": "hose", "label": "Hos3", "parent": "grdn" },
+     { "id": "pan", "label": "Pan5", "parent": "kit" },
+     { "id": "mug", "label": "Mug6", "parent": "kit" }
+    ],
+    "path": ["shop", "grdn", "kit"]
+   }
+  },
+  {
+   "title": "A function that calls itself on a subtree",
+   "body": "A recursive function solves two cases. The base case spots a leaf item and returns its count immediately without making another call.\n\nThe recursive case asks the same function to count each child subtree, then adds their answers. Every call pushes a fresh stack frame down one layer and pops its total back up on return.",
+   "takeaway": "Every valid recursion pairs an immediate base case with smaller recursive calls.",
+   "captions": [
+    "count(Shop) pauses and pushes count(Grdn).",
+    "count(Grdn) pauses and reaches the leaf Pot4.",
+    "Leaf count 4 bubbles back up through paused frames."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "count(Shop)", "sub": "wait for Garden + Kitchen" },
+     { "label": "count(Garden)", "sub": "wait for Pot + Hose" },
+     { "label": "count(Pot) -> 4", "sub": "base case: leaf item" }
+    ],
+    "packet": "call",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Step 1: calls go down until a leaf answers",
+   "body": "Watch the trace on Maya's catalogue where Pot holds 4 units, Hose holds 3, Pan holds 5, and Mug holds 6. First, count(Shop) calls count(Garden).\n\nGarden has children, so it pauses and calls count(Pot). Pot is a leaf, hits the base case, and returns 4. Garden saves 4 and immediately descends to Hose, which returns 3.",
+   "takeaway": "Calls descend branch by branch until a base case returns a concrete number.",
+   "captions": [
+    "Execution enters Shop, then descends into Garden.",
+    "Garden visits leaf Pot and receives 4.",
+    "Garden visits leaf Hose and receives 3."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "grdn", "label": "Grdn", "parent": "shop" },
+     { "id": "kit", "label": "Kit", "parent": "shop" },
+     { "id": "pot", "label": "Pot4", "parent": "grdn" },
+     { "id": "hose", "label": "Hos3", "parent": "grdn" },
+     { "id": "pan", "label": "Pan5", "parent": "kit" },
+     { "id": "mug", "label": "Mug6", "parent": "kit" }
+    ],
+    "path": ["shop", "grdn", "pot", "hose"]
+   }
+  },
+  {
+   "title": "Step 2: Garden adds its children and returns",
+   "body": "With both leaves answered, count(Garden) now has everything it paused for. It adds `4 + 3 = 7` inside its own active stack frame.\n\nNext, Garden pops off the call stack and hands `7` straight up to count(Shop). Shop saves `7` as its left-subtree total while remaining completely isolated from Garden's local variables.",
+   "takeaway": "Each stack frame combines child answers locally, then pops off and hands up one total.",
+   "captions": [
+    "Pot returns 4 and Hose returns 3 to Garden.",
+    "Garden adds 4 + 3 = 7 in its frame.",
+    "Garden returns 7 to Shop and pops off the stack."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pot -> 4", "sub": "leaf returns" },
+     { "label": "Hose -> 3", "sub": "leaf returns" },
+     { "label": "Garden: 4 + 3", "sub": "combines kids" },
+     { "label": "Shop gets 7", "sub": "frame popped" }
+    ],
+    "packet": "sum = 7"
+   }
+  },
+  {
+   "title": "Step 3: Kitchen repeats the pattern, Shop sums",
+   "body": "Now Shop calls count(Kitchen), which runs the exact same code on the right branch. Pan returns 5, Mug returns 6, and Kitchen pops with 5 + 6 = 11.\n\nFinally, count(Shop) wakes up with both child answers: 7 + 11 = 18 total products. Each of the 7 tree nodes was entered once, giving O(n) total time and O(h) stack space.",
+   "takeaway": "The same 5 lines traverse every branch and sum the full tree in O(n) time.",
+   "captions": [
+    "Shop invokes count(Kitchen) on the right branch.",
+    "Pan (5) and Mug (6) answer Kitchen with 11.",
+    "Shop adds 7 + 11 and returns 18."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "grdn", "label": "Grdn", "parent": "shop" },
+     { "id": "kit", "label": "Kit", "parent": "shop" },
+     { "id": "pot", "label": "Pot4", "parent": "grdn" },
+     { "id": "hose", "label": "Hos3", "parent": "grdn" },
+     { "id": "pan", "label": "Pan5", "parent": "kit" },
+     { "id": "mug", "label": "Mug6", "parent": "kit" }
+    ],
+    "path": ["shop", "kit", "pan", "mug"]
+   }
+  },
+  {
+   "title": "Counts that follow the tree to any depth",
+   "body": "Tomorrow, if merchandisers nest three more shelves inside Garden, Maya does not change a single line of code. The call stack simply grows three frames deeper for that branch.\n\nEach paused call frame remembers which child comes next and holds its running subtotal, so arbitrary nesting works cleanly as long as tree height fits the stack limit.",
+   "takeaway": "The runtime call stack replaces fragile hard-coded loop depths with clean self-similarity.",
+   "captions": [
+    "Fixed nested loops break on deeper branches.",
+    "Recursive functions scale automatically to any depth.",
+    "Memory grows only with current path height h."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Hard-coded loops",
+     "items": [
+      "Assumes fixed 2 or 3 levels",
+      "Duplicates logic at every tier",
+      "Breaks on deeper subcategories"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Recursive count",
+     "items": [
+      "One rule works at any depth",
+      "Handles uneven branches cleanly",
+      "Uses O(h) stack frames"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Recurrences and the Master Theorem",
+   "body": "To price a recursive function, write a recurrence: T(n) = a * T(n / b) + f(n), where a subproblems of size n/b combine in f(n) work.\n\nThe Master Theorem compares leaf growth n^(log_b a) against root work f(n). For binary search (a=1, b=2, f=1), work is O(log n). For merge sort (a=2, b=2, f=n), every level of the tree does n work across log n levels, yielding O(n log n).",
+   "takeaway": "Compare work at the root versus work at the leaves to solve T(n) = aT(n/b) + f(n).",
+   "captions": [
+    "At n = 16, T(n) = 2T(n/2) + n does 16 work per level.",
+    "Five levels (log2 16 + 1) contribute equal work.",
+    "Summing levels gives O(n log n) total cost."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Work per recursion level for 2T(n/2) + n at n = 16",
+    "unit": " ops",
+    "bars": [
+     { "label": "Lvl 0 (1x16)", "value": 16, "highlight": true },
+     { "label": "Lvl 1 (2x8)", "value": 16, "highlight": true },
+     { "label": "Lvl 2 (4x4)", "value": 16, "highlight": true },
+     { "label": "Lvl 3 (8x2)", "value": 16, "highlight": true },
+     { "label": "Lvl 4 (16x1)", "value": 16, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Naive Fibonacci repeats itself exponentially",
+   "body": "Recursion turns dangerous when sibling calls solve the exact same subproblem over and over. Naive fib(n) = fib(n - 1) + fib(n - 2) spawns two calls per step.\n\nEven for fib(4), the recursion tree computes fib(2) twice and fib(1) three times. At fib(45), the call count passes 2 billion, which is why overlapping subproblems need caching or iteration.",
+   "takeaway": "Branching recursion without caching explodes to O(2^n) when subproblems overlap.",
+   "captions": [
+    "f(4) splits into f(3) and f(2).",
+    "f(3) asks for f(2) a second time.",
+    "f(1) and f(0) get recomputed repeatedly."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "f4", "label": "f(4)" },
+     { "id": "f3", "label": "f(3)", "parent": "f4" },
+     { "id": "f2a", "label": "f(2)", "parent": "f4" },
+     { "id": "f2b", "label": "f(2)", "parent": "f3" },
+     { "id": "f1a", "label": "f(1)", "parent": "f3" },
+     { "id": "f1b", "label": "f(1)", "parent": "f2a" },
+     { "id": "f0a", "label": "f(0)", "parent": "f2a" },
+     { "id": "f1c", "label": "f(1)", "parent": "f2b" },
+     { "id": "f0b", "label": "f(0)", "parent": "f2b" }
+    ],
+    "path": ["f4", "f3", "f2b", "f1c", "f0b", "f1a", "f2a", "f1b", "f0a"]
+   }
+  },
+  {
+   "title": "Missing base cases and stacks that overflow",
+   "body": "Every call frame consumes stack memory for parameters and return addresses. If a base case misses an edge input like n = 0 or a negative index, calls march past zero into f(-1), f(-2), and crash with a stack overflow.\n\nPython caps recursion at 1,000 frames by default. Even tail recursion, where the recursive call is the very last step, is not optimized away in Python or Java, so convert deep chains into loops.",
+   "takeaway": "Guard every base case and replace deep linear recursion with an explicit loop.",
+   "captions": [
+    "Frames pile onto the call stack without returning.",
+    "Missing the zero stop lets n walk into negatives.",
+    "Hitting the frame cap crashes with stack overflow."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Runaway Call Stack (no base guard)",
+    "vertical": true,
+    "slots": 6,
+    "items": [
+     { "label": "f(3) paused" },
+     { "label": "f(2) paused" },
+     { "label": "f(1) paused" },
+     { "label": "f(0) missed!" },
+     { "label": "f(-1) paused" },
+     { "label": "StackOverflow!" }
+    ]
+   }
+  },
+  {
+   "title": "Base case, smaller input, then add the cost",
+   "body": "Every clean recursive design follows three habits. Write and test the simplest base cases first so every branch is guaranteed to terminate.\n\nMake sure each recursive step strictly shrinks the input toward a base case. Finally, write the recurrence for time and track maximum stack depth so neither CPU nor RAM surprises you.",
+   "takeaway": "Verify termination, input shrinkage, recurrence work, and stack depth on every recursive function.",
+   "captions": [
+    "Stop reliably at base inputs.",
+    "Shrink the subproblem on every call.",
+    "Sum recursion-tree work and check stack height."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "1. Base case first", "text": "Handle empty, leaf, and negative inputs immediately.", "tone": "good" },
+     { "title": "2. Shrink the input", "text": "Every call must move closer to termination.", "tone": "neutral" },
+     { "title": "3. Cost & stack depth", "text": "Check T(n) for overlap and height against 1,000 frames.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,242 @@
+{
+ "slug": "ds-prefix-sums",
+ "title": "Prefix Sums, Difference Arrays & Kadane",
+ "summary": "Precompute running totals once to answer any range sum in O(1), apply batch range updates in O(1), and track best streaks in one pass.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "02",
+ "moduleTitle": "Sequences: Arrays & Text",
+ "moduleSummary": "Work with contiguous memory, running totals, UTF-8 text rules, and linear-time pattern search.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Every dashboard widget re-adds the same numbers",
+   "body": "Contoso's analytics dashboard renders 100 widgets over daily revenue deltas `[-2, -3, 4, 2, -1, 5, -4]`. Every time a manager inspects days 2 to 5 or 1 to 6, the server runs a fresh loop summing that slice.\n\nEven across just 50 days and 100 widget queries, re-adding ranges takes up to 5,000 additions instead of 150. Precomputing running totals once eliminates all duplicate work.",
+   "takeaway": "Recomputing slice sums from scratch wastes O(n) work on every single query.",
+   "captions": [
+    "100 dashboard widgets each loop across 50 days.",
+    "Precomputing running totals takes 50 additions once.",
+    "Answering 100 queries then costs only 100 subtractions."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Operations for 100 range queries over 50 days",
+    "unit": " ops",
+    "bars": [
+     { "label": "Re-add loop", "value": 5000 },
+     { "label": "Build prefix", "value": 50, "highlight": true },
+     { "label": "100 queries", "value": 100, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: build running totals once",
+   "body": "Build a prefix-sum array `P` of length n + 1 with `P[0] = 0`. For every day i, store the cumulative sum of all days before it: `P[i + 1] = P[i] + arr[i]`.\n\nStarting from `arr = [-2, -3, 4, 2, -1, 5, -4]`, `P` becomes `[0, -2, -5, -1, 1, 0, 5, 1]`. Notice `P[0] = 0` anchors empty prefixes cleanly so later lookups never need an `if l == 0` branch.",
+   "takeaway": "Build P[0] = 0 and P[i+1] = P[i] + arr[i] in one O(n) pass.",
+   "captions": [
+    "Top row holds daily revenue deltas for days 0..6.",
+    "Bottom row fills running totals left to right.",
+    "P[0] = 0 anchors the array; P[7] = 1 holds the grand total."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 8,
+    "rowLabels": ["arr", "P"],
+    "colLabels": ["0", "1", "2", "3", "4", "5", "6", "7"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "-2" },
+     { "r": 0, "c": 1, "label": "-3" },
+     { "r": 0, "c": 2, "label": "4" },
+     { "r": 0, "c": 3, "label": "2" },
+     { "r": 0, "c": 4, "label": "-1" },
+     { "r": 0, "c": 5, "label": "5" },
+     { "r": 0, "c": 6, "label": "-4" },
+     { "r": 0, "c": 7, "label": "-" },
+     { "r": 1, "c": 0, "label": "0" },
+     { "r": 1, "c": 1, "label": "-2" },
+     { "r": 1, "c": 2, "label": "-5" },
+     { "r": 1, "c": 3, "label": "-1" },
+     { "r": 1, "c": 4, "label": "1" },
+     { "r": 1, "c": 5, "label": "0" },
+     { "r": 1, "c": 6, "label": "5" },
+     { "r": 1, "c": 7, "label": "1" }
+    ],
+    "order": [
+     [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7]
+    ]
+   }
+  },
+  {
+   "title": "Step 2: any range sum is one subtraction",
+   "body": "To get the sum of days l through r inclusive (say days 2 through 5: `4 + 2 - 1 + 5 = 10`), take everything through day 5 (`P[6] = 5`) and subtract everything before day 2 (`P[2] = -5`).\n\nComputing `P[6] - P[2] = 5 - (-5) = 10` takes one subtraction! Even if a range spans 500,000 days, the subtraction runs in O(1).",
+   "takeaway": "Any inclusive range sum [l, r] equals P[r + 1] - P[l] in O(1) time.",
+   "captions": [
+    "Prefix array P holds [0, -2, -5, -1, 1, 0, 5, 1].",
+    "Read P[2] = -5 (sum before day 2) and P[6] = 5 (through day 5).",
+    "P[6] - P[2] = 5 - (-5) = 10 matches days 2..5."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [0, -2, -5, -1, 1, 0, 5, 1],
+    "highlight": [2, 6],
+    "pointers": [
+     { "name": "P[l]", "path": [2], "color": "#2563eb" },
+     { "name": "P[r+1]", "path": [6], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "The dashboard answers every widget in O(1)",
+   "body": "Maya ships the prefix array inside Contoso's dashboard service. Building `P` once per refresh costs O(n), and after that, every chart widget, date-range picker, and CSV export computes any interval sum with one subtraction.\n\nNo matter how many widgets open simultaneously, query cost stays flat at O(1).",
+   "takeaway": "One O(n) precomputation turns arbitrary read-only range queries into O(1) lookups.",
+   "captions": [
+    "Widget requests the sum for days 2 to 5.",
+    "Service reads P[6] = 5 and P[2] = -5 directly.",
+    "Subtraction returns 10 in O(1) without looping."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Query (2, 5)", "sub": "widget request" },
+     { "label": "Read P[6] = 5", "sub": "O(1) array hit" },
+     { "label": "Read P[2] = -5", "sub": "O(1) array hit" },
+     { "label": "5 - (-5) = 10", "sub": "instant answer" }
+    ],
+    "packet": "1 sub"
+   }
+  },
+  {
+   "title": "2D prefix sums: rectangles in four lookups",
+   "body": "The exact same trick extends to 2D tables. Store `P[r][c]` as the sum of the top-left rectangle from `(0, 0)` up to `(r - 1, c - 1)`.\n\nTo sum any sub-rectangle `(r1..r2, c1..c2)` in O(1), take the big corner `P[r2+1][c2+1]`, subtract the top strip `P[r1][c2+1]` and left strip `P[r2+1][c1]`, and add back `P[r1][c1]` since it was subtracted twice.",
+   "takeaway": "Use inclusion-exclusion across four corners of a 2D prefix table to sum any rectangle in O(1).",
+   "captions": [
+    "3x3 sales grid maps into a 4x4 2D prefix table.",
+    "Row 0 and Col 0 stay zero to anchor edges.",
+    "Any sub-rectangle combines 4 corner lookups."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["0", "r1", "r2", "r3"],
+    "colLabels": ["0", "c1", "c2", "c3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "0" }, { "r": 0, "c": 2, "label": "0" }, { "r": 0, "c": 3, "label": "0" },
+     { "r": 1, "c": 0, "label": "0" }, { "r": 1, "c": 1, "label": "2" }, { "r": 1, "c": 2, "label": "5" }, { "r": 1, "c": 3, "label": "6" },
+     { "r": 2, "c": 0, "label": "0" }, { "r": 2, "c": 1, "label": "6" }, { "r": 2, "c": 2, "label": "10" }, { "r": 2, "c": 3, "label": "14" },
+     { "r": 3, "c": 0, "label": "0" }, { "r": 3, "c": 1, "label": "8" }, { "r": 3, "c": 2, "label": "15" }, { "r": 3, "c": 3, "label": "21" }
+    ],
+    "order": [
+     [3, 3], [1, 3], [3, 1], [1, 1]
+    ]
+   }
+  },
+  {
+   "title": "Step 3: difference arrays for range updates",
+   "body": "What if Contoso runs 50,000 promos that each add +10 to a range `[l, r]` before reading the final totals? Instead of looping from `l` to `r`, flip prefix sums backwards with a difference array `diff`.\n\nTo add +10 across days 2..4, write just two markers: `diff[2] += 10` and `diff[5] -= 10`. After all updates finish, one O(n) prefix sum across `diff` turns `[0, 0, 10, 0, 0, -10, 0]` into `[0, 0, 10, 10, 10, 0, 0]`.",
+   "takeaway": "Record +v at l and -v at r + 1 in O(1), then prefix-sum diff once at the end.",
+   "captions": [
+    "Start with zeroed difference array diff of length 7.",
+    "Add +10 at index 2 (start of range).",
+    "Add -10 at index 5 (just past index 4) to stop the boost."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [0, 0, 10, 0, 0, -10, 0],
+    "highlight": [2, 3, 4],
+    "pointers": [
+     { "name": "+10", "path": [2], "color": "#16a34a" },
+     { "name": "-10", "path": [5], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: Kadane keeps the best sum ending here",
+   "body": "Next, Maya wants the single best consecutive profit streak in `[-2, -3, 4, 2, -1, 5, -4]`. Kadane's algorithm tracks one number as it scans: `cur`, the highest subarray sum ending right at day i.\n\nAt each day x, either extend the prior streak (`cur + x`) or ditch it and start fresh at `x`: `cur = max(x, cur + x)`. At day 2 (4), `cur + 4 = -5 + 4 = -1 < 4`, so Kadane drops days 0..1 and starts fresh at 4!",
+   "takeaway": "Whenever a running prefix dips below zero, drop it and start fresh at the current element.",
+   "captions": [
+    "Scan i across days 0..6 of the profit array.",
+    "At day 2 (4), prior sum -5 hurts, so start resets to 2.",
+    "Positive gains extend forward across days 2..5."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [-2, -3, 4, 2, -1, 5, -4],
+    "highlight": [2, 3, 4, 5],
+    "pointers": [
+     { "name": "i", "path": [0, 1, 2, 3, 4, 5, 6], "color": "#2563eb" },
+     { "name": "start", "path": [0, 1, 2, 2, 2, 2, 2], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 5: the best streak is days 2 to 5",
+   "body": "Trace `cur` across all seven days: day 0 gives -2, day 1 drops to -3, day 2 resets to 4, day 3 climbs to 6, day 4 dips to 5 (still positive, so keep going!), day 5 hits 10, and day 6 finishes at 6.\n\nTracking `best = max(best, cur)` catches the peak 10 at day 5—corresponding to days 2 through 5 (`4 + 2 - 1 + 5 = 10`) in one O(n) pass and O(1) memory.",
+   "takeaway": "Kadane finds the maximum subarray sum in O(n) time and O(1) extra space.",
+   "captions": [
+    "Running cur values read [-2, -3, 4, 6, 5, 10, 6].",
+    "Best pointer climbs at day 2 (4), day 3 (6), and day 5 (10).",
+    "Peak 10 locks in days 2 to 5 as the winning streak."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [-2, -3, 4, 6, 5, 10, 6],
+    "highlight": [2, 3, 4, 5],
+    "pointers": [
+     { "name": "best", "path": [0, 0, 2, 3, 3, 5, 5], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Off-by-one, overflow and data that keeps changing",
+   "body": "Watch three pitfalls with prefix tools. First, always size `P` to n + 1 with `P[0] = 0` so `[l, r]` is `P[r + 1] - P[l]`, and double-check `diff[r + 1]` fits inside your difference array.\n\nSecond, cumulative sums of large ints can overflow 32-bit counters, so use 64-bit ints. Third, if reads and point updates interleave every second, rebuilding `P` costs O(n) per edit—switch to a Fenwick or Segment Tree.",
+   "takeaway": "Guard n + 1 bounds and 64-bit sums, and move to Fenwick trees when writes mix with reads.",
+   "captions": [
+    "Include P[0] = 0 and check diff[r+1] bounds.",
+    "Use 64-bit integers for long running totals.",
+    "Switch to Fenwick/Segment trees for interleaved writes."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "P[0] = 0 & r + 1", "text": "Keep an extra slot so [0, r] needs no edge-case if.", "tone": "warn" },
+     { "title": "64-bit accumulators", "text": "Running sums grow n times larger than single values.", "tone": "warn" },
+     { "title": "Live interleaved writes", "text": "Prefix sums break here; use Fenwick or Segment tree.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Precompute once, answer ranges instantly",
+   "body": "Whenever a problem asks repeatedly about contiguous slices, check these three O(n) building blocks before writing nested loops. Prefix sums turn read-only 1D and 2D ranges into O(1) queries.\n\nDifference arrays invert the trick for batch range updates, and Kadane captures the strongest positive streak in a single pass with constant space.",
+   "takeaway": "Prefix sums handle queries, difference arrays batch updates, and Kadane finds peak streaks.",
+   "captions": [
+    "Without precomputation, range work repeats O(n) loops.",
+    "Prefix sums and difference arrays run in O(1) per op.",
+    "Kadane sweeps once in O(n) time and O(1) RAM."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Nested range loops",
+     "items": [
+      "Sum [l..r] takes O(n) each time",
+      "Add +v to [l..r] takes O(n) each",
+      "Max subarray tries O(n^2) pairs"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Prefix / Diff / Kadane",
+     "items": [
+      "P[r+1] - P[l] answers in O(1)",
+      "diff[l]+=v, diff[r+1]-=v in O(1)",
+      "Kadane finds max streak in O(n)"
+     ],
+     "tone": "good"
+    }
+   }
+  }
+ ]
+}

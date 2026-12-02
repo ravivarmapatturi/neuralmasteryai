@@ -1,0 +1,235 @@
+{
+ "slug": "ds-fast-slow",
+ "title": "Fast & Slow Pointers",
+ "summary": "Send two pointers at 1x and 2x speed to detect loops, locate cycle entries, and find list middles in one pass with O(1) memory.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "03",
+ "moduleTitle": "Linked Chains, Stacks & Queues",
+ "moduleSummary": "Rewire node chains, spot cycles with two speeds, and manage LIFO stacks, ring buffers, and deques.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A redirect chain that never ends",
+   "body": "Priya's URL resolver at Contoso walks short product links to their final landing page: `A -> B -> C -> D -> E`. One misconfigured promo ruleset points `E` right back to `C`.\n\nA naive `while cur:` loop spins around `C -> D -> E -> C` forever, hanging worker threads. Tracking every visited URL in a hash set catches the cycle, yet burns O(n) memory across millions of lookups.",
+   "takeaway": "Redirect chains can contain loops that hang naive traversals forever.",
+   "captions": [
+    "Links flow A -> B -> C -> D -> E.",
+    "Misconfigured rule connects E back to C.",
+    "A plain pointer loop circles C-D-E without terminating."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "a", "label": "A (start)", "x": -3.2, "y": 0 },
+     { "id": "b", "label": "B", "x": -1.2, "y": 0 },
+     { "id": "c", "label": "C (entry)", "x": 0.8, "y": 0 },
+     { "id": "d", "label": "D", "x": 2.7, "y": 1.3 },
+     { "id": "e", "label": "E", "x": 2.7, "y": -1.3 }
+    ],
+    "edges": [
+     ["a", "b"],
+     ["b", "c"],
+     ["c", "d"],
+     ["d", "e"],
+     ["e", "c", "loop!"]
+    ],
+    "path": ["a", "b", "c", "d", "e", "c", "d", "e"],
+    "packet": "stuck"
+   }
+  },
+  {
+   "title": "Two runners: one fast, one slow",
+   "body": "Instead of remembering every visited node in a set, Priya starts two pointers at `A`: `slow` advances 1 hop per round, and `fast` advances 2 hops per round.\n\nThink of two runners on a circular track: because `fast` closes the gap by 1 hop every round, `fast` cannot jump over `slow` without landing on the exact same node. Time stays O(n) while extra RAM drops to O(1).",
+   "takeaway": "In any cycle, a 2x runner closes the gap by 1 node per step and must meet the 1x runner.",
+   "captions": [
+    "A visited set catches loops at the cost of O(n) RAM.",
+    "Two runners at 1x and 2x speed use only two variables.",
+    "Each round shrinks the loop gap by 1 until they meet."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Visited Hash Set",
+     "items": [
+      "Stores every node ID seen",
+      "O(n) time and O(n) extra RAM",
+      "Heavy on millions of chains"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Floyd's 1x & 2x Pointers",
+     "items": [
+      "Only 2 pointer variables",
+      "O(n) time and O(1) space",
+      "Fast cannot skip past slow"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: slow takes 1 hop, fast takes 2",
+   "body": "Trace `A(0) -> B(1) -> C(2) -> D(3) -> E(4) -> C(2)` starting with both `slow = A` and `fast = A` at round 0.\n\nRound 1: `slow` takes 1 hop to `B(1)` while `fast` leaps 2 hops to `C(2)`. Round 2: `slow` steps into the loop at `C(2)`, while `fast` leaps `C -> D -> E(4)`. Both runners have entered the cycle!",
+   "takeaway": "Once both pointers enter the cycle, their separation narrows by 1 hop every turn.",
+   "captions": [
+    "Round 0: slow and fast start together at A (0).",
+    "Round 1: slow moves to B (1), fast jumps to C (2).",
+    "Round 2: slow reaches C (2), fast leaps to E (4)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "C", "D", "E"],
+    "highlight": [2, 3, 4],
+    "pointers": [
+     { "name": "slow", "path": [0, 1, 2], "color": "#2563eb" },
+     { "name": "fast", "path": [0, 2, 4], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: fast laps slow and they meet",
+   "body": "Now watch Round 3 as both runners move inside the loop! From `C(2)`, `slow` takes 1 hop forward to `D(3)`.\n\nMeanwhile from `E(4)`, `fast` follows the back-edge `E -> C -> D(3)` in 2 hops! Both runners land on `D(3)` simultaneously (`slow == fast`), proving a cycle exists in 3 rounds without allocating a hash set.",
+   "takeaway": "When fast laps slow and both land on the same node, a cycle is guaranteed.",
+   "captions": [
+    "slow takes one step from C (2) to D (3).",
+    "fast loops E -> C -> D in two hops.",
+    "Both pointers collide at D (3), confirming a cycle."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "C", "D", "E"],
+    "highlight": [3],
+    "pointers": [
+     { "name": "slow", "path": [2, 3], "color": "#2563eb" },
+     { "name": "fast", "path": [4, 3], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: walk again to find the loop entry",
+   "body": "Meeting at `D` proves there is a loop, yet Priya needs the exact broken link pointing into `C`! Notice the algebra: tail distance `A -> C` is `L = 2`, while remaining loop distance `D -> E -> C` is also `2` (in general, `L ≡ k * cycle - meet_offset`).\n\nReset `p1` to `A(0)` and leave `p2` at meeting point `D(3)`. Move both at 1x speed: `A -> B -> C` and `D -> E -> C`. Both collide right at `C(2)`, the loop entry!",
+   "takeaway": "Reset one pointer to head and advance both 1 hop at a time; they meet at the cycle start.",
+   "captions": [
+    "p1 starts at head A (0); p2 stays at meeting node D (3).",
+    "Both advance 1 step: p1 reaches B (1), p2 reaches E (4).",
+    "Next step, both land together on loop entry C (2)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "C", "D", "E"],
+    "highlight": [2],
+    "pointers": [
+     { "name": "p1", "path": [0, 1, 2], "color": "#2563eb" },
+     { "name": "p2", "path": [3, 4, 2], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Priya’s loop check in the resolver",
+   "body": "Priya ships Floyd's two-step loop detector in Contoso's link resolver. On normal redirect chains, `fast` reaches `None` cleanly in n/2 rounds and redirects succeed.\n\nIf `slow == fast`, the resolver stops spinning, runs Phase 2 to pinpoint the broken target node `C`, and logs an alert—all in O(n) time and O(1) memory.",
+   "takeaway": "Floyd's algorithm handles both clean exits (fast hits None) and exact cycle entry reporting.",
+   "captions": [
+    "Initialize slow and fast at the starting URL node.",
+    "Advance 1x and 2x until fast hits None or meets slow.",
+    "On collision, reset one pointer to locate the broken link."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "slow=fast=head", "sub": "start at A" },
+     { "label": "Step 1x / 2x", "sub": "check fast.next" },
+     { "label": "Hit None?", "sub": "valid chain!" },
+     { "label": "Meet? Walk 1x", "sub": "pinpoints C" }
+    ],
+    "packet": "O(1) RAM"
+   }
+  },
+  {
+   "title": "The middle and the k-th node from the end",
+   "body": "Two-speed pointers solve two more classic one-pass problems in O(1) space. To find the middle of 7 nodes `[10..70]`, start `slow = fast = 0`. When `fast` reaches the end at index 6 (`0 -> 2 -> 4 -> 6`), `slow` has traveled half as far (`0 -> 1 -> 2 -> 3`) and sits squarely on middle `40`!\n\nTo find the k-th node from the end without counting length first, send `fast` ahead by `k` steps, then advance both 1x until `fast` hits `None`.",
+   "takeaway": "Half-speed locates the middle in one pass; a fixed k-step head start locates k-th from end.",
+   "captions": [
+    "slow moves 1 step per round while fast moves 2 steps.",
+    "When fast hits index 6 (end of 7 nodes), slow lands on 3.",
+    "Index 3 (value 40) is the exact middle in one pass."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [10, 20, 30, 40, 50, 60, 70],
+    "highlight": [3],
+    "pointers": [
+     { "name": "slow", "path": [0, 1, 2, 3], "color": "#16a34a" },
+     { "name": "fast", "path": [0, 2, 4, 6], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Sequences that loop: duplicates and happy numbers",
+   "body": "You do not even need explicit Node objects to run Floyd's detector—any deterministic function `f(x)` forms an implicit linked list! Happy numbers iterate `sum of squared digits`: `19 -> 82 -> 68 -> 100 -> 1` hits `1`, while unhappy numbers cycle forever.\n\nEven better, finding the duplicate in array `[1, 3, 4, 2, 2]` follows `x -> nums[x]`: `0 -> 1 -> 3 -> 2 -> 4 -> 2`! Because two indices point to `2`, Floyd finds `2` in O(1) space without modifying the read-only array.",
+   "takeaway": "Any deterministic step function f(x) can be cycle-checked with Floyd in O(1) space.",
+   "captions": [
+    "Array values [1, 3, 4, 2, 2] act as next-index pointers.",
+    "0 -> 1 -> 3 -> 2 -> 4 loops back to index 2.",
+    "Floyd finds entry 2 (the duplicate) in O(1) space."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "n0", "label": "idx 0 -> 1", "x": -3.4, "y": 0 },
+     { "id": "n1", "label": "idx 1 -> 3", "x": -1.4, "y": 0 },
+     { "id": "n3", "label": "idx 3 -> 2", "x": 0.6, "y": 1.3 },
+     { "id": "n2", "label": "idx 2 (dup!)", "x": 1.6, "y": -0.3 },
+     { "id": "n4", "label": "idx 4 -> 2", "x": 3.5, "y": 0.9 }
+    ],
+    "edges": [
+     ["n0", "n1"],
+     ["n1", "n3"],
+     ["n3", "n2"],
+     ["n2", "n4"],
+     ["n4", "n2", "dup 2!"]
+    ],
+    "path": ["n0", "n1", "n3", "n2", "n4", "n2"],
+    "packet": "x = nums[x]"
+   }
+  },
+  {
+   "title": "None checks, identity and off-by-one middles",
+   "body": "Watch three bugs when writing fast/slow loops. Always test `while fast and fast.next:` before advancing `fast.next.next`—otherwise an even or 1-node list crashes with an attribute error.\n\nSecond, compare node identity (`slow is fast`), never `.val`, or two distinct nodes with equal prices trigger a false cycle! Third, decide upfront whether an even-length list `[10, 20, 30, 40]` wants the first middle (`20`) or second (`30`).",
+   "takeaway": "Guard fast and fast.next, compare node identity not values, and specify even-length middles.",
+   "captions": [
+    "Check both fast and fast.next before leaping two hops.",
+    "Compare object identity (is), never node values.",
+    "Decide left vs right middle on even-length lists."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Guard fast & fast.next", "text": "Prevents NoneType errors at list ends.", "tone": "bad" },
+     { "title": "Identity, not value", "text": "Use slow is fast (or == on references), not .val.", "tone": "warn" },
+     { "title": "Even-length middle", "text": "Start fast=head.next for left-mid, fast=head for right-mid.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Two speeds, one pass, constant memory",
+   "body": "Whenever a problem asks for cycle detection, cycle entry, middle splitting, or k-th from the end over linked chains or state transitions, send two pointers at different offsets or speeds.\n\nYou replace `O(n)` visited hash sets and two-pass length counters with one clean pass using strictly `O(1)` extra memory.",
+   "takeaway": "Use 1x/2x speeds for cycles and middles, and a k-step gap for k-th from end, all in O(1) space.",
+   "captions": [
+    "1x and 2x pointers catch any cycle in O(1) memory.",
+    "Phase 2 1x walk pins down the exact cycle entry.",
+    "Offset k locates the k-th node from end in 1 pass."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Cycle detect: 1x & 2x", "text": "Meet inside loop -> cycle; fast hits None -> clean.", "tone": "good" },
+     { "title": "Loop entry: reset one", "text": "Walk both 1x from head and meet point until collision.", "tone": "good" },
+     { "title": "Middle & k-from-end", "text": "2x finds middle; k-lead finds k-th from end in 1 pass.", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

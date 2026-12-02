@@ -1,0 +1,273 @@
+{
+ "slug": "ds-shortest-paths",
+ "title": "Shortest Paths: Dijkstra, Bellman-Ford, Floyd",
+ "summary": "Route cheapest paths in weighted graphs with Dijkstra's min-heap, handle negative edges via Bellman-Ford, and solve all-pairs via Floyd-Warshall.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "07",
+ "moduleTitle": "Graphs & Networks",
+ "moduleSummary": "Model connected items, explore with BFS and DFS, order tasks, route weighted paths, and test resilience.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Fewest stops is not the shortest drive",
+   "body": "Maya's delivery router connects six Contoso depots (`Hub, South, North, Mill, Dock, Port`) with real highway distances. Driving `Hub -> South -> Mill` takes 2 hops (`1 + 9 = 10 km`), while `Hub -> North -> Mill` takes 2 hops (`4 + 4 = 8 km`)!\n\nUnweighted BFS ignores edge distances and settles for the first route it sees. Weighted shortest paths must relax real edge weights rather than counting stops.",
+   "takeaway": "BFS counts hops, not kilometers; weighted roads need edge relaxation to find the lowest total cost.",
+   "captions": [
+    "Unweighted BFS ignores road distances on edges.",
+    "Hub -> South -> Mill totals 10 km across 2 hops.",
+    "Hub -> North -> Mill saves 2 km (8 km) on the same hops."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Fewest Stops (BFS)",
+     "items": [
+      "Treats every road as weight 1",
+      "Hits South (1) -> Mill (10 km)",
+      "Misses cheaper 8 km route!"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Dijkstra (Cheapest)",
+     "items": [
+      "Tracks cumulative km per depot",
+      "Pops smallest known dist first",
+      "Finds Hub -> North -> Mill (8 km)"
+     ],
+     "tone": "good"
+    }
+  }
+  },
+  {
+   "title": "Settle the closest depot first",
+   "body": "Dijkstra's algorithm tracks best known distance `dist[v]` (initially `0` at `Hub`, `inf` elsewhere) and puts `(dist, node)` into a min-heap.\n\nEach round, pop the unvisited depot with the **smallest** `dist[u]`. Because all road weights are `>= 0`, no detour through a farther depot can ever beat `dist[u]`, so `u` is settled permanently! Relax every neighbor `v`: if `dist[u] + w < dist[v]`, update `dist[v]` and push `(new_dist, v)` onto the heap.",
+   "takeaway": "Popping the minimum unsettled node guarantees its distance is final when all weights are >= 0.",
+   "captions": [
+    "Min-heap always surfaces the nearest unsettled depot.",
+    "Stale heap duplicates get skipped if already settled.",
+    "Neighbors relax whenever dist[u] + w < dist[v]."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pop min (d, u)", "sub": "from min-heap" },
+     { "label": "d > dist[u]?", "sub": "skip stale entry" },
+     { "label": "u is settled!", "sub": "final shortest path" },
+     { "label": "Relax edges (u,v)", "sub": "push shorter dist" }
+    ],
+    "packet": "greedy min"
+   }
+  },
+  {
+   "title": "Step 1: settle Hub, then South at 1 km",
+   "body": "Start at `Hub(0)`. Its outgoing roads reach `South` in `1 km` and `North` in `4 km`, pushing `(1, South)` and `(4, North)` onto the min-heap.\n\nNext, pop the heap minimum: `South(1)` settles! Relaxing `South`'s roads sets `Mill = 1 + 9 = 10 km` and `Dock = 1 + 10 = 11 km` tentatively while `North(4)` waits in the heap.",
+   "takeaway": "Settling Hub(0) discovers South(1) and North(4); settling South(1) estimates Mill(10) and Dock(11).",
+   "captions": [
+    "Hub(0) settles and relaxes South to 1 km and North to 4 km.",
+    "Min-heap pops South(1) as the closest unsettled depot.",
+    "South tentatively places Mill at 10 km and Dock at 11 km."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "hub", "label": "Hub (0)", "x": -3.5, "y": 0 },
+     { "id": "north", "label": "North (4)", "x": -1.5, "y": 1.3 },
+     { "id": "south", "label": "South (1!)", "x": -1.5, "y": -1.3 },
+     { "id": "mill", "label": "Mill (10)", "x": 0.5, "y": 0 },
+     { "id": "dock", "label": "Dock (11)", "x": 2.3, "y": -1.3 },
+     { "id": "port", "label": "Port (inf)", "x": 3.7, "y": 0.6 }
+    ],
+    "edges": [
+     ["hub", "south", "1"],
+     ["hub", "north", "4"],
+     ["south", "mill", "9"],
+     ["north", "mill", "4"],
+     ["south", "dock", "10"],
+     ["mill", "dock", "2"],
+     ["mill", "port", "5"],
+     ["dock", "port", "2"]
+    ],
+    "path": ["hub", "south"],
+    "packet": "1 km"
+   }
+  },
+  {
+   "title": "Step 2: settle North, Mill drops to 8",
+   "body": "Inspect the min-heap right now: `North(4)`, `Mill(10)`, and `Dock(11)`. The minimum entry is `North(4)`, so `North` settles permanently!\n\nNow relax road `North -> Mill` (weight `4`): `4 + 4 = 8 km < 10 km`! `Mill` drops from `10` down to **`8 km`**, pushing `(8, Mill)` ahead of the stale `(10, Mill)` entry.",
+   "takeaway": "Edge relaxation overwrites costly early estimates whenever a shorter path arrives via a settled node.",
+   "captions": [
+    "Min-heap pops North(4) ahead of Mill(10).",
+    "North -> Mill adds 4 + 4 = 8 km, beating 10 km.",
+    "Mill drops to 8 km and pushes (8, Mill) to the heap."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "hub", "label": "Hub (0)", "x": -3.5, "y": 0 },
+     { "id": "north", "label": "North (4!)", "x": -1.5, "y": 1.3 },
+     { "id": "south", "label": "South (1)", "x": -1.5, "y": -1.3 },
+     { "id": "mill", "label": "Mill (8!)", "x": 0.5, "y": 0 },
+     { "id": "dock", "label": "Dock (11)", "x": 2.3, "y": -1.3 },
+     { "id": "port", "label": "Port (inf)", "x": 3.7, "y": 0.6 }
+    ],
+    "edges": [
+     ["hub", "south", "1"],
+     ["hub", "north", "4"],
+     ["south", "mill", "9"],
+     ["north", "mill", "4"],
+     ["south", "dock", "10"],
+     ["mill", "dock", "2"],
+     ["mill", "port", "5"],
+     ["dock", "port", "2"]
+    ],
+    "path": ["hub", "north", "mill"],
+    "packet": "8 km"
+   }
+  },
+  {
+   "title": "Step 3: Mill, Dock and Port settle",
+   "body": "Next pops `Mill(8)`! It relaxes `Dock` down from `11` to `8 + 2 = 10 km` and sets `Port = 8 + 5 = 13 km`. Then `Dock(10)` pops, lowering `Port` once more to `10 + 2 = 12 km`!\n\nFinally `Port(12)` pops (ignoring stale entries `(10, Mill)`, `(11, Dock)`, `(13, Port)` because `d > dist[u]`). Final shortest route to Port: `Hub -> North -> Mill -> Dock -> Port` in `12 km`.",
+   "takeaway": "Each node settles cleanly in order of true distance; stale heap entries get skipped in O(1).",
+   "captions": [
+    "Mill(8) relaxes Dock down to 10 km and Port to 13 km.",
+    "Dock(10) pops and trims Port from 13 km down to 12 km.",
+    "Port settles at 12 km along Hub -> North -> Mill -> Dock -> Port."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "hub", "label": "Hub (0)", "x": -3.5, "y": 0 },
+     { "id": "north", "label": "North (4)", "x": -1.5, "y": 1.3 },
+     { "id": "south", "label": "South (1)", "x": -1.5, "y": -1.3 },
+     { "id": "mill", "label": "Mill (8)", "x": 0.5, "y": 0 },
+     { "id": "dock", "label": "Dock (10)", "x": 2.3, "y": -1.3 },
+     { "id": "port", "label": "Port (12!)", "x": 3.7, "y": 0.6 }
+    ],
+    "edges": [
+     ["hub", "south", "1"],
+     ["hub", "north", "4"],
+     ["south", "mill", "9"],
+     ["north", "mill", "4"],
+     ["south", "dock", "10"],
+     ["mill", "dock", "2"],
+     ["mill", "port", "5"],
+     ["dock", "port", "2"]
+    ],
+    "path": ["hub", "north", "mill", "dock", "port"],
+    "packet": "12 km"
+   }
+  },
+  {
+   "title": "The route planner on 2,000 depots",
+   "body": "With a binary min-heap, Dijkstra runs in `O((V + E) log V)`. Across Contoso's 2,000 depots and 6,000 highways, Dijkstra evaluates roughly ~75,000 heap ops—finishing in milliseconds!\n\nEven on 16 depots with 48 roads, relaxing every edge `V - 1` times in Bellman-Ford takes 720 steps vs 192 heap operations for Dijkstra.",
+   "takeaway": "Dijkstra scales as O((V + E) log V), easily outrunning O(V * E) Bellman-Ford on non-negative graphs.",
+   "captions": [
+    "Bellman-Ford loops V - 1 times across all E edges.",
+    "Dijkstra touches edges once with O(log V) heap pops.",
+    "On 2,000 depots, Dijkstra stays instant."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Edge/heap work on 16 depots with 48 roads",
+    "unit": " ops",
+    "bars": [
+     { "label": "Bellman-Ford", "value": 720 },
+     { "label": "Dijkstra heap", "value": 192, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Negative weights: relax every edge V − 1 times",
+   "body": "When routes include rebates or negative weights (say `-4`), Bellman-Ford replaces the greedy heap with patience: relax **every** edge `V - 1` full rounds.\n\nWhy `V - 1`? Any simple shortest path visits at most `V` nodes (`V - 1` edges), and round `k` settles all shortest paths of `<= k` edges. Run one extra `V`-th pass: if ANY distance still drops, a negative-weight cycle exists!",
+   "takeaway": "Bellman-Ford takes O(V * E) to settle graphs with negative edges and detects negative cycles on pass V.",
+   "captions": [
+    "Round 1 locks in shortest paths using 1 edge.",
+    "After V - 1 rounds, all simple shortest paths finish.",
+    "If pass V drops any distance, flag a negative cycle."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Pass 1: 1-edge paths", "tone": "neutral" },
+     { "label": "Pass 2: 2-edge paths", "tone": "neutral" },
+     { "label": "Pass V-1: all simple", "tone": "good" },
+     { "label": "Pass V drops? Neg loop", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "All pairs with Floyd-Warshall, 0/1 with a deque",
+   "body": "Two specialized shortest-path tools belong in your kit. When you need shortest paths between EVERY pair of up to ~400 nodes (`dist[i][j]`), **Floyd-Warshall** loops `for k in V: for i in V: for j in V: dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])` in `O(V^3)`.\n\nAnd when every edge weight is strictly `0` or `1`, drop the heap for **0-1 BFS** using a deque: push `0`-weight edges to the front (`appendleft`) and `1`-weight edges to the back (`append`) in strict `O(V + E)`!",
+   "takeaway": "Use Floyd-Warshall (O(V^3)) for all-pairs small V, and a deque (O(V+E)) for 0/1 weights.",
+   "captions": [
+    "Floyd-Warshall updates a V x V distance matrix via intermediate node k.",
+    "Diagonal stays 0 while off-diagonals converge across k = 0..V-1.",
+    "For 0/1 edge weights, a deque avoids log V heap overhead."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["Hub", "Sth", "Nth", "Mill"],
+    "colLabels": ["Hub", "Sth", "Nth", "Mill"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "1" }, { "r": 0, "c": 2, "label": "4" }, { "r": 0, "c": 3, "label": "8" },
+     { "r": 1, "c": 0, "label": "inf" }, { "r": 1, "c": 1, "label": "0" }, { "r": 1, "c": 2, "label": "inf" }, { "r": 1, "c": 3, "label": "9" },
+     { "r": 2, "c": 0, "label": "inf" }, { "r": 2, "c": 1, "label": "inf" }, { "r": 2, "c": 2, "label": "0" }, { "r": 2, "c": 3, "label": "4" },
+     { "r": 3, "c": 0, "label": "inf" }, { "r": 3, "c": 1, "label": "inf" }, { "r": 3, "c": 2, "label": "inf" }, { "r": 3, "c": 3, "label": "0" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 1], [1, 3], [2, 2], [2, 3], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "One negative edge breaks Dijkstra",
+   "body": "Why must Dijkstra NEVER run on negative edge weights? Look at three nodes: `A -> B (weight 5)`, `A -> C (weight 2)`, and `B -> C (weight -4)`.\n\nDijkstra pops `C(2)` first and marks `C` settled forever at `2`! When `B(5)` later pops and finds `A -> B -> C = 5 + (-4) = 1 < 2`, `C` was already locked in and missed the `-4` shortcut.",
+   "takeaway": "Dijkstra locks popped nodes permanently, so even one negative edge can return wrong answers.",
+   "captions": [
+    "A -> C costs 2 while A -> B costs 5.",
+    "Dijkstra greedily settles C at 2 and ignores negative B -> C.",
+    "True shortest path A -> B -> C costs 5 - 4 = 1."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "a", "label": "A (0)", "x": -3.0, "y": 0 },
+     { "id": "b", "label": "B (5)", "x": 0.2, "y": 1.3 },
+     { "id": "c", "label": "C (2 vs 1!)", "x": 2.8, "y": -0.8 }
+    ],
+    "edges": [
+     ["a", "b", "5"],
+     ["a", "c", "2"],
+     ["b", "c", "-4 trap"]
+    ],
+    "path": ["a", "c"],
+    "packet": "wrong!"
+   }
+  },
+  {
+   "title": "Relax edges in the right order",
+   "body": "Match your shortest-path solver strictly to the edge weights. For unweighted edges, run plain BFS; for 0/1 weights, run deque 0-1 BFS; for non-negative weights, run Dijkstra.\n\nOnly pay Bellman-Ford's O(V * E) when negative weights exist, and run Floyd-Warshall when small dense graphs ask for every pair of nodes.",
+   "takeaway": "Choose BFS, 0-1 deque, Dijkstra, Bellman-Ford, or Floyd based on weights and graph size.",
+   "captions": [
+    "Non-negative weights use Dijkstra's O((V+E) log V) heap.",
+    "0/1 or unweighted graphs drop to linear O(V + E).",
+    "Negative weights require Bellman-Ford or Floyd-Warshall."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Weights >= 0: Dijkstra", "text": "O((V+E) log V) with min-heap; skip stale entries.", "tone": "good" },
+     { "title": "Weights 0/1: Deque BFS", "text": "Push 0 left, 1 right in strict O(V + E).", "tone": "good" },
+     { "title": "Negative edges: Bellman", "text": "Relax all edges V-1 times; pass V flags cycles.", "tone": "warn" },
+     { "title": "All pairs small V: Floyd", "text": "3 nested loops in O(V^3) fills dist[i][j].", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,235 @@
+{
+ "slug": "ds-divide-conquer",
+ "title": "Divide & Conquer",
+ "summary": "Break large problems into smaller independent subproblems, solve them recursively, and combine results cleanly—down to O(n) median selection.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "09",
+ "moduleTitle": "Problem-Solving Strategies",
+ "moduleSummary": "Split inputs recursively, explore and undo choices, and prove when local picks stay globally optimal.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A median that takes all night",
+   "body": "Maya's reporting tool computes the median order value across Contoso's daily carts `[42, 15, 31, 8, 27, 19, 36, 11]`. An early naive loop counts for each value how many numbers sit below it, burning `O(n^2)` comparisons.\n\nAcross 64 orders that already takes ~4,096 checks, and across 1,000,000 orders it crawls overnight. Sorting via Divide & Conquer drops to `O(n log n)`, and Quickselect drops even further to `O(n)` average.",
+   "takeaway": "Scanning every value's rank runs in O(n^2); Divide & Conquer solves sorting in O(n log n) and median in O(n).",
+   "captions": [
+    "Pairwise rank counting burns ~4,096 ops for 64 orders.",
+    "Merge sort cuts work to O(n log n) (~384 ops).",
+    "Quickselect discards unused halves to run in O(n) (~128 ops)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Operations to find median across 64 orders",
+    "unit": " ops",
+    "bars": [
+     { "label": "Pairwise rank", "value": 4096 },
+     { "label": "Merge Sort", "value": 384, "highlight": true },
+     { "label": "Quickselect", "value": 128, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Split, solve the pieces, combine",
+   "body": "Every Divide & Conquer algorithm follows three clean phases. First, **Divide** the input into smaller, non-overlapping subproblems (typically halves of size `n / 2`).\n\nSecond, **Conquer** each subproblem recursively until reaching a trivial base case (like 1 item). Third, **Combine** the solved sub-answers back into the parent answer.",
+   "takeaway": "Divide splits into smaller independent pieces, Conquer solves each recursively, Combine merges results.",
+   "captions": [
+    "Divide splits the array into smaller sub-arrays.",
+    "Conquer solves base cases or recurses deeper.",
+    "Combine folds child solutions into the full result."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Divide", "sub": "split into halves" },
+     { "label": "Conquer", "sub": "solve recursively" },
+     { "label": "Combine", "sub": "merge child results" },
+     { "label": "Final answer", "sub": "T(n) = aT(n/b) + f(n)" }
+    ],
+    "packet": "D & C"
+   }
+  },
+  {
+   "title": "Step 1: merge sort divides until one item is left",
+   "body": "Watch Merge Sort divide Maya's 8 prices `[42, 15, 31, 8, 27, 19, 36, 11]`. Split `8` into left `4` (`[42, 15, 31, 8]`) and right `4` (`[27, 19, 36, 11]`).\n\nSplit again into pairs of `2`, and once more into 8 single-element leaves (`42`, `15`, `31`, `8`, `27`, `19`, `36`, `11`). A 1-item array is trivially sorted, hitting the base case at depth `log2(8) = 3`.",
+   "takeaway": "Repeated halving turns n elements into trivial 1-item base cases in log2(n) levels.",
+   "captions": [
+    "Root 8 splits into left and right 4-element halves.",
+    "Each 4-half divides into 2-element pairs.",
+    "All 8 single-item leaves reach the base case at depth 3."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "n8", "label": "8 el" },
+     { "id": "l4", "label": "L:4", "parent": "n8" },
+     { "id": "r4", "label": "R:4", "parent": "n8" },
+     { "id": "ll2", "label": "2", "parent": "l4" },
+     { "id": "lr2", "label": "2", "parent": "l4" },
+     { "id": "rl2", "label": "2", "parent": "r4" },
+     { "id": "rr2", "label": "2", "parent": "r4" },
+     { "id": "a", "label": "42", "parent": "ll2" },
+     { "id": "b", "label": "15", "parent": "ll2" },
+     { "id": "c", "label": "31", "parent": "lr2" },
+     { "id": "d", "label": "8", "parent": "lr2" },
+     { "id": "e", "label": "27", "parent": "rl2" },
+     { "id": "f", "label": "19", "parent": "rl2" },
+     { "id": "g", "label": "36", "parent": "rr2" },
+     { "id": "h", "label": "11", "parent": "rr2" }
+    ],
+    "path": ["n8", "l4", "ll2", "a", "b", "r4", "rr2", "g", "h"]
+   }
+  },
+  {
+   "title": "Step 2: merge two sorted halves",
+   "body": "After sorting the halves recursively, Combine merges `[8, 15, 31, 42]` (left `0..3`) and `[11, 19, 27, 36]` (right `4..7`).\n\nTwo pointers `L` and `R` compare front elements: `8 < 11` (pick `8`, `L->1`), `11 < 15` (pick `11`, `R->5`), `15 < 19`, `19 < 31`, `27 < 31`, `31 < 36`, `36 < 42`, then append `42`. One linear scan merges all 8 values into `[8, 11, 15, 19, 27, 31, 36, 42]`.",
+   "takeaway": "Two front pointers combine two sorted halves in O(n) without re-comparing within each half.",
+   "captions": [
+    "L points to sorted left [8,15,31,42]; R points to [11,19,27,36].",
+    "Pointers advance whichever front holds the smaller value.",
+    "Final merge produces [8, 11, 15, 19, 27, 31, 36, 42]."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [8, 15, 31, 42, 11, 19, 27, 36],
+    "highlight": [0, 4],
+    "pointers": [
+     { "name": "L", "path": [0, 1, 1, 2, 2, 2, 3, 3], "color": "#2563eb" },
+     { "name": "R", "path": [4, 4, 5, 5, 6, 7, 7, 7], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: the merged array and its recurrence",
+   "body": "Count the merge work across Maya's 8-element tree using recurrence `T(n) = 2T(n / 2) + n`. Level 0 merges 1 pair of size 8 (work = 8). Level 1 merges 2 pairs of size 4 (work = 8). Level 2 merges 4 pairs of size 2 (work = 8).\n\nEvery single level executes `n` operations across `log2(n) + 1` levels! Multiplying `n * log2(n)` explains cleanly why `T(n) = 2T(n/2) + O(n)` solves to **`O(n log n)`**.",
+   "takeaway": "Equal O(n) combine work across log2(n) split levels yields O(n log n) total runtime.",
+   "captions": [
+    "Every level of the recursion tree totals 8 merges.",
+    "For n items, there are log2(n) + 1 levels doing n work each.",
+    "Total work equals O(n log n)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Total work per level in T(n) = 2T(n/2) + n (n = 8)",
+    "unit": " ops",
+    "bars": [
+     { "label": "Lvl 0 (1x8)", "value": 8, "highlight": true },
+     { "label": "Lvl 1 (2x4)", "value": 8, "highlight": true },
+     { "label": "Lvl 2 (4x2)", "value": 8, "highlight": true },
+     { "label": "Lvl 3 (8x1)", "value": 8, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: quickselect keeps only one side",
+   "body": "If Maya ONLY needs the median (index `k = 4` in sorted order) rather than sorting all 8 items, why process both halves? **Quickselect** partitions around a random pivot—say `19`, which lands at index `3` (`[15, 8, 11, 19, 42, 31, 27, 36]`).\n\nBecause index `3 < k = 4`, the 4th smallest item MUST live in `[4..7]`! Quickselect throws away `[0..3]` completely and recurses on ONLY the right half, turning `2T(n/2)` into `T(n/2) + O(n)`!",
+   "takeaway": "Recursing into just ONE side of a partition cuts T(n) = T(n/2) + O(n) down to O(n) average.",
+   "captions": [
+    "Pivot 19 settles at sorted index 3.",
+    "Wanting rank 4 > 3 eliminates left slice [0..3] permanently.",
+    "lo jumps to 4 so Quickselect inspects only [4..7]."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [15, 8, 11, 19, 42, 31, 27, 36],
+    "highlight": [4, 5, 6, 7],
+    "pointers": [
+     { "name": "lo", "path": [0, 4], "color": "#16a34a" },
+     { "name": "hi", "path": [7, 7], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "The median report in linear time",
+   "body": "Watch the geometric sum of Quickselect on 64 items with good random pivots: round 1 inspects `64` items, round 2 inspects `32`, round 3 `16`, then `8`, `4`, `2`.\n\nSumming `64 + 32 + 16 + 8 + 4 + 2 = 126 < 2 * 64 = 2n`! Because each round halves work and only keeps one side, Maya's median report runs in **`O(n)`** average time—faster than sorting.",
+   "takeaway": "Halving on one branch yields the geometric series n + n/2 + n/4 + ... < 2n = O(n).",
+   "captions": [
+    "Round 1 partitions all 64 items and drops half.",
+    "Subsequent rounds shrink 32 -> 16 -> 8 -> 4 -> 2.",
+    "Geometric sum stays strictly under 2n, giving O(n) average."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Items touched per Quickselect round (n = 64)",
+    "unit": " items",
+    "bars": [
+     { "label": "Rd 1", "value": 64 },
+     { "label": "Rd 2", "value": 32 },
+     { "label": "Rd 3", "value": 16 },
+     { "label": "Rd 4", "value": 8 },
+     { "label": "Rd 5", "value": 4 },
+     { "label": "Rd 6", "value": 2, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Inversions, closest pairs and one-sided searches",
+   "body": "Divide & Conquer powers far more than sorting and medians. Modifying Merge Sort's combine step counts **inversions** (how far out of order two rankings are) in `O(n log n)` by adding `mid - L + 1` whenever `right[R] < left[L]`.\n\nSplitting 2D coordinates by x-median finds the **closest pair of points** in `O(n log n)` by checking a narrow strip around the cut line, and Binary Search is simply Divide & Conquer with `O(1)` divide and zero combine.",
+   "takeaway": "Adapt the Divide/Conquer/Combine pattern for inversions, closest pairs, and binary search.",
+   "captions": [
+    "Count inversions during Merge Sort's combine step in O(n log n).",
+    "Find closest 2D points by checking a narrow center strip.",
+    "One-sided recurrence solves binary search and quickselect fast."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Count Inversions", "text": "Merge step adds remaining left elements in O(n log n).", "tone": "good" },
+     { "title": "Closest Pair of Points", "text": "Split by x; check bounded y-strip around center line.", "tone": "neutral" },
+     { "title": "One-Sided D&C", "text": "Binary search & Quickselect drop half on each step.", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Overlapping subproblems, bad pivots, deep stacks",
+   "body": "Know when Divide & Conquer is the WRONG tool. If split pieces **overlap**—like naive `fib(n - 1) + fib(n - 2)` recalculating `fib(n - 2)` on both branches—plain Divide & Conquer explodes exponentially (`O(2^n)`); switch to Dynamic Programming!\n\nAlso watch worst-case fixed pivots in Quickselect (`O(n^2)` on sorted arrays unless randomized) and ensure recursive calls shrink inputs cleanly so call stacks stay bounded.",
+   "takeaway": "Use Divide & Conquer only when subproblems are independent, and randomize pivots.",
+   "captions": [
+    "Independent subproblems fit Divide & Conquer cleanly.",
+    "Overlapping subproblems explode unless cached via DP.",
+    "Always randomize pivots to dodge O(n^2) degenerate splits."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "D&C Works Great",
+     "items": [
+      "Disjoint sub-arrays (MergeSort)",
+      "Randomized pivot (Quickselect)",
+      "O(log n) balanced stack depth"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Switch to DP / Guard",
+     "items": [
+      "Overlapping calls (Fibonacci)",
+      "Deterministic worst-case pivots",
+      "Skewed O(n) stack overflow risk"
+     ],
+     "tone": "bad"
+    }
+   }
+  },
+  {
+   "title": "Divide, conquer, combine",
+   "body": "Whenever a problem decomposes into independent smaller copies of itself, reach for Divide & Conquer: split cleanly, solve base cases and subproblems recursively, and invest thought into an `O(n)` or `O(1)` combine step.\n\nKeep the recurrence `T(n) = aT(n/b) + f(n)` in mind—recursing on one half buys `O(log n)` or `O(n)`, while recursing on both with linear combine buys `O(n log n)`.",
+   "takeaway": "Divide into disjoint halves, recurse on one or both, and verify your combine cost with recurrences.",
+   "captions": [
+    "Split inputs into non-overlapping smaller copies.",
+    "Solve recursively down to clean base cases.",
+    "Combine efficiently and price with T(n) = aT(n/b) + f(n)."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Divide into halves", "tone": "neutral" },
+     { "label": "Conquer subproblems", "tone": "neutral" },
+     { "label": "Combine or drop 1 half", "tone": "good" },
+     { "label": "Check T(n) recurrence", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

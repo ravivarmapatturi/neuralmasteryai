@@ -1,0 +1,295 @@
+{
+ "slug": "ds-number-toolkit",
+ "title": "Number Toolkit: Primes, GCD, Modular Math & Counting",
+ "summary": "Master fast prime sieves, Euclid's GCD, modular exponentiation, and counting formulas that keep arithmetic exact and fast.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "01",
+ "moduleTitle": "Cost & Complexity Thinking",
+ "moduleSummary": "Count operations, trace recursive calls, handle primes and modular math, and manipulate bits directly.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A coupon generator stuck dividing",
+   "body": "Maya's promo engine generates prime bucket IDs for Contoso's coupon system up to 1,000,000. Its first version checks whether x = 100 or x = 997,003 is prime by testing every divisor from 2 up to x - 1.\n\nChecking all divisors up to x takes O(x) steps per number and O(n^2) across a range. Even testing 100 wastes 98 checks when divisors come in pairs around the square root.",
+   "takeaway": "Testing divisors all the way to x - 1 repeats half the work and stalls on big ranges.",
+   "captions": [
+    "Checking 2..x-1 tests 98 divisors for x = 100.",
+    "Stopping at x/2 still leaves 49 divisors.",
+    "Stopping at sqrt(x) needs at most 9 checks."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Divisor checks for x = 100",
+    "unit": " divs",
+    "bars": [
+     { "label": "Up to x-1", "value": 98 },
+     { "label": "Up to x/2", "value": 49 },
+     { "label": "Up to sqrt(x)", "value": 9, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Stop at √x, or cross out multiples",
+   "body": "Every factor pair a * b = x has at least one factor <= √x: if both exceeded √x, their product would exceed x. That single insight cuts trial division from O(x) to O(√x).\n\nWhen you need all primes up to n instead of testing one number, flipping the question is even faster. Instead of dividing each candidate, walk primes forward and mark off their multiples with the Sieve of Eratosthenes.",
+   "takeaway": "Use √x trial division for one number, and the Sieve of Eratosthenes for all primes up to n.",
+   "captions": [
+    "Single primality tests only need divisors up to sqrt(x).",
+    "Multi-prime ranges avoid division altogether.",
+    "Crossing out multiples runs in near-linear time."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Trial to sqrt(x)",
+     "items": [
+      "Best for testing 1 number",
+      "Checks i * i <= x only",
+      "O(sqrt(x)) time, O(1) space",
+      "All n up to N takes O(N sqrt(N))"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Sieve of Eratosthenes",
+     "items": [
+      "Best for all primes up to N",
+      "Marks multiples p^2, p^2+p...",
+      "O(N log log N) total time",
+      "Uses an O(N) boolean array"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: 2 is prime, cross out its multiples",
+   "body": "Let's run the Sieve of Eratosthenes by hand on numbers 2 through 19. Every cell starts unmarked as a candidate prime.\n\nThe smallest unmarked number is 2, so confirm 2 as prime. Starting from 2 * 2 = 4, jump forward in steps of 2 and cross out 4, 6, 8, 10, 12, 14, 16, and 18 in one quick array sweep.",
+   "takeaway": "Each prime starts crossing out multiples at p^2, skipping numbers smaller primes already marked.",
+   "captions": [
+    "2 is unmarked, so confirm 2 as prime.",
+    "Cross out multiples of 2 starting at 4.",
+    "All even numbers 4..18 are eliminated."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 6,
+    "cells": [
+     { "r": 0, "c": 0, "label": "2*" },
+     { "r": 0, "c": 1, "label": "3" },
+     { "r": 0, "c": 2, "label": "X4" },
+     { "r": 0, "c": 3, "label": "5" },
+     { "r": 0, "c": 4, "label": "X6" },
+     { "r": 0, "c": 5, "label": "7" },
+     { "r": 1, "c": 0, "label": "X8" },
+     { "r": 1, "c": 1, "label": "9" },
+     { "r": 1, "c": 2, "label": "X10" },
+     { "r": 1, "c": 3, "label": "11" },
+     { "r": 1, "c": 4, "label": "X12" },
+     { "r": 1, "c": 5, "label": "13" },
+     { "r": 2, "c": 0, "label": "X14" },
+     { "r": 2, "c": 1, "label": "15" },
+     { "r": 2, "c": 2, "label": "X16" },
+     { "r": 2, "c": 3, "label": "17" },
+     { "r": 2, "c": 4, "label": "X18" },
+     { "r": 2, "c": 5, "label": "19" }
+    ],
+    "order": [
+     [0, 0], [0, 2], [0, 4], [1, 0], [1, 2], [1, 4], [2, 0], [2, 2], [2, 4]
+    ]
+   }
+  },
+  {
+   "title": "Step 2: 3 crosses out 9 and 15, then stop at √19",
+   "body": "The next unmarked cell is 3, so confirm 3 as prime. Jump straight to 3 * 3 = 9 (notice 6 was already crossed out by 2!) and cross out 9 and 15.\n\nThe next unmarked number is 5, yet 5 * 5 = 25 > 19, so stop right away! Every unmarked cell remaining—2, 3, 5, 7, 11, 13, 17, and 19—is guaranteed prime.",
+   "takeaway": "Once p^2 > n, every remaining unmarked number up to n is prime.",
+   "captions": [
+    "3 is prime; start at 3^2 = 9 and mark 9 and 15.",
+    "Next prime is 5, and 5^2 = 25 exceeds 19.",
+    "Stop immediately; remaining numbers are all prime."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 6,
+    "cells": [
+     { "r": 0, "c": 0, "label": "2*" },
+     { "r": 0, "c": 1, "label": "3*" },
+     { "r": 0, "c": 2, "label": "X4" },
+     { "r": 0, "c": 3, "label": "5*" },
+     { "r": 0, "c": 4, "label": "X6" },
+     { "r": 0, "c": 5, "label": "7*" },
+     { "r": 1, "c": 0, "label": "X8" },
+     { "r": 1, "c": 1, "label": "X9" },
+     { "r": 1, "c": 2, "label": "X10" },
+     { "r": 1, "c": 3, "label": "11*" },
+     { "r": 1, "c": 4, "label": "X12" },
+     { "r": 1, "c": 5, "label": "13*" },
+     { "r": 2, "c": 0, "label": "X14" },
+     { "r": 2, "c": 1, "label": "X15" },
+     { "r": 2, "c": 2, "label": "X16" },
+     { "r": 2, "c": 3, "label": "17*" },
+     { "r": 2, "c": 4, "label": "X18" },
+     { "r": 2, "c": 5, "label": "19*" }
+    ],
+    "order": [
+     [0, 1], [1, 1], [2, 1], [0, 3], [0, 5], [1, 3], [1, 5], [2, 3], [2, 5]
+    ]
+   }
+  },
+  {
+   "title": "All 78,498 primes in a blink",
+   "body": "Running the same sieve up to 1,000,000 only inspects prime candidates up to √1,000,000 = 1,000 and marks roughly 2.6 million entries total.\n\nInstead of hundreds of millions of slow divisions, Maya's coupon service finds all 78,498 primes below one million in a single 1 MB byte array and keeps the table ready in memory.",
+   "takeaway": "Sieve marking runs in O(n log log n) time and finds all 78,498 primes below 1,000,000 easily.",
+   "captions": [
+    "Trial division repeats O(N sqrt(N)) work across N.",
+    "Sieve crosses off prime multiples using array writes.",
+    "All 78,498 primes below 1M finish in one pass."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Trial division to 1M",
+     "items": [
+      "Divides each number by primes",
+      "Hundreds of millions of ops",
+      "No extra array needed",
+      "Too slow for startup warm-up"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Sieve to 1,000,000",
+     "items": [
+      "Outer loop stops at p = 1,000",
+      "~2.6M fast array writes",
+      "Finds all 78,498 primes",
+      "Fits in 1 MB of RAM"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Euclid’s GCD and when two promos coincide",
+   "body": "Contoso runs one promo every 12 days and another every 18 days. When do both promos land on the exact same day? We need their least common multiple, lcm(18, 12) = 18 * 12 / gcd(18, 12).\n\nEuclid's algorithm finds the greatest common divisor using gcd(a, b) = gcd(b, a % b): gcd(18, 12) -> gcd(12, 6) -> gcd(6, 0) = 6. Dividing 18 * 12 by 6 shows both promos collide every 36 days.",
+   "takeaway": "Euclid shrinks pairs in O(log min(a, b)) steps, and lcm(a, b) = (a / gcd) * b.",
+   "captions": [
+    "Start with promo cycles 18 and 12.",
+    "18 % 12 leaves remainder 6; pair shrinks to (12, 6).",
+    "12 % 6 hits 0, giving GCD = 6 and LCM = 36 days."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "gcd(18, 12)", "sub": "18 % 12 = 6" },
+     { "label": "gcd(12, 6)", "sub": "12 % 6 = 0" },
+     { "label": "GCD = 6", "sub": "O(log n) steps" },
+     { "label": "LCM = 36 days", "sub": "(18 / 6) * 12" }
+    ],
+    "packet": "sync"
+   }
+  },
+  {
+   "title": "Arithmetic mod m and fast exponentiation",
+   "body": "Hash coupons and crypto tokens compute giant powers modulo m (often 10^9 + 7). Multiplying a by itself e times is O(e) and overflows standard integers unless reduced on every step.\n\nBinary exponentiation uses (a * b) % m = ((a % m) * (b % m)) % m and squares the base repeatedly. To find 3^13 mod 100 (where 13 = 1101 in binary), compute 3^1=3, 3^2=9, 3^4=81, 3^8=61 mod 100, then multiply 3 * 81 * 61 mod 100 = 23 in just 4 squarings.",
+   "takeaway": "Reduce mod m after every step and square exponents to compute a^e mod m in O(log e).",
+   "captions": [
+    "Write exponent 13 as binary 8 + 4 + 1 (1101).",
+    "Square base mod 100 to get powers 3, 9, 81, 61.",
+    "Multiply active bits 3 * 81 * 61 mod 100 = 23."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "3^1 = 3", "sub": "bit 0 = 1 (use)" },
+     { "label": "3^2 = 9", "sub": "bit 1 = 0 (skip)" },
+     { "label": "3^4 = 81", "sub": "bit 2 = 1 (use)" },
+     { "label": "3^8 = 61 mod 100", "sub": "bit 3 = 1 (use)" },
+     { "label": "3*81*61 = 23", "sub": "final mod 100" }
+    ],
+    "packet": "mod 100"
+   }
+  },
+  {
+   "title": "Permutations, combinations and Pascal’s triangle",
+   "body": "When order matters, n items arrange in n! permutations, and picking k in order gives n! / (n - k)!. When order does not matter—such as picking 2 items from 4 in a coupon bundle—divide by k! to get C(4, 2) = 6.\n\nPascal's triangle builds combinations using addition alone: C(n, k) = C(n - 1, k - 1) + C(n - 1, k). That avoids division, stays exact mod m, and gives C(4, 2) = 3 + 3 = 6 directly.",
+   "takeaway": "Use C(n, k) = C(n-1, k-1) + C(n-1, k) via Pascal or modular inverses under mod p.",
+   "captions": [
+    "Row 0 starts with 1 at the top.",
+    "Each inner cell sums the two numbers above it.",
+    "Row 4 shows C(4, 2) = 3 + 3 = 6 combinations."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 5,
+    "cols": 5,
+    "rowLabels": ["n=0", "n=1", "n=2", "n=3", "n=4"],
+    "colLabels": ["k0", "k1", "k2", "k3", "k4"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1" },
+     { "r": 1, "c": 0, "label": "1" },
+     { "r": 1, "c": 1, "label": "1" },
+     { "r": 2, "c": 0, "label": "1" },
+     { "r": 2, "c": 1, "label": "2" },
+     { "r": 2, "c": 2, "label": "1" },
+     { "r": 3, "c": 0, "label": "1" },
+     { "r": 3, "c": 1, "label": "3" },
+     { "r": 3, "c": 2, "label": "3" },
+     { "r": 3, "c": 3, "label": "1" },
+     { "r": 4, "c": 0, "label": "1" },
+     { "r": 4, "c": 1, "label": "4" },
+     { "r": 4, "c": 2, "label": "6" },
+     { "r": 4, "c": 3, "label": "4" },
+     { "r": 4, "c": 4, "label": "1" }
+    ],
+    "order": [
+     [0, 0],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2], [3, 3],
+     [4, 0], [4, 1], [4, 2], [4, 3], [4, 4]
+    ]
+   }
+  },
+  {
+   "title": "Overflow, negative remainders and float roots",
+   "body": "Three tiny bugs break production number code quietly. First, computing (a * b) % m overflows 64-bit ints in C++ or Java unless both sides are reduced or widened first; computing (a * b) before lcm division fails the same way.\n\nSecond, C++ and Java return negative values for (-3) % 5, so normalize with ((x % m) + m) % m. Third, floats lose precision near 10^15, so write i * i <= x instead of i <= sqrt(x).",
+   "takeaway": "Divide before multiplying in LCM, normalize negative modulo, and avoid float square roots.",
+   "captions": [
+    "Divide by GCD before multiplying in LCM.",
+    "Wrap negative modulo into [0, m-1].",
+    "Test i*i <= x with integers, never floats."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Divide before multiply", "text": "Use (a / gcd(a, b)) * b so products never overflow.", "tone": "warn" },
+     { "title": "Negative modulo", "text": "Normalize (-3 % 5) via ((x % m) + m) % m = 2.", "tone": "bad" },
+     { "title": "No float sqrt(x)", "text": "Compare integer i * i <= x to dodge rounding drift.", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Sieve, Euclid, reduce mod m, count",
+   "body": "Keep four reliable moves in your number toolkit. Use the Sieve of Eratosthenes when you need many primes, and i * i <= x trial division for single checks.\n\nRun Euclid's algorithm for GCD and LCM. Reduce modulo m inside every multiply or binary-exponentiation step, and compute nCr with Pascal's triangle or Fermat's inverse a^(p - 2) mod p when p is prime.",
+   "takeaway": "Reach for Sieve, Euclid, modular squaring, and Pascal/inverses instead of brute-force loops.",
+   "captions": [
+    "Sieve ranges in O(n log log n) time.",
+    "Find GCD/LCM in logarithmic modulo steps.",
+    "Keep products bounded mod m and count cleanly."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Primes: Sieve / sqrt", "text": "Start marking at p*p; test single x up to i*i <= x.", "tone": "good" },
+     { "title": "Euclid GCD & LCM", "text": "gcd(a, b) = gcd(b, a % b); lcm = (a / g) * b.", "tone": "good" },
+     { "title": "Fast Mod Power", "text": "Square base mod m, multiply on set exponent bits.", "tone": "neutral" },
+     { "title": "Counting mod p", "text": "Use Pascal for small n, a^(p-2) mod p for large n.", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

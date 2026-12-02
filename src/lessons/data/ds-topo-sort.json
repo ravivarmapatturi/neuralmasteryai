@@ -1,0 +1,253 @@
+{
+ "slug": "ds-topo-sort",
+ "title": "Topological Sort & DAGs",
+ "summary": "Order dependent tasks so every prerequisite runs first in O(V + E) using Kahn's in-degree queue or DFS, and catch dependency cycles.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "07",
+ "moduleTitle": "Graphs & Networks",
+ "moduleSummary": "Model connected items, explore with BFS and DFS, order tasks, route weighted paths, and test resilience.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A scheduler that rescans every task",
+   "body": "Maya's warehouse task scheduler orders jobs that depend on earlier steps (receiving boxes before shelving, shelving before packing). Its old loop rescans all remaining tasks every tick to hunt for one whose prerequisites finished—taking O(V^2) checks.\n\nAcross 100 tasks, rescanning repeats ~5,050 checks; across 10,000 tasks it stalls. Maintaining ready counts in Kahn's algorithm finishes everything in one O(V + E) pass.",
+   "takeaway": "Rescanning all tasks every round wastes O(V^2); tracking in-degrees orders dependencies in O(V + E).",
+   "captions": [
+    "Rescanning all tasks on each round burns O(V^2) work.",
+    "Counting incoming prerequisites once avoids repeated scans.",
+    "Kahn's queue processes 100 tasks in ~250 total operations."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Scheduler checks across 100 tasks (150 dependencies)",
+    "unit": " ops",
+    "bars": [
+     { "label": "Rescan loop", "value": 5050 },
+     { "label": "Kahn O(V+E)", "value": 250, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "A DAG and an order that respects it",
+   "body": "A Directed Acyclic Graph (DAG) is a directed graph with zero cycles. Here Contoso has 6 warehouse tasks: `Receive` frees `Inspect` and `Tag`; BOTH `Inspect` and `Tag` must finish before `Shelve`; then `Shelve -> Pack -> Ship`.\n\nA topological sort flattens that DAG into a linear sequence where every edge `u -> v` has `u` appearing before `v`. Multiple valid orders can exist (e.g., `Inspect` before `Tag`, or `Tag` before `Inspect`).",
+   "takeaway": "A topological ordering puts every dependency u before its dependent task v, and exists iff the graph is a DAG.",
+   "captions": [
+    "Receive starts with zero prerequisites.",
+    "Inspect and Tag both depend on Receive and feed Shelve.",
+    "Pack and Ship follow sequentially to finish the workflow."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "recv", "label": "Receive", "x": -3.6, "y": 0, "sub": "in = 0" },
+     { "id": "insp", "label": "Inspect", "x": -1.7, "y": 1.2, "sub": "in = 1" },
+     { "id": "tag", "label": "Tag", "x": -1.7, "y": -1.2, "sub": "in = 1" },
+     { "id": "shlv", "label": "Shelve", "x": 0.1, "y": 0, "sub": "in = 2" },
+     { "id": "pack", "label": "Pack", "x": 1.95, "y": 0, "sub": "in = 1" },
+     { "id": "ship", "label": "Ship", "x": 3.8, "y": 0, "sub": "in = 1" }
+    ],
+    "edges": [
+     ["recv", "insp"],
+     ["recv", "tag"],
+     ["insp", "shlv"],
+     ["tag", "shlv"],
+     ["shlv", "pack"],
+     ["pack", "ship"]
+    ],
+    "path": ["recv", "insp", "shlv", "pack", "ship"],
+    "packet": "order"
+   }
+  },
+  {
+   "title": "Kahn step 1: count incoming edges",
+   "body": "Kahn's algorithm begins with one pass over all edges to count each task's **in-degree** (number of unfinished dependencies pointing into it): `[Recv: 0, Insp: 1, Tag: 1, Shlv: 2, Pack: 1, Ship: 1]`.\n\nEvery task with `in_degree == 0` has zero blockers and enters a FIFO queue immediately. Right now, only `Receive` (index 0) is ready to run.",
+   "takeaway": "Count incoming edges for every node, then seed the ready queue with all zero in-degree tasks.",
+   "captions": [
+    "In-degrees start at [0, 1, 1, 2, 1, 1] across the 6 tasks.",
+    "Only Receive (index 0) has zero incoming prerequisites.",
+    "Receive enters the FIFO ready queue first."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [0, 1, 1, 2, 1, 1],
+    "highlight": [0],
+    "pointers": [
+     { "name": "ready", "path": [0], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Kahn step 2: Receive unlocks two tasks",
+   "body": "Pop `Receive` from the front of the queue and append it to the output order (`[Receive]`). Next, notify every task waiting on `Receive`: decrement `in_degree[Inspect]` from `1` to `0`, and `in_degree[Tag]` from `1` to `0`.\n\nBoth `Inspect` and `Tag` just hit zero blockers, so both enter the FIFO queue immediately!",
+   "takeaway": "Completing a ready task decrements its neighbors' in-degrees and enqueues anyone hitting zero.",
+   "captions": [
+    "Pop Receive and write it first into the output list.",
+    "Decrement in-degrees along Receive's outgoing edges.",
+    "Inspect and Tag both drop to 0 and join the queue."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "recv", "label": "Receive (done)", "x": -3.6, "y": 0, "sub": "in = 0" },
+     { "id": "insp", "label": "Inspect (0!)", "x": -1.7, "y": 1.2, "sub": "ready!" },
+     { "id": "tag", "label": "Tag (0!)", "x": -1.7, "y": -1.2, "sub": "ready!" },
+     { "id": "shlv", "label": "Shelve", "x": 0.1, "y": 0, "sub": "in = 2" },
+     { "id": "pack", "label": "Pack", "x": 1.95, "y": 0, "sub": "in = 1" },
+     { "id": "ship", "label": "Ship", "x": 3.8, "y": 0, "sub": "in = 1" }
+    ],
+    "edges": [
+     ["recv", "insp"],
+     ["recv", "tag"],
+     ["insp", "shlv"],
+     ["tag", "shlv"],
+     ["shlv", "pack"],
+     ["pack", "ship"]
+    ],
+    "path": ["recv", "insp", "recv", "tag"],
+    "packet": "unlock"
+   }
+  },
+  {
+   "title": "Kahn step 3: Shelve waits for both parents",
+   "body": "Now pop `Inspect` (`output = [Receive, Inspect]`) and decrement `Shelve`: `2 -> 1`. Because `Shelve` still sits at `1` (waiting on `Tag`), it does NOT enter the queue yet!\n\nNext, pop `Tag` (`output = [Receive, Inspect, Tag]`) and decrement `Shelve`: `1 -> 0`. Only when BOTH parents finish does `Shelve` become ready and enter the queue.",
+   "takeaway": "A multi-dependency task stays blocked until every single parent decrements its in-degree to 0.",
+   "captions": [
+    "Inspect finishes first and lowers Shelve from 2 to 1.",
+    "Shelve waits because in-degree 1 is still nonzero.",
+    "Tag finishes next, dropping Shelve to 0 so it enqueues."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [0, 0, 0, 2, 1, 1],
+    "highlight": [3],
+    "pointers": [
+     { "name": "done", "path": [1, 2], "color": "#2563eb" },
+     { "name": "wait", "path": [3], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Kahn step 4: the queue empties, all six done",
+   "body": "Pop `Shelve` (freeing `Pack`), pop `Pack` (freeing `Ship`), and pop `Ship`! The ready queue is now empty, and the output holds all 6 tasks: `[Receive, Inspect, Tag, Shelve, Pack, Ship]`.\n\nBecause every vertex entered and exited the queue once and every edge decremented an in-degree once, total runtime is strictly O(V + E).",
+   "takeaway": "When all V tasks exit the queue, you have a complete valid topological order in O(V + E).",
+   "captions": [
+    "Shelve frees Pack; Pack frees Ship.",
+    "All six tasks emit in dependency-safe sequence.",
+    "Length of output == 6 proves no cycle blocked progress."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "1. Receive", "sub": "in = 0" },
+     { "label": "2. Inspect", "sub": "unlocked by Recv" },
+     { "label": "3. Tag", "sub": "unlocked by Recv" },
+     { "label": "4. Shelve", "sub": "waited for both" },
+     { "label": "5. Pack -> 6. Ship", "sub": "all 6 complete" }
+    ],
+    "packet": "6/6 done"
+   }
+  },
+  {
+   "title": "The scheduler Maya ships",
+   "body": "Maya ships Kahn's queue inside Contoso's job runner. Whenever a worker finishes a step, the scheduler decrements downstream counts in O(deg) and pushes any newly zeroed tasks onto the queue.\n\nSwapping the FIFO queue for a min-heap (sorted by task name or priority) even produces the lexicographically smallest or highest-priority valid order without changing correctness!",
+   "takeaway": "Kahn's queue maps cleanly to real job queues and swaps cleanly to a min-heap for tie-breaking.",
+   "captions": [
+    "Tasks enter the queue only after reaching zero blockers.",
+    "Workers pull ready jobs from the queue in O(1).",
+    "Queue drains smoothly through Receive -> ... -> Ship."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Kahn Ready Queue (in-degree == 0)",
+    "vertical": false,
+    "slots": 3,
+    "items": [
+     { "label": "Receive" },
+     { "label": "Inspect" },
+     { "label": "Tag" },
+     { "label": "Shelve" },
+     { "label": "Pack" },
+     { "label": "Ship" }
+    ]
+   }
+  },
+  {
+   "title": "DFS: finish last, list first",
+   "body": "You can also compute topological order with DFS! Recurse over every unvisited task: visit all tasks that depend on `u` FIRST, and append `u` only AFTER all its children finish (postorder).\n\nThat puts `Ship` first in postorder and `Receive` last—so simply **reversing** the postorder list puts `Receive` before `Inspect` and `Tag`! Both Kahn and DFS run in O(V + E); Kahn catches cycles naturally via count, while DFS needs 3-color cycle checks.",
+   "takeaway": "Reversing DFS postorder gives a valid topological order, though Kahn handles tie-breaking easier.",
+   "captions": [
+    "Kahn starts at zero-in-degree roots and moves forward.",
+    "DFS walks dependencies to leaves and appends on exit.",
+    "Reversing the DFS finish order places parents before kids."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Kahn's Algorithm (BFS)",
+     "items": [
+      "Starts at in_degree == 0",
+      "count < V flags any cycle",
+      "Swap queue->heap for min order",
+      "Iterative; zero recursion stack"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "DFS Reverse Postorder",
+     "items": [
+      "Append node after all kids exit",
+      "Reverse finished list at end",
+      "Needs 3-color cycle check",
+      "Great when paired with DAG DP"
+     ],
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "title": "A circular rule means no valid order",
+   "body": "Suppose someone adds a rule saying `A` waits for `C`, `C` waits for `B`, and `B` waits for `A` (`A -> B -> C -> A`). Every node inside the cycle has `in_degree >= 1`!\n\nBecause none of them ever drop to zero, Kahn's queue runs dry BEFORE outputting all `V` nodes (`len(order) < V`). That single check (`len(order) != V`) detects dependency cycles reliably and tells you which tasks remained stuck.",
+   "takeaway": "If Kahn's queue empties with fewer than V tasks output, a cycle exists and no valid order exists.",
+   "captions": [
+    "Nodes A, B, and C depend circularly on one another.",
+    "Every node keeps in-degree >= 1 forever.",
+    "Kahn stops early with len(order) < V, exposing the cycle."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "a", "label": "A (in=1)", "x": -2.2, "y": -0.9 },
+     { "id": "b", "label": "B (in=1)", "x": 0, "y": 1.3 },
+     { "id": "c", "label": "C (in=1)", "x": 2.2, "y": -0.9 }
+    ],
+    "edges": [
+     ["a", "b"],
+     ["b", "c"],
+     ["c", "a", "cycle!"]
+    ],
+    "path": ["a", "b", "c", "a"],
+    "packet": "deadlock"
+   }
+  },
+  {
+   "title": "Dependencies first, in one linear pass",
+   "body": "Whenever tasks, course prerequisites, build targets, or longest-path DAG DP problems dictate strict \"A before B\" constraints, reach for topological sort.\n\nCount in-degrees, pop zero-blocker nodes from a queue, decrement neighbors, and always verify `len(output) == V` so circular rules fail loudly instead of silently dropping jobs.",
+   "takeaway": "Use Kahn's O(V + E) in-degree queue to schedule DAGs cleanly and verify len(output) == V.",
+   "captions": [
+    "Count incoming prerequisites for every vertex.",
+    "Queue ready tasks and free downstream neighbors.",
+    "Assert output length == V to rule out cycles."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "1. Count in-degrees", "text": "Seed ready queue with all nodes at in_degree == 0.", "tone": "neutral" },
+     { "title": "2. Pop & decrement", "text": "Emit task, reduce children's counts, enqueue zeros.", "tone": "good" },
+     { "title": "3. Verify len == V", "text": "Fewer than V tasks finished proves a dependency cycle.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

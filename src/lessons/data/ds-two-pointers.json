@@ -1,0 +1,215 @@
+{
+ "slug": "ds-two-pointers",
+ "title": "Two Pointers & Sliding Windows",
+ "summary": "Replace quadratic pair scans with two monotonic indexes—converging ends, fast/slow compactors, and fixed or variable sliding windows.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "08",
+ "moduleTitle": "Searching & Ordering",
+ "moduleSummary": "Compare sorting bounds, sort small keys in linear time, halve sorted ranges, and sweep with two pointers.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Checking every pair of a million prices",
+   "body": "Contoso wants to find two items in a sorted price catalog `[7, 12, 18, 25, 32, 41, 48]` whose prices sum to a `$50` gift voucher. Checking every pair `(i, j)` tests `n(n - 1) / 2` combinations.\n\nAcross 1,000,000 sorted prices, checking all pairs wastes 500 billion additions! Exploiting sorted order with two pointers finds the pair in a single `O(n)` pass.",
+   "takeaway": "Testing all pairs costs O(n^2); sorted order or window monotonicity lets two pointers sweep in O(n).",
+   "captions": [
+    "All-pairs nested loops ignore array ordering and take O(n^2).",
+    "Two pointers use one directional squeeze or slide.",
+    "Every item enters and leaves the window at most once: O(n)."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "All-Pairs Nested Loop",
+     "items": [
+      "Tries every (i, j) pair",
+      "O(n^2) comparisons, O(1) space",
+      "Stalls around 10,000+ prices"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Two Pointers / Window",
+     "items": [
+      "Both indexes move forward only",
+      "O(n) total moves, O(1) space",
+      "Sweeps 1,000,000 prices fast"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Two indexes that only move forward",
+   "body": "Why are two nested-looking pointers still `O(n)` total? Because neither pointer ever walks backwards!\n\nOn 50 items, checking every pair takes `1,225` iterations, whereas two pointers take at most `50` total advances (`L` steps rightward at most `n` times, or `L` and `R` converge across `n` cells). Even an inner `while` shrinking a sliding window executes at most `n` total shrinks across the entire loop!",
+   "takeaway": "Amortized O(n) holds whenever each pointer advances monotonically across at most n steps.",
+   "captions": [
+    "All-pairs scan burns 1,225 checks on just 50 items.",
+    "Two monotonic pointers make at most 50 total moves.",
+    "Monotonicity guarantees linear O(n) runtime."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Total steps on 50 items: all pairs vs two pointers",
+    "unit": " ops",
+    "bars": [
+     { "label": "All pairs", "value": 1225 },
+     { "label": "Two pointers", "value": 50, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Pair sum, step 1: start at both ends",
+   "body": "Place `L = 0` (`7`) at the cheapest price and `R = 6` (`48`) at the priciest end of `[7, 12, 18, 25, 32, 41, 48]`, targeting `50`.\n\nAdd `7 + 48 = 55 > 50`! Because everything between `L` and `R` is `>= 7`, `48` is too big to pair with anything left—so move `R` left to `5` (`41`). Next, `7 + 41 = 48 < 50`: now `7` is too small for everything remaining, so move `L` right to `1` (`12`)!",
+   "takeaway": "On sorted arrays, sum > target shrinks R leftward; sum < target grows L rightward.",
+   "captions": [
+    "L starts at 0 (7), R starts at 6 (48): 7 + 48 = 55 > 50.",
+    "Too high, so R moves left to 5 (41): 7 + 41 = 48 < 50.",
+    "Too low, so L advances right to 1 (12)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [7, 12, 18, 25, 32, 41, 48],
+    "highlight": [1, 5],
+    "pointers": [
+     { "name": "L", "path": [0, 0, 1], "color": "#2563eb" },
+     { "name": "R", "path": [6, 5, 5], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Pair sum, step 2: squeeze until the sum fits",
+   "body": "Continue squeezing inward from `L = 1` (`12`) and `R = 5` (`41`): `12 + 41 = 53 > 50`, so step `R` left to `4` (`32`).\n\nNext, `12 + 32 = 44 < 50`, so advance `L` right to `2` (`18`). Check `18 + 32 = 50`—EXACT HIT! In just 5 total pointer moves and `O(1)` memory (no hash map needed!), Maya finds `[18, 32]`.",
+   "takeaway": "Converging ends eliminate one full row or column of the pair table on every single comparison.",
+   "captions": [
+    "12 + 41 = 53 > 50 pushes R left to index 4 (32).",
+    "12 + 32 = 44 < 50 pushes L right to index 2 (18).",
+    "18 + 32 = 50 matches at indices 2 and 4."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [7, 12, 18, 25, 32, 41, 48],
+    "highlight": [2, 4],
+    "pointers": [
+     { "name": "L", "path": [1, 1, 2], "color": "#16a34a" },
+     { "name": "R", "path": [5, 4, 4], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Fast and slow pointers: compact in place",
+   "body": "Two pointers can also walk the **same** direction at different jobs—called a reader/writer pair (`fast` reads, `slow` writes)! Suppose Maya wants to deduplicate sorted list `[10, 10, 20, 30, 30, 40]` in place.\n\nKeep `slow = 0` pointing at the last kept unique item and sweep `fast` from `1` to `5`. Whenever `arr[fast] != arr[slow]`, advance `slow += 1` and write `arr[slow] = arr[fast]`. Result `[10, 20, 30, 40]` sits compactly in `0..3` with `O(1)` space!",
+   "takeaway": "Same-direction fast/slow pointers compact or filter arrays in place in O(n) time and O(1) space.",
+   "captions": [
+    "fast scans every element 0..5; slow holds last unique slot.",
+    "Duplicates (10 at 1, 30 at 4) are skipped by fast.",
+    "Unique values 10, 20, 30, 40 pack cleanly into indices 0..3."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [10, 10, 20, 30, 30, 40],
+    "highlight": [0, 1, 2, 3],
+    "pointers": [
+     { "name": "slow", "path": [0, 0, 1, 2, 2, 3], "color": "#16a34a" },
+     { "name": "fast", "path": [0, 1, 2, 3, 4, 5], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Fixed window: slide, add one, drop one",
+   "body": "For Contoso's 3-day rolling sales total across `[4, 7, 2, 9, 5, 8, 3]`, never re-sum all 3 days at every step (`O(n * k)`).\n\nInitialize the first 3-day sum (`4 + 7 + 2 = 13`). Then slide one day right: add incoming `arr[in]` (`9`) and subtract outgoing `arr[out]` (`4`) in `O(1)` (`13 + 9 - 4 = 18`)! Repeating through index 6 catches the peak window `[9, 5, 8] = 22` in `O(n)` regardless of window width `k`.",
+   "takeaway": "Update fixed-size sliding windows in O(1) per slide by adding the incoming item and subtracting the outgoing item.",
+   "captions": [
+    "First window sums [4, 7, 2] = 13.",
+    "Each slide drops arr[out] on the left and adds arr[in] on the right.",
+    "Peak 3-day sum 22 lands on [9, 5, 8] at indices 3..5."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [4, 7, 2, 9, 5, 8, 3],
+    "highlight": [3, 4, 5],
+    "pointers": [
+     { "name": "out", "path": [0, 1, 2, 3], "color": "#db2777" },
+     { "name": "in", "path": [3, 4, 5, 6], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Variable window: grow until a page repeats",
+   "body": "When the window width itself varies—such as finding the longest streak of unique product views in clickstream `[\"A\", \"B\", \"C\", \"B\", \"D\", \"E\"]`—expand `R` forward while valid, and shrink `L` whenever a constraint breaks!\n\n`R` expands `\"A\" -> \"B\" -> \"C\"` (length 3). At `R = 3` (`\"B\"`), `\"B\"` repeats! Jump `L` past the old `\"B\"` (`0 -> 2`, landing on `\"C\"`), then `R` expands across `\"D\"` and `\"E\"` to finish with length 4 (`\"CBDE\"`).",
+   "takeaway": "Expand R to include new items and advance L past violations to find optimal variable windows in O(n).",
+   "captions": [
+    "R grows unique window 'A, B, C' from L = 0.",
+    "At index 3 ('B'), repeat forces L to jump past old 'B' to 2.",
+    "R keeps expanding across 'D, E', peaking at length 4 ('CBDE')."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "C", "B", "D", "E"],
+    "highlight": [2, 3, 4, 5],
+    "pointers": [
+     { "name": "L", "path": [0, 0, 0, 2, 2, 2], "color": "#2563eb" },
+     { "name": "R", "path": [0, 1, 2, 3, 4, 5], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "The longest clean session in one pass",
+   "body": "Maya ships the variable-window tracker across Contoso's clickstream logs using a `last_seen[page] = index` hash map. Whenever `page` already lives inside `[L, R]`, jump `L = last_seen[page] + 1` in `O(1)` without even running an inner `while` loop!\n\nUpdating `best = max(best, R - L + 1)` on every click computes every shopper's longest clean browsing streak in a single `O(n)` pass.",
+   "takeaway": "Storing last_seen[item] lets variable windows jump L forward directly in one O(n) pass.",
+   "captions": [
+    "Clickstream feeds each page view into the window.",
+    "Hash map checks whether the page already lives inside [L, R].",
+    "Repeat inside window jumps L past the prior occurrence in O(1)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Click stream R->", "sub": "advance right edge" },
+     { "label": "Check last_seen", "sub": "inside [L, R]?" },
+     { "label": "Jump L = prev + 1", "sub": "never move L left!" },
+     { "label": "Max(R - L + 1)", "sub": "O(n) single pass" }
+    ],
+    "packet": "1 pass"
+   }
+  },
+  {
+   "title": "Unsorted data, negatives and off-by-one",
+   "body": "Watch three silent bugs that break two pointers and sliding windows. First, converging `L` / `R` for Two-Sum fails completely unless the input is sorted (or you sort/use a hash map).\n\nSecond, shrinking a variable window when `sum > target` ONLY works when all numbers are non-negative—negative values can make adding items shrink the sum later! Use prefix-sum + hash map instead when negatives appear. Third, remember window width is `R - L + 1`, and never move `L` backwards (`L = max(L, last_seen[x] + 1)`).",
+   "takeaway": "Never use converging pointers on unsorted arrays or shrinking sum windows with negative values.",
+   "captions": [
+    "Converging pointers require sorted input.",
+    "Negative elements break variable-sum shrinking.",
+    "Guard L = max(L, prev+1) and window width R - L + 1."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Unsorted input", "text": "Converging L/R breaks unless sorted (or use hash map).", "tone": "bad" },
+     { "title": "Negative numbers", "text": "Negatives ruin window monotonicity; use prefix + map.", "tone": "bad" },
+     { "title": "L = max(L, prev+1)", "text": "Never pull L backwards via stale hits; len = R - L + 1.", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Two indexes, one pass",
+   "body": "Whenever a problem checks pairs, compacts duplicates, or inspects contiguous slices, look for two monotonic indexes before writing nested loops.\n\nConverge `L` and `R` from opposite ends on sorted targets, pair fast/slow writers for in-place filtering, and slide fixed or variable windows in one `O(n)` sweep.",
+   "takeaway": "Two monotonic indexes turn nested O(n^2) scans into single-pass O(n) sweeps.",
+   "captions": [
+    "Opposite ends solve sorted pair targets in O(n) and O(1) RAM.",
+    "Same-direction reader/writer compacts arrays in place.",
+    "Fixed and variable windows update incrementally in O(n)."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Opposite Ends", "text": "Sorted Two-Sum, 3-Sum, container water, palindromes.", "tone": "good" },
+     { "title": "Same-Dir Reader/Writer", "text": "In-place dedup, move zeroes, remove elements in O(1) RAM.", "tone": "neutral" },
+     { "title": "Sliding Window", "text": "Fixed k sums and longest valid variable substrings.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

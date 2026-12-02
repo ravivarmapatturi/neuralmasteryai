@@ -1,0 +1,230 @@
+{
+ "slug": "ds-dp-foundations",
+ "title": "DP Foundations: Memoization vs Tabulation",
+ "summary": "Eliminate exponential repeat work by caching overlapping subproblems top-down with memoization or bottom-up with rolling tables.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "10",
+ "moduleTitle": "Dynamic Programming",
+ "moduleSummary": "Store overlapping subproblems, shrink tables to rolling rows, and spot state patterns across problems.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Counting routes with a recursion that never ends",
+   "body": "Maya counts how many distinct block sequences a delivery van can take to cover `n` city blocks using **1-block** or **2-block** hops (`ways(n) = ways(n - 1) + ways(n - 2)`, with `ways(0) = 1, ways(1) = 1`).\n\nPlain recursion already makes `9` calls for `n = 4`, `25` for `n = 6`, `67` for `n = 8`, `177` for `n = 10`, and `465` for `n = 12`. By `n = 50`, naive recursion fires roughly **40.7 billion calls** and hangs forever!",
+   "takeaway": "Naive branching recursion explodes exponentially even on tiny n because call counts double nearly every step.",
+   "captions": [
+    "Call counts climb from 9 at n=4 to 67 at n=8.",
+    "By n = 12, naive recursion already runs 465 calls.",
+    "At n = 50, calls explode past 40 billion and stall."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Recursive calls made by naive ways(n)",
+    "unit": " calls",
+    "bars": [
+     { "label": "n = 4", "value": 9 },
+     { "label": "n = 6", "value": 25 },
+     { "label": "n = 8", "value": 67 },
+     { "label": "n = 10", "value": 177 },
+     { "label": "n = 12", "value": 465, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Solve each subproblem once, then look it up",
+   "body": "Why did naive `ways(50)` take 40.7 billion calls when there are only **51** distinct inputs (`0` through `50`)? Because the exact same subproblems repeat billions of times!\n\nDynamic Programming (DP) applies whenever a problem has **overlapping subproblems** and **optimal substructure** (answers build cleanly from smaller answers). Solve each `ways(k)` once, save it, and turn 40 billion calls into 49 additions.",
+   "takeaway": "DP collapses exponential repeat calls into linear work by solving each unique state once.",
+   "captions": [
+    "Plain recursion recomputes identical subproblems billions of times.",
+    "Only 51 distinct states exist from ways(0) to ways(50).",
+    "Caching states cuts 40.7B calls down to O(n) additions."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Naive Recursion: O(2^n)",
+     "items": [
+      "Recomputes ways(2) billions x",
+      "~40.7 billion calls for n = 50",
+      "Times out past n ~ 40"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Dynamic Prog: O(n)",
+     "items": [
+      "Computes each ways(k) once",
+      "Only 49 additions for n = 50",
+      "Answers in microseconds"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: the recursion tree repeats itself",
+   "body": "Draw the call tree for just `ways(4)` (`w(4)`): `w(4)` splits into `w(3)` and `w(2)`. Next `w(3)` calls `w(2)` and `w(1)`!\n\nLook closely at the tree: `w(2)` sits computed in TWO complete subtrees, `w(1)` computes THREE times, and `w(0)` computes TWICE! Every duplicate subtree grows exponentially deeper down the recursion.",
+   "takeaway": "Seeing identical nodes appear across different branches proves overlapping subproblems.",
+   "captions": [
+    "w(4) calls w(3) on the left and w(2) on the right.",
+    "w(3) calls w(2) again—duplicating the entire w(2) subtree.",
+    "Base leaves w(1) and w(0) get recomputed repeatedly."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "w4", "label": "w(4)" },
+     { "id": "w3", "label": "w(3)", "parent": "w4" },
+     { "id": "w2a", "label": "w(2)", "parent": "w4" },
+     { "id": "w2b", "label": "w(2)", "parent": "w3" },
+     { "id": "w1a", "label": "w(1)", "parent": "w3" },
+     { "id": "w1b", "label": "w(1)", "parent": "w2a" },
+     { "id": "w0a", "label": "w(0)", "parent": "w2a" },
+     { "id": "w1c", "label": "w(1)", "parent": "w2b" },
+     { "id": "w0b", "label": "w(0)", "parent": "w2b" }
+    ],
+    "path": ["w4", "w3", "w2b", "w1c", "w0b", "w1a", "w2a"]
+   }
+  },
+  {
+   "title": "Step 2: memoization turns repeats into lookups",
+   "body": "**Memoization** (top-down DP) keeps your exact recursive function and adds one dictionary/array `memo`. Before computing `ways(k)`, check `if k in memo: return memo[k]`.\n\nIf missing, compute `memo[k] = ways(k - 1) + ways(k - 2)` and return it. The first time `w(2)` finishes under `w(3)`, `memo[2] = 2` is saved; when `w(4)` later asks for `w(2)`, it returns `2` in `O(1)` without descending!",
+   "takeaway": "Memoization caches top-down recursive returns in a table so each state computes only once.",
+   "captions": [
+    "Every ways(k) call checks memo[k] first.",
+    "On cache hit, return saved answer immediately in O(1).",
+    "On cache miss, compute once, store in memo[k], and return."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Call ways(k)", "sub": "top-down request" },
+     { "label": "In memo[k]?", "sub": "O(1) lookup" },
+     { "label": "Hit: return cached", "sub": "skip whole subtree!" },
+     { "label": "Miss: compute & save", "sub": "memo[k] stored once" }
+    ],
+    "packet": "memo[k]"
+   }
+  },
+  {
+   "title": "Step 3: tabulation fills the table left to right",
+   "body": "**Tabulation** (bottom-up DP) removes recursion completely! Seed base cases `dp[0] = 1` and `dp[1] = 1`, then loop `i` from `2` up to `6` computing `dp[i] = dp[i - 1] + dp[i - 2]`.\n\nWatch the table fill strictly left to right: `[1, 1, 2, 3, 5, 8, 13]`! Zero call stack frames, zero recursion overhead, and every dependency (`dp[i-1]`, `dp[i-2]`) is guaranteed ready when `i` arrives.",
+   "takeaway": "Tabulation seeds base cases and fills a table iteratively from smallest subproblems to largest.",
+   "captions": [
+    "Seed base cells dp[0] = 1 and dp[1] = 1.",
+    "Pointer i marches 2 -> 3 -> 4 -> 5 -> 6 left to right.",
+    "dp[6] = 5 + 8 = 13 routes without a single recursive call."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [1, 1, 2, 3, 5, 8, 13],
+    "highlight": [6],
+    "pointers": [
+     { "name": "i", "path": [2, 3, 4, 5, 6], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: keep only the last two cells",
+   "body": "Look closely at `dp[i] = dp[i - 1] + dp[i - 2]` as `i` advances to `6`: once `dp[4] = 5` and `dp[5] = 8` are used, does `dp[0..3]` EVER get read again? No!\n\nInstead of allocating an entire `O(n)` array, keep just two rolling variables `a, b = 1, 1` and advance `a, b = b, a + b`! Space drops from `O(n)` down to **`O(1)`** while keeping the exact same `O(n)` speed.",
+   "takeaway": "Whenever dp[i] reads only a fixed window behind i, replace the array with O(1) rolling variables.",
+   "captions": [
+    "Pointers a and b track only the previous two route counts.",
+    "a and b slide forward together across indices 0..5.",
+    "Final sum a + b computes dp[6] = 13 using O(1) memory."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [1, 1, 2, 3, 5, 8, 13],
+    "highlight": [4, 5, 6],
+    "pointers": [
+     { "name": "a", "path": [0, 1, 2, 3, 4], "color": "#2563eb" },
+     { "name": "b", "path": [1, 2, 3, 4, 5], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Maya’s planner answers in microseconds",
+   "body": "Maya swaps the recursive route counter in Contoso's planner for the 5-line rolling bottom-up loop. That single change drops memory from an entire array down to two integer variables.\n\nFor `n = 50` city blocks, 49 additions return `20,365,011,074` valid delivery sequences in microseconds—down from roughly 40.7 billion recursive calls!",
+   "takeaway": "Bottom-up rolling DP computes 50-step route counts in 49 additions and constant RAM.",
+   "captions": [
+    "Naive n=50 would burn ~40.7 billion calls.",
+    "50-step tabulation runs only 49 additions iteratively.",
+    "Answer 20.3B arrives in microseconds with O(1) space."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Naive: ~40.7B calls", "tone": "bad" },
+     { "label": "Tabulate 0..50", "tone": "neutral" },
+     { "label": "49 additions only", "tone": "good" },
+     { "label": "20.3B ways in us", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "State, transition, base case: counting fee combos",
+   "body": "To design any DP from scratch, define three things cleanly: **state**, **transition**, and **base case**. Suppose we count ways to pay fees `$0..$5` using stamps `{1, 2, 5}` (combinations, order ignored).\n\nState `dp[x]` = ways to sum `x`. Base case `dp[0] = 1` (1 way to make `$0`). Loop each stamp `c` in `[1, 2, 5]` OUTER, and amount `x` from `c..5` INNER: `dp[x] += dp[x - c]`. After stamp `1`: `[1,1,1,1,1,1]`; after `2`: `[1,1,2,2,3,3]`; after `5`: `[1,1,2,2,3,4]`!",
+   "takeaway": "Define state, base case, and transition order carefully—coin outer avoids counting permutations twice.",
+   "captions": [
+    "Top row shows fee totals 0 through 5.",
+    "Bottom row fills [1, 1, 2, 2, 3, 4] for stamps {1, 2, 5}.",
+    "Base dp[0] = 1 seeds 4 unique combinations for $5."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 6,
+    "rowLabels": ["Fee", "Ways"],
+    "colLabels": ["$0", "$1", "$2", "$3", "$4", "$5"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "1" }, { "r": 0, "c": 2, "label": "2" },
+     { "r": 0, "c": 3, "label": "3" }, { "r": 0, "c": 4, "label": "4" }, { "r": 0, "c": 5, "label": "5" },
+     { "r": 1, "c": 0, "label": "1" }, { "r": 1, "c": 1, "label": "1" }, { "r": 1, "c": 2, "label": "2" },
+     { "r": 1, "c": 3, "label": "2" }, { "r": 1, "c": 4, "label": "3" }, { "r": 1, "c": 5, "label": "4" }
+    ],
+    "order": [
+     [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5]
+    ]
+   }
+  },
+  {
+   "title": "Deep recursion, wrong order and bad base cases",
+   "body": "Watch three bugs that quietly break DP code. First, top-down memoization still pushes stack frames—for `n = 5,000`, Python hits `RecursionError`, so use bottom-up tabulation on deep linear chains.\n\nSecond, looping tabulation in the wrong dependency direction (reading `dp[i + 1]` before computing it!) reads stale zeros. Third, verify base cases (`dp[0] = 1` for counting ways vs `dp[0] = 0` for minimum cost).",
+   "takeaway": "Use tabulation on deep states, compute dependencies before dependents, and verify dp[0] semantics.",
+   "captions": [
+    "Top-down memo hits recursion depth limits past ~1,000.",
+    "Reading uncomputed cells returns stale default zeroes.",
+    "Distinguish counting base dp[0]=1 from min-cost dp[0]=0."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "RecursionError > 1,000", "text": "Switch deep linear chains to bottom-up loops.", "tone": "bad" },
+     { "title": "Wrong loop order", "text": "Ensure smaller dependencies finish before being read.", "tone": "warn" },
+     { "title": "Bad base cases", "text": "Counting ways starts dp[0]=1; min/max cost starts dp[0]=0.", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Overlap, store, reuse",
+   "body": "Whenever recursion repeats identical subproblems or greedy choices trap you in dead ends, step into DP methodically. Name the state variables cleanly so they capture every dependency.\n\nWrite the recurrence connecting a state to smaller states, anchor base cases, fill either top-down with a memo or bottom-up in dependency order, and compress unused dimensions whenever only a window is read.",
+   "takeaway": "Spot overlapping subproblems, define state + transition + base case, and store each answer once.",
+   "captions": [
+    "Name the state parameters capturing subproblem history.",
+    "Write the transition and seed accurate base cases.",
+    "Cache answers once and compress rolling rows when possible."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "1. Name the state", "text": "Pick minimum indices/capacity needed for future steps.", "tone": "neutral" },
+     { "title": "2. Transition & Base", "text": "Express dp[s] from smaller solved states; seed s=0.", "tone": "good" },
+     { "title": "3. Store & Compress", "text": "Memoize or tabulate in order; drop old rows for O(1) space.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

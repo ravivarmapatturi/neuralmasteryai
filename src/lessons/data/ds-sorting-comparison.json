@@ -1,0 +1,226 @@
+{
+ "slug": "ds-sorting-comparison",
+ "title": "Comparison Sorts: From Bubble to Quick",
+ "summary": "Contrast quadratic bubble, selection, and insertion sorts against O(n log n) merge sort and quicksort, plus Timsort stability.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "08",
+ "moduleTitle": "Searching & Ordering",
+ "moduleSummary": "Compare sorting bounds, sort small keys in linear time, halve sorted ranges, and sweep with two pointers.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Sorting search results with nested loops",
+   "body": "Maya's search page sorts matching product prices like `[38, 12, 27, 9, 41, 18]` from low to high. A quick nested loop comparing pairs works smoothly on 20 items.\n\nAt 64 items, quadratic sorts already burn ~2,016 comparisons while O(n log n) sorts need ~384. By 50,000 products, `O(n^2)` hits 1.25 billion checks and freezes the response.",
+   "takeaway": "Quadratic O(n^2) sorts stall as soon as catalogs grow past a few thousand items.",
+   "captions": [
+    "Bubble and selection burn ~2,016 checks on 64 prices.",
+    "Merge sort and quicksort cut work to ~384 comparisons.",
+    "Insertion sort wins only when data is nearly sorted."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Comparisons on 64 prices (worst / avg)",
+    "unit": " ops",
+    "bars": [
+     { "label": "Bubble / Sel", "value": 2016 },
+     { "label": "Insert (avg)", "value": 1008 },
+     { "label": "Merge / Quick", "value": 384, "highlight": true },
+     { "label": "Insert (near)", "value": 63, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Simple sorts: bubble, selection, insertion",
+   "body": "Three simple `O(n^2)` sorts share the same two-loop skeleton yet behave differently. Bubble sort swaps adjacent out-of-order pairs repeatedly—slow in practice due to endless writes.\n\nSelection sort scans for the minimum and makes just one swap per pass (handy when writes are expensive). Insertion sort slides each new element left into an already-sorted prefix—so it runs in **O(n)** on nearly sorted arrays and powers Timsort's small subarrays!",
+   "takeaway": "Insertion sort runs in O(n) on nearly sorted data; bubble and selection stay O(n^2) regardless.",
+   "captions": [
+    "Bubble swaps adjacent pairs across every pass.",
+    "Selection minimizes writes to 1 swap per pass.",
+    "Insertion sort shines on tiny or nearly sorted runs."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Bubble Sort", "text": "Swaps adjacent pairs; O(n^2) comparisons and writes.", "tone": "bad" },
+     { "title": "Selection Sort", "text": "Finds min each pass; O(n^2) compares, O(n) swaps.", "tone": "warn" },
+     { "title": "Insertion Sort", "text": "Shifts element left; O(n) on nearly sorted runs!", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Merge sort, step 1: split and sort the halves",
+   "body": "Merge sort breaks the `O(n^2)` barrier with divide and conquer on `[38, 12, 27, 9]`. First, keep halving the array down to single-element leaves (`[38]`, `[12]`, `[27]`, `[9]`), which are trivially sorted.\n\nWith `n` items, splitting in half reaches size 1 in `log2(n)` levels (2 levels for 4 items). Left pair `[38, 12]` sorts to `[12, 38]`, and right pair `[27, 9]` sorts to `[9, 27]`.",
+   "takeaway": "Merge sort halves input recursively down to single-item leaves in log2(n) levels.",
+   "captions": [
+    "Root splits 4 prices into left pair (L:2) and right pair (R:2).",
+    "Each pair splits into individual price leaves (38, 12, 27, 9).",
+    "Base leaves of length 1 are already sorted."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "root", "label": "4 el" },
+     { "id": "l2", "label": "L:2", "parent": "root" },
+     { "id": "r2", "label": "R:2", "parent": "root" },
+     { "id": "n38", "label": "38", "parent": "l2" },
+     { "id": "n12", "label": "12", "parent": "l2" },
+     { "id": "n27", "label": "27", "parent": "r2" },
+     { "id": "n9", "label": "9", "parent": "r2" }
+    ],
+    "path": ["root", "l2", "n38", "n12", "r2", "n27", "n9"]
+   }
+  },
+  {
+   "title": "Merge sort, step 2: merge two sorted halves",
+   "body": "Now merge sorted halves `[12, 38]` and `[9, 27]` using two front pointers. Compare `12` vs `9` -> emit `9`; compare `12` vs `27` -> emit `12`; compare `38` vs `27` -> emit `27`; emit leftover `38`.\n\nEvery merge level scans `n` elements in `O(n)` using an `O(n)` temporary buffer. Multiplying `O(n)` per level by `log2(n)` levels guarantees **`O(n log n)`** worst-case time on any input.",
+   "takeaway": "Merging two sorted halves takes O(n), locking merge sort at O(n log n) worst-case time.",
+   "captions": [
+    "Sorted left [12, 38] and right [9, 27] enter the merge step.",
+    "Two pointers pick the smaller head at each comparison.",
+    "Final sorted output [9, 12, 27, 38] finishes in O(n)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Left [12, 38]", "sub": "sorted half" },
+     { "label": "Right [9, 27]", "sub": "sorted half" },
+     { "label": "Pick smaller head", "sub": "9 < 12 < 27 < 38" },
+     { "label": "[9, 12, 27, 38]", "sub": "O(n) linear merge" }
+    ],
+    "packet": "O(n) merge"
+   }
+  },
+  {
+   "title": "Quicksort, step 1: partition around a pivot",
+   "body": "Quicksort flips the work: do linear work BEFORE recursing, and allocate zero merge buffers! On `[38, 12, 27, 9, 41, 18]`, pick last element `18` as pivot and march pointer `j` left to right while `i` marks the `<= 18` boundary.\n\n`38 > 18` skips; `12 <= 18` swaps `(0, 1)` (`[12, 38, ...]`); `27 > 18` skips; `9 <= 18` swaps `(1, 3)` (`[12, 9, 27, 38, 41, 18]`); `41 > 18` skips. Now `i = 2` separates all `<= 18` items on the left.",
+   "takeaway": "Lomuto partitioning scans once and swaps items <= pivot to the left boundary in O(n).",
+   "captions": [
+    "Pivot is 18 (index 5); j scans indices 0..4 left to right.",
+    "12 <= 18 swaps to slot 0; 9 <= 18 swaps to slot 1.",
+    "After j finishes, i = 2 sits right between <=18 and >18."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [38, 12, 27, 9, 41, 18],
+    "swaps": [[0, 1], [1, 3]],
+    "pointers": [
+     { "name": "i", "path": [0, 1, 2], "color": "#16a34a" },
+     { "name": "j", "path": [0, 1, 2, 3, 4], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Quicksort, step 2: the pivot lands for good",
+   "body": "Finish partitioning by swapping pivot `18` from index 5 into boundary `i = 2`, producing `[12, 9, 18, 38, 41, 27]`!\n\nLook at index 2: `18` sits in its FINAL sorted position forever, with `[12, 9]` strictly `<= 18` on the left and `[38, 41, 27]` strictly `> 18` on the right. Now quicksort recursively sorts `[12, 9]` and `[38, 41, 27]` independently in place!",
+   "takeaway": "Dropping the pivot into index i locks it in its permanent sorted slot and splits the array.",
+   "captions": [
+    "Swap pivot 18 (index 5) into boundary index 2.",
+    "Left side [12, 9] holds <= 18; right [38, 41, 27] holds > 18.",
+    "Pivot 18 never moves again as halves recurse."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [12, 9, 27, 38, 41, 18],
+    "highlight": [2],
+    "swaps": [[2, 5]],
+    "pointers": [
+     { "name": "piv", "path": [5, 2], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Maya deletes the bubble sort and calls sort()",
+   "body": "Maya deletes her hand-rolled bubble sort and calls Python's built-in `sort()` (Timsort), a hybrid engineered for real-world data. Timsort detects already-sorted or reversed runs, uses fast insertion sort on tiny runs (~32-64 elements), and merges runs bottom-up cleanly.\n\nSearch pages drop from seconds to milliseconds while preserving stability across tie-breaker fields.",
+   "takeaway": "Real libraries combine insertion sort on tiny runs with smart merging (Timsort) or introsort.",
+   "captions": [
+    "Timsort scans input for naturally ascending/descending runs.",
+    "Short runs expand via cache-friendly insertion sort.",
+    "Sorted runs merge pairwise in O(n log n) guaranteed."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Unsorted prices", "sub": "real catalog data" },
+     { "label": "Find natural runs", "sub": "already-sorted slices" },
+     { "label": "Insertion on < 64", "sub": "fast in L1 cache" },
+     { "label": "Merge runs", "sub": "O(n log n) stable" }
+    ],
+    "packet": "Timsort"
+   }
+  },
+  {
+   "title": "Stability, the lower bound and real libraries",
+   "body": "A sort is **stable** if equal keys keep their original relative order (crucial when sorting by rating after sorting by price). Merge sort and Timsort are stable; standard quicksort swaps across long distances and is unstable.\n\nNo comparison sort can beat `Ω(n log n)` worst-case comparisons because `n!` permutations need at least `log2(n!) = Θ(n log n)` binary decisions. C++ `std::sort` uses **introsort** (quicksort + heapsort fallback + insertion sort).",
+   "takeaway": "Every comparison sort pays Omega(n log n) worst case; choose Merge/Timsort when stability matters.",
+   "captions": [
+    "Merge and Timsort keep tied keys in original order.",
+    "Quicksort runs in-place in L1 cache without extra O(n) RAM.",
+    "Decision trees prove any comparison sort needs Omega(n log n)."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Merge Sort / Timsort",
+     "items": [
+      "Stable (preserves tie order)",
+      "Guaranteed O(n log n) worst",
+      "Needs O(n) temporary buffer",
+      "Python sort() & Java Objects"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Quicksort / Introsort",
+     "items": [
+      "Unstable in-place swaps",
+      "Fastest cache constants in RAM",
+      "O(log n) avg stack space",
+      "C++ std::sort (heapsort guard)"
+     ],
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "title": "Bad pivots turn quicksort into O(n²)",
+   "body": "What happens if quicksort always picks the last element as pivot on an ALREADY sorted list `[1, 2, 3, 4, 5]`? Pivot `5` splits `[1, 2, 3, 4]` and `[]`! Pivot `4` splits `[1, 2, 3]` and `[]`!\n\nEvery partition shrinks size by just 1 instead of half, creating a skewed depth-`n` recursion tree that burns `O(n^2)` time and can blow the call stack! Always randomize the pivot (`random.randint(lo, hi)`) or pick median-of-three.",
+   "takeaway": "Always pick a randomized or median-of-three pivot so sorted inputs cannot trigger O(n^2) skew.",
+   "captions": [
+    "Fixed last-element pivot on sorted input strips 1 item/round.",
+    "One side stays empty while the other side recurses n deep.",
+    "Randomizing the pivot prevents adversarial O(n^2) splits."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "5", "label": "1..5" },
+     { "id": "4", "label": "1..4", "parent": "5" },
+     { "id": "3", "label": "1..3", "parent": "4" },
+     { "id": "2", "label": "1..2", "parent": "3" },
+     { "id": "1", "label": "1", "parent": "2" }
+    ],
+    "path": ["5", "4", "3", "2", "1"]
+   }
+  },
+  {
+   "title": "n² for toys, n log n for real data",
+   "body": "Save `O(n^2)` sorts for tiny arrays (`n < 32`) or nearly sorted runs where insertion sort shines. For real production lists, use `O(n log n)` standard library sorts—Timsort when stability matters or randomized introsort/quicksort when memory stays tight.\n\nAnd remember: if keys are small integers, non-comparison sorts can even beat `Ω(n log n)`.",
+   "takeaway": "Use built-in O(n log n) sorts in production, insertion sort for tiny/nearly-sorted slices.",
+   "captions": [
+    "Insertion sort wins on small or nearly sorted runs.",
+    "Merge / Timsort guarantee stability and O(n log n).",
+    "Random pivot quicksort achieves fast in-place averages."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Small / nearly sorted", "text": "Insertion sort runs O(n) with tiny constant overhead.", "tone": "neutral" },
+     { "title": "Need stability?", "text": "Merge sort or Timsort preserves equal-key order.", "tone": "good" },
+     { "title": "In-place average speed", "text": "Randomized quicksort or introsort keeps RAM at O(log n).", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

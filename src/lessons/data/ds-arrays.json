@@ -1,0 +1,245 @@
+{
+ "slug": "ds-arrays",
+ "title": "Arrays, Matrices & Dynamic Arrays",
+ "summary": "Store items side by side in RAM for O(1) indexing, trace the cost of middle shifts and resizing, and walk 2D grids cache-friendly.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "02",
+ "moduleTitle": "Sequences: Arrays & Text",
+ "moduleSummary": "Work with contiguous memory, running totals, UTF-8 text rules, and linear-time pattern search.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A grid that shifts a million products per insert",
+   "body": "Contoso's catalog service stores sorted product prices inside one big array. Whenever Maya inserts a discounted item near the front, the server has to nudge every single later entry one slot to the right.\n\nAppending at index 1,000 of a 1,000-item list shifts 0 neighbors. Inserting at index 0 forces all 1,000 items to move, and at 1,000,000 items, every front insert copies 1,000,000 values.",
+   "takeaway": "Inserting near the front of a contiguous array costs O(n) because the tail must slide over.",
+   "captions": [
+    "Writing at the end shifts zero neighbors.",
+    "Mid-array inserts shift half the array right.",
+    "Front inserts at index 0 move every single item."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Items shifted on insert into a 1,000-item array",
+    "unit": " shifts",
+    "bars": [
+     { "label": "End (1000)", "value": 0, "highlight": true },
+     { "label": "Idx 750", "value": 250 },
+     { "label": "Idx 500", "value": 500 },
+     { "label": "Idx 250", "value": 750 },
+     { "label": "Front (0)", "value": 1000 }
+    ]
+   }
+  },
+  {
+   "title": "Cells side by side: jump straight to index i",
+   "body": "Why is reading `prices[3]` instantaneous no matter how big the array grows? Because every element sits in equal-sized consecutive bytes in RAM.\n\nIf `prices` starts at address 1000 and each integer uses 4 bytes, index 3 lives at 1000 + 3 * 4 = 1012. One multiply and one add jump straight to any element in O(1) time without stepping through indices 0, 1, and 2.",
+   "takeaway": "Contiguous equal-width cells turn any index lookup into one O(1) address calculation.",
+   "captions": [
+    "Prices sit in adjacent 4-byte memory slots.",
+    "Base address 1000 + index 3 * 4 points straight to 1012.",
+    "Index 3 reads value 40 in O(1) regardless of length."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [10, 20, 30, 40, 50, 60],
+    "highlight": [3],
+    "pointers": [
+     { "name": "addr", "path": [3], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: inserting in the middle shifts the tail",
+   "body": "To insert a new price 25 at index 2 of [10, 20, 30, 40, 50] (with one spare slot at the end), we must open slot 2 without overwriting 30.\n\nWe walk backwards from the tail so nothing gets clobbered: 50 moves from slot 4 to 5, 40 moves from 3 to 4, and 30 moves from 2 to 3. Every element at or right of index 2 slides once.",
+   "takeaway": "Opening an interior slot shifts the entire suffix one step right from back to front.",
+   "captions": [
+    "Pointer starts at the last filled item (50).",
+    "50, then 40, then 30 each slide right one cell.",
+    "Slot 2 opens up without overwriting existing prices."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [10, 20, 30, 40, 50, "-"],
+    "swaps": [[4, 5], [3, 4], [2, 3]],
+    "pointers": [
+     { "name": "shift", "path": [4, 3, 2], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: the gap is filled, the tail moved right",
+   "body": "With slot 2 open, the write `prices[2] = 25` takes one O(1) instruction, leaving [10, 20, 25, 30, 40, 50]. Deleting index 2 works in reverse: items 30, 40, and 50 slide one cell left to close the hole.\n\nFor an array of length n, inserting or deleting at index i moves roughly n - i items—still O(n) in the middle or front.",
+   "takeaway": "Writing into the opened gap takes O(1), while the O(n) shift dominates middle edits.",
+   "captions": [
+    "Value 25 writes directly into cleared slot 2.",
+    "Shifted tail 30, 40, 50 now sits at indices 3..5.",
+    "Middle inserts and deletes always pay O(n) shifts."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [10, 20, 25, 30, 40, 50],
+    "highlight": [2],
+    "pointers": [
+     { "name": "new", "path": [2], "color": "#16a34a" },
+     { "name": "tail", "path": [3, 4, 5], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: a full dynamic array doubles its capacity",
+   "body": "Dynamic arrays like Python's `list`, Java's `ArrayList`, and C++ `std::vector` reserve spare capacity past the current length. When a 4-slot buffer fills and a 5th item arrives, it cannot simply grow into occupied neighbor RAM.\n\nInstead, the runtime allocates a fresh 8-slot block (2x capacity), copies the 4 existing items over, appends 50 at slot 4, and frees the old block.",
+   "takeaway": "Doubling capacity on overflow gives spare room so most future appends cost O(1).",
+   "captions": [
+    "Capacity 4 fills up when item 50 arrives.",
+    "Runtime allocates an 8-slot block and copies 4 items.",
+    "50 lands in slot 4 with 3 free slots remaining."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Cap 4 full", "sub": "[10, 20, 30, 40]" },
+     { "label": "Alloc cap 8", "sub": "2x contiguous RAM" },
+     { "label": "Copy 4 items", "sub": "move to new block" },
+     { "label": "Append 50", "sub": "3 spare slots left" }
+    ],
+    "packet": "4 copies"
+   }
+  },
+  {
+   "title": "Append at the end, read pages backwards",
+   "body": "Doubling capacity means copying n items happens only after n/2 cheap O(1) appends, so total copies across n appends stay under 2n—making append amortized O(1). Popping from the end also shifts nothing.\n\nIf you need to delete items while iterating or append in reverse order, work at the tail or read pages backwards, then reverse once at the end in O(n).",
+   "takeaway": "Keep edits at the tail for amortized O(1); avoid front inserts and front pops.",
+   "captions": [
+    "Index-0 edits force all n elements to slide.",
+    "Tail append and pop touch only the end.",
+    "Even with rare resizes, tail append averages O(1)."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Edit at index 0",
+     "items": [
+      "insert(0, x) shifts n items",
+      "pop(0) shifts n - 1 items",
+      "n front edits cost O(n^2)"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Edit at the tail",
+     "items": [
+      "append(x) is O(1) amortized",
+      "pop() at end is O(1) exact",
+      "Build reversed, reverse once"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "A matrix is rows laid end to end",
+   "body": "RAM is one flat 1D street, so a 2D matrix like a 3x3 image grid is stored row-major: row 0 sits first, then row 1, then row 2 right behind it.\n\nCell (r, c) in a matrix with C columns lives at flat index `r * C + c`. In this 3x3 grid, cell (1, 2) holds value 6 and maps straight to flat slot 1 * 3 + 2 = 5 in constant O(1) time.",
+   "takeaway": "2D matrices flatten row by row so index (r, c) maps to r * cols + c in O(1).",
+   "captions": [
+    "Row 0 lays out cells 1, 2, 3 across memory first.",
+    "Row 1 follows immediately with 4, 5, 6.",
+    "Row 2 finishes at 7, 8, 9 in contiguous order."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": ["r0", "r1", "r2"],
+    "colLabels": ["c0", "c1", "c2"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1" },
+     { "r": 0, "c": 1, "label": "2" },
+     { "r": 0, "c": 2, "label": "3" },
+     { "r": 1, "c": 0, "label": "4" },
+     { "r": 1, "c": 1, "label": "5" },
+     { "r": 1, "c": 2, "label": "6" },
+     { "r": 2, "c": 0, "label": "7" },
+     { "r": 2, "c": 1, "label": "8" },
+     { "r": 2, "c": 2, "label": "9" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2]
+    ]
+   }
+  },
+  {
+   "title": "Step 4: rotate 90° = transpose, then reverse rows",
+   "body": "Maya needs to rotate Contoso's square product thumbnails 90 degrees clockwise in place without allocating a second matrix.\n\nTwo simple O(n^2) passes pull it off: first transpose across the main diagonal by swapping `(r, c)` with `(c, r)` (row 0 `[1, 2, 3]` becomes column 0 `[1, 4, 7]`). Then reverse every row so row 0 becomes `[7, 4, 1]`.",
+   "takeaway": "Rotate a square matrix 90° clockwise in place by transposing then reversing each row.",
+   "captions": [
+    "Start with the original 3x3 matrix [[1..3],...].",
+    "Transpose flips rows into columns across the diagonal.",
+    "Reversing each row lands the exact 90-degree rotation."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "3x3 Input", "sub": "1,2,3 / 4,5,6 / 7,8,9" },
+     { "label": "Transpose", "sub": "swap (r,c) <-> (c,r)" },
+     { "label": "Reverse rows", "sub": "flip left <-> right" },
+     { "label": "90 deg CW", "sub": "7,4,1 / 8,5,2 / 9,6,3" }
+    ],
+    "packet": "in-place"
+   }
+  },
+  {
+   "title": "Cache misses, aliasing and hidden O(n)",
+   "body": "Because CPUs fetch 64-byte cache lines into fast L1/L2 cache, scanning a matrix row by row rides warm cache lines and runs dramatically faster than jumping column by column down RAM.\n\nAlso watch out for two bugs: writing `b = a` copies a reference, not the cells, so mutating `b` changes `a` (use `a.copy()`). And initializing `[[0]*3]*3` shares one row object three times!",
+   "takeaway": "Walk rows sequentially for CPU cache hits, and clone arrays explicitly to avoid aliasing.",
+   "captions": [
+    "Row-by-row walks hit consecutive 64-byte cache lines.",
+    "Column-major walks stride across RAM and miss cache.",
+    "Shared row references like [[0]*3]*3 corrupt all rows."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Cache friendly & safe",
+     "items": [
+      "Scan row by row (c inner)",
+      "Clone lists with b = a.copy()",
+      "Build grid via list comp"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Cache misses & aliasing",
+     "items": [
+      "Column strides miss cache",
+      "b = a mutates original list",
+      "[[0]*3]*3 shares 1 row 3x"
+     ],
+     "tone": "bad"
+    }
+   }
+  },
+  {
+   "title": "Contiguous cells, cheap ends, growth by a factor",
+   "body": "Keep three mental anchors for arrays. Contiguous memory makes random reads O(1) and keeps sequential scans blazing fast in CPU cache.\n\nMiddle edits cost O(n) shifts, so stick to tail appends and pops when possible. And doubling capacity on full buffers ensures amortized O(1) appends even as lists scale to millions.",
+   "takeaway": "Arrays trade O(n) middle shifts for O(1) indexing, cache locality, and amortized O(1) append.",
+   "captions": [
+    "Contiguous layout powers O(1) direct indexing.",
+    "Tail operations stay cheap; front edits shift O(n).",
+    "Geometric growth keeps appends amortized O(1)."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "O(1) indexing", "text": "base + i * elem_size jumps straight to any cell.", "tone": "good" },
+     { "title": "Cheap ends", "text": "Append and pop at tail avoid shifting neighbors.", "tone": "good" },
+     { "title": "Doubling growth", "text": "2x resize amortizes copy work to O(1) per append.", "tone": "neutral" },
+     { "title": "Cache & copies", "text": "Scan row-major and avoid shared row references.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

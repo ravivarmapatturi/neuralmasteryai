@@ -1,0 +1,252 @@
+{
+ "slug": "ds-range-trees",
+ "title": "Range Queries: Segment Trees & Fenwick Trees",
+ "summary": "Answer range sum queries and point updates both in O(log n) using segment trees or compact Fenwick trees when live numbers keep changing.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "06",
+ "moduleTitle": "Heaps, Tries & Range Queries",
+ "moduleSummary": "Track extremes in heaps, index prefixes in tries, and update range totals in logarithmic time.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Prefix sums that go stale every second",
+   "body": "Contoso's live flash-sale dashboard tracks hourly unit sales across 8 slots `[3, 1, 4, 2, 5, 2, 6, 1]`—or 100,000 SKUs in production. A plain prefix-sum array answers range sums in O(1), yet the moment one late sale arrives, updating `P` rebuilds up to `n` entries!\n\nOn an active stream mixing writes and range queries every second, O(n) rebuilds stall the dashboard. Segment trees and Fenwick trees balance both writes and range queries at O(log n).",
+   "takeaway": "Prefix sums pay O(n) per live update; Segment and Fenwick trees do both reads and writes in O(log n).",
+   "captions": [
+    "Plain prefix sums break down when data mutates constantly.",
+    "Segment and Fenwick trees touch only O(log n) ancestors.",
+    "Both point updates and range queries stay fast."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Static Prefix Sums",
+     "items": [
+      "O(1) range sum query",
+      "O(n) full rebuild per update!",
+      "Unusable on live event streams"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Segment / Fenwick Tree",
+     "items": [
+      "O(log n) range query",
+      "O(log n) point update",
+      "Built for interleaved read/write"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Each node stores the total of its range",
+   "body": "A segment tree splits the 8-day array `[3, 1, 4, 2, 5, 2, 6, 1]` recursively into halves until reaching single-element leaves. Every parent stores the sum of its two children!\n\nLook at the tree: leaves hold `[3, 1, 4, 2, 5, 2, 6, 1]`; pairs sum to `[4, 6, 7, 7]`; quarters sum to `[10, 14]`; and root `[0..7]` holds `24`. In total, `2n - 1 = 15` nodes cover every range.",
+   "takeaway": "A segment tree caches half-interval totals at internal nodes so any range combines O(log n) blocks.",
+   "captions": [
+    "Root stores grand total 24 for days [0..7].",
+    "Left branch holds [0..3] = 10; right holds [4..7] = 14.",
+    "Bottom 8 leaves store individual daily sales [3,1,4,2,5,2,6,1]."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "n07", "label": "24" },
+     { "id": "n03", "label": "10", "parent": "n07" },
+     { "id": "n47", "label": "14", "parent": "n07" },
+     { "id": "n01", "label": "4", "parent": "n03" },
+     { "id": "n23", "label": "6", "parent": "n03" },
+     { "id": "n45", "label": "7", "parent": "n47" },
+     { "id": "n67", "label": "7", "parent": "n47" },
+     { "id": "n0", "label": "3", "parent": "n01" },
+     { "id": "n1", "label": "1", "parent": "n01" },
+     { "id": "n2", "label": "4", "parent": "n23" },
+     { "id": "n3", "label": "2", "parent": "n23" },
+     { "id": "n4", "label": "5", "parent": "n45" },
+     { "id": "n5", "label": "2", "parent": "n45" },
+     { "id": "n6", "label": "6", "parent": "n67" },
+     { "id": "n7", "label": "1", "parent": "n67" }
+    ],
+    "path": ["n07", "n03", "n47"]
+   }
+  },
+  {
+   "title": "Step 1: query days 2 to 6 from three nodes",
+   "body": "Watch a range query for days `[2..6]` (`4 + 2 + 5 + 2 + 6 = 19`). Whenever a node's range lies completely inside `[2..6]`, return its cached sum immediately without descending further!\n\nOn the left, `[0..1]` misses, while `[2..3] = 6` fits completely—stop! On the right, `[4..5] = 7` fits completely—stop! Node `[6..7]` overlaps partially, descends to leaf `[6] = 6`, and skips `[7]`. Three nodes (`6 + 7 + 6 = 19`) answer the entire range!",
+   "takeaway": "Stopping recursion the instant a node sits fully inside [ql, qr] touches at most O(log n) nodes.",
+   "captions": [
+    "Descend from root 24 to [0..3] and [4..7].",
+    "Nodes [2..3]=6 and [4..5]=7 lie wholly inside [2..6].",
+    "[6..7] splits to take leaf [6]=6: total 6 + 7 + 6 = 19."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "n07", "label": "24" },
+     { "id": "n03", "label": "10", "parent": "n07" },
+     { "id": "n47", "label": "14", "parent": "n07" },
+     { "id": "n01", "label": "4", "parent": "n03" },
+     { "id": "n23", "label": "6", "parent": "n03" },
+     { "id": "n45", "label": "7", "parent": "n47" },
+     { "id": "n67", "label": "7", "parent": "n47" },
+     { "id": "n0", "label": "3", "parent": "n01" },
+     { "id": "n1", "label": "1", "parent": "n01" },
+     { "id": "n2", "label": "4", "parent": "n23" },
+     { "id": "n3", "label": "2", "parent": "n23" },
+     { "id": "n4", "label": "5", "parent": "n45" },
+     { "id": "n5", "label": "2", "parent": "n45" },
+     { "id": "n6", "label": "6", "parent": "n67" },
+     { "id": "n7", "label": "1", "parent": "n67" }
+    ],
+    "path": ["n07", "n03", "n23", "n47", "n45", "n6"]
+   }
+  },
+  {
+   "title": "Step 2: a late sale updates one path",
+   "body": "Suppose 3 late orders arrive for day 3, lifting day 3 from `2` to `5`. Which segment tree nodes contain day 3?\n\nExactly one path from leaf `[3]` straight up to root `[0..7]`: `[3]` updates `2 -> 5`, `[2..3]` sums `4 + 5 = 9`, `[0..3]` updates `4 + 9 = 13`, and root `[0..7]` updates `13 + 14 = 27`. Only 4 nodes change, leaving the other 11 untouched in O(log n) time!",
+   "takeaway": "A point update modifies only its leaf and O(log n) direct ancestors up to the root.",
+   "captions": [
+    "Day 3 increases +3 from 2 to 5.",
+    "Ancestors [2..3] (9), [0..3] (13), and root (27) recompute.",
+    "All unrelated branches stay untouched in O(log n)."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "n07", "label": "27" },
+     { "id": "n03", "label": "13", "parent": "n07" },
+     { "id": "n47", "label": "14", "parent": "n07" },
+     { "id": "n01", "label": "4", "parent": "n03" },
+     { "id": "n23", "label": "9", "parent": "n03" },
+     { "id": "n45", "label": "7", "parent": "n47" },
+     { "id": "n67", "label": "7", "parent": "n47" },
+     { "id": "n0", "label": "3", "parent": "n01" },
+     { "id": "n1", "label": "1", "parent": "n01" },
+     { "id": "n2", "label": "4", "parent": "n23" },
+     { "id": "n3", "label": "5", "parent": "n23" },
+     { "id": "n4", "label": "5", "parent": "n45" },
+     { "id": "n5", "label": "2", "parent": "n45" },
+     { "id": "n6", "label": "6", "parent": "n67" },
+     { "id": "n7", "label": "1", "parent": "n67" }
+    ],
+    "path": ["n3", "n23", "n03", "n07"]
+   }
+  },
+  {
+   "title": "Step 3: a Fenwick update climbs by lowbit",
+   "body": "When you only need sums (not min/max), a Fenwick tree (Binary Indexed Tree) shrinks memory in half—just ONE 1-indexed array `BIT[1..8]` of length n + 1! Each slot `BIT[i]` stores the sum of the last `lowbit(i) = i & (-i)` elements ending at `i`.\n\nFor `[3, 1, 4, 2, 5, 2, 6, 1]`, `BIT = [_, 3, 4, 4, 10, 5, 7, 6, 24]`. To add `+3` at 1-based index `3` (`011` binary), climb `i += i & (-i)`: update `BIT[3]` (`+3`), `3+1 = BIT[4]`, `4+4 = BIT[8]`—just 3 updates!",
+   "takeaway": "Fenwick trees use i += (i & -i) on a 1-indexed array to update all covering buckets in O(log n).",
+   "captions": [
+    "1-indexed BIT stores partial ranges sized by i & (-i).",
+    "Update at index 3 (011) climbs 3 -> 4 (100) -> 8 (1000).",
+    "Just 3 additions update the whole structure."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["_", 3, 4, 4, 10, 5, 7, 6, 24],
+    "highlight": [3, 4, 8],
+    "pointers": [
+     { "name": "i", "path": [3, 4, 8], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: a prefix query strips the lowbit",
+   "body": "Querying a prefix sum `sum(1..i)` in a Fenwick tree walks the opposite direction: strip the lowest set bit with `i -= i & (-i)` until `i == 0`.\n\nTo sum indices `1..6` (`3 + 1 + 4 + 2 + 5 + 2 = 17` on original values), start at `i = 6` (`110` binary): add `BIT[6] = 7` (covers 5..6), strip `6 & (-6) = 2` to land on `i = 4` (`100` binary), add `BIT[4] = 10` (covers 1..4), then strip `4` to hit `0`. Total: `7 + 10 = 17`! Range `[l..r]` is simply `prefix(r) - prefix(l - 1)`.",
+   "takeaway": "Fenwick prefix queries strip i & (-i) down to 0, summing at most log2(n) buckets.",
+   "captions": [
+    "Prefix query at index 6 (110) reads BIT[6] = 7.",
+    "Subtracting lowbit (2) jumps to index 4 (100), reading BIT[4] = 10.",
+    "Subtracting 4 hits 0; 7 + 10 = 17 in 2 lookups."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["_", 3, 4, 4, 10, 5, 7, 6, 24],
+    "highlight": [4, 6],
+    "pointers": [
+     { "name": "i", "path": [6, 4, 0], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "The dashboard runs on a dozen lines",
+   "body": "Maya ships Contoso's live sales counters using a 12-line Fenwick tree. Every incoming order runs the 3-line `i += i & (-i)` loop, and every dashboard widget queries `prefix(r) - prefix(l - 1)` with two short `i -= i & (-i)` loops.\n\nMemory stays tight at a single flat array (`n + 1` integers), with zero recursion overhead and strong cache locality.",
+   "takeaway": "A Fenwick tree packs O(log n) updates and prefix sums into two tight bit-trick loops.",
+   "captions": [
+    "Incoming order updates BIT along i += i & (-i).",
+    "Widget query walks down via i -= i & (-i).",
+    "Range [l..r] subtracts prefix(l - 1) from prefix(r)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Late sale (+3)", "sub": "at day 3" },
+     { "label": "Climb i += i&-i", "sub": "BIT 3 -> 4 -> 8" },
+     { "label": "Query prefix(6)", "sub": "BIT[6] + BIT[4]" },
+     { "label": "Instant O(log n)", "sub": "zero rebuilds" }
+    ],
+    "packet": "O(log n)"
+   }
+  },
+  {
+   "title": "Lazy propagation for range updates",
+   "body": "What if Maya needs to add a +10 promo boost across `[2..6]` at once AND still query range minimums or sums in O(log n)? A Fenwick tree (or plain segment tree) would take `O((r - l) log n)` if updating element by element.\n\nSegment trees solve this with **lazy propagation**: apply `+10` to `[2..3]` and `[4..5]`, tag them with a pending `lazy += 10` flag, and push that tag down to their children only when a later query or split actually visits them.",
+   "takeaway": "Lazy propagation defers range updates at matching segment-tree nodes, keeping range edits O(log n).",
+   "captions": [
+    "Range update adds +10 directly to covering parent nodes.",
+    "Pending bonus sits in a lazy tag without walking leaves.",
+    "Future splits push the lazy tag one level down on demand."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Covering Node (+10*len)", "sub": "stops early; saves lazy = +10" },
+     { "label": "Wait until child visited", "sub": "leaves untouched for now" },
+     { "label": "Push lazy tag down 1 level", "sub": "on future split / query" },
+     { "label": "Clear parent lazy tag", "sub": "range edits stay O(log n)" }
+    ],
+    "packet": "lazy tag"
+   }
+  },
+  {
+   "title": "Pick the lightest structure that fits",
+   "body": "Always match the lightest range structure to your workload. If values never change after startup, plain prefix sums win with O(1) queries.\n\nIf you need dynamic point updates plus prefix sums (or XOR), Fenwick trees give unbeatable simplicity and 1x memory. Step up to a Segment Tree only when you need range min/max, GCD, or lazy range updates.",
+   "takeaway": "Choose Prefix Sums for static data, Fenwick for dynamic sums, and Segment Trees for min/max/lazy.",
+   "captions": [
+    "Static arrays never need a tree—prefix sums run O(1).",
+    "Dynamic sums & counts shine in compact Fenwick arrays.",
+    "Range min/max and range updates call for Segment Trees."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Static? -> Prefix Sum", "text": "O(1) queries, zero pointer or bit overhead.", "tone": "neutral" },
+     { "title": "Sums / XOR? -> Fenwick", "text": "1x array of size n+1; 12 lines of O(log n) code.", "tone": "good" },
+     { "title": "Min/Max/Lazy? -> SegTree", "text": "Handles non-invertible ops and range updates.", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Store range totals, touch log n of them",
+   "body": "Both range trees achieve the same breakthrough over 1,024 (or 1,000,000) items: instead of storing only raw elements (O(n) queries) or full running totals (O(n) updates), cache power-of-two sub-ranges.\n\nEvery point edit and every range query touches at most O(log n) cached totals (just 10 steps for 1,024 items, or 20 for 1,000,000).",
+   "takeaway": "Caching O(log n) hierarchical sub-ranges balances both reads and writes at O(log n).",
+   "captions": [
+    "Prefix arrays rebuild up to 1,024 slots on an update.",
+    "Fenwick trees update in ~10 steps on 1,024 items.",
+    "Segment trees update and query in ~10 levels too."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Worst-case ops per update + query (n = 1,024)",
+    "unit": " ops",
+    "bars": [
+     { "label": "Prefix update", "value": 1024 },
+     { "label": "Fenwick Tree", "value": 10, "highlight": true },
+     { "label": "Segment Tree", "value": 10, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

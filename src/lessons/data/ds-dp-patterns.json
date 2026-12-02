@@ -1,0 +1,227 @@
+{
+ "slug": "ds-dp-patterns",
+ "title": "DP Patterns: Grid, Interval, Tree & Bitmask",
+ "summary": "Recognize four reusable DP state shapes—grids, intervals, trees, and bitmasks—using one warehouse robot and exact dependency order.",
+ "minutes": 10,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "10",
+ "moduleTitle": "Dynamic Programming",
+ "moduleSummary": "Store overlapping subproblems, shrink tables to rolling rows, and spot state patterns across problems.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "A robot that tries every route through the aisles",
+   "body": "Contoso's warehouse robot drives from top-left `(0, 0)` to bottom-right `(2, 3)` moving only **right** or **down** across aisle cells with step congestion costs (`[[1,3,1,2], [2,5,1,3], [4,1,2,1]]`).\n\nTrying every right/down path explodes combinatorially: a `3 x 3` grid has `6` paths, `4 x 4` has `20`, `6 x 6` has `252`, and an `8 x 8` grid already hits `3,432` routes (vs just `64` grid DP cells!).",
+   "takeaway": "Brute-forcing grid paths explodes combinatorially, while DP solves each grid cell once.",
+   "captions": [
+    "Path counts climb rapidly from 6 (3x3) to 252 (6x6).",
+    "An 8x8 aisle grid already hides 3,432 distinct routes.",
+    "Grid DP visits each of the 64 cells exactly once."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Right/down grid paths vs DP cells across sizes",
+    "unit": " paths",
+    "bars": [
+     { "label": "3x3 paths", "value": 6 },
+     { "label": "4x4 paths", "value": 20 },
+     { "label": "6x6 paths", "value": 252 },
+     { "label": "8x8 paths", "value": 3432 },
+     { "label": "8x8 DP cells", "value": 64, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Recognise the pattern from the shape of the state",
+   "body": "Most hard DP problems fall into four recognizable state shapes straight from the problem statement. Moving across rows and columns uses **Grid DP** `dp[r][c]`.\n\nMerging adjacent segments uses **Interval DP** `dp[l][r]`. Decisions on hierarchies where neighbors conflict use **Tree DP** `dp[u][0/1]`. Visiting small sets (`n <= 20`) once uses **Bitmask DP** `dp[mask][last]`.",
+   "takeaway": "Read the problem geometry—grid, interval, tree, or small visited set—to pick your DP state shape.",
+   "captions": [
+    "2D coordinates map cleanly to Grid DP dp[r][c].",
+    "Contiguous ranges [l..r] signal Interval DP.",
+    "Hierarchies and small sets point to Tree and Bitmask DP."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Grid: dp[r][c]", "text": "Walk right/down using top and left cell answers.", "tone": "good" },
+     { "title": "Interval: dp[l][r]", "text": "Loop range length L upward; try split k inside [l..r].", "tone": "neutral" },
+     { "title": "Tree: dp[u][take/skip]", "text": "Postorder DFS combines child take/skip scores bottom-up.", "tone": "good" },
+     { "title": "Bitmask: dp[mask][u]", "text": "Tracks visited subset bits up to n <= 20 in O(n^2 * 2^n).", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: each cell takes the cheaper way in",
+   "body": "On our `3 x 4` aisle cost grid `[[1,3,1,2], [2,5,1,3], [4,1,2,1]]`, the robot can only enter `(r, c)` from above `(r - 1, c)` or from the left `(r, c - 1)`.\n\nSo `dp[r][c] = cost[r][c] + min(dp[r - 1][c], dp[r][c - 1])`! Row 0 can only come from the left: `[1, 4, 5, 7]`. Column 0 can only come from above: `[1, 3, 7]`. Interior cells pick the cheaper neighbor: `(1, 1)` pays `5 + min(4, 3) = 8`, and `(1, 2)` pays `1 + min(5, 8) = 6`!",
+   "takeaway": "Every grid cell adds its own cost to the cheaper of its top and left neighbors in O(R * C).",
+   "captions": [
+    "Row 0 accumulates left-to-right [1, 4, 5, 7].",
+    "Row 1 picks cheaper top vs left: [3, 8, 6, 9].",
+    "Row 2 finishes at [7, 8, 8, 9] cell by cell."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 4,
+    "rowLabels": ["r0", "r1", "r2"],
+    "colLabels": ["c0", "c1", "c2", "c3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1" }, { "r": 0, "c": 1, "label": "4" }, { "r": 0, "c": 2, "label": "5" }, { "r": 0, "c": 3, "label": "7" },
+     { "r": 1, "c": 0, "label": "3" }, { "r": 1, "c": 1, "label": "8" }, { "r": 1, "c": 2, "label": "6" }, { "r": 1, "c": 3, "label": "9" },
+     { "r": 2, "c": 0, "label": "7" }, { "r": 2, "c": 1, "label": "8" }, { "r": 2, "c": 2, "label": "8" }, { "r": 2, "c": 3, "label": "9" }
+    ],
+    "order": [
+     [0,0],[0,1],[0,2],[0,3],
+     [1,0],[1,1],[1,2],[1,3],
+     [2,0],[2,1],[2,2],[2,3]
+    ]
+   }
+  },
+  {
+   "title": "Step 2: the bottom-right cell is the answer",
+   "body": "When row 2 finishes, bottom-right cell `dp[2][3]` holds **`9`**—the guaranteed minimum congestion cost across all routes!\n\nTracing back the cheaper parent at each step reveals the robot's exact optimal path: `(0,0)[1] -> (0,1)[4] -> (0,2)[5] -> (1,2)[6] -> (2,2)[8] -> (2,3)[9]`, dodging the costly `5` in the middle completely.",
+   "takeaway": "Bottom-right dp[R-1][C-1] gives the optimal cost, and parent comparisons recover the route.",
+   "captions": [
+    "Optimal path walks (0,0) -> (0,1) -> (0,2) along top edge.",
+    "It drops through cheap aisle (1,2) and (2,2) to dodge cost 5.",
+    "Lands at bottom-right (2,3) with minimum total cost 9."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 4,
+    "rowLabels": ["r0", "r1", "r2"],
+    "colLabels": ["c0", "c1", "c2", "c3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1" }, { "r": 0, "c": 1, "label": "4" }, { "r": 0, "c": 2, "label": "5" }, { "r": 0, "c": 3, "label": "7" },
+     { "r": 1, "c": 0, "label": "3" }, { "r": 1, "c": 1, "label": "8" }, { "r": 1, "c": 2, "label": "6" }, { "r": 1, "c": 3, "label": "9" },
+     { "r": 2, "c": 0, "label": "7" }, { "r": 2, "c": 1, "label": "8" }, { "r": 2, "c": 2, "label": "8" }, { "r": 2, "c": 3, "label": "9!" }
+    ],
+    "order": [
+     [0,0],[0,1],[0,2],[1,2],[2,2],[2,3]
+    ]
+   }
+  },
+  {
+   "title": "One rolling row plans every trip",
+   "body": "Look at `dp[r][c] = cost[r][c] + min(dp[r - 1][c], dp[r][c - 1])`: each cell only reads `dp[c]` (from the row right above, BEFORE overwriting!) and `dp[c - 1]` (just updated on the left!).\n\nLooping `c` left-to-right over ONE 1D array `row = [7, 8, 8, 9]` updates every aisle cost in place—crushing space from `O(R * C)` down to **`O(C)`**.",
+   "takeaway": "Scanning left-to-right over one 1D row compresses Grid DP space from O(R * C) down to O(C).",
+   "captions": [
+    "Single 4-slot row holds previous row's cost at c and new left at c-1.",
+    "Column pointer c updates cells 0..3 left to right in place.",
+    "Last slot row[3] lands on minimum cost 9 using O(C) RAM."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [7, 8, 8, 9],
+    "highlight": [3],
+    "pointers": [
+     { "name": "c", "path": [0, 1, 2, 3], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Interval DP: the cheapest order to merge",
+   "body": "Next, Contoso's robot merges three adjacent pallet bins `[10, 20, 30]` where combining two piles costs their sum. Merging `(20 + 30) = 50` first, then `10 + 50 = 60` pays `110`. Merging `(10 + 20) = 30` first, then `30 + 30 = 60` pays only **`90`**!\n\n**Interval DP** defines `dp[l][r]` = best cost to merge range `[l..r]`. Loop **interval length `L` from `2` up to `n`**, trying every final split `k` in `[l..r - 1]`: `dp[l][r] = min(dp[l][k] + dp[k+1][r] + sum(l..r))` in `O(n^3)`!",
+   "takeaway": "Interval DP loops outer length L = 2..n so shorter splits [l..k] and [k+1..r] are already solved.",
+   "captions": [
+    "Adjacent bins [10, 20, 30] evaluate both split points k.",
+    "Right-first merge 10 + (20+30) costs 110.",
+    "Left-first merge (10+20) + 30 wins at cost 90."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Bins [10, 20, 30]", "sub": "try all splits k" },
+     { "label": "k=0: 10 + (20+30)", "sub": "50 + 60 = 110" },
+     { "label": "k=1: (10+20) + 30", "sub": "30 + 60 = 90" },
+     { "label": "dp[0][2] = 90", "sub": "loop length L = 2..n" }
+    ],
+    "packet": "by len"
+   }
+  },
+  {
+   "title": "Tree DP: audit zones, never two neighbours",
+   "body": "Maya audits warehouse security zones organized as a tree (`Z1:9` -> `Z2:9, Z3:4`; `Z2` -> `Z4:2, Z5:3`), yet cannot audit both a parent and its direct child together (House Robber III!).\n\nPostorder **Tree DP** returns a pair `(take_u, skip_u)` from every node bottom-up: `take[u] = val[u] + sum(skip[child])` (must skip children), while `skip[u] = sum(max(take[child], skip[child]))` (free to pick best per child!). Leaves `Z4(2,0)` and `Z5(3,0)` let `Z2` get `(9, 5)` and root `Z1` hit `take = 9 + 5 + 0 = 14 > 13`!",
+   "takeaway": "Tree DP returns multiple state choices per subtree bottom-up in O(n) time.",
+   "captions": [
+    "Postorder evaluates leaves Z4 (take=2) and Z5 (take=3) first.",
+    "Z2 computes (take=9, skip=2+3=5); Z3 computes (4, 0).",
+    "Root Z1 picks take = 9 + skip(Z2) + skip(Z3) = 14."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "z1", "label": "Z1:9" },
+     { "id": "z2", "label": "Z2:9", "parent": "z1" },
+     { "id": "z3", "label": "Z3:4", "parent": "z1" },
+     { "id": "z4", "label": "Z4:2", "parent": "z2" },
+     { "id": "z5", "label": "Z5:3", "parent": "z2" }
+    ],
+    "path": ["z4", "z5", "z2", "z3", "z1"]
+   }
+  },
+  {
+   "title": "Bitmask DP: visit every warehouse once",
+   "body": "Finally, the robot must visit all 4 warehouses `W0..W3` once each (Traveling Salesperson / Hamiltonian shortest tour). Keeping a visited list fails memoization—instead encode visited nodes in one integer `mask` (4 bits `0000..1111`)!\n\nState `dp[mask][u]` stores min cost having visited bit-set `mask` and ending at warehouse `u`. Transition tries every unvisited next warehouse `v` (`!(mask & (1<<v))`): update `dp[mask | (1<<v)][v]`, finishing all `n` nodes in `O(n^2 * 2^n)`—feasible up to `n <= 20`!",
+   "takeaway": "Bitmask DP encodes visited sets as bits in dp[mask][last], solving visit-all tours in O(n^2 * 2^n).",
+   "captions": [
+    "4 warehouses map to 4 bits inside mask 0000..1111.",
+    "Robot steps W0 (0001) -> W1 (0011) -> W2 (0111) -> W3 (1111).",
+    "Smallest dp[1111][u] yields the exact visit-all tour."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "w0", "label": "W0 (bit 0)", "x": -2.5, "y": 1.3 },
+     { "id": "w1", "label": "W1 (bit 1)", "x": 2.5, "y": 1.3 },
+     { "id": "w2", "label": "W2 (bit 2)", "x": 2.5, "y": -1.3 },
+     { "id": "w3", "label": "W3 (bit 3)", "x": -2.5, "y": -1.3 }
+    ],
+    "edges": [
+     ["w0", "w1", "4"], ["w1", "w2", "3"], ["w2", "w3", "5"], ["w3", "w0", "6"], ["w0", "w2", "8"]
+    ],
+    "path": ["w0", "w1", "w2", "w3"],
+    "packet": "mask=1111"
+   }
+  },
+  {
+   "title": "Wrong fill order, deep trees and exploding masks",
+   "body": "Watch the three signature pitfalls of these four patterns. In Interval DP, looping `l` and `r` in naive `0..n` order reads uncomputed `dp[k+1][r]`—ALWAYS loop length `L = 2..n` outside!\n\nIn Tree DP, skewed 10,000-node chains hit recursion depth limits unless evaluated with iterative postorder. And in Bitmask DP, `2^n` explodes fast: at `n = 20`, `n^2 * 2^n` is already ~400 million ops, and by `n = 25` it blows time and RAM completely.",
+   "takeaway": "Loop Interval DP by length L, watch recursion depth on Tree DP, and keep Bitmask DP under n <= 20.",
+   "captions": [
+    "Interval DP breaks unless length L runs in the outer loop.",
+    "Deep trees need iterative postorder to dodge stack overflow.",
+    "Bitmask states double every item—cap n around 18-20."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Interval: loop length L", "text": "Never fill [l][r] row-by-row when it reads [k+1][r].", "tone": "bad" },
+     { "title": "Tree DP: watch depth", "text": "Use explicit postorder stack if trees skew past 1,000.", "tone": "warn" },
+     { "title": "Bitmask: n <= 20 limit", "text": "2^n states blow past memory above ~20-22 nodes.", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Name the state, then fill it",
+   "body": "Across all dynamic programming—from simple 1D route counts to grids, intervals, trees, and bitmasks—one habit separates calm solutions from guesswork. First name what `dp[...]` literally means in plain English.\n\nNext verify which smaller cells each state reads so your loops compute dependencies strictly before dependents, anchor base cases, and strip extra memory down to a rolling row whenever possible.",
+   "takeaway": "Match the problem shape to Grid, Interval, Tree, or Bitmask DP, then fill strictly in dependency order.",
+   "captions": [
+    "Recognize the pattern from coordinates, spans, trees, or masks.",
+    "Order loops so dependencies finish before being read.",
+    "Seed base cells and compress unused dimensions."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Spot DP state shape", "tone": "neutral" },
+     { "label": "Order dependencies", "tone": "warn" },
+     { "label": "Fill base & DP cells", "tone": "good" },
+     { "label": "Drop unused rows", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

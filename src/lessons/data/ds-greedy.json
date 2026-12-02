@@ -1,0 +1,245 @@
+{
+ "slug": "ds-greedy",
+ "title": "Greedy Algorithms",
+ "summary": "Make the locally best choice at each step without backtracking—optimal for interval scheduling, fractional loads, and Huffman codes when proven.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "09",
+ "moduleTitle": "Problem-Solving Strategies",
+ "moduleSummary": "Split inputs recursively, explore and undo choices, and prove when local picks stay globally optimal.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Fitting the most deliveries into one van",
+   "body": "Contoso's single delivery van receives six time-window requests across hours 1..8: `A (1-3)`, `B (2-4)`, `C (2-5)`, `D (4-5)`, `E (5-7)`, and `F (6-8)`. Overlapping slots cannot run at the same time.\n\nMaya wants the **maximum number of deliveries** the van can finish today. Testing all `2^6` subsets grows to `2^100` quickly—can one smart sorting rule pick the optimal schedule in one pass?",
+   "takeaway": "Fitting maximum non-overlapping intervals looks combinatorial yet solves in one pass with the right greedy sort.",
+   "captions": [
+    "Six delivery requests compete for hours 1..8 on one van.",
+    "Several slots like A (1-3), B (2-4), and C (2-5) overlap.",
+    "Non-overlapping slots A, D, and F pack 3 deliveries cleanly."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 6,
+    "cols": 8,
+    "rowLabels": ["A 1-3", "B 2-4", "C 2-5", "D 4-5", "E 5-7", "F 6-8"],
+    "colLabels": ["1", "2", "3", "4", "5", "6", "7", "8"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "A" }, { "r": 0, "c": 1, "label": "A" }, { "r": 0, "c": 2, "label": "A" },
+     { "r": 1, "c": 1, "label": "B" }, { "r": 1, "c": 2, "label": "B" }, { "r": 1, "c": 3, "label": "B" },
+     { "r": 2, "c": 1, "label": "C" }, { "r": 2, "c": 2, "label": "C" }, { "r": 2, "c": 3, "label": "C" }, { "r": 2, "c": 4, "label": "C" },
+     { "r": 3, "c": 3, "label": "D" }, { "r": 3, "c": 4, "label": "D" },
+     { "r": 4, "c": 4, "label": "E" }, { "r": 4, "c": 5, "label": "E" }, { "r": 4, "c": 6, "label": "E" },
+     { "r": 5, "c": 5, "label": "F" }, { "r": 5, "c": 6, "label": "F" }, { "r": 5, "c": 7, "label": "F" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [3, 3], [3, 4],
+     [5, 5], [5, 6], [5, 7]
+    ]
+   }
+  },
+  {
+   "title": "Take the best-looking choice and never look back",
+   "body": "A greedy algorithm commits to the locally best choice at each step without ever backtracking or searching alternative branches.\n\nGreedy only guarantees the global optimum when two properties hold: **greedy-choice property** (a locally optimal choice belongs to some optimal solution) and **optimal substructure** (the remaining subproblem stays optimal too). Picking earliest **start** or **shortest** duration can fail—earliest **end time** wins!",
+   "takeaway": "Greedy locks in one irrevocable choice per step and works only when a greedy rule is provably safe.",
+   "captions": [
+    "Backtracking tries branches and undoes bad choices.",
+    "Greedy sorts once and picks irreversibly in O(n log n).",
+    "Choosing the right greedy key (earliest end) is everything."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Backtracking / DP",
+     "items": [
+      "Tries alternatives or sub-tables",
+      "Undoes or combines subproblems",
+      "Works even when greedy traps"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Greedy Algorithm",
+     "items": [
+      "Locks in 1 best local rule",
+      "Never backtracks; O(n log n)",
+      "Requires greedy-choice proof!"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: sort by end time, take the first slot",
+   "body": "Why sort by **earliest finish time**? Finishing as early as possible leaves the maximum remaining hours open for future van deliveries!\n\nSorting our six slots by finish hour orders them `A(1-3)`, `B(2-4)`, `C(2-5)`, `D(4-5)`, `E(5-7)`, `F(6-8)`. Pick `A(1-3)` first—our single van stays busy through hour `3`.",
+   "takeaway": "Sorting intervals by earliest end time frees the van as early as possible for remaining requests.",
+   "captions": [
+    "Requests sort by finish hour: 3, 4, 5, 5, 7, 8.",
+    "A (1-3) finishes earliest at hour 3, so pick A first.",
+    "The van becomes free again after hour 3."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "A: 1-3 (PICK!)", "tone": "good" },
+     { "label": "B: 2-4", "tone": "neutral" },
+     { "label": "C: 2-5", "tone": "neutral" },
+     { "label": "D: 4-5", "tone": "neutral" },
+     { "label": "E: 5-7", "tone": "neutral" },
+     { "label": "F: 6-8", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: skip the clash, take the next fit",
+   "body": "Walk down the sorted list comparing each request's `start` hour against `last_end = 3`. Request `B(2-4)` starts at `2 <= 3`—it clashes with `A`, so skip it!\n\n`C(2-5)` starts at `2 <= 3`—that clashes too, so skip it! Next comes `D(4-5)`: `4 > 3`, so `D` fits cleanly after `A`! Pick `D` and advance `last_end = 5`.",
+   "takeaway": "Skip any interval starting before last_end and immediately accept the next compatible slot.",
+   "captions": [
+    "A (1-3) sets last_end = 3.",
+    "B (2-4) and C (2-5) clash with hour 3 and get skipped.",
+    "D (4-5) starts after hour 3, so pick D and set last_end = 5."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "A (1-3): picked", "tone": "good" },
+     { "label": "B (2-4): clash!", "tone": "bad" },
+     { "label": "C (2-5): clash!", "tone": "bad" },
+     { "label": "D (4-5): picked", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: three deliveries, and why it is optimal",
+   "body": "Check the last two slots against `last_end = 5`: `E(5-7)` starts at `5 <= 5` (clashes with `D`), skip! `F(6-8)` starts at `6 > 5`—pick `F`! Total optimal count: **3 deliveries (`A, D, F`)**.\n\nProve it via an **exchange argument**: take ANY optimal schedule and look at its first slot `X`. Since `A` has the earliest end time (`3 <= end(X)`), swapping `X` out for `A` leaves just as much (or more) room for the rest of the schedule—proving `A` is always safe!",
+   "takeaway": "An exchange argument proves earliest-end selection can replace any optimal first choice without losing slots.",
+   "captions": [
+    "Skip E (5-7) which clashes at hour 5; pick F (6-8).",
+    "Maximum schedule fits 3 deliveries: A, D, and F.",
+    "Exchange argument swaps A into any optimal start safely."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pick A (ends 3)", "sub": "earliest finish" },
+     { "label": "Skip B, C -> Pick D", "sub": "D ends 5" },
+     { "label": "Skip E -> Pick F", "sub": "F ends 8" },
+     { "label": "3 max slots!", "sub": "exchange proof holds" }
+    ],
+    "packet": "optimal"
+   }
+  },
+  {
+   "title": "The van planner in one pass",
+   "body": "Maya ships Contoso's van scheduler in six clean lines: sort requests once by end time in `O(n log n)`, then sweep left-to-right keeping `last_end` in `O(n)`.\n\nEach step inspects one candidate, accepts it if `start > last_end` (or `>=` for half-open slots), and never looks back—scheduling thousands of van routes cleanly.",
+   "takeaway": "After sorting by end time in O(n log n), one O(n) pass builds the optimal schedule.",
+   "captions": [
+    "Sorted intervals sit in ascending end-time order.",
+    "One forward scan checks start > last_end.",
+    "Slots A:3, D:5, and F:8 light up as the chosen schedule."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A:3", "B:4", "C:5", "D:5", "E:7", "F:8"],
+    "highlight": [0, 3, 5],
+    "pointers": [
+     { "name": "scan", "path": [0, 1, 2, 3, 4, 5], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Fractional knapsack: best value per kilo first",
+   "body": "Two other greedy classics pass the exchange proof. In **fractional knapsack**, parcels can be split (like grain or spice) to fill a 10 kg van: Spice (`4 kg, $48 -> $12/kg`), Coffee (`4 kg, $32 -> $8/kg`), Sugar (`6 kg, $24 -> $4/kg`).\n\nSorting by **value per kilo** takes all 4 kg Spice (`$48`), all 4 kg Coffee (`$32`), and `2 kg` of Sugar (`$8`) = `$88` max! (Remember: if parcels CANNOT be split—0/1 knapsack—greedy fails and you need DP!)",
+   "takeaway": "Sort divisible items by value per kilo for fractional knapsack; whole items require 0/1 DP.",
+   "captions": [
+    "Rank bulk goods strictly by dollars per kilogram.",
+    "Load Spice ($12/kg) and Coffee ($8/kg) completely first.",
+    "Top off remaining van space with a fraction of Sugar ($4/kg)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Value per kilo ($/kg) ranking for greedy fill",
+    "unit": " $/kg",
+    "bars": [
+     { "label": "Spice", "value": 12, "highlight": true },
+     { "label": "Coffee", "value": 8, "highlight": true },
+     { "label": "Sugar", "value": 4 }
+    ]
+   }
+  },
+  {
+   "title": "Huffman coding: merge the two rarest first",
+   "body": "**Huffman coding** builds optimal prefix-free compression codes (`A: 45%`, `B: 25%`, `C: 18%`, `D: 12%`) using a min-heap! Repeatedly merge the two **least frequent** nodes into one combined parent.\n\nMerge `C:18 + D:12 = 30`, merge `B:25 + 30 = 55`, merge `A:45 + 55 = 100`. Frequent `A` sits just 1 bit deep (`0`), `B` sits 2 bits deep (`10`), and rare `C`/`D` sit 3 bits deep (`110`, `111`)—minimizing expected bits per character!",
+   "takeaway": "Huffman coding merges the two lowest-frequency nodes via a min-heap to give frequent symbols shortest bits.",
+   "captions": [
+    "Start by merging rarest symbols C:18 and D:12 into 30.",
+    "Next lowest pair B:25 and 30 merge into 55.",
+    "Finally A:45 merges with 55 at root 100, keeping A at depth 1."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "n100", "label": "100" },
+     { "id": "a45", "label": "A:45", "parent": "n100" },
+     { "id": "n55", "label": "55", "parent": "n100" },
+     { "id": "b25", "label": "B:25", "parent": "n55" },
+     { "id": "n30", "label": "30", "parent": "n55" },
+     { "id": "c18", "label": "C:18", "parent": "n30" },
+     { "id": "d12", "label": "D:12", "parent": "n30" }
+    ],
+    "path": ["n30", "c18", "d12", "n55", "b25", "n100", "a45"]
+   }
+  },
+  {
+   "title": "When the greedy choice is a trap",
+   "body": "Never trust a greedy heuristic without testing small counter-examples! Suppose coin denominations are `[1, 3, 4]` and Maya needs to make change for `6` using the fewest coins.\n\nA greedy cashier grabs the biggest coin `4` first, forcing `4 + 1 + 1` = **3 coins**! Yet the optimal solution is `3 + 3` = **2 coins**. Whenever picking one big piece traps the remainder, you need Dynamic Programming instead.",
+   "takeaway": "Test tiny counter-examples like coins [1, 3, 4] -> 6 before assuming a greedy rule is optimal.",
+   "captions": [
+    "Greedy picks largest coin 4 first for target 6.",
+    "Greedy gets stuck adding 1 + 1, spending 3 coins total.",
+    "Dynamic programming checks 3 + 3 = 2 coins and wins."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Greedy Trap (1, 3, 4)",
+     "items": [
+      "Picks largest coin 4 first",
+      "Remainder 2 forces 1 + 1",
+      "4 + 1 + 1 = 3 coins (suboptimal!)"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Optimal via DP",
+     "items": [
+      "Considers smaller coin 3",
+      "3 + 3 hits target 6 cleanly",
+      "Only 2 coins (true optimum)"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Choose locally, prove globally",
+   "body": "Greedy algorithms produce the cleanest, fastest solutions (`O(n log n)` sort or min-heap) whenever they actually work—powering Dijkstra, Kruskal, Prim, Huffman, and interval scheduling.\n\nBefore shipping any greedy rule, either prove it with an exchange argument or test small adversarial cases first; if you find a single counter-example, switch straight to DP.",
+   "takeaway": "Sort or heapify the greedy criterion, verify with an exchange proof, and hunt counter-examples early.",
+   "captions": [
+    "Identify and sort by the right greedy metric.",
+    "Confirm optimality with an exchange argument.",
+    "Fall back to DP whenever a small counter-example breaks it."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Sort / Min-Heap Rule", "text": "Earliest end, $/kg, min edge, or rarest pair.", "tone": "good" },
+     { "title": "Exchange Argument", "text": "Show swapping greedy pick into any optimum stays >= as good.", "tone": "neutral" },
+     { "title": "Test Counter-Examples", "text": "Try 3-4 small tricky inputs; if greedy fails, use DP.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

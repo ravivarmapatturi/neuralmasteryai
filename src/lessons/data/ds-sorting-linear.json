@@ -1,0 +1,231 @@
+{
+ "slug": "ds-sorting-linear",
+ "title": "Linear-Time Sorts: Counting, Radix & Bucket",
+ "summary": "Bypass the Omega(n log n) comparison barrier using counting sort, multi-pass LSD radix sort, and uniform bucket sort when keys fit.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "08",
+ "moduleTitle": "Searching & Ordering",
+ "moduleSummary": "Compare sorting bounds, sort small keys in linear time, halve sorted ranges, and sweep with two pointers.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A million orders, only five status codes",
+   "body": "Contoso needs to sort 1,000,000 daily orders by status code: `0 = new`, `1 = paid`, `2 = packed`, `3 = shipped`, `4 = delivered`. Even a fast `O(n log n)` merge sort wastes ~20,000,000 comparisons distinguishing just five integer tags!\n\nOn 128 orders, merge sort burns ~896 steps while counting sort uses `128 + 5 = 133` operations. When the key range `k` is tiny, linear time beats `O(n log n)` cleanly.",
+   "takeaway": "When sorting keys over a small integer range k, counting beats O(n log n) comparison sorting.",
+   "captions": [
+    "Merge sort compares items O(n log n) times (~896 for 128).",
+    "Counting sort never compares pairs—just counts 5 buckets.",
+    "Work drops to O(n + k) (133 steps for 128 orders)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Work to sort 128 orders with 5 status codes",
+    "unit": " ops",
+    "bars": [
+     { "label": "Merge O(nlogn)", "value": 896 },
+     { "label": "Count O(n+k)", "value": 133, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Use the key as an address, not a comparison",
+   "body": "The `Ω(n log n)` lower bound applies ONLY to algorithms that gather order by comparing pairs (`a < b`).\n\nCounting, radix, and bucket sorts escape `Ω(n log n)` because they inspect the key's value or digits directly as an array index (`count[key]`)! That direct addressing trades extra bucket memory `O(n + k)` for linear speed when `k` is bounded.",
+   "takeaway": "Non-comparison sorts beat Omega(n log n) by indexing directly into buckets with key values.",
+   "captions": [
+    "Comparison sorts ask 'is a < b?' at every step.",
+    "Address sorts jump directly to bucket count[key].",
+    "Skipping comparisons breaks the Omega(n log n) barrier."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Comparison Sorts",
+     "items": [
+      "Only compares pairs (a < b)",
+      "Omega(n log n) lower bound",
+      "Works on any comparable type"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Address / Bucket Sorts",
+     "items": [
+      "Uses key/digit as array index",
+      "Runs in O(n + k) linear time",
+      "Requires small ints / digits"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: count how many orders have each code",
+   "body": "Take 8 orders with status codes `[3, 1, 4, 1, 2, 0, 1, 3]` spanning `k = 5` codes (`0..4`). Allocate a 5-slot `count` array `[0, 0, 0, 0, 0]` and scan the orders once, incrementing `count[code] += 1`.\n\nAfter 8 increments, `count` reads `[1, 3, 1, 2, 1]`—code `0` appears once, `1` three times, `2` once, `3` twice, and `4` once.",
+   "takeaway": "Step 1 tallies the frequency of each key 0..k-1 in a single O(n) pass.",
+   "captions": [
+    "Scan 8 orders and increment count[status] for each.",
+    "Code 1 hits count 3; code 3 hits count 2.",
+    "Frequency table [1, 3, 1, 2, 1] builds in O(n)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [1, 3, 1, 2, 1],
+    "highlight": [1],
+    "pointers": [
+     { "name": "code", "path": [0, 1, 2, 3, 4], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: prefix sums, then place every order",
+   "body": "When carrying full order objects (not just raw ints), stability matters: two `paid` orders must keep their arrival order! Turn `count = [1, 3, 1, 2, 1]` into cumulative end positions with a prefix sum: `pos = [1, 4, 5, 7, 8]`.\n\nNow walk the input **backwards** from right to left! For each order with code `c`, decrement `pos[c]` and place the order into `out[pos[c]]`. Walking right-to-left drops the last `paid` order at slot 3, second at 2, first at 1—preserving exact stability!",
+   "takeaway": "Prefix sums of counts give exact output slots; placing items backwards keeps equal keys stable.",
+   "captions": [
+    "Top row shows raw frequencies [1, 3, 1, 2, 1].",
+    "Bottom row computes running prefix offsets [1, 4, 5, 7, 8].",
+    "Placing backwards into out[--pos[c]] preserves stability."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 5,
+    "rowLabels": ["Cnt", "Pos"],
+    "colLabels": ["0", "1", "2", "3", "4"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1" }, { "r": 0, "c": 1, "label": "3" }, { "r": 0, "c": 2, "label": "1" }, { "r": 0, "c": 3, "label": "2" }, { "r": 0, "c": 4, "label": "1" },
+     { "r": 1, "c": 0, "label": "1" }, { "r": 1, "c": 1, "label": "4" }, { "r": 1, "c": 2, "label": "5" }, { "r": 1, "c": 3, "label": "7" }, { "r": 1, "c": 4, "label": "8" }
+    ],
+    "order": [
+     [1, 0], [1, 1], [1, 2], [1, 3], [1, 4]
+    ]
+   }
+  },
+  {
+   "title": "Grouping a million orders by status in one pass",
+   "body": "Maya plugs stable counting sort into Contoso's daily batch report. Across 1,000,000 orders and 5 status codes, the frequency scan, prefix sum, and placement finish in `O(n + 5)` = `O(n)` with only a tiny 5-integer helper array.\n\nEvery order arrives grouped cleanly (`0`s, `1`s, `2`s, `3`s, `4`s) in original timestamp order.",
+   "takeaway": "Stable counting sort groups huge tables over small integer keys in linear O(n + k) time.",
+   "captions": [
+    "1M orders stream into the 5-slot count pass.",
+    "Prefix sums map each status code to its output slice.",
+    "Backward placement emits sorted orders stably in O(n)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "1M orders", "sub": "codes 0..4" },
+     { "label": "Count[0..4]", "sub": "O(n) tally" },
+     { "label": "Prefix offsets", "sub": "O(5) slots" },
+     { "label": "Place stably", "sub": "O(n) total!" }
+    ],
+    "packet": "O(n + 5)"
+   }
+  },
+  {
+   "title": "Radix sort, pass 1: sort by the last digit",
+   "body": "What if Contoso sorts 3-digit postal codes `[329, 457, 657, 839, 436, 720]` (`k = 1000` or up to `10^9`)? A billion-slot count array blows RAM, so **LSD Radix Sort** sorts one digit at a time from **Least Significant Digit (ones)** up to the highest digit using stable counting sort (`k = 10`)!\n\nPass 1 inspects the ones digits (`9, 7, 7, 9, 6, 0`), yielding `[720, 436, 457, 657, 329, 839]`. Notice `457` stays before `657` because counting sort is stable!",
+   "takeaway": "LSD radix sort applies stable counting sort to each digit from ones upward, keeping ties intact.",
+   "captions": [
+    "Pass 1 extracts ones digits (0, 6, 7, 7, 9, 9).",
+    "Stable counting sort places [720, 436, 457, 657, 329, 839].",
+    "Ties like 457 before 657 stay in original relative order."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [720, 436, 457, 657, 329, 839],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "ones", "path": [0, 1, 2, 3, 4, 5], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Radix sort, passes 2 and 3: tens, then hundreds",
+   "body": "Pass 2 sorts stably by the **tens** digit (`2, 3, 5, 5, 2, 3`), keeping `720` before `329` and `436` before `839`: `[720, 329, 436, 839, 457, 657]`.\n\nPass 3 sorts stably by the **hundreds** digit (`7, 3, 4, 8, 4, 6`), landing `[329, 436, 457, 657, 720, 839]`—fully sorted! With `d` digits (or base-256 bytes, only 4 passes for 32-bit ints!), radix runs in `O(d * (n + b))`.",
+   "takeaway": "Each pass refines order without breaking lower digits, sorting d-digit keys in O(d(n + b)).",
+   "captions": [
+    "After tens pass: [720, 329, 436, 839, 457, 657].",
+    "Hundreds pass reorders keys while ties (436 vs 457) keep tens order.",
+    "Final sorted output: [329, 436, 457, 657, 720, 839]."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [720, 329, 436, 839, 457, 657],
+    "highlight": [0, 1, 2, 3, 4, 5],
+    "swaps": [[0, 1], [1, 2], [2, 4], [3, 5]]
+   }
+  },
+  {
+   "title": "Bucket sort for evenly spread values",
+   "body": "For floating-point scores spread uniformly over `[0.0, 1.0)` (say 13 delivery ratings `[0.12, 0.35, ...]`), **bucket sort** divides `[0, 1)` into `n` equal-width bins (`[0-.2)`, `[.2-.4)`, ...).\n\nEach number drops straight into `bucket[int(x * n)]`, each tiny bucket (2-3 items) sorts via insertion sort, and buckets concatenate in order. When inputs are uniform, expected time is `O(n)`!",
+   "takeaway": "Bucket sort achieves expected O(n) only when real-valued keys scatter uniformly across bins.",
+   "captions": [
+    "Divide [0.0, 1.0) into equal-width buckets.",
+    "Uniform inputs land only 2 or 3 items in each bucket.",
+    "Sorting tiny buckets individually finishes in O(n) average."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Evenly spread floats across 5 uniform buckets",
+    "unit": " items",
+    "bars": [
+     { "label": "0.0-0.2", "value": 3 },
+     { "label": "0.2-0.4", "value": 2 },
+     { "label": "0.4-0.6", "value": 3 },
+     { "label": "0.6-0.8", "value": 2 },
+     { "label": "0.8-1.0", "value": 3 }
+    ]
+   }
+  },
+  {
+   "title": "Huge key ranges and skewed data",
+   "body": "Linear sorts collapse when misused outside their sweet spot! Calling counting sort on two numbers `[1, 1_000_000_000]` tries to allocate a billion-slot `count` array (`k >> n`) and crashes out of memory.\n\nAnd passing skewed ratings (99% near `0.95`) into bucket sort dumps almost every item into the last bucket—degrading insertion sort inside that one bucket straight to `O(n^2)`. Keep standard `O(n log n)` sorts for arbitrary keys!",
+   "takeaway": "Skip counting sort when k >> n, and skip bucket sort when clustered inputs overload one bin.",
+   "captions": [
+    "Small k, fixed digits, and uniform data give O(n) wins.",
+    "Giant k explodes RAM; skewed data piles one bucket to O(n^2).",
+    "Fall back to Timsort/introsort on arbitrary key distributions."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Linear Sorts Shine",
+     "items": [
+      "Counting: small integer range k",
+      "Radix: fixed-width ints/bytes",
+      "Bucket: guaranteed uniform spread"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Linear Sort Traps",
+     "items": [
+      "Counting with k = 10^9 blows RAM",
+      "Unstable sub-sort breaks Radix!",
+      "Skewed floats make Bucket O(n^2)"
+     ],
+     "tone": "bad"
+    }
+   }
+  },
+  {
+   "title": "Count, place, repeat per digit",
+   "body": "Remember the linear-time sorting ladder: Counting Sort handles small integers in `O(n + k)`, LSD Radix Sort scales Counting Sort to wide fixed-width integers or strings by passing digit by digit stably, and Bucket Sort handles uniform real values.\n\nWhenever key ranges explode or distributions cluster unevenly, revert cleanly to `O(n log n)` comparison sorts.",
+   "takeaway": "Use Counting for small ranges, stable LSD Radix for fixed digits, and Bucket only for uniform spreads.",
+   "captions": [
+    "Small int range k -> Counting sort in O(n + k).",
+    "Multi-digit keys -> Stable LSD Radix pass by pass.",
+    "Uniform floats -> Bucket sort in O(n) expected."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Counting: O(n + k)", "text": "Tally frequencies, prefix-sum slots, place backwards.", "tone": "good" },
+     { "title": "Radix: O(d(n + b))", "text": "Stable counting sort from least to most significant digit.", "tone": "good" },
+     { "title": "Bucket: O(n) expected", "text": "Split into bins; degrades to O(n^2) if clustered.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

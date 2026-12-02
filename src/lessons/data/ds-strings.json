@@ -1,0 +1,234 @@
+{
+ "slug": "ds-strings",
+ "title": "Strings, Encodings & Palindromes",
+ "summary": "Distinguish Unicode code points from UTF-8 bytes, avoid quadratic string concatenation, and solve anagrams and palindromes in linear time.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "02",
+ "moduleTitle": "Sequences: Arrays & Text",
+ "moduleSummary": "Work with contiguous memory, running totals, UTF-8 text rules, and linear-time pattern search.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Same query, different strings, slow clean-up",
+   "body": "Two shoppers type the same product search into Contoso: one types `\"cafe\"`, while the other pastes `\"café \"` with an accented e and a trailing space. Even worse, one phone sends precomposed `é` (1 code point) while another sends `e` + combining accent (2 code points).\n\nExact byte checks say they do not match, and Maya's naive cleanup loop rebuilding text with `+=` slows down on long review fields.",
+   "takeaway": "Visually identical text can hide different whitespace, case, and Unicode byte forms.",
+   "captions": [
+    "Plain 'cafe' has 4 ASCII bytes.",
+    "Pasted 'café ' mixes accents, trailing spaces, or combining marks.",
+    "Byte equality misses matches unless text is normalized."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Raw byte check",
+     "items": [
+      "'cafe' == 'café ' -> False",
+      "Precomposed vs combining differ",
+      "Case differences miss results"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Normalized text check",
+     "items": [
+      "Canonical NFC + casefold match",
+      "Whitespace trimmed cleanly",
+      "Consistent search keys"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Characters are code points; bytes come later",
+   "body": "Unicode assigns every symbol a numeric code point (like U+0041 for `A`, U+00E9 for `é`, U+20AC for `€`, or U+1F680 for a rocket symbol). UTF-8 encodes those code points into 1 to 4 bytes on the wire.\n\nASCII letters take 1 byte, Latin accents like `é` take 2 bytes, currency signs like `€` take 3 bytes, and supplementary symbols take 4 bytes. Because UTF-8 is variable-width, `s[i]` on UTF-8 bytes is not O(1) without decoding.",
+   "takeaway": "Code points count abstract symbols, while UTF-8 byte length varies from 1 to 4 bytes per symbol.",
+   "captions": [
+    "ASCII characters encode in 1 byte under UTF-8.",
+    "Accented letters use 2 bytes; Euro takes 3 bytes.",
+    "Supplementary symbols expand to 4 UTF-8 bytes."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "UTF-8 encoded size per single code point",
+    "unit": " B",
+    "bars": [
+     { "label": "ASCII 'A'", "value": 1, "highlight": true },
+     { "label": "Accent 'e'", "value": 2 },
+     { "label": "Euro sign", "value": 3 },
+     { "label": "4-byte sym", "value": 4 }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: += copies the whole string every time",
+   "body": "In Python, Java, JS, and Go, strings are immutable: once created, their bytes cannot change in place. Writing `out += ch` inside a loop allocates a brand-new string and copies every earlier character on every iteration.\n\nAppending 6 characters copies 1 + 2 + 3 + 4 + 5 + 6 = 21 characters total. Over 100,000 characters, `+=` copies roughly 5 billion bytes—O(n^2)—unless you collect pieces in a list and `join` once in O(n).",
+   "takeaway": "Repeatedly appending to immutable strings copies O(n^2) characters; join a buffer once in O(n).",
+   "captions": [
+    "Step 1 copies 1 char; step 3 already hits 6 cumulative copies.",
+    "By character 6, total copies climb to 21 (n*(n+1)/2).",
+    "Collecting into an array and joining once stays linear O(n)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Cumulative chars copied during 6 += steps",
+    "unit": " ops",
+    "bars": [
+     { "label": "Step 1", "value": 1 },
+     { "label": "Step 2", "value": 3 },
+     { "label": "Step 3", "value": 6 },
+     { "label": "Step 4", "value": 10 },
+     { "label": "Step 5", "value": 15 },
+     { "label": "Step 6", "value": 21, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "One normaliser: NFC, casefold, collapse spaces",
+   "body": "Maya writes one clean O(n) normalizer for every incoming Contoso query. First, NFC normalization combines split accents (`e` + combining acute) into single canonical code points.\n\nNext, `casefold()` handles tricky cases like German `ß` -> `ss` better than `lower()`. Finally, splitting on whitespace and joining with single spaces drops leading, trailing, and repeated blanks in one pass.",
+   "takeaway": "Run NFC normalization, casefold, and whitespace collapse in one O(n) pipeline before matching.",
+   "captions": [
+    "Raw query arrives with extra spaces and mixed case.",
+    "NFC merges combining marks; casefold lowers safely.",
+    "Space collapse emits a clean canonical key."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "'  Cafe  '", "sub": "raw query" },
+     { "label": "NFC compose", "sub": "canonical accents" },
+     { "label": "casefold()", "sub": "locale-safe lower" },
+     { "label": "'cafe'", "sub": "clean search key" }
+    ],
+    "packet": "normalize"
+   }
+  },
+  {
+   "title": "Anagrams: count letters instead of sorting",
+   "body": "To check if two tags like `\"listen\"` and `\"silent\"` are anagrams, sorting both takes O(n log n) time.\n\nInstead, keep a fixed 26-slot frequency array (or small hash map for Unicode): increment for every letter in the first word, decrement for the second, and check that all 26 counts return to zero. That runs in O(n) time and O(1) fixed alphabet space.",
+   "takeaway": "Count letter frequencies in a 26-bin array to detect anagrams in O(n) instead of O(n log n) sorting.",
+   "captions": [
+    "Sorting both strings takes O(n log n) comparisons.",
+    "Incrementing and decrementing 26 bins runs in O(n).",
+    "All zeroes at the end proves an exact anagram."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Sort both strings",
+     "items": [
+      "Builds sorted copies of both",
+      "Costs O(n log n) comparisons",
+      "Extra O(n) sort buffers"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Count character bins",
+     "items": [
+      "+1 on s[i], -1 on t[i]",
+      "Costs O(n) single pass",
+      "O(1) space for 26 letters"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 2: two pointers move inward",
+   "body": "Suppose Maya checks whether a cleaned coupon code like `\"racecar\"` is a palindrome—the same forwards and backwards—without allocating a reversed copy.\n\nPlace left pointer `L = 0` (`'r'`) and right pointer `R = 6` (`'r'`). They match! Both step inward: `L = 1` (`'a'`) matches `R = 5` (`'a'`), then `L = 2` (`'c'`) matches `R = 4` (`'c'`).",
+   "takeaway": "Compare s[L] == s[R] while marching inward to verify palindromes in O(1) extra space.",
+   "captions": [
+    "L starts at index 0 ('r') and R starts at index 6 ('r').",
+    "Matching characters advance L right and R left.",
+    "Indices 0/6 and 1/5 match smoothly as pointers squeeze."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["r", "a", "c", "e", "c", "a", "r"],
+    "highlight": [0, 1, 5, 6],
+    "pointers": [
+     { "name": "L", "path": [0, 1, 2], "color": "#2563eb" },
+     { "name": "R", "path": [6, 5, 4], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: the pointers meet in the middle",
+   "body": "When `L` reaches index 3 (`'e'`) and `R` meets at index 3 (`'e'`), `L >= R` holds and every outer pair has matched. The loop exits and returns True in O(n) time and O(1) extra memory.\n\nIf any pair had disagreed along the way—like `\"abca\"` comparing `'b'` with `'c'`—the function would return False immediately on the first mismatch.",
+   "takeaway": "Stopping once L >= R proves a palindrome in O(n) time with zero string copies.",
+   "captions": [
+    "L steps from 2 to 3 while R steps from 4 to 3.",
+    "Both pointers meet at center letter 'e'.",
+    "All seven letters verified in O(n) time and O(1) space."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["r", "a", "c", "e", "c", "a", "r"],
+    "highlight": [0, 1, 2, 3, 4, 5, 6],
+    "pointers": [
+     { "name": "L", "path": [2, 3], "color": "#16a34a" },
+     { "name": "R", "path": [4, 3], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: expand around each centre",
+   "body": "To find the longest palindromic substring inside `\"babad\"`, invert the pointer direction: start at a center and push `L` and `R` outward while `s[L] == s[R]`.\n\nCentered on `'b'` at index 2, `L=1` (`'a'`) matches `R=3` (`'a'`), revealing `\"aba\"`. Stepping again checks `L=0` (`'b'`) vs `R=4` (`'d'`), stops on mismatch, and repeating across all 2n - 1 centers (letters plus gaps between letters) runs in O(n^2) time and O(1) space.",
+   "takeaway": "Expand outward from every single-letter and two-letter center to find palindromic substrings in O(1) space.",
+   "captions": [
+    "L and R both start on center index 2 ('b').",
+    "Stepping outward matches 'a' at 1 and 'a' at 3 ('aba').",
+    "Next step checks 'b' vs 'd', mismatches, and stops."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["b", "a", "b", "a", "d"],
+    "highlight": [1, 2, 3],
+    "pointers": [
+     { "name": "L", "path": [2, 1, 0], "color": "#2563eb" },
+     { "name": "R", "path": [2, 3, 4], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Length, accents, case and hidden copies",
+   "body": "Four silent string traps crop up across languages. `len()` counts UTF-16 units in JavaScript/Java, code points in Python, and raw UTF-8 bytes in Rust/Go `len()`—know what your language measures.\n\nWatch combining accents (run NFC first), locale-aware casing (`casefold`), and hidden O(k) copies when slicing `s[i:j]` inside a loop.",
+   "takeaway": "Check how your language measures string length, normalize Unicode first, and watch slice copies.",
+   "captions": [
+    "len() means bytes, UTF-16 units, or code points by language.",
+    "Always normalize combining marks and use casefold.",
+    "Remember slicing s[i:j] allocates and copies."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Bytes vs Code Points", "text": "Go len(s) counts bytes; Python len(s) counts code points.", "tone": "warn" },
+     { "title": "NFC before compare", "text": "Combining accents split one visible letter into two units.", "tone": "warn" },
+     { "title": "casefold > lower", "text": "Handles multi-letter case pairs like German ss.", "tone": "good" },
+     { "title": "Hidden slice copies", "text": "Pass index bounds (l, r) instead of copying s[l:r].", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Code points, immutable copies, two pointers",
+   "body": "Treat strings as immutable character arrays wrapped in an encoding. Normalize accents and casing at system boundaries, and gather parts into a list before joining so linear work stays O(n).\n\nFor frequency matching, count into fixed buckets; for palindromes, walk two pointers inward to verify or expand outward from centers.",
+   "takeaway": "Normalize cleanly, join buffers instead of +=, and pass indices for O(1)-space two-pointer scans.",
+   "captions": [
+    "Normalize encoding and case once at the edge.",
+    "Build large strings via arrays and join once.",
+    "Walk pointers inward or expand around centers."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Normalize & Encode", "text": "Keep text UTF-8 on wire, NFC + casefold inside.", "tone": "neutral" },
+     { "title": "Buffer then Join", "text": "Avoid += loops on immutable strings.", "tone": "good" },
+     { "title": "Two-Pointer Scans", "text": "Verify palindromes in O(1) space; expand from centers.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

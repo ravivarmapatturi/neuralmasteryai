@@ -1,0 +1,237 @@
+{
+ "slug": "ds-hash-tables",
+ "title": "Hash Tables: Hashing, Collisions & Load Factor",
+ "summary": "Turn arbitrary keys into bucket indices for O(1) average lookup, resolve bucket collisions cleanly, and rehash before tables crowd.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "04",
+ "moduleTitle": "Hashing & Fast Lookup",
+ "moduleSummary": "Map keys straight to buckets, resolve collisions, and solve counting and pairing problems in one pass.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Every page view scans two million sessions",
+   "body": "Contoso stores 2,000,000 active session tokens in an unsorted array. Every page load walks down the list checking token after token until it hits the shopper's session.\n\nOn average, every single click inspects 1,000,000 records—taking tens of milliseconds per HTTP request and saturating CPU cores across web servers before noon.",
+   "takeaway": "Linear scans over large session tables burn O(n) comparisons on every single lookup.",
+   "captions": [
+    "Every page view triggers a session check.",
+    "Linear scan inspects ~1,000,000 rows on average.",
+    "Latency climbs to tens of milliseconds per click."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Page click arrives", "tone": "neutral" },
+     { "label": "Scan 2M session rows", "tone": "warn" },
+     { "label": "~1M checks on avg", "tone": "bad" },
+     { "label": "45 ms per click!", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Compute where the data lives",
+   "body": "Arrays already jump to any slot `i` in O(1) time—if you know `i`. A hash function converts any arbitrary key like `\"s42\"` into a deterministic integer, and modulo table capacity (`hash(key) % cap`) turns it into a valid bucket index.\n\nA good hash function is deterministic (same key always gives same number), fast to compute, and spreads similar keys uniformly across all buckets.",
+   "takeaway": "Hashing maps any key directly to an array bucket index in O(1) without scanning.",
+   "captions": [
+    "Session key 's42' enters the hash function.",
+    "Modulo table size 8 yields bucket index 2.",
+    "Array read jumps directly to bucket 2 in O(1)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Key 's42'", "sub": "arbitrary string" },
+     { "label": "Hash -> 42", "sub": "deterministic int" },
+     { "label": "42 % 8 = 2", "sub": "map into 8 slots" },
+     { "label": "Bucket 2", "sub": "O(1) direct jump" }
+    ],
+    "packet": "O(1)"
+   }
+  },
+  {
+   "title": "Step 1: hash two session ids into buckets",
+   "body": "Start with an empty 8-bucket array (`0..7`). Suppose Maya's simple hash extracts numeric IDs: `\"s42\"` hashes to `42 % 8 = 2`, and `\"s21\"` hashes to `21 % 8 = 5`.\n\nSession `s42` drops straight into bucket 2, and `s21` drops into bucket 5. Looking up either user later runs the same modulo arithmetic and jumps straight to index 2 or index 5.",
+   "takeaway": "Distinct bucket hashes store and retrieve keys in a single array jump.",
+   "captions": [
+    "Hash('s42') % 8 = 2 places s42 at index 2.",
+    "Hash('s21') % 8 = 5 places s21 at index 5.",
+    "Six other buckets stay open in the 8-slot array."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["_", "_", "s42", "_", "_", "s21", "_", "_"],
+    "highlight": [2, 5],
+    "pointers": [
+     { "name": "h(42)", "path": [2], "color": "#2563eb" },
+     { "name": "h(21)", "path": [5], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: a collision, resolved by chaining",
+   "body": "Because infinitely many session strings map into only 8 buckets, collisions are guaranteed (the pigeonhole principle). Next arrives `\"s18\"`: `18 % 8 = 2`, which is already occupied by `s42`!\n\nWith separate chaining, each bucket holds a small linked list (or dynamic array). Bucket 2 simply chains `s42 -> s18` (and later `s26` if `26 % 8 = 2`), so lookups walk only that tiny bucket list.",
+   "takeaway": "Separate chaining stores colliding keys in a short per-bucket chain.",
+   "captions": [
+    "s18 hashes to 18 % 8 = 2, colliding with s42.",
+    "Bucket 2 attaches s18 behind s42 in a short chain.",
+    "Bucket 5 stays isolated with its own single entry s21."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "b2", "label": "Bucket 2", "x": -3.1, "y": 0.9 },
+     { "id": "s42", "label": "s42", "x": -1.1, "y": 0.9 },
+     { "id": "s18", "label": "s18", "x": 1.0, "y": 0.9 },
+     { "id": "s26", "label": "s26", "x": 3.1, "y": 0.9 },
+     { "id": "b5", "label": "Bucket 5", "x": -3.1, "y": -1.0 },
+     { "id": "s21", "label": "s21", "x": -1.1, "y": -1.0 }
+    ],
+    "edges": [
+     ["b2", "s42"],
+     ["s42", "s18", "18%8=2"],
+     ["s18", "s26", "26%8=2"],
+     ["b5", "s21"]
+    ],
+    "path": ["b2", "s42", "s18"],
+    "packet": "find s18"
+   }
+  },
+  {
+   "title": "Step 3: the same collision with linear probing",
+   "body": "Open addressing keeps all entries directly inside the flat bucket array with zero pointers or nodes. When `s18` hits occupied bucket 2, linear probing steps forward one slot at a time `(2 + 1) % 8 = 3` until it finds an empty slot.\n\nBucket 3 is free, so `s18` sits right next door! Lookup checks slot 2 (`s42 != s18`), steps to slot 3 (`s18 == s18`), and stops on empty slots—using tombstones on deletes so probe chains never snap early.",
+   "takeaway": "Linear probing steps forward into nearby empty slots inside one flat cache-friendly array.",
+   "captions": [
+    "s18 hashes to bucket 2, which holds s42.",
+    "Linear probe advances 1 slot to index 3.",
+    "Slot 3 is empty, so s18 settles at index 3."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["_", "_", "s42", "s18", "_", "s21", "_", "_"],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "probe", "path": [2, 3], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: the load factor crosses 0.75, so grow",
+   "body": "As more sessions fill our 8-bucket table, the load factor `alpha = items / buckets` rises: 2 items give 0.25, 4 give 0.50, and 6 hit 0.75. Once alpha passes ~0.75, collisions spike and probe chains lengthen.\n\nTo keep lookups O(1), the table allocates 16 buckets (2x size) and rehashes every existing key using `% 16`. Load immediately drops back to 6 / 16 = 0.375 (38%), amortizing rehash work to O(1) per insert.",
+   "takeaway": "Doubling capacity and rehashing when load factor passes ~0.75 keeps bucket chains near length 1.",
+   "captions": [
+    "Load climbs from 25% to 50% to the 75% threshold.",
+    "At 75% (6 of 8 buckets full), collisions accelerate.",
+    "Doubling to 16 buckets cuts load factor back to 38%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Load factor (%) on 8 buckets, then resize to 16",
+    "unit": "%",
+    "bars": [
+     { "label": "2 / 8", "value": 25 },
+     { "label": "4 / 8", "value": 50 },
+     { "label": "6 / 8 (hit)", "value": 75, "highlight": true },
+     { "label": "6 / 16", "value": 38, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "The session store becomes a hash map",
+   "body": "Maya swaps Contoso's flat array for a hash map keyed by session token. Instead of scanning 1,000,000 rows per page click, every incoming HTTP request hashes the token, checks one bucket, and verifies the user record.\n\nLookup drops from 45 ms down to sub-microsecond in-memory access, even with millions of concurrent shoppers.",
+   "takeaway": "Hash maps turn O(n) linear scans into O(1) average key-value lookups at scale.",
+   "captions": [
+    "Browser sends session ID 's18' on page click.",
+    "Hash + mask picks the target bucket directly.",
+    "Session data returns in O(1) average time."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Req 's18'", "sub": "2M sessions live" },
+     { "label": "Hash % cap", "sub": "single jump" },
+     { "label": "Check bucket", "sub": "~1 compare avg" },
+     { "label": "Return user", "sub": "< 1 microsec" }
+    ],
+    "packet": "1 hop"
+   }
+  },
+  {
+   "title": "Chaining or open addressing",
+   "body": "Real hash tables choose between two collision engines. Separate chaining tolerates higher load factors (even near 1.0) and deletes keys by simple unlinking, at the cost of extra node allocations.\n\nOpen addressing (linear probing, quadratic probing, or Robin Hood hashing) packs entries flat into CPU cache lines (like Python `dict`), though deletions require tombstones and load must stay below ~0.7.",
+   "takeaway": "Chaining handles deletes easily; open addressing wins CPU cache speed at lower load factors.",
+   "captions": [
+    "Chaining links collided items off each bucket.",
+    "Open addressing stores keys directly in one array.",
+    "Python dict uses compact open addressing for cache speed."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Separate Chaining",
+     "items": [
+      "Per-bucket list or array",
+      "Simple deletion, no tombstones",
+      "Survives load factor > 0.75",
+      "Extra pointer memory per item"
+     ],
+     "tone": "neutral"
+    },
+    "right": {
+     "title": "Open Addressing",
+     "items": [
+      "Everything in 1 flat array",
+      "Great CPU cache locality",
+      "Needs tombstones on delete",
+      "Rehash by ~0.65-0.75 load"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "O(n) worst case and hash flooding",
+   "body": "If every key hashes into the exact same bucket—say an attacker crafts 8,000 query parameters all hashing to bucket 0—your O(1) hash table degrades into a single O(n) linked list or contiguous probe cluster!\n\nThat denial-of-service attack is called hash flooding. Modern runtimes defend against it by mixing a random per-process seed (like SipHash in Python and Rust) into string hashing so attackers cannot predict colliding buckets.",
+   "takeaway": "Randomizing hash seeds prevents attackers from forcing O(n) worst-case bucket pileups.",
+   "captions": [
+    "Crafted keys all collide into bucket 0.",
+    "Buckets 1 through 7 sit completely empty.",
+    "Every lookup degrades to O(n); random seeds stop it."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Hash flooding: all 8 keys piled into bucket 0",
+    "unit": " keys",
+    "bars": [
+     { "label": "b0", "value": 8, "highlight": true },
+     { "label": "b1", "value": 0 },
+     { "label": "b2", "value": 0 },
+     { "label": "b3", "value": 0 },
+     { "label": "b4", "value": 0 },
+     { "label": "b5", "value": 0 },
+     { "label": "b6", "value": 0 },
+     { "label": "b7", "value": 0 }
+    ]
+   }
+  },
+  {
+   "title": "Hash, pick a bucket, handle collisions",
+   "body": "A hash table buys O(1) average insert, lookup, and delete by hashing keys into an array, resolving occasional collisions cleanly, and doubling capacity before the load factor passes ~0.75.\n\nKeep keys immutable so hashes never drift after insertion, and rely on built-in hash maps backed by randomized hashing on untrusted network inputs.",
+   "takeaway": "Hash tables stay O(1) on average via uniform hashes, collision handling, and timely rehashing.",
+   "captions": [
+    "Compute deterministic hash % capacity.",
+    "Resolve collisions via chains or open probing.",
+    "Double and rehash before load factor crowds."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Deterministic Hash", "text": "Same immutable key always maps to same integer.", "tone": "neutral" },
+     { "title": "Pick Bucket (% cap)", "text": "Masks or modulo turn integers into array indices.", "tone": "good" },
+     { "title": "Resolve Collisions", "text": "Chain per bucket or probe flat slots nearby.", "tone": "neutral" },
+     { "title": "Rehash at ~0.75", "text": "Doubling keeps average chain length near 1.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

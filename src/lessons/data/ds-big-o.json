@@ -1,0 +1,243 @@
+{
+ "slug": "ds-big-o",
+ "title": "Big-O, Ω and Θ: Measuring Growth",
+ "summary": "Measure how an algorithm's operations scale with input size so you can spot slowdowns before traffic hits a million orders.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "01",
+ "moduleTitle": "Cost & Complexity Thinking",
+ "moduleSummary": "Count operations, trace recursive calls, handle primes and modular math, and manipulate bits directly.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A duplicate-order check that melts at peak",
+   "body": "Maya ships a duplicate-order check for Contoso that compares every incoming order ID against all earlier IDs in a list. With 100 morning orders, it runs roughly 5,000 comparisons and finishes in under a millisecond.\n\nBy evening flash-sale peak, traffic hits 100,000 orders and the exact same loop makes nearly 5 billion comparisons. Checkout timeouts pile up because doubling the input made the work four times larger, not twice.",
+   "takeaway": "Quadratic loops feel instant in small tests and stall when real traffic arrives.",
+   "captions": [
+    "Morning traffic stays crisp at 100 orders.",
+    "At 10,000 orders, response time already drags.",
+    "At 100,000 orders, 5 billion checks stall checkout."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "100 orders: 0.1 ms", "tone": "good" },
+     { "label": "1k orders: 5 ms", "tone": "good" },
+     { "label": "10k orders: 0.5 s", "tone": "warn" },
+     { "label": "100k orders: 50 s", "tone": "bad" },
+     { "label": "Checkout stalls!", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Measure growth, not seconds",
+   "body": "Timing a function on your laptop mixes algorithm cost with CPU clock speed, background apps, and warm caches. Tomorrow's server or another runtime will print a completely different number of milliseconds.\n\nInstead, we count elementary steps as a function of input size n. That step-count curve stays identical across laptops, cloud VMs, and programming languages.",
+   "takeaway": "Count how operations grow with n instead of trusting raw stopwatch timings.",
+   "captions": [
+    "Wall-clock seconds shift with every machine.",
+    "Operation counts depend only on the algorithm.",
+    "Growth rate predicts scale before production."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Stopwatch seconds",
+     "items": [
+      "Changes on faster CPUs",
+      "Skewed by cold caches",
+      "Hides scaling cliffs at small n",
+      "Hard to compare across stacks"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Operation count f(n)",
+     "items": [
+      "Hardware-independent curve",
+      "Separates n from n^2 early",
+      "Reveals worst-case bottlenecks",
+      "Holds across any language"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: order 17 is compared with all the rest",
+   "body": "Suppose Contoso receives six order IDs: [17, 42, 91, 8, 42, 63]. Detector A starts with outer index i = 0 holding order 17 and walks inner index j across positions 1 through 5.\n\nIt checks 42, 91, 8, 42, and 63 one by one, finding no match for 17. That single outer pass already burned five comparisons on a tiny six-item list.",
+   "takeaway": "A nested scan checks every later item against the current item.",
+   "captions": [
+    "Outer pointer i holds at index 0 (order 17).",
+    "Inner pointer j sweeps indices 1 through 5.",
+    "Five comparisons finish without finding a twin."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [17, 42, 91, 8, 42, 63],
+    "highlight": [0],
+    "pointers": [
+     { "name": "i", "path": [0, 0, 0, 0, 0], "color": "#2563eb" },
+     { "name": "j", "path": [1, 2, 3, 4, 5], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: order 42 meets its twin at index 4",
+   "body": "Next, outer index i advances to index 1, holding order 42. Inner pointer j begins at index 2 and checks 91, then 8, then lands on index 4.\n\nThere sits another 42, so Detector A halts early and reports the duplicate. Even with an early exit, an input with no duplicates forces all n(n - 1) / 2 pairs to be checked.",
+   "takeaway": "Early exits help lucky inputs, yet the no-duplicate case still pays n(n - 1)/2.",
+   "captions": [
+    "Outer pointer i advances to index 1 (order 42).",
+    "Inner pointer j checks 91, then 8.",
+    "At index 4, j meets the twin order 42."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [17, 42, 91, 8, 42, 63],
+    "highlight": [1, 4],
+    "pointers": [
+     { "name": "i", "path": [1, 1, 1], "color": "#2563eb" },
+     { "name": "j", "path": [2, 3, 4], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Detector B remembers what it has seen",
+   "body": "Maya swaps Detector A for Detector B, which keeps a hash set of seen order IDs. As each order arrives, Detector B checks whether that ID already lives in the set in O(1) average time.\n\nOrder 17 goes in, 42 goes in, 91 goes in, 8 goes in, and the second 42 hits immediately. Over 1,000,000 orders, Detector B performs roughly 1,000,000 lookups instead of 500 billion comparisons.",
+   "takeaway": "Trading a little memory for a seen set collapses quadratic work into linear work.",
+   "captions": [
+    "Each order enters the hash set check once.",
+    "A quick lookup tests whether the ID was seen.",
+    "Duplicates flag at once; new IDs are stored."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Order stream", "sub": "1M orders" },
+     { "label": "In seen set?", "sub": "O(1) lookup" },
+     { "label": "Yes: flag dup", "sub": "stop or alert" },
+     { "label": "No: add ID", "sub": "keep scanning" }
+    ],
+    "packet": "order #42"
+   }
+  },
+  {
+   "title": "Upper, lower and tight bounds: O, Ω and Θ",
+   "body": "Three Greek letters pin down how fast an algorithm grows once n gets large. Big-O (O) gives an upper ceiling: the algorithm grows no faster than this curve.\n\nBig-Omega (Ω) gives a lower floor: it needs at least this many steps. Big-Theta (Θ) means both the floor and ceiling match the same curve, while best, average, and worst case pick which input shape you analyze.",
+   "takeaway": "O caps growth from above, Ω bounds from below, and Θ locks in both sides.",
+   "captions": [
+    "Big-O states the growth ceiling.",
+    "Big-Omega states the minimum growth floor.",
+    "Big-Theta holds when upper and lower curves match."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Big-O: O(g(n))", "text": "Upper bound: grows at most as fast as g(n).", "tone": "warn" },
+     { "title": "Big-Omega: Omega(g(n))", "text": "Lower bound: grows at least as fast as g(n).", "tone": "neutral" },
+     { "title": "Big-Theta: Theta(g(n))", "text": "Tight bound: trapped between c1*g(n) and c2*g(n).", "tone": "good" },
+     { "title": "Worst vs Best Case", "text": "Each bound can describe best, average, or worst input.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Drop constants, rank the common classes",
+   "body": "In 3n^2 + 12n + 50, the n^2 term swallows everything else as n climbs, so we drop smaller terms and the multiplier 3 to write simply O(n^2).\n\nEven at tiny n = 8, the common complexity hierarchy stands out sharply: O(1) takes 1 step, O(log n) takes 3, O(n) takes 8, O(n log n) takes 24, and O(n^2) already climbs to 64.",
+   "takeaway": "Drop constant factors and smaller terms; the fastest-growing term rules the curve.",
+   "captions": [
+    "Operation counts shown for tiny input n = 8.",
+    "Constant and log curves stay close to the floor.",
+    "Quadratic work already towers over linearithmic."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Operations at n = 8 across complexity classes",
+    "unit": " ops",
+    "bars": [
+     { "label": "O(1)", "value": 1, "highlight": true },
+     { "label": "O(log n)", "value": 3, "highlight": true },
+     { "label": "O(n)", "value": 8 },
+     { "label": "O(n log n)", "value": 24 },
+     { "label": "O(n^2)", "value": 64 }
+    ]
+   }
+  },
+  {
+   "title": "Space cost and the amortized append",
+   "body": "Time is only half the budget; auxiliary space counts the extra memory an algorithm allocates. Detector B drops time to O(n) by spending O(n) space to remember seen IDs.\n\nDynamic arrays show another helpful lens called amortized cost. Doubling capacity from 2 to 4 to 8 triggers occasional copy spikes (3 ops on append 3, 5 ops on append 5), yet 8 appends total only 14 writes, averaging O(1) each.",
+   "takeaway": "Measure auxiliary space alongside time, and average rare resize spikes with amortized analysis.",
+   "captions": [
+    "Most appends write 1 cell and finish immediately.",
+    "Appends #3 and #5 double capacity and copy old items.",
+    "Averaged over 8 appends, cost stays under 2 writes each."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Writes per append as capacity doubles (2 -> 4 -> 8)",
+    "unit": " ops",
+    "bars": [
+     { "label": "#1", "value": 1 },
+     { "label": "#2", "value": 1 },
+     { "label": "#3 resize", "value": 3, "highlight": true },
+     { "label": "#4", "value": 1 },
+     { "label": "#5 resize", "value": 5, "highlight": true },
+     { "label": "#6", "value": 1 },
+     { "label": "#7", "value": 1 },
+     { "label": "#8", "value": 1 }
+    ]
+   }
+  },
+  {
+   "title": "Hidden loops and constants that matter",
+   "body": "Innocent one-line expressions often conceal O(n) loops: membership checks on a list (`x in items`), `arr.pop(0)`, slicing, or concatenating strings in a loop.\n\nConstant factors also matter once classes tie. Two O(n) loops differ wildly if one streams sequentially in CPU cache while the other parses JSON and hits the network on every item.",
+   "takeaway": "Check built-in operations for hidden linear scans, and respect real-world constants.",
+   "captions": [
+    "Common one-liners sneak O(n) scans inside loops.",
+    "Swapping containers removes the hidden inner pass.",
+    "Compare equal Big-O algorithms by cache and I/O cost."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Hidden O(n) traps",
+     "items": [
+      "x in list scans O(n)",
+      "list.pop(0) shifts O(n)",
+      "s += char copies O(n)",
+      "sort() inside a loop"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "O(1) / linear habits",
+     "items": [
+      "x in set averages O(1)",
+      "deque.popleft() is O(1)",
+      "''.join(parts) runs O(n)",
+      "Sort once outside the loop"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Count, keep the leading term, check the case",
+   "body": "Whenever you inspect a function before shipping, walk a short four-step checklist. First, trace how many times the innermost work runs as n grows.\n\nSecond, strip constants and lower-order terms. Third, verify worst case as well as average case. Fourth, budget extra RAM alongside CPU operations so neither hits a wall at 1,000,000 items.",
+   "takeaway": "Always check loop nesting, leading term, worst-case input, and memory footprint.",
+   "captions": [
+    "Start by counting the innermost operations.",
+    "Simplify to the dominant growth class.",
+    "Confirm worst-case inputs and extra memory."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "1. Count inner loops", "text": "Include hidden scans inside library helpers.", "tone": "neutral" },
+     { "title": "2. Keep leading term", "text": "Drop multipliers and slower-growing addends.", "tone": "neutral" },
+     { "title": "3. Check the case", "text": "Separate lucky early exits from worst-case n.", "tone": "warn" },
+     { "title": "4. Budget space", "text": "Verify RAM scales safely for peak traffic.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,236 @@
+{
+ "slug": "ds-binary-trees",
+ "title": "Binary Trees & Traversals",
+ "summary": "Model hierarchies as parent-child binary nodes and walk every node once in preorder, inorder, postorder, or level order.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "05",
+ "moduleTitle": "Trees & Search Trees",
+ "moduleSummary": "Traverse hierarchies in four orders, search ordered binary trees, and keep tree height logarithmic.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "A category menu built with nested scans",
+   "body": "Maya builds Contoso's navigation menu out of a flat database table where each category stores a `parent_id`. Rendering the menu by scanning the whole table for every parent runs nested O(n^2) loops and stalls page loads.\n\nLoading those categories once into a linked tree structure lets Maya walk every menu branch in a single O(n) pass.",
+   "takeaway": "Scanning a flat table repeatedly for children wastes O(n^2); a linked tree walks all n items in O(n).",
+   "captions": [
+    "Repeated parent-ID scans re-read the table for every branch.",
+    "Building an in-memory tree links parents directly to kids.",
+    "One O(n) traversal renders the entire navigation menu."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Flat table + scans",
+     "items": [
+      "Scans all rows per parent node",
+      "O(n^2) total work to build menu",
+      "Hard to track depth cleanly"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "In-memory tree + 1 pass",
+     "items": [
+      "Each node links left & right",
+      "Walks every category once: O(n)",
+      "Passes depth naturally down calls"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "One root, branches and leaves",
+   "body": "A binary tree starts from a single `root` (`Shop`) where every node points to at most two children: `left` and `right`. Here `Shop` branches to `Tech` (`Mac`, `Pad`) and `Home` (`Cup`, `Lamp`).\n\nNodes with no children (`Mac`, `Pad`, `Cup`, `Lamp`) are leaves. Depth counts edges from the root down (`Shop` has depth 0; `Mac` has depth 2), while tree height counts the longest downward path (height 2 here).",
+   "takeaway": "Binary trees organize nodes from one root downward, with depth measured from root and height from leaves.",
+   "captions": [
+    "Shop sits at depth 0 as the unique root.",
+    "Tech and Home branch at depth 1.",
+    "Leaves Mac, Pad, Cup, and Lamp sit at depth 2."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "tech", "label": "Tech", "parent": "shop" },
+     { "id": "home", "label": "Home", "parent": "shop" },
+     { "id": "mac", "label": "Mac", "parent": "tech" },
+     { "id": "pad", "label": "Pad", "parent": "tech" },
+     { "id": "cup", "label": "Cup", "parent": "home" },
+     { "id": "lamp", "label": "Lamp", "parent": "home" }
+    ],
+    "path": ["shop", "tech", "mac"]
+   }
+  },
+  {
+   "title": "Full, complete and perfect trees",
+   "body": "Three common binary tree shapes govern array storage and height guarantees. A full tree gives every node either 0 or 2 children (no single-child parents).\n\nA complete tree packs every level except possibly the last completely full, filling the bottom row strictly left to right—the exact shape heaps store inside a flat array! A perfect tree fills every level completely, holding `2^(h + 1) - 1` nodes.",
+   "takeaway": "Full means 0 or 2 children, complete packs left-to-right, and perfect fills every level.",
+   "captions": [
+    "Full trees prohibit nodes with only 1 child.",
+    "Complete trees fill left-to-right for array heaps.",
+    "Perfect trees pack 2^(h+1) - 1 nodes cleanly."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Full Binary Tree", "text": "Every node has strictly 0 or 2 children.", "tone": "neutral" },
+     { "title": "Complete Binary Tree", "text": "All levels full except bottom filled left to right.", "tone": "good" },
+     { "title": "Perfect Binary Tree", "text": "All leaves at same depth; 2^(h+1) - 1 total nodes.", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Step 1: preorder visits the node first",
+   "body": "Depth-first traversals come in three flavors depending on when you process the parent relative to its children. Preorder runs Root -> Left -> Right.\n\nWatch Contoso's menu render in preorder: emit `Shop` first, dive left into `Tech` -> `Mac` -> `Pad`, then backtrack to `Home` -> `Cup` -> `Lamp`. Preorder outputs headings before sub-items—ideal for menus and copying trees.",
+   "takeaway": "Preorder processes the node before its subtrees (Root, Left, Right), rendering menus top-down.",
+   "captions": [
+    "Visit root Shop before descending left.",
+    "Walk left subtree: Tech -> Mac -> Pad.",
+    "Finish right subtree: Home -> Cup -> Lamp."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "tech", "label": "Tech", "parent": "shop" },
+     { "id": "home", "label": "Home", "parent": "shop" },
+     { "id": "mac", "label": "Mac", "parent": "tech" },
+     { "id": "pad", "label": "Pad", "parent": "tech" },
+     { "id": "cup", "label": "Cup", "parent": "home" },
+     { "id": "lamp", "label": "Lamp", "parent": "home" }
+    ],
+    "path": ["shop", "tech", "mac", "pad", "home", "cup", "lamp"]
+   }
+  },
+  {
+   "title": "Step 2: inorder and postorder",
+   "body": "Inorder visits Left -> Root -> Right: on our tree it visits `Mac, Tech, Pad, Shop, Cup, Home, Lamp`. On a Binary Search Tree, inorder reads every key out in sorted ascending order!\n\nPostorder visits Left -> Right -> Root (`Mac, Pad, Tech, Cup, Lamp, Home, Shop`), finishing both children before touching the parent—perfect for summing folder sizes or safely deleting a tree bottom-up.",
+   "takeaway": "Inorder yields sorted order on BSTs; postorder finishes children first for bottom-up cleanup or sums.",
+   "captions": [
+    "Inorder dives left to Mac, prints Tech, then Pad.",
+    "Shop follows after the entire left subtree finishes.",
+    "Postorder delays each parent until both kids return."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "tech", "label": "Tech", "parent": "shop" },
+     { "id": "home", "label": "Home", "parent": "shop" },
+     { "id": "mac", "label": "Mac", "parent": "tech" },
+     { "id": "pad", "label": "Pad", "parent": "tech" },
+     { "id": "cup", "label": "Cup", "parent": "home" },
+     { "id": "lamp", "label": "Lamp", "parent": "home" }
+    ],
+    "path": ["mac", "tech", "pad", "shop", "cup", "home", "lamp"]
+   }
+  },
+  {
+   "title": "Step 3: level order with a queue",
+   "body": "Sometimes Maya wants every top-level tab before showing any dropdown items. Level-order traversal (BFS) swaps recursion for a FIFO queue.\n\nEnqueue `Shop`. Pop `Shop` and enqueue `Tech, Home` (level 1). Pop `Tech` to enqueue `Mac, Pad`, then pop `Home` to enqueue `Cup, Lamp` (level 2). Output: `Shop, Tech, Home, Mac, Pad, Cup, Lamp`—each node queued and popped once in O(n).",
+   "takeaway": "A FIFO queue runs level-order BFS, visiting every depth row completely before moving down.",
+   "captions": [
+    "Level 0: root Shop pops first from the queue.",
+    "Level 1: Tech and Home run across the whole row.",
+    "Level 2: leaves Mac, Pad, Cup, Lamp finish last."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "tech", "label": "Tech", "parent": "shop" },
+     { "id": "home", "label": "Home", "parent": "shop" },
+     { "id": "mac", "label": "Mac", "parent": "tech" },
+     { "id": "pad", "label": "Pad", "parent": "tech" },
+     { "id": "cup", "label": "Cup", "parent": "home" },
+     { "id": "lamp", "label": "Lamp", "parent": "home" }
+    ],
+    "path": ["shop", "tech", "home", "mac", "pad", "cup", "lamp"]
+   }
+  },
+  {
+   "title": "The menu renderer Maya ships",
+   "body": "Maya ships the recursive preorder renderer for Contoso's navigation sidebar. Passing `depth` down each call indents nested menus automatically in O(n) time.\n\nInstead of dozens of SQL queries per page load, the server parses the tree once in RAM and prints every category cleanly in a single recursive pass.",
+   "takeaway": "Recursive preorder carries depth down the tree to render nested menus in O(n).",
+   "captions": [
+    "Preorder starts at Shop with depth 0.",
+    "Each recursive call prints the category before its kids.",
+    "All menu HTML streams out in one O(n) traversal."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Root: Shop", "sub": "depth = 0" },
+     { "label": "Preorder walk", "sub": "parent -> L -> R" },
+     { "label": "Indent by depth", "sub": "emit HTML item" },
+     { "label": "Sidebar ready", "sub": "single O(n) pass" }
+    ],
+    "packet": "O(n)"
+   }
+  },
+  {
+   "title": "Explicit stacks and the lowest common ancestor",
+   "body": "Need iterative DFS without risking Python's recursion limit? Push the root onto an explicit stack—for preorder, pop a node, visit it, and push `right` BEFORE `left` so `left` pops first!\n\nAnother classic tree query is Lowest Common Ancestor (LCA): to find the tightest category containing both `Mac` and `Pad`, each node returns `Mac` or `Pad` if found below; `Tech` receives non-null results from both sides and bubbles up as their LCA.",
+   "takeaway": "Use an explicit stack (push right before left) for iterative DFS, and check both sides for LCA.",
+   "captions": [
+    "Recursive search walks down from Shop into Tech.",
+    "Left branch returns Mac; right branch returns Pad.",
+    "Tech receives hits from both sides -> Tech is LCA."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "shop", "label": "Shop" },
+     { "id": "tech", "label": "Tech", "parent": "shop" },
+     { "id": "home", "label": "Home", "parent": "shop" },
+     { "id": "mac", "label": "Mac", "parent": "tech" },
+     { "id": "pad", "label": "Pad", "parent": "tech" },
+     { "id": "cup", "label": "Cup", "parent": "home" },
+     { "id": "lamp", "label": "Lamp", "parent": "home" }
+    ],
+    "path": ["shop", "tech", "mac", "pad"]
+   }
+  },
+  {
+   "title": "Skewed trees and deep recursion",
+   "body": "People often assume tree algorithms automatically run in O(log n) space on the call stack. That only holds when the tree stays balanced!\n\nA 63-node balanced binary tree has height 5 (6 stack frames). A skewed tree where every node only has a right child collapses into a linked list of depth 63—and on 2,000 items, naive recursion hits stack overflow unless switched to an explicit loop.",
+   "takeaway": "Tree height can hit O(n) on skewed shapes, blowing recursion stacks unless iterative loops are used.",
+   "captions": [
+    "A balanced 63-node tree stays only 6 frames deep.",
+    "A skewed chain of 63 nodes pushes 63 stack frames.",
+    "Iterative stacks avoid RecursionError on skewed inputs."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Call stack frames needed for 63 nodes",
+    "unit": " frames",
+    "bars": [
+     { "label": "Balanced tree", "value": 6, "highlight": true },
+     { "label": "Skewed chain", "value": 63 }
+    ]
+   }
+  },
+  {
+   "title": "Root, children, four ways to walk",
+   "body": "Every binary tree problem relies on picking the right traversal order. Use preorder when parent work precedes children, inorder when left-middle-right gives sorted order, and postorder when parent answers depend on both subtrees.\n\nSwitch to a queue for level-order BFS, and keep an explicit stack handy whenever unbalanced trees threaten deep recursion.",
+   "takeaway": "Match the traversal—preorder, inorder, postorder, or level order—to when parent vs child info is needed.",
+   "captions": [
+    "Preorder handles parents first; postorder handles kids first.",
+    "Inorder reads BSTs sorted; level order sweeps row by row.",
+    "Every traversal visits each node once in O(n) time."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Preorder (Root-L-R)", "text": "Clone trees, print indented menus top-down.", "tone": "neutral" },
+     { "title": "Inorder (L-Root-R)", "text": "Visits BST keys in sorted ascending order.", "tone": "good" },
+     { "title": "Postorder (L-R-Root)", "text": "Compute subtree sums, heights, LCA, cleanup.", "tone": "good" },
+     { "title": "Level Order (BFS)", "text": "FIFO queue visits one depth layer at a time.", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

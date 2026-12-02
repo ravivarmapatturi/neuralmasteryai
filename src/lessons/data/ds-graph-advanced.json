@@ -1,0 +1,252 @@
+{
+ "slug": "ds-graph-advanced",
+ "title": "Advanced Graphs: SCCs, Bridges & Euler Paths",
+ "summary": "Spot single-point-of-failure bridges in one DFS pass, collapse one-way cycles into SCCs with Tarjan, and test Euler edge tours.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "07",
+ "moduleTitle": "Graphs & Networks",
+ "moduleSummary": "Model connected items, explore with BFS and DFS, order tasks, route weighted paths, and test resilience.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "One closed road cut the network in half",
+   "body": "Priya audits Contoso's 6-depot delivery network consisting of two redundant three-depot triangles—`{A, B, C}` on the west and `{D, E, F}` on the east—linked by a single highway `(C, D)`.\n\nWhen road work closes `C-D`, shipments between west and east stop completely! Testing every road one by one with BFS takes `O(E * (V + E))`. Tarjan's DFS bridge check finds every vulnerable road in one `O(V + E)` pass.",
+   "takeaway": "Finding critical single-point-of-failure edges by naive edge deletion wastes O(E * (V + E)).",
+   "captions": [
+    "West triangle {A, B, C} and east triangle {D, E, F} each have backup loops.",
+    "Only single link (C, D) joins the two clusters.",
+    "Closing C-D splits Contoso's delivery graph in half."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "a", "label": "A", "x": -3.5, "y": 1.3 },
+     { "id": "b", "label": "B", "x": -3.5, "y": -1.3 },
+     { "id": "c", "label": "C", "x": -1.3, "y": 0 },
+     { "id": "d", "label": "D", "x": 1.3, "y": 0 },
+     { "id": "e", "label": "E", "x": 3.5, "y": 1.3 },
+     { "id": "f", "label": "F", "x": 3.5, "y": -1.3 }
+    ],
+    "edges": [
+     ["a", "b"], ["b", "c"], ["a", "c"],
+     ["c", "d", "bridge!"],
+     ["d", "e"], ["e", "f"], ["d", "f"]
+    ],
+    "path": ["c", "d"],
+    "packet": "cut edge"
+   }
+  },
+  {
+   "title": "Bridges and articulation points",
+   "body": "Two structural weak spots define undirected network resilience. A **bridge** (cut edge) is any road whose removal increases the number of connected components—like edge `C-D` here.\n\nAn **articulation point** (cut vertex) is any depot whose failure splits the network—like `C` or `D` here (removing `C` isolates `{A, B}` from `{D, E, F}`). An edge inside a cycle is never a bridge because traffic can detour the other way around.",
+   "takeaway": "Bridges are edges with no cycle backup; articulation points are vertices whose loss disconnects components.",
+   "captions": [
+    "Removing a bridge edge splits one component into two.",
+    "Removing an articulation node severs paths through it.",
+    "Edges inside any cycle always have an alternate detour."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Bridge (Cut Edge)",
+     "items": [
+      "Lies outside every cycle",
+      "Deleting edge splits graph",
+      "Check: low[v] > disc[u]"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Articulation (Cut Node)",
+     "items": [
+      "Hub linking separate clusters",
+      "Deleting node splits graph",
+      "Check: low[v] >= disc[u]"
+     ],
+     "tone": "warn"
+    }
+   }
+  },
+  {
+   "title": "Step 1: discovery times in one DFS",
+   "body": "Run one DFS starting at `A` and assign each depot an incrementing timestamp `disc[u]` when first entered: `A:1 -> B:2 -> C:3 -> D:4 -> E:5 -> F:6`.\n\nTree edges march strictly down to higher discovery numbers. Whenever a node sees an already-visited non-parent neighbor—like `C` seeing `A` (`1`) or `F` seeing `D` (`4`)—that shortcut is a **back-edge** jumping upward to an ancestor!",
+   "takeaway": "DFS assigns increasing discovery times down the tree while back-edges point upward to ancestors.",
+   "captions": [
+    "DFS timestamps A:1, B:2, C:3 on the west triangle.",
+    "Traversal crosses C-D and numbers D:4, E:5, F:6.",
+    "Back-edges C->A and F->D jump back to lower timestamps."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "a", "label": "A:1" },
+     { "id": "b", "label": "B:2", "parent": "a" },
+     { "id": "c", "label": "C:3", "parent": "b" },
+     { "id": "d", "label": "D:4", "parent": "c" },
+     { "id": "e", "label": "E:5", "parent": "d" },
+     { "id": "f", "label": "F:6", "parent": "e" }
+    ],
+    "path": ["a", "b", "c", "d", "e", "f"]
+   }
+  },
+  {
+   "title": "Step 2: low-links reveal the bridge",
+   "body": "Define `low[u]` as the smallest `disc` timestamp reachable from `u`'s subtree using at most one back-edge (without crossing the parent tree edge back up). Notice back-edge `F -> D` pulls `low[F]`, `low[E]`, and `low[D]` down to `4`, while `C -> A` pulls `low[C..A]` down to `1`.\n\nLook at `[low[A..F]] = [1, 1, 1, 4, 4, 4]`: when `C` checks child `D`, **`low[D] = 4 > disc[C] = 3`**! That inequality proves nothing in `D`'s entire east subtree can reach `C` or above—proving `(C, D)` is a bridge!",
+   "takeaway": "Tree edge (u, v) is a bridge iff low[v] > disc[u], meaning v's subtree has no back-edge bypass.",
+   "captions": [
+    "West cluster {A, B, C} reaches back to disc 1 (low = 1).",
+    "East cluster {D, E, F} reaches back only to disc 4 (low = 4).",
+    "Since low[D] (4) > disc[C] (3), edge (C, D) is a bridge."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [1, 1, 1, 4, 4, 4],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "C(3)", "path": [2], "color": "#2563eb" },
+     { "name": "D(4)", "path": [3], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Priya’s resilience report in one pass",
+   "body": "Priya deploys Tarjan's bridge and cut-vertex pass on Contoso's depot graph. One `O(V + E)` DFS flags every bridge `(u, v)` (`low[v] > disc[u]`) and every articulation point (`low[v] >= disc[u]` for non-roots, or root with `>= 2` DFS tree children).\n\nInstead of running hundreds of repeated BFS simulations, the nightly resilience job outputs every single-point failure in milliseconds.",
+   "takeaway": "One O(V + E) DFS simultaneously flags all bridges and articulation points.",
+   "captions": [
+    "DFS stamps discovery time disc[u] and initial low[u].",
+    "Back-edges pull low[u] down to earlier ancestor times.",
+    "low[v] > disc[u] flags bridge edges in O(V + E)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "DFS sets disc[u]", "sub": "init low[u] = disc[u]" },
+     { "label": "Back-edge seen?", "sub": "low[u] = min(low,disc)" },
+     { "label": "Child returns", "sub": "low[u]=min(low,low[v])" },
+     { "label": "low[v] > disc[u]?", "sub": "flag bridge (u, v)!" }
+    ],
+    "packet": "O(V + E)"
+   }
+  },
+  {
+   "title": "One-way lanes: strongly connected components",
+   "body": "Now switch to directed one-way shipping routes. A **Strongly Connected Component (SCC)** is a maximal group of depots where EVERY depot can drive to every other depot inside the group.\n\nIf `{A -> B -> C -> A}` forms a one-way loop, `{D -> E -> F -> D}` forms a second loop, and a one-way expressway runs `C -> D`, you can leave west to east, yet NEVER return! Thus `{A, B, C}` and `{D, E, F}` are two distinct SCCs.",
+   "takeaway": "In directed graphs, nodes belong to the same SCC iff each can reach the other along directed paths.",
+   "captions": [
+    "A -> B -> C -> A forms a mutually reachable west SCC.",
+    "One-way link C -> D allows travel east without return.",
+    "D -> E -> F -> D forms a second distinct east SCC."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "a", "label": "A", "x": -3.5, "y": 1.3 },
+     { "id": "b", "label": "B", "x": -3.5, "y": -1.3 },
+     { "id": "c", "label": "C", "x": -1.3, "y": 0 },
+     { "id": "d", "label": "D", "x": 1.3, "y": 0 },
+     { "id": "e", "label": "E", "x": 3.5, "y": 1.3 },
+     { "id": "f", "label": "F", "x": 3.5, "y": -1.3 }
+    ],
+    "edges": [
+     ["a", "b"], ["b", "c"], ["c", "a"],
+     ["c", "d", "one-way ->"],
+     ["d", "e"], ["e", "f"], ["f", "d"]
+    ],
+    "path": ["a", "b", "c", "d", "e", "f", "d"],
+    "packet": "2 SCCs"
+   }
+  },
+  {
+   "title": "Tarjan in one pass, then the condensation",
+   "body": "Kosaraju finds SCCs in two `O(V + E)` passes (DFS finish order on `G`, then DFS on reversed graph `G^T`). Tarjan's SCC algorithm finds them in ONE pass by tracking an active stack of open nodes!\n\nWhenever `low[u] == disc[u]` on return, `u` is the head of a complete SCC—pop everything off the stack down to `u`! Shrinking every SCC to one super-node always collapses any directed graph into an acyclic condensation DAG.",
+   "takeaway": "Tarjan pops a complete SCC whenever low[u] == disc[u], condensing any directed graph into a DAG.",
+   "captions": [
+    "Active stack holds open nodes from the current DFS path.",
+    "When low[u] == disc[u], pop stack down to u as one SCC.",
+    "Replacing each SCC with one node always forms a DAG."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Tarjan Active Stack (pop at low==disc)",
+    "vertical": true,
+    "slots": 4,
+    "items": [
+     { "label": "SCC1: {A,B,C}" },
+     { "label": "Stack: D (head)" },
+     { "label": "Stack: E" },
+     { "label": "Stack: F -> D!" }
+    ]
+   }
+  },
+  {
+   "title": "Drive every road exactly once",
+   "body": "What if Contoso's inspection van must drive **every road** exactly once? That is an **Euler path** (or **Euler circuit** if starting and ending at the same depot), solvable in linear `O(E)` time!\n\nOn a connected undirected graph, an Euler circuit exists iff every single vertex has an **even** degree; an Euler path exists iff **0 or 2** vertices have odd degree (start at one odd node, end at the other). Hierholzer's algorithm walks unused edges and splices loops in `O(E)`.",
+   "takeaway": "Euler circuits require all even degrees; Euler paths allow 0 or 2 odd-degree endpoints in O(E).",
+   "captions": [
+    "Count edges touching each depot (vertex degree).",
+    "0 odd nodes -> circuit anywhere; 2 odd -> path between them.",
+    "Hierholzer's algorithm builds the tour in linear O(E)."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Check connectivity", "tone": "neutral" },
+     { "label": "All even -> circuit", "tone": "good" },
+     { "label": "2 odd -> Euler path", "tone": "warn" },
+     { "label": "Hierholzer O(E) tour", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Every vertex once is a different problem",
+   "body": "Two similar-sounding questions live in completely different complexity worlds! Visiting every **edge** once (Euler) runs in `O(E)` by checking vertex degrees.\n\nVisiting every **vertex** once—a **Hamiltonian path/cycle** or Traveling Salesperson Tour—has no simple degree shortcut and is NP-complete, jumping to exponential backtracking or `O(n^2 * 2^n)` bitmask DP on small graphs.",
+   "takeaway": "Visiting every edge once (Euler) is O(E); visiting every node once (Hamilton) is NP-complete.",
+   "captions": [
+    "Euler checks edge degrees and runs in linear O(E) time.",
+    "Hamilton visits every vertex once without repeating nodes.",
+    "No known polynomial shortcut exists for general Hamilton tours."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Euler Tour (every EDGE)",
+     "items": [
+      "Walk every road once",
+      "Check even / 2-odd degrees",
+      "Fast O(E) exact algorithm"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Hamilton (every NODE)",
+     "items": [
+      "Visit every depot once",
+      "NP-complete in general",
+      "Needs O(n^2 * 2^n) bitmask DP"
+     ],
+     "tone": "bad"
+    }
+   }
+  },
+  {
+   "title": "One DFS finds the weak spots",
+   "body": "Discovery times and low-link values reveal deep structural graph properties in a single `O(V + E)` DFS pass: undirected bridges (`low[v] > disc[u]`), cut nodes, and directed SCCs (`low[u] == disc[u]` on Tarjan's stack).\n\nPair those with degree-parity checks for `O(E)` Euler road tours, and remember that vertex tours switch to bitmask DP.",
+   "takeaway": "Track disc[] and low[] in one DFS to map bridges, cut vertices, and SCCs in O(V + E).",
+   "captions": [
+    "low[v] > disc[u] exposes critical undirected bridges.",
+    "low[u] == disc[u] pops directed SCCs off Tarjan's stack.",
+    "Even/2-odd degree parity decides Euler road tours in O(E)."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Bridges: low[v] > disc[u]", "text": "No back-edge bypass -> single-edge failure point.", "tone": "bad" },
+     { "title": "Tarjan / Kosaraju: SCCs", "text": "Shrink mutual cycles into an acyclic condensation DAG.", "tone": "good" },
+     { "title": "Euler Parity: O(E)", "text": "0 or 2 odd-degree vertices unlock edge-once tours.", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

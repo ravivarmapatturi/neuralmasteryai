@@ -1,0 +1,233 @@
+{
+ "slug": "ds-pattern-matching",
+ "title": "Pattern Matching: KMP, Rabin-Karp & Z",
+ "summary": "Scan long text in linear O(n + m) time without backtracking using KMP prefix jumps, Rabin-Karp rolling hashes, or the Z-algorithm.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "02",
+ "moduleTitle": "Sequences: Arrays & Text",
+ "moduleSummary": "Work with contiguous memory, running totals, UTF-8 text rules, and linear-time pattern search.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "A review filter that re-reads the same text",
+   "body": "Contoso's review filter searches customer comments for banned phrases. On text `\"AAA...AB\"` (100 chars) and pattern `\"AAAAAB\"` (6 chars), a naive loop matches five `'A'`s, hits `'A' != 'B'`, shifts the pattern right by 1, and re-reads from the start.\n\nThat wastes up to n * m comparisons (roughly 570 checks on 100 chars). Both KMP and Z inspect characters linearly in O(n + m) without rewinding the text pointer.",
+   "takeaway": "Naive substring matching re-scans matched characters after every mismatch, degrading to O(n * m).",
+   "captions": [
+    "Naive search hits O(n*m) on repetitive text (570 ops).",
+    "KMP never moves the text pointer backwards (100 steps).",
+    "Z-algorithm runs one linear pass over P + $ + T (106 steps)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Character comparisons on repetitive 100-char text",
+    "unit": " ops",
+    "bars": [
+     { "label": "Naive O(nm)", "value": 570 },
+     { "label": "KMP O(n+m)", "value": 100, "highlight": true },
+     { "label": "Z O(n+m)", "value": 106, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "The pattern already knows how far to jump",
+   "body": "When `P = \"ABABC\"` fails at index 4 (`'C'`), you already know the last four text characters were `\"ABAB\"`! Notice its suffix `\"AB\"` matches the pattern's own prefix `\"AB\"`.\n\nKMP precomputes an LPS array (Longest Proper Prefix which is also Suffix) for `P`: `[0, 0, 1, 2, 0]`. Entry `lps[3] = 2` says: if you matched up to index 3 and fail on index 4, keep the last 2 characters matched and resume at `P[2]`.",
+   "takeaway": "The LPS table encodes self-overlap inside the pattern so mismatches reuse earlier matches.",
+   "captions": [
+    "Top row shows pattern P = 'ABABC' at indices 0..4.",
+    "LPS fills left to right: 'ABA' has prefix=suffix 'A' (1).",
+    "lps[3] = 2 records that 'ABAB' ends with prefix 'AB'."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 5,
+    "rowLabels": ["P", "LPS"],
+    "colLabels": ["0", "1", "2", "3", "4"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "A" },
+     { "r": 0, "c": 1, "label": "B" },
+     { "r": 0, "c": 2, "label": "A" },
+     { "r": 0, "c": 3, "label": "B" },
+     { "r": 0, "c": 4, "label": "C" },
+     { "r": 1, "c": 0, "label": "0" },
+     { "r": 1, "c": 1, "label": "0" },
+     { "r": 1, "c": 2, "label": "1" },
+     { "r": 1, "c": 3, "label": "2" },
+     { "r": 1, "c": 4, "label": "0" }
+    ],
+    "order": [
+     [1, 0], [1, 1], [1, 2], [1, 3], [1, 4]
+    ]
+   }
+  },
+  {
+   "title": "Step 1: four matches, then a mismatch",
+   "body": "Let's match `P = \"ABABC\"` against review snippet `T = \"ABABABABC\"`. Text pointer `i` and pattern pointer `j` both start at 0.\n\nCharacters 0..3 (`A, B, A, B`) all match! At `i = 4, j = 4`, `T[4]` is `'A'` while `P[4]` is `'C'`. A naive algorithm would rewind `i` all the way back to 1; KMP freezes `i = 4` right where it stands.",
+   "takeaway": "KMP matches forward until a mismatch, then keeps the text pointer i frozen in place.",
+   "captions": [
+    "Text pointer T_i and pattern pointer P_j advance through 0..3.",
+    "Four consecutive characters A-B-A-B match cleanly.",
+    "At index 4, T[4]='A' clashes with P[4]='C'."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "A", "B", "A", "B", "A", "B", "C"],
+    "highlight": [0, 1, 2, 3],
+    "pointers": [
+     { "name": "T_i", "path": [0, 1, 2, 3, 4], "color": "#2563eb" },
+     { "name": "P_j", "path": [0, 1, 2, 3, 4], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Step 2: the pattern jumps two places",
+   "body": "At the mismatch (`j = 4`), KMP looks up `lps[j - 1] = lps[3] = 2`. That resets `j` from 4 to 2 without moving `i = 4` backwards!\n\nVisually, the pattern slides two places right to start at index 2, reusing the `\"AB\"` already sitting at `T[2..3]`. At `i = 4, j = 2`, `T[4] == P[2]` (`'A'`) and `T[5] == P[3]` (`'B'`) match right away, then mismatch again at `T[6] = 'A'`.",
+   "takeaway": "Setting j = lps[j - 1] slides the pattern past impossible starts without re-reading text.",
+   "captions": [
+    "Pattern alignment jumps from start 0 to start 2.",
+    "T[2..3] ('AB') is reused automatically without re-checks.",
+    "Text pointer stays at 4, proving O(n) forward motion."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "A", "B", "A", "B", "A", "B", "C"],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "start", "path": [0, 2], "color": "#16a34a" },
+     { "name": "T_i", "path": [4, 4], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Step 3: full match at index 4",
+   "body": "After `T[6] = 'A'` mismatches `P[4] = 'C'`, KMP applies the exact same jump `j = lps[3] = 2` once more! Now the pattern aligns at index 4, reusing `T[4..5] = \"AB\"`.\n\nImmediately `T[6] == P[2] ('A')`, `T[7] == P[3] ('B')`, and `T[8] == P[4] ('C')` match! KMP outputs full match at start index `4` (`i - m = 9 - 5 = 4`) without ever backing up.",
+   "takeaway": "Repeating j = lps[j - 1] lands the full match at index 4 with every text char visited once.",
+   "captions": [
+    "Second jump slides pattern start from 2 to 4.",
+    "Text pointer advances straight through indices 6, 7, 8.",
+    "Full match 'ABABC' confirmed at index 4."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["A", "B", "A", "B", "A", "B", "A", "B", "C"],
+    "highlight": [4, 5, 6, 7, 8],
+    "pointers": [
+     { "name": "start", "path": [2, 4], "color": "#16a34a" },
+     { "name": "T_i", "path": [6, 6, 7, 8], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "The review filter reads each character once",
+   "body": "Maya plugs KMP into Contoso's review scanner. Even though `j` drops inside a while-loop on mismatches, `j` can only decrease as many total times as it increased (at most n).\n\nBuilding LPS takes O(m) and scanning the review takes O(n), locking worst-case time at O(n + m) regardless of how repetitive customer text gets.",
+   "takeaway": "Total KMP runtime is strictly O(n + m) because j increases at most n times across the entire scan.",
+   "captions": [
+    "Text pointer i marches strictly forward across n chars.",
+    "Matches advance both i and j together.",
+    "Mismatches jump j via LPS until match or j == 0."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Text stream i ->", "sub": "never goes back" },
+     { "label": "Compare T[i], P[j]", "sub": "equal? i++, j++" },
+     { "label": "Miss? j=lps[j-1]", "sub": "reuse overlap" },
+     { "label": "j == m? Flag!", "sub": "match at i - m" }
+    ],
+    "packet": "O(n + m)"
+   }
+  },
+  {
+   "title": "Rabin-Karp: compare hashes, then verify",
+   "body": "Rabin-Karp takes a completely different route: turn the pattern into a polynomial integer hash, then roll a window of length m across the text.\n\nDropping the outgoing left char and adding the incoming right char updates the rolling hash in O(1) arithmetic (modulo a prime). Only when window hash == pattern hash do we compare the m characters directly to rule out rare hash collisions.",
+   "takeaway": "Rabin-Karp updates window hashes in O(1) and verifies actual characters only on hash hits.",
+   "captions": [
+    "Hash the m-char pattern once modulo a prime.",
+    "Roll the text window hash in O(1) per shift.",
+    "Verify real characters only when hashes match."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Window [i..i+m]", "sub": "5-char slice" },
+     { "label": "Roll hash O(1)", "sub": "drop left, add right" },
+     { "label": "Hash == H(P)?", "sub": "skip if different" },
+     { "label": "Verify chars", "sub": "guard collisions" }
+    ],
+    "packet": "hash"
+   }
+  },
+  {
+   "title": "The Z-algorithm and choosing a matcher",
+   "body": "The Z-algorithm builds `P + \"$\" + T` and computes `Z[k]`—the longest match starting at index k that equals a prefix of the string—using a `[L, R]` window in O(n + m). Any `Z[k] == len(P)` marks an exact hit.\n\nPick KMP or Z when you need guaranteed O(n + m) single-pattern speed (or prefix borders). Pick Rabin-Karp when checking a hash set of hundreds of fixed-length patterns simultaneously.",
+   "takeaway": "Choose KMP or Z for worst-case linear single-pattern search; pick Rabin-Karp for multi-pattern sets.",
+   "captions": [
+    "KMP and Z guarantee O(n + m) worst-case runtime.",
+    "Rabin-Karp hashes match many same-length phrases at once.",
+    "Double hashes keep false collision rates tiny."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "KMP / Z-Algorithm",
+     "items": [
+      "Deterministic O(n + m) worst",
+      "Zero hash collision checks",
+      "Exposes prefix/border lengths",
+      "Best for 1 pattern or repeats"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Rabin-Karp",
+     "items": [
+      "O(n + m) average; O(nm) worst",
+      "Checks many m-len phrases",
+      "Great for 2D / plagiarism scan",
+      "Needs char check on hash hit"
+     ],
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "title": "Off-by-one tables, weak hashes and wrong tools",
+   "body": "Three common bugs break linear matchers. In KMP, jumping `j = lps[j]` instead of `lps[j - 1]` reads the wrong slot or loops forever; also remember to set `j = lps[j - 1]` after reporting a full match if you want overlapping matches.\n\nIn Rabin-Karp, skipping verification or picking a tiny modulus turns hash collisions into false positives or O(nm) slowdowns. And for plain fixed searches in production, standard `str.find` already runs tuned C code.",
+   "takeaway": "Index lps[j - 1] carefully, verify Rabin-Karp matches, and reuse tuned stdlib finders when they fit.",
+   "captions": [
+    "KMP reads lps[j - 1] on mismatch and post-match.",
+    "Always verify characters after a rolling hash match.",
+    "Don't reinvent KMP when stdlib find() fits the task."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Use lps[j - 1]", "text": "And reset j = lps[m - 1] after hitting a full match.", "tone": "warn" },
+     { "title": "Verify rolling hashes", "text": "Use large prime mod (or 2 hashes) and check strings.", "tone": "bad" },
+     { "title": "Respect stdlib find()", "text": "Use KMP/Z/RK for custom streaming or multi-pattern needs.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Never re-read what you already matched",
+   "body": "Every linear matcher obeys one rule: stop re-checking information you just proved. KMP caches self-overlap in `lps`, Z caches the rightmost matched box `[L, R]`, and Rabin-Karp folds the window into a rolling hash.\n\nTogether, they drop worst-case repetitive text scans cleanly from `O(n * m)` down to `O(n + m)`.",
+   "takeaway": "Reuse matched prefixes or rolling window hashes so the text scan marches strictly forward.",
+   "captions": [
+    "Precompute pattern self-overlap in O(m).",
+    "Advance text index forward without rewinding.",
+    "Shift via LPS or rolling hash for O(n + m) total."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Precompute LPS O(m)", "tone": "neutral" },
+     { "label": "Scan T forward only", "tone": "good" },
+     { "label": "Jump j via lps[j-1]", "tone": "good" },
+     { "label": "Finish in O(n + m)", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

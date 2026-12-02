@@ -1,0 +1,276 @@
+{
+ "slug": "ds-bits",
+ "title": "Bit Tricks: Operators, Masks & Powers of Two",
+ "summary": "Pack up to eight boolean attributes into a single byte and test, set, clear, toggle, or count them in single CPU instructions.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "01",
+ "moduleTitle": "Cost & Complexity Thinking",
+ "moduleSummary": "Count operations, trace recursive calls, handle primes and modular math, and manipulate bits directly.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Eight yes/no attributes stored as text",
+   "body": "Contoso tracks eight boolean flags on 1,000,000 catalog items: vegan, organic, fragile, gift, sale, prime, local, and new. Storing them as JSON string lists burns roughly 160 MB of RAM and forces slow string comparisons on every filter.\n\nEven eight separate boolean fields take 8 MB plus object overhead. Packing all eight yes/no attributes into one unsigned byte drops the entire flag table to 1 MB.",
+   "takeaway": "Storing yes/no tags as strings wastes memory and CPU; one integer holds dozens of flags.",
+   "captions": [
+    "Eight string flags burn ~160 MB across 1M items.",
+    "Eight separate booleans still need 8 MB.",
+    "Packing into 1 byte per item fits all flags in 1 MB."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Memory for 8 flags across 1,000,000 items",
+    "unit": " MB",
+    "bars": [
+     { "label": "JSON strings", "value": 160 },
+     { "label": "8 booleans", "value": 8 },
+     { "label": "1-byte mask", "value": 1, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "One bit per attribute, one byte per product",
+   "body": "Each binary digit sits at bit index 0 through 7, weighted by powers of two from 1 up to 128. Suppose item #402 is new (bit 0 = 1), on sale (bit 2 = 4), and giftable (bit 3 = 8).\n\nAdding 1 + 4 + 8 gives flags = 13, written 00001101 in binary. Bitwise operators—AND (&), OR (|), XOR (^), NOT (~), and shifts (<<, >>)—read and edit those bits directly inside a CPU register.",
+   "takeaway": "A bitmask assigns each boolean attribute its own power-of-two slot inside one integer.",
+   "captions": [
+    "Columns b7 down to b0 store 8 independent flags.",
+    "Bits 0, 2, and 3 are turned on (1 + 4 + 8 = 13).",
+    "Binary 00001101 packs all eight attributes in 1 byte."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 8,
+    "rowLabels": ["Weight", "Flags"],
+    "colLabels": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "128" },
+     { "r": 0, "c": 1, "label": "64" },
+     { "r": 0, "c": 2, "label": "32" },
+     { "r": 0, "c": 3, "label": "16" },
+     { "r": 0, "c": 4, "label": "8" },
+     { "r": 0, "c": 5, "label": "4" },
+     { "r": 0, "c": 6, "label": "2" },
+     { "r": 0, "c": 7, "label": "1" },
+     { "r": 1, "c": 0, "label": "0" },
+     { "r": 1, "c": 1, "label": "0" },
+     { "r": 1, "c": 2, "label": "0" },
+     { "r": 1, "c": 3, "label": "0" },
+     { "r": 1, "c": 4, "label": "1" },
+     { "r": 1, "c": 5, "label": "1" },
+     { "r": 1, "c": 6, "label": "0" },
+     { "r": 1, "c": 7, "label": "1" }
+    ],
+    "order": [
+     [0, 7], [0, 6], [0, 5], [0, 4], [0, 3], [0, 2], [0, 1], [0, 0],
+     [1, 7], [1, 5], [1, 4], [1, 6], [1, 3], [1, 2], [1, 1], [1, 0]
+    ]
+   }
+  },
+  {
+   "title": "Step 1: check bit 2 with AND",
+   "body": "To test whether item #402 is on sale (bit 2), shift 1 left two places: mask = 1 << 2 = 4 (00000100). Bitwise AND outputs 1 only where both rows have a 1.\n\nEvaluating 13 & 4 clears every bit except bit 2, leaving 00000100 = 4. Because the result is nonzero, bit 2 is ON; if bit 2 had been 0, AND would return 0.",
+   "takeaway": "Test bit k with (flags & (1 << k)) != 0 in a single bitwise AND.",
+   "captions": [
+    "Item flags = 13 (00001101); mask 1<<2 = 4 (00000100).",
+    "AND zeroes out every column except b2.",
+    "Result 4 != 0 confirms the sale flag (bit 2) is ON."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 8,
+    "rowLabels": ["Flags", "Mask", "AND"],
+    "colLabels": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "0" }, { "r": 0, "c": 2, "label": "0" }, { "r": 0, "c": 3, "label": "0" }, { "r": 0, "c": 4, "label": "1" }, { "r": 0, "c": 5, "label": "1" }, { "r": 0, "c": 6, "label": "0" }, { "r": 0, "c": 7, "label": "1" },
+     { "r": 1, "c": 0, "label": "0" }, { "r": 1, "c": 1, "label": "0" }, { "r": 1, "c": 2, "label": "0" }, { "r": 1, "c": 3, "label": "0" }, { "r": 1, "c": 4, "label": "0" }, { "r": 1, "c": 5, "label": "1" }, { "r": 1, "c": 6, "label": "0" }, { "r": 1, "c": 7, "label": "0" },
+     { "r": 2, "c": 0, "label": "0" }, { "r": 2, "c": 1, "label": "0" }, { "r": 2, "c": 2, "label": "0" }, { "r": 2, "c": 3, "label": "0" }, { "r": 2, "c": 4, "label": "0" }, { "r": 2, "c": 5, "label": "1" }, { "r": 2, "c": 6, "label": "0" }, { "r": 2, "c": 7, "label": "0" }
+    ],
+    "order": [
+     [0, 5], [1, 5], [2, 5],
+     [2, 7], [2, 6], [2, 4], [2, 3], [2, 2], [2, 1], [2, 0]
+    ]
+   }
+  },
+  {
+   "title": "Step 2: set bit 4 with OR",
+   "body": "Next, item #402 qualifies for prime shipping (bit 4, value 16). Bitwise OR outputs 1 if either row holds a 1, leaving existing flags untouched.\n\nComputing flags = 13 | (1 << 4) = 00001101 | 00010000 yields 00011101 = 29. Bits 0, 2, and 3 stay on while bit 4 flips safely from 0 to 1—even if it was already 1.",
+   "takeaway": "Turn bit k on idempotently with flags |= (1 << k).",
+   "captions": [
+    "Flags = 13 (00001101); prime mask 1<<4 = 16 (00010000).",
+    "OR forces column b4 to 1 while keeping b3, b2, b0.",
+    "New flags = 29 (00011101) now includes bit 4."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 8,
+    "rowLabels": ["Flags", "Mask", "OR"],
+    "colLabels": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "0" }, { "r": 0, "c": 2, "label": "0" }, { "r": 0, "c": 3, "label": "0" }, { "r": 0, "c": 4, "label": "1" }, { "r": 0, "c": 5, "label": "1" }, { "r": 0, "c": 6, "label": "0" }, { "r": 0, "c": 7, "label": "1" },
+     { "r": 1, "c": 0, "label": "0" }, { "r": 1, "c": 1, "label": "0" }, { "r": 1, "c": 2, "label": "0" }, { "r": 1, "c": 3, "label": "1" }, { "r": 1, "c": 4, "label": "0" }, { "r": 1, "c": 5, "label": "0" }, { "r": 1, "c": 6, "label": "0" }, { "r": 1, "c": 7, "label": "0" },
+     { "r": 2, "c": 0, "label": "0" }, { "r": 2, "c": 1, "label": "0" }, { "r": 2, "c": 2, "label": "0" }, { "r": 2, "c": 3, "label": "1" }, { "r": 2, "c": 4, "label": "1" }, { "r": 2, "c": 5, "label": "1" }, { "r": 2, "c": 6, "label": "0" }, { "r": 2, "c": 7, "label": "1" }
+    ],
+    "order": [
+     [0, 3], [1, 3], [2, 3],
+     [2, 4], [2, 5], [2, 7], [2, 6], [2, 2], [2, 1], [2, 0]
+    ]
+   }
+  },
+  {
+   "title": "Step 3: clear bit 3, toggle with XOR",
+   "body": "Gift wrapping (bit 3) ends, so we clear bit 3 without disturbing any neighbor. Invert the mask with NOT (~(1 << 3) = ...11110111) and AND: 29 & ~(1 << 3) clears bit 3 to give 21 (00010101).\n\nTo flip a flag between on and off without branching, use XOR (^): 21 ^ (1 << 0) flips bit 0 from 1 to 0, producing 20 (00010100). Running XOR again flips it back to 1.",
+   "takeaway": "Clear bit k with flags &= ~(1 << k), and flip bit k with flags ^= (1 << k).",
+   "captions": [
+    "Start from 29 (00011101) across bits b7..b0.",
+    "AND ~(1<<3) clears b3, leaving 21 (00010101).",
+    "XOR (1<<0) toggles b0 off, leaving 20 (00010100)."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 8,
+    "rowLabels": ["Start", "Clear3", "Xor0"],
+    "colLabels": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "0" }, { "r": 0, "c": 2, "label": "0" }, { "r": 0, "c": 3, "label": "1" }, { "r": 0, "c": 4, "label": "1" }, { "r": 0, "c": 5, "label": "1" }, { "r": 0, "c": 6, "label": "0" }, { "r": 0, "c": 7, "label": "1" },
+     { "r": 1, "c": 0, "label": "0" }, { "r": 1, "c": 1, "label": "0" }, { "r": 1, "c": 2, "label": "0" }, { "r": 1, "c": 3, "label": "1" }, { "r": 1, "c": 4, "label": "0" }, { "r": 1, "c": 5, "label": "1" }, { "r": 1, "c": 6, "label": "0" }, { "r": 1, "c": 7, "label": "1" },
+     { "r": 2, "c": 0, "label": "0" }, { "r": 2, "c": 1, "label": "0" }, { "r": 2, "c": 2, "label": "0" }, { "r": 2, "c": 3, "label": "1" }, { "r": 2, "c": 4, "label": "0" }, { "r": 2, "c": 5, "label": "1" }, { "r": 2, "c": 6, "label": "0" }, { "r": 2, "c": 7, "label": "0" }
+    ],
+    "order": [
+     [0, 4], [1, 4], [1, 3], [1, 5], [1, 7],
+     [2, 7], [2, 5], [2, 3], [2, 4]
+    ]
+   }
+  },
+  {
+   "title": "Filtering a million products with one AND each",
+   "body": "Checking multiple attributes at once is just as fast. Suppose a shopper filters for \"on sale AND prime\"—that combined mask is (1 << 2) | (1 << 4) = 20 (00010100).\n\nFor each of Contoso's 1,000,000 items, one CPU comparison `(flags & 20) == 20` tests both flags simultaneously while streaming compact 1-byte records cleanly through L1 cache.",
+   "takeaway": "Combine multiple requirements into one query mask and check all of them in one AND.",
+   "captions": [
+    "Build query mask 20 (bits 2 and 4 combined).",
+    "Stream each item's 1-byte integer through AND.",
+    "Result == 20 matches both attributes at once."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Item flags (1 B)", "sub": "20 = 00010100" },
+     { "label": "Mask: sale | prime", "sub": "(1<<2) | (1<<4)" },
+     { "label": "(flags & 20) == 20", "sub": "single CPU check" },
+     { "label": "Match!", "sub": "1M bytes = 1 MB" }
+    ],
+    "packet": "1 byte"
+   }
+  },
+  {
+   "title": "x & (x − 1): powers of two and counting bits",
+   "body": "Subtracting 1 from x flips the lowest set bit to 0 and turns all trailing zeros to 1s. Therefore x & (x - 1) always erases the lowest 1 bit in x.\n\nFor x = 12 (1100), 12 & 11 = 8 (1000), and 8 & 7 = 0 (done in 2 steps = 2 set bits). A positive integer is a power of two if and only if x > 0 and (x & (x - 1)) == 0, leaving zero after clearing its sole 1 bit.",
+   "takeaway": "x & (x - 1) strips the lowest set bit, testing powers of two in O(1) and counting set bits.",
+   "captions": [
+    "Start with x = 12 (binary 1100).",
+    "First x & (x-1) strips bit 2 to yield 8 (1000).",
+    "Second step hits 0: 2 loops = 2 bits; 1 step = power of 2."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "x = 12 (1100)", "tone": "neutral" },
+     { "label": "12 & 11 = 8 (1000)", "tone": "warn" },
+     { "label": "8 & 7 = 0 (done)", "tone": "good" },
+     { "label": "2 steps = 2 set bits", "tone": "good" },
+     { "label": "1 step => power of 2", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "XOR cancels pairs; masks list every subset",
+   "body": "XOR obeys x ^ x = 0 and x ^ 0 = x, and order does not matter. So XORing [4, 7, 4, 9, 7] cancels both 4s and both 7s, leaving the single unpaired 9 in O(n) time and O(1) space.\n\nBitmasks also enumerate every subset of n items cleanly: integers from 0 to (1 << n) - 1 represent all 2^n subsets. For 3 items, masks 000 through 111 list all 8 subsets without recursion.",
+   "takeaway": "XOR cancels duplicates in O(1) space, and masks 0..(2^n - 1) index every subset.",
+   "captions": [
+    "Duplicate numbers cancel to zero under XOR.",
+    "Every bit from 0 to 2^n - 1 toggles one item.",
+    "Both tricks turn loops into simple bit arithmetic."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "XOR pair canceling",
+     "items": [
+      "x ^ x = 0; x ^ 0 = x",
+      "4 ^ 7 ^ 4 ^ 9 ^ 7 = 9",
+      "O(n) time, O(1) space",
+      "Finds lone unpaired element"
+     ],
+     "tone": "good"
+    },
+    "right": {
+     "title": "Mask subset enumeration",
+     "items": [
+      "Loop mask = 0 .. (1 << n) - 1",
+      "000 = {}, 101 = {A, C}",
+      "Check bit i: (mask >> i) & 1",
+      "Best when n <= 20 items"
+     ],
+     "tone": "neutral"
+    }
+   }
+  },
+  {
+   "title": "Two’s complement and precedence traps",
+   "body": "Signed integers store negative numbers in two's complement: invert all bits and add 1, so -1 is all 1s (...11111111) and -x equals (~x + 1).\n\nWatch two classic bugs. First, in C, Java, and Python, `==` binds tighter than `&`, so `flags & 4 == 4` parses as `flags & (4 == 4)` = `flags & 1`! Always wrap `(flags & 4) == 4`. Second, shifting right on negative ints can fill sign bits, so stick to non-negative masks.",
+   "takeaway": "Always parenthesize bitwise checks around ==, and remember negative ints are two's complement.",
+   "captions": [
+    "Unparenthesized flags & 4 == 4 runs == before &.",
+    "Wrapping (flags & 4) == 4 tests bit 2 reliably.",
+    "Negative shifts and signed overflow behave unexpectedly."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Bitwise bugs",
+     "items": [
+      "flags & 4 == 4 checks bit 0!",
+      "1 << 31 overflows signed 32-bit",
+      "Neg >> 1 duplicates sign bit",
+      "-x flips bits + 1 (not sign bit)"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Safe bitwise code",
+     "items": [
+      "Always write (flags & 4) == 4",
+      "Use unsigned / 64-bit literals",
+      "Keep bitmask flags non-negative",
+      "Mask low bits with & 0xFF"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Masks, four moves and x & (x − 1)",
+   "body": "Almost every bit trick builds on four single-instruction moves using mask = 1 << k: test with AND, set with OR, clear with AND-NOT, and toggle with XOR.\n\nAdd x & (x - 1) to strip the lowest set bit for power-of-two checks and popcount, plus parenthesized precedence around comparisons, and you can compress boolean flags or small subsets cleanly.",
+   "takeaway": "Master test (&), set (|), clear (&~), toggle (^), and x & (x - 1) for compact state.",
+   "captions": [
+    "AND tests bits; OR sets bits on.",
+    "AND ~ clears bits; XOR flips bits.",
+    "x & (x - 1) drops the lowest 1 bit."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Test: (x & (1<<k)) != 0", "text": "Reads bit k without modifying x.", "tone": "neutral" },
+     { "title": "Set: x |= (1<<k)", "text": "Forces bit k to 1 safely.", "tone": "good" },
+     { "title": "Clear & Toggle", "text": "Clear with &= ~(1<<k); flip with ^= (1<<k).", "tone": "neutral" },
+     { "title": "x & (x - 1)", "text": "Clears lowest 1 bit; zero iff power of two.", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

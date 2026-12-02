@@ -1,0 +1,211 @@
+{
+ "slug": "ds-tries",
+ "title": "Tries: Autocomplete & Prefix Search",
+ "summary": "Index words one character per node so prefix lookups and autocomplete depend only on word length L, not catalog size.",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "06",
+ "moduleTitle": "Heaps, Tries & Range Queries",
+ "moduleSummary": "Track extremes in heaps, index prefixes in tries, and update range totals in logarithmic time.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Autocomplete that rereads the whole catalogue",
+   "body": "Every time a Contoso shopper types `\"car\"` into the search bar, a naive backend loops over all catalog titles checking `title.startswith(\"car\")`.\n\nEven on 100 SKUs, scanning linearly does 100 checks (and at 1,000,000 SKUs it stalls every keystroke!). A trie walks just 3 edges (`c -> a -> r`), making lookup depend on prefix length `L`, not total words `n`.",
+   "takeaway": "Scanning every word on each keystroke scales with n, whereas a trie walks only L prefix chars.",
+   "captions": [
+    "Linear scan tests all 100 titles on every keystroke.",
+    "Binary search still compares log2(n) full strings.",
+    "A trie takes just 3 character steps for 'car'."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Steps to answer prefix 'car' across 100 SKUs",
+    "unit": " ops",
+    "bars": [
+     { "label": "Linear scan", "value": 100 },
+     { "label": "Binary search", "value": 7 },
+     { "label": "Trie walk", "value": 3, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "One node per character, shared prefixes",
+   "body": "A trie (prefix tree) starts from a blank `root` node where every edge represents one character. Words that share a prefix—like `\"car\"`, `\"cat\"`, `\"card\"`, and `\"care\"`—share the exact same path `root -> c -> a` instead of duplicating characters.\n\nEach node holds a small `children` map and an `is_end` flag marking whether a complete valid word finishes right at that node.",
+   "takeaway": "Tries store characters on edges or nodes and collapse shared prefixes into one common path.",
+   "captions": [
+    "Flat word lists store 'car' and 'cat' separately.",
+    "A trie merges shared prefix 'c -> a' into one branch.",
+    "An is_end flag separates prefixes from full catalog words."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Flat Word List",
+     "items": [
+      "Stores 'car', 'cat', 'card' apart",
+      "Must check startswith on all n",
+      "No instant subtree collection"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Prefix Trie",
+     "items": [
+      "Shares 'c -> a' prefix once",
+      "Lookup walks L chars: O(L)",
+      "Collects matches inside subtree"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: insert “car” from an empty root",
+   "body": "Start with an empty root node `{}`. To insert `\"car\"`, walk character by character: root has no `'c'` child, so create node `c`. Move to `c` and create `'a'`. Move to `a` and create `'r'`.\n\nFinally, mark `r.is_end = True` (shown as `r*`) so `\"car\"` counts as a real word while `\"ca\"` stays marked as an intermediate prefix only.",
+   "takeaway": "Inserting a word creates missing character nodes along its path and marks is_end at the last letter.",
+   "captions": [
+    "Start at the empty root node.",
+    "Create nodes 'c', then 'a', then 'r' down the chain.",
+    "Mark 'r*' as a valid word ending."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "root", "label": "root" },
+     { "id": "c", "label": "c", "parent": "root" },
+     { "id": "a", "label": "a", "parent": "c" },
+     { "id": "r", "label": "r*", "parent": "a" }
+    ],
+    "path": ["root", "c", "a", "r"]
+   }
+  },
+  {
+   "title": "Step 2: insert “cat” and reuse c → a",
+   "body": "Next insert `\"cat\"`. Starting back at `root`, `'c'` already exists—reuse it cleanly! From `c`, `'a'` already exists too—reuse it instead of allocating a duplicate!\n\nOnly at `'t'` is the edge missing under `a`, so we create one new node `t*` with `is_end = True`. Inserting `\"cat\"` reused two-thirds of the path and added just one node.",
+   "takeaway": "Inserting a word with a shared prefix reuses existing nodes and branches only at the first difference.",
+   "captions": [
+    "Walk existing 'root -> c -> a' without creating copies.",
+    "Branch off 'a' by adding one new child 't*'.",
+    "Both 'car' and 'cat' now live under shared 'c -> a'."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "root", "label": "root" },
+     { "id": "c", "label": "c", "parent": "root" },
+     { "id": "a", "label": "a", "parent": "c" },
+     { "id": "r", "label": "r*", "parent": "a" },
+     { "id": "t", "label": "t*", "parent": "a" }
+    ],
+    "path": ["root", "c", "a", "t"]
+   }
+  },
+  {
+   "title": "Step 3: “card” and “care” extend a word",
+   "body": "Now insert `\"card\"` and `\"care\"`. Both follow `root -> c -> a -> r*` cleanly. Notice `r*` already marks the valid word `\"car\"`, AND simultaneously serves as a parent node!\n\nCreate `d*` and `e*` directly under `r*`. That is why `is_end` cannot just check \"is this a leaf?\"—`\"car\"` sits right in the middle of the path to `\"card\"` and `\"care\"`.",
+   "takeaway": "A valid word node can still have children; always track an explicit is_end flag per node.",
+   "captions": [
+    "Follow existing path root -> c -> a -> r*.",
+    "Keep r* marked as a complete word ('car').",
+    "Attach leaves d* and e* beneath r* for 'card' and 'care'."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "root", "label": "root" },
+     { "id": "c", "label": "c", "parent": "root" },
+     { "id": "a", "label": "a", "parent": "c" },
+     { "id": "r", "label": "r*", "parent": "a" },
+     { "id": "t", "label": "t*", "parent": "a" },
+     { "id": "d", "label": "d*", "parent": "r" },
+     { "id": "e", "label": "e*", "parent": "r" }
+    ],
+    "path": ["root", "c", "a", "r", "d", "e"]
+   }
+  },
+  {
+   "title": "Autocomplete: walk the prefix, collect below",
+   "body": "When a shopper types `\"car\"`, Maya's autocomplete walks 3 edges (`root -> c -> a -> r*`). If any edge is missing, zero matches exist—return `[]` in O(L)!\n\nOtherwise, collect words only inside `r*`'s subtree (`\"car\"`, `\"card\"`, `\"care\"`). Storing pre-ranked `top_5` popular terms (by search count) directly at each trie node lets autocomplete answer in O(L) without even walking the subtree!",
+   "takeaway": "Walk the L-char prefix in O(L), then collect subtree hits (or read cached top-k at that node).",
+   "captions": [
+    "Query 'car' walks down 3 edges to node r*.",
+    "Subtree search gathers only descendants: car, card, care.",
+    "Caching top counts at each node makes hits O(L)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Query 'car'", "sub": "L = 3 chars" },
+     { "label": "Walk c -> a -> r", "sub": "O(L) prefix hit" },
+     { "label": "Collect subtree", "sub": "or read cached top-k" },
+     { "label": "car, card, care", "sub": "'cat' untouched!" }
+    ],
+    "packet": "O(L)"
+   }
+  },
+  {
+   "title": "A bitwise trie for the maximum XOR",
+   "body": "Tries do not just hold letters—store integers from most significant bit down to least significant bit in a 2-branch (`0` / `1`) bitwise trie! Insert `3 (011)`, `5 (101)`, and `6 (110)`.\n\nTo maximize `x ^ y` for `x = 3 (011)`, greedily walk the **opposite** bit at every level: against bit `0`, choose `1` (`5` or `6`); against `1`, choose `0` (`5`, `101`); against `1`, `5` gives `011 ^ 101 = 110 = 6` in O(32) steps!",
+   "takeaway": "A bitwise trie inserts binary bits MSB-first and walks opposite bits greedily to maximize XOR.",
+   "captions": [
+    "Numbers 3 (011), 5 (101), 6 (110) share bit prefixes.",
+    "For x = 3 (011), prefer opposite bit 1 -> 0 -> 1.",
+    "Walking opposite bits lands on 5, giving max XOR 3^5 = 6."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "root", "label": "bit" },
+     { "id": "0", "label": "0", "parent": "root" },
+     { "id": "1", "label": "1", "parent": "root" },
+     { "id": "01", "label": "1", "parent": "0" },
+     { "id": "10", "label": "0", "parent": "1" },
+     { "id": "11", "label": "1", "parent": "1" },
+     { "id": "3", "label": "3", "parent": "01" },
+     { "id": "5", "label": "5", "parent": "10" },
+     { "id": "6", "label": "6", "parent": "11" }
+    ],
+    "path": ["root", "1", "10", "5"]
+   }
+  },
+  {
+   "title": "Memory, missing end flags and messy input",
+   "body": "Watch three gotchas when building tries. First, allocating a fixed 26-pointer array per node wastes huge RAM on sparse trees—use a compact dictionary/hash map per node or compress single-child chains into a **radix tree**.\n\nSecond, forgetting `is_end` turns prefix queries into false full-word matches (`\"ca\"` looks valid). Third, normalize casing and spaces before inserting or searching.",
+   "takeaway": "Use node dicts or compressed radix trees to save RAM, track is_end, and normalize inputs.",
+   "captions": [
+    "Fixed 26-slot arrays per node waste memory on deep tries.",
+    "Omitting is_end causes prefixes to pass as full words.",
+    "Normalize uppercase and accents before insertion."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Sparse RAM overhead", "text": "Use dicts or compress paths (radix trie) to save RAM.", "tone": "warn" },
+     { "title": "Missing is_end flag", "text": "'ca' exists as an edge yet is NOT an inserted word.", "tone": "bad" },
+     { "title": "Unnormalized text", "text": "Casefold and trim inputs before insert and lookup.", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Walk the prefix, read what is below",
+   "body": "Whenever queries hinge on string prefixes—autocomplete, spell checkers, IP longest-prefix routing, or bit-by-bit XOR maximization—a trie converts O(n) catalog scans into O(L) character walks.\n\nWalk down the query prefix, guard missing edges immediately, and read or rank everything hanging inside the matching subtree.",
+   "takeaway": "Tries isolate prefix queries in O(L) time by branching one character or bit at a time.",
+   "captions": [
+    "Walk one node per character of the input prefix.",
+    "Return empty immediately if any character edge is missing.",
+    "Read subtree words or cached rankings in O(L) + output."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Walk L chars from root", "tone": "neutral" },
+     { "label": "Missing edge -> empty", "tone": "warn" },
+     { "label": "Hit prefix node", "tone": "good" },
+     { "label": "Collect or read top-k", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

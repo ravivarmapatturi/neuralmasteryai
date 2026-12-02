@@ -1,0 +1,241 @@
+{
+ "slug": "ds-bst",
+ "title": "Binary Search Trees",
+ "summary": "Keep smaller keys left and larger keys right so search, insert, delete, and price-range queries follow one root-to-leaf path.",
+ "minutes": 9,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "05",
+ "moduleTitle": "Trees & Search Trees",
+ "moduleSummary": "Traverse hierarchies in four orders, search ordered binary trees, and keep tree height logarithmic.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A sorted price list that hates inserts",
+   "body": "Maya indexes Contoso product prices to support fast price filters and live catalog updates. A sorted array finds any price via binary search in O(log n), yet inserting one new product shifts half the array in O(n).\n\nA linked list inserts fast at known pointers, yet loses binary search. A Binary Search Tree (BST) orders pointers so search, insert, delete, and range scans stay O(h) along one path.",
+   "takeaway": "A BST supports dynamic inserts, deletes, and sorted range queries without O(n) array shifts.",
+   "captions": [
+    "Sorted arrays search fast yet pay O(n) shifts on inserts.",
+    "Balanced BSTs follow one root-to-leaf path per edit.",
+    "Range scans stay sorted without rebuilding the array."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Sorted Array",
+     "items": [
+      "O(log n) binary search",
+      "O(n) shifts on insert/delete",
+      "In-place range slice [l..r]"
+     ],
+     "tone": "warn"
+    },
+    "right": {
+     "title": "Balanced BST",
+     "items": [
+      "O(log n) search along 1 path",
+      "O(log n) insert & delete",
+      "O(log n + k) ordered range"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Smaller on the left, bigger on the right",
+   "body": "A BST enforces a strict invariant across EVERY node and its entire subtrees: every key in `node.left`'s entire subtree is strictly less than `node.key`, and every key in `node.right`'s entire subtree is strictly greater.\n\nIn our price tree rooted at `40`, everything left (`20`, `10`, `30`) is under `40`, while everything right (`60`, `50`, `70`) exceeds `40`. Checking only immediate children is not enough—subtree bounds apply all the way down.",
+   "takeaway": "Every key in a node's left subtree must be smaller, and every key in its right subtree larger.",
+   "captions": [
+    "Root 40 splits prices: < 40 go left, > 40 go right.",
+    "Left child 20 holds 10 and 30; right child 60 holds 50 and 70.",
+    "The ordering invariant holds recursively for whole subtrees."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "40", "label": "40" },
+     { "id": "20", "label": "20", "parent": "40" },
+     { "id": "60", "label": "60", "parent": "40" },
+     { "id": "10", "label": "10", "parent": "20" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "50", "label": "50", "parent": "60" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["40", "20", "60"]
+   }
+  },
+  {
+   "title": "Step 1: search for 50",
+   "body": "Searching a BST never visits both children—each comparison eliminates an entire half of the remaining tree.\n\nTo find price `50`: start at root `40`. Since `50 > 40`, branch right to `60`. Next, `50 < 60`, so branch left to `50` and hit! In just 3 comparisons along one path (O(h) time), we skipped `20`, `10`, `30`, and `70` altogether.",
+   "takeaway": "BST search compares against the current key and descends strictly one branch in O(h) time.",
+   "captions": [
+    "Start at root 40: 50 > 40, so take the right branch.",
+    "At node 60: 50 < 60, so take the left branch.",
+    "Land on 50 in just 3 node visits."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "40", "label": "40" },
+     { "id": "20", "label": "20", "parent": "40" },
+     { "id": "60", "label": "60", "parent": "40" },
+     { "id": "10", "label": "10", "parent": "20" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "50", "label": "50", "parent": "60" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["40", "60", "50"]
+   }
+  },
+  {
+   "title": "Step 2: insert 35 as a new leaf",
+   "body": "Inserting a new price `35` walks the exact same search path until hitting a `None` child pointer. Start at `40` (`35 < 40` -> left `20`), then `35 > 20` -> right `30`.\n\nAt `30`, `35 > 30` and `30.right` is `None`. Attach `35` right there as a new leaf! Nothing above shifted or rebalanced, and the BST invariant still holds everywhere.",
+   "takeaway": "Insertion walks the search path to a None child and attaches the new key as a leaf in O(h).",
+   "captions": [
+    "35 < 40 routes left to 20; 35 > 20 routes right to 30.",
+    "35 > 30 hits a free right slot under 30.",
+    "Attach 35 as a leaf while preserving BST order."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "40", "label": "40" },
+     { "id": "20", "label": "20", "parent": "40" },
+     { "id": "60", "label": "60", "parent": "40" },
+     { "id": "10", "label": "10", "parent": "20" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "35", "label": "35", "parent": "30" },
+     { "id": "50", "label": "50", "parent": "60" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["40", "20", "30", "35"]
+   }
+  },
+  {
+   "title": "Step 3: delete a leaf and a one-child node",
+   "body": "Deletion breaks into three cases. Case 1 (zero children): deleting leaf `10` simply replaces its parent link with `None`.\n\nCase 2 (one child): suppose we delete `30`, whose only child is `35`. Just splice `30` out and wire `20.right` straight to `35`! Every key in `35`'s subtree stays greater than `20` and less than `40`, keeping the BST valid in O(1) pointer edits.",
+   "takeaway": "Delete a leaf by unlinking it; delete a one-child node by promoting its lone child directly.",
+   "captions": [
+    "Deleting leaf 10 simply unlinks it from parent 20.",
+    "Deleting 30 promotes its single child 35 straight under 20.",
+    "BST order 20 < 35 < 40 holds with zero extra moves."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "40", "label": "40" },
+     { "id": "20", "label": "20", "parent": "40" },
+     { "id": "60", "label": "60", "parent": "40" },
+     { "id": "35", "label": "35", "parent": "20" },
+     { "id": "50", "label": "50", "parent": "60" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["40", "20", "35"]
+   }
+  },
+  {
+   "title": "Step 4: delete 40 with its in-order successor",
+   "body": "Case 3 (two children): how do we remove root `40` when both `20` and `60` have subtrees? Replace `40` with its **in-order successor**—the smallest key in its right subtree (`60` -> left `50`).\n\nCopy `50` up into the root slot (`20 < 50 < 60` holds!), then delete the original leaf `50` (which always has at most one right child, matching Case 1 or 2). Both halves stay valid!",
+   "takeaway": "Delete a two-child node by copying its right-subtree minimum (in-order successor), then deleting that leaf.",
+   "captions": [
+    "40 has two children, so walk right to 60 then far left to 50.",
+    "Promote successor 50 into the root slot.",
+    "Remove old leaf 50 cleanly; order 20 < 50 < 60 < 70 holds."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "50", "label": "50" },
+     { "id": "20", "label": "20", "parent": "50" },
+     { "id": "60", "label": "60", "parent": "50" },
+     { "id": "35", "label": "35", "parent": "20" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["50", "20", "60", "70"]
+   }
+  },
+  {
+   "title": "Price ranges in O(h + k)",
+   "body": "Unlike hash tables—which scatter keys across random buckets—a BST supports instant ordered range scans `[lo, hi]`. Suppose a Contoso shopper filters prices between `$25` and `$55` on our original tree `[10, 20, 30, 40, 50, 60, 70]`.\n\nInorder traversal prunes dead branches cleanly: at `20 < 25`, skip `20.left` (`10`) completely; at `60 > 55`, skip `60.right` (`70`) completely! Visiting only `k` matching items plus the `O(h)` boundary paths runs in O(h + k).",
+   "takeaway": "Prune subtrees outside [lo, hi] during inorder traversal to answer range queries in O(h + k).",
+   "captions": [
+    "Start at 40 inside [25, 55] and descend left to 20.",
+    "20 < 25 prunes 10; visit 30, then 40.",
+    "Right side checks 60 (>55, prunes 70) and collects 50."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "40", "label": "40" },
+     { "id": "20", "label": "20", "parent": "40" },
+     { "id": "60", "label": "60", "parent": "40" },
+     { "id": "10", "label": "10", "parent": "20" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "50", "label": "50", "parent": "60" },
+     { "id": "70", "label": "70", "parent": "60" }
+    ],
+    "path": ["40", "20", "30", "60", "50"]
+   }
+  },
+  {
+   "title": "Validate with bounds, count for the k-th key",
+   "body": "Checking only `left.val < node.val < right.val` misses deep violations like placing `45` inside `20`'s right subtree under root `40`. Always pass strict `(lo, hi)` bounds down recursion: `node.left` inherits `(lo, node.val)` and `node.right` inherits `(node.val, hi)`.\n\nTo answer \"what is the k-th cheapest product?\" in O(h) instead of O(n), augment each node with `subtree_size` so you can skip the entire left subtree in O(1) whenever `k > left.size + 1`.",
+   "takeaway": "Validate BSTs by tightening (lo, hi) bounds recursively, and track subtree sizes for O(h) k-th queries.",
+   "captions": [
+    "Root passes valid range bounds down every branch.",
+    "Left child narrows upper bound; right raises lower bound.",
+    "Any node outside (lo, hi) immediately fails validation."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Node 30 in (20,40)", "sub": "check lo < val < hi" },
+     { "label": "Left: (20, 30)", "sub": "tighten upper bound" },
+     { "label": "Right: (30, 40)", "sub": "tighten lower bound" },
+     { "label": "Valid subtree!", "sub": "catches deep bugs" }
+    ],
+    "packet": "(lo, hi)"
+   }
+  },
+  {
+   "title": "Sorted inserts turn the tree into a list",
+   "body": "An ordinary BST comes with a hidden Achilles' heel: if keys arrive in sorted order—like sequential Contoso order numbers `10, 20, 30, 40, 50`—every insert marches down the right edge.\n\nThe tree degenerates into a one-sided chain of height `n - 1`, dragging search, insert, and delete straight from O(log n) down to O(n). Keeping height logarithmic requires self-balancing rotations.",
+   "takeaway": "Inserting sorted keys into a plain BST builds a skewed O(n) chain instead of an O(log n) tree.",
+   "captions": [
+    "Sorted input 10 -> 20 -> 30 -> 40 -> 50 appends right only.",
+    "Every left pointer sits empty as height grows to n - 1.",
+    "Every operation slows down to O(n) linear scans."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "10", "label": "10" },
+     { "id": "20", "label": "20", "parent": "10" },
+     { "id": "30", "label": "30", "parent": "20" },
+     { "id": "40", "label": "40", "parent": "30" },
+     { "id": "50", "label": "50", "parent": "40" }
+    ],
+    "path": ["10", "20", "30", "40", "50"]
+   }
+  },
+  {
+   "title": "Ordered keys, one path per operation",
+   "body": "BSTs bridge unsorted hash maps and static sorted arrays: they keep keys ordered dynamically so lookups, inserts, deletes, predecessor/successor finds, and range scans all follow a single O(h) path.\n\nJust remember to validate subtrees with `(lo, hi)` bounds—and balance height automatically whenever inputs arrive sorted.",
+   "takeaway": "Every BST operation walks one root-to-leaf path in O(h), making balance essential for O(log n).",
+   "captions": [
+    "Left < Node < Right holds across whole subtrees.",
+    "Search, insert, and delete follow one root-to-leaf path.",
+    "Balanced height keeps O(h) locked at O(log n)."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Left < Node < Right", "text": "Invariant spans whole subtrees via (lo, hi) bounds.", "tone": "neutral" },
+     { "title": "1 path per operation", "text": "Search, insert, and range pruning skip dead halves.", "tone": "good" },
+     { "title": "3 delete cases", "text": "Unlink leaf, promote 1 kid, or swap inorder successor.", "tone": "neutral" },
+     { "title": "Beware sorted input", "text": "Plain BSTs skew to O(n); add balancing rotations.", "tone": "warn" }
+    ]
+   }
+  }
+ ]
+}

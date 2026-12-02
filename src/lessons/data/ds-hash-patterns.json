@@ -1,0 +1,229 @@
+{
+ "slug": "ds-hash-patterns",
+ "title": "Hash Maps & Sets in Practice",
+ "summary": "Eliminate nested loops by using hash sets and maps to deduplicate streams, pair complements, count frequencies, and group items in O(n).",
+ "minutes": 8,
+ "track": "Data Structures & Algorithms",
+ "trackOrder": 5,
+ "moduleNumber": "04",
+ "moduleTitle": "Hashing & Fast Lookup",
+ "moduleSummary": "Map keys straight to buckets, resolve collisions, and solve counting and pairing problems in one pass.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A duplicate check that compares every pair",
+   "body": "Contoso receives payment webhook fingerprints `[\"f7\", \"f2\", \"f7\", \"f9\"]` and needs to drop repeats before charging cards twice. A brute-force check compares index 0 (`\"f7\"`) against indices 1, 2, and 3.\n\nChecking every earlier entry for each arriving webhook wastes O(n^2) comparisons. Remembering seen fingerprints in a hash set turns the whole check into a single linear pass.",
+   "takeaway": "Comparing every incoming item against all past items costs O(n^2); cache them in a set instead.",
+   "captions": [
+    "Outer pointer i holds at index 0 ('f7').",
+    "Inner pointer j scans ahead across indices 1..3.",
+    "At index 2, j hits duplicate 'f7' after pairwise work."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["f7", "f2", "f7", "f9"],
+    "highlight": [0, 2],
+    "pointers": [
+     { "name": "i", "path": [0, 0, 0], "color": "#2563eb" },
+     { "name": "j", "path": [1, 2, 3], "color": "#db2777" }
+    ]
+   }
+  },
+  {
+   "title": "Remember what you have already seen",
+   "body": "Every time a nested loop asks \"have I already seen X earlier in this list?\" or \"does X's match already exist?\", swap the inner loop for a hash set or hash map.\n\nInstead of re-scanning earlier elements for O(n) work per item, you spend O(1) memory per item once and answer every membership or complement check in O(1) average time.",
+   "takeaway": "Trade O(n) memory for a hash set or map to cut O(n^2) nested checks down to O(n).",
+   "captions": [
+    "Nested loops re-scan history on every element.",
+    "Hash sets and maps answer 'seen before?' in O(1).",
+    "One linear pass replaces quadratic pairwise scans."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Nested Pairwise Scan",
+     "items": [
+      "Re-checks all prior items",
+      "O(n^2) time, O(1) space",
+      "Chokes above 10,000 events"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Seen Set / Map",
+     "items": [
+      "O(1) lookup per incoming item",
+      "O(n) time, O(n) space",
+      "Handles streams in 1 pass"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Step 1: new fingerprints go into the set",
+   "body": "Let's stream `[\"f7\", \"f2\", \"f7\", \"f9\"]` through an initially empty `seen` set. First arrives webhook `\"f7\"`: checking `\"f7\" in seen` returns False immediately.\n\nWe insert `\"f7\"` into `seen`, charge the card once, and advance to `\"f2\"`. Since `\"f2\"` is also absent, `\"f2\"` joins `seen = {\"f7\", \"f2\"}` in O(1).",
+   "takeaway": "When an element is missing from the seen set, process it and insert it in O(1).",
+   "captions": [
+    "Webhook 'f7' arrives and checks empty seen set.",
+    "Miss: 'f7' inserts into seen and runs normally.",
+    "Next item 'f2' also misses and adds to seen."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Arrive 'f7'", "sub": "seen = {}" },
+     { "label": "In seen? No", "sub": "O(1) check" },
+     { "label": "Add 'f7' to seen", "sub": "process webhook" },
+     { "label": "Next: 'f2'", "sub": "seen = {'f7', 'f2'}" }
+    ],
+    "packet": "add f7"
+   }
+  },
+  {
+   "title": "Step 2: a fingerprint that is already there",
+   "body": "Next, a network timeout resends the exact same `\"f7\"` webhook! Checking `\"f7\" in seen` hits True right away in a single O(1) hash lookup.\n\nContoso's handler skips the duplicate write immediately, saving a double customer charge, then advances cleanly to `\"f9\"`—processing all 4 incoming events in one O(n) pass.",
+   "takeaway": "A hit in the seen set catches duplicates immediately and skips redundant work.",
+   "captions": [
+    "Retry webhook 'f7' enters the handler.",
+    "Lookup hits 'f7' inside seen in O(1).",
+    "Duplicate is dropped safely without touching DB."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Arrive 'f7' (retry)", "sub": "seen = {'f7', 'f2'}" },
+     { "label": "In seen? Yes!", "sub": "O(1) hit" },
+     { "label": "Drop duplicate", "sub": "no double charge" },
+     { "label": "Continue to 'f9'", "sub": "1-pass stream" }
+    ],
+    "packet": "dup!"
+   }
+  },
+  {
+   "title": "Step 3: look up the complement, then store",
+   "body": "Now suppose a shopper wants to spend a $100 promo using two gift cards from `[35, 20, 65, 45]`. Instead of a hash set, store a hash map `seen_at[amount] = index`.\n\nAt index 0 (`35`), check if complement `100 - 35 = 65` is in `seen_at`—no, so store `{35: 0}`. At index 1 (`20`), check `100 - 20 = 80`—no, so store `{35: 0, 20: 1}`.",
+   "takeaway": "Check for (target - x) BEFORE storing x so a value never falsely pairs with itself.",
+   "captions": [
+    "At index 0 (35), complement 65 is absent; save {35: 0}.",
+    "At index 1 (20), complement 80 is absent; save {35:0, 20:1}.",
+    "Each card is checked and stored in O(1)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [35, 20, 65, 45],
+    "highlight": [0, 1],
+    "pointers": [
+     { "name": "i", "path": [0, 1], "color": "#2563eb" }
+    ]
+   }
+  },
+  {
+   "title": "Step 4: the complement is already in the map",
+   "body": "Pointer `i` advances to index 2 (`65`). Which partner gift card finishes our `$100` checkout target? `100 - 65 = 35`!\n\nLooking up `35` in `seen_at` hits index `0` right away in O(1)! Return indices `[0, 2]` (`35 + 65 = 100`) cleanly in one O(n) sweep without ever comparing pairs inside a nested loop.",
+   "takeaway": "Two-Sum solves in one O(n) pass by checking the complement inside a value-to-index map.",
+   "captions": [
+    "i reaches index 2 (card value 65).",
+    "Complement 100 - 65 = 35 hits index 0 in the map.",
+    "Pair [0, 2] (35 + 65 = 100) finishes in one pass."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [35, 20, 65, 45],
+    "highlight": [0, 2],
+    "pointers": [
+     { "name": "i", "path": [2], "color": "#2563eb" },
+     { "name": "hit", "path": [0], "color": "#16a34a" }
+    ]
+   }
+  },
+  {
+   "title": "Counting orders per card in one pass",
+   "body": "Hash maps also replace sorting when tallying frequencies. Scanning `[\"c1\", \"c2\", \"c1\", \"c3\", \"c1\", \"c2\"]` with `counts[id] = counts.get(id, 0) + 1` builds `{c1: 3, c2: 2, c3: 1}` in O(n) total.\n\nWhether counting word occurrences, checking if two strings are anagrams, or computing subarray sums equal to `k` (`prefix_sum - k` in a frequency map), O(1) counters remove O(n log n) sorts.",
+   "takeaway": "Tally occurrences in a single O(n) pass with a hash map counter instead of sorting.",
+   "captions": [
+    "Scan the 6-item order stream once left to right.",
+    "Increment each card's counter bucket in O(1).",
+    "Final counts: c1 has 3 orders, c2 has 2, c3 has 1."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Order counts tallied in one O(n) pass",
+    "unit": " orders",
+    "bars": [
+     { "label": "Card c1", "value": 3, "highlight": true },
+     { "label": "Card c2", "value": 2 },
+     { "label": "Card c3", "value": 1 }
+    ]
+   }
+  },
+  {
+   "title": "Grouping, loop detection and choosing keys",
+   "body": "Hash maps shine when grouping items by a shared canonical key. Group anagrams (`\"eat\"`, `\"tea\"`, `\"ate\"`) by storing lists under `tuple(sorted(word))` or a 26-count tuple.\n\nThey also catch visited graph nodes or linked-list cycles (keyed by node ID, not value), deduplicate streams while keeping insertion order, and track sliding-window counts cleanly.",
+   "takeaway": "Normalize items into a canonical immutable key to group, dedup, or track graphs in O(1) per item.",
+   "captions": [
+    "Seen sets deduplicate streams and guard graph visits.",
+    "Complement maps pair targets in one pass.",
+    "Canonical tuple keys group anagrams and related records."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Seen Set -> Dedup", "text": "Skip repeats and mark visited nodes in O(1).", "tone": "good" },
+     { "title": "Map -> Complement", "text": "Store value -> index to match target - x instantly.", "tone": "good" },
+     { "title": "Canonical Grouping", "text": "Key by sorted tuple or 26-char count tuple.", "tone": "neutral" },
+     { "title": "Prefix Count Map", "text": "Count subarray sums == k via prefix - k lookups.", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Ordered or unordered, memory and bad keys",
+   "body": "Watch three subtleties with real-world maps. Python `dict` and JS `Map` preserve insertion order, whereas Java `HashMap` and C++ `unordered_map` do not—while ordered trees (`TreeMap`) cost O(log n) to keep keys sorted.\n\nNever put a mutable list or mutated object inside a hash key: Python rejects unhashable lists, and mutating fields used by `__hash__` strands entries in the wrong bucket forever. Also budget RAM when storing millions of strings.",
+   "takeaway": "Keep hash keys immutable, know if your language preserves order, and budget map RAM.",
+   "captions": [
+    "Mutable keys break bucket placement or raise TypeError.",
+    "Immutable strings, ints, and tuples keep hashes stable.",
+    "Pick hash maps for O(1) speed; tree maps only when sorted."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Mutable / Bad Keys",
+     "items": [
+      "Lists raise TypeError in Python",
+      "Mutating key fields breaks lookup",
+      "Keying by .val collides nodes"
+     ],
+     "tone": "bad"
+    },
+    "right": {
+     "title": "Safe Immutable Keys",
+     "items": [
+      "Strings, ints, frozensets, tuples",
+      "Key by unique node/record ID",
+      "Know insertion vs sorted order"
+     ],
+     "tone": "good"
+    }
+   }
+  },
+  {
+   "title": "Seen it? Count it? Need its complement?",
+   "body": "Before writing any nested loop over unsorted items, ask three questions. Do I just need to know whether X appeared? Use a hash set.\n\nDo I need how many times X appeared or items grouped by a feature? Use a hash map counter. Do I need a partner `target - X`? Check the map for the complement before saving X. One pass, O(n) time.",
+   "takeaway": "Reach for a set for membership, a counter for frequency, and a value map for complements.",
+   "captions": [
+    "Membership and deduplication -> Hash Set.",
+    "Frequencies and grouping -> Hash Map.",
+    "Pair matching -> Lookup complement, then store."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Seen it? -> Set", "text": "O(1) membership, dedup, cycle/graph visited check.", "tone": "good" },
+     { "title": "Count / Group? -> Map", "text": "Tally frequencies or bucket by canonical key.", "tone": "good" },
+     { "title": "Partner? -> Complement", "text": "Look up target - x before inserting current x.", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}
