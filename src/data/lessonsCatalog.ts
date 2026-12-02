@@ -60,6 +60,28 @@ export const LESSON_TRACKS: LessonTrack[] = [
           },
         ],
       },
+      {
+        id: 'agent-memory',
+        number: '04',
+        title: 'Agent Memory',
+        summary: 'Short-term threads, scratchpads, and the long-term memories agents keep between chats.',
+        lessons: [
+          {
+            slug: 'memory-types',
+            title: 'Types of agent memory',
+            summary: 'Threads, scratchpads, and episodic, semantic and procedural long-term memory.',
+            minutes: 9,
+            load: () => import('../lessons/MemoryTypes'),
+          },
+          {
+            slug: 'memory-pipeline',
+            title: 'The memory pipeline',
+            summary: 'How memories are extracted, stored, merged, retrieved, forgotten and protected.',
+            minutes: 9,
+            load: () => import('../lessons/MemoryPipeline'),
+          },
+        ],
+      },
     ],
   },
 ];

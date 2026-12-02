@@ -4,7 +4,7 @@ import Movie3D, { FONT, ease, lerp, seg, useSceneTime } from './Movie3D';
 
 const INK = '#1f2937';
 
-function Label({ children, position, size = 0.26, color = INK }: { children: string; position: [number, number, number]; size?: number; color?: string }) {
+export function Label({ children, position, size = 0.26, color = INK }: { children: string; position: [number, number, number]; size?: number; color?: string }) {
   return (
     <Billboard position={position}>
       <Text font={FONT} fontSize={size} color={color} anchorX="center" anchorY="middle" outlineWidth={size * 0.06} outlineColor="#ffffff">
@@ -15,7 +15,7 @@ function Label({ children, position, size = 0.26, color = INK }: { children: str
 }
 
 /** A labelled slab: one part of the prompt. */
-function Block({ x, y = 0, w, color, text, opacity = 1, h = 0.9, z = 0, textSize = 0.22 }: { x: number; y?: number; w: number; color: string; text: string; opacity?: number; h?: number; z?: number; textSize?: number }) {
+export function Block({ x, y = 0, w, color, text, opacity = 1, h = 0.9, z = 0, textSize = 0.22 }: { x: number; y?: number; w: number; color: string; text: string; opacity?: number; h?: number; z?: number; textSize?: number }) {
   if (opacity <= 0.01 || w <= 0.01) return null;
   return (
     <group position={[x, y, z]}>
@@ -31,7 +31,7 @@ function Block({ x, y = 0, w, color, text, opacity = 1, h = 0.9, z = 0, textSize
   );
 }
 
-function ModelBox({ position, label = 'LLM', glow = 0 }: { position: [number, number, number]; label?: string; glow?: number }) {
+export function ModelBox({ position, label = 'LLM', glow = 0 }: { position: [number, number, number]; label?: string; glow?: number }) {
   return (
     <group position={position}>
       <RoundedBox args={[1.8, 1.1, 1.1]} radius={0.1}>
@@ -42,7 +42,7 @@ function ModelBox({ position, label = 'LLM', glow = 0 }: { position: [number, nu
   );
 }
 
-function Bubble({ position, text, color = '#dbeafe', ink = '#1e3a8a', w = 3, opacity = 1 }: { position: [number, number, number]; text: string; color?: string; ink?: string; w?: number; opacity?: number }) {
+export function Bubble({ position, text, color = '#dbeafe', ink = '#1e3a8a', w = 3, opacity = 1 }: { position: [number, number, number]; text: string; color?: string; ink?: string; w?: number; opacity?: number }) {
   if (opacity <= 0.01) return null;
   return (
     <group position={position}>
@@ -85,8 +85,8 @@ const PARTS = [
   { text: 'chat history', w: 2.0, color: '#f9a8d4' },
   { text: 'your message', w: 0.9, color: '#86efac' },
 ];
-const TRAY = 9;
-function Tray({ label = 'context window: 128,000 tokens', fill }: { label?: string; fill?: number }) {
+export const TRAY = 9;
+export function Tray({ label = 'context window: 128,000 tokens', fill }: { label?: string; fill?: number }) {
   return (
     <group>
       <mesh position={[0, -0.55, 0]}>
