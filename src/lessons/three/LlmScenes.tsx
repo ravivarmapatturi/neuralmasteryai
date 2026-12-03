@@ -12,7 +12,7 @@ const IDS = [791, 6864, 315, 9822, 374];
 /* ---------- 1. the prompt travels ---------- */
 function PromptScene() {
   const t = useSceneTime();
-  const arrive = seg(t, 4.2, 5);
+  const arrive = seg(t, 5.2, 5.8);
   return (
     <group>
       {/* laptop */}
@@ -29,10 +29,10 @@ function PromptScene() {
       </group>
       <Server position={[3.4, 0.3, 0]} glow={arrive} />
       {TOKENS.map((w, k) => {
-        const p = ease(seg(t, 1.6 + k * 0.35, 3.6 + k * 0.35));
+        const p = seg(t, 1.4 + k * 0.6, 3.0 + k * 0.6);
         if (p <= 0 || p >= 1) return null;
-        const x = lerp(-3.1, 3.4, p), y = 0.5 + Math.sin(p * Math.PI) * 1.6;
-        return <Cube key={k} position={[x, y, 0.6]} color={TCOL[k]} front={w} size={0.75} scale={1 - p * 0.35} />;
+        const x = lerp(-3.0, 2.3, p), y = lerp(1.55, 1.2, p) + Math.sin(p * Math.PI) * 0.6;
+        return <Cube key={k} position={[x, y, 1.2]} color={TCOL[k]} front={w} size={0.7} scale={p > 0.8 ? (1 - p) * 5 * 0.9 : 0.9} />;
       })}
     </group>
   );
@@ -378,7 +378,7 @@ function LimitsScene() {
 
 /* ---------- exported movies ---------- */
 export const PromptMovie = () => (
-  <Movie3D duration={6} caption={(t) => (t < 1.5 ? 'You type a prompt' : t < 4.6 ? 'Your words travel to a model on a GPU server' : 'The model only works with numbers, so first the text must become numbers')}>
+  <Movie3D duration={7} caption={(t) => (t < 1.4 ? 'You type a prompt' : t < 5.6 ? 'Your words travel to a model on a GPU server' : 'The model only works with numbers, so first the text must become numbers')}>
     <PromptScene />
   </Movie3D>
 );
