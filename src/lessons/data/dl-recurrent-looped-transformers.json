@@ -1,0 +1,240 @@
+{
+  "slug": "dl-recurrent-looped-transformers",
+  "title": "Recurrent Looped Transformers",
+  "summary": "Trace sequence models from sequential RNNs and fixed-depth Transformers to looped blocks and Recurrent Looped Transformers whose depth grows across tokens.",
+  "minutes": 8,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Breaking the Transformer's fixed-depth wall",
+      "body": "Each sequence model exists because the previous design hit a wall. RNNs handled arbitrary lengths with fixed weights, then stalled on sequential speed and fading gradients. Transformers trained in parallel, yet locked every token to the exact same block count.\n\nRecurrent Looped Transformers (RLT) push past that fixed-depth limit. In our running setup—a 48-layer encoder paired with a 48-layer decoder—each token still runs 96 blocks, yet carrying state across 500 tokens accumulates 24,000 chained decoder evaluations.",
+      "takeaway": "Sequence models progressed from sequential RNNs and fixed-depth Transformers to cross-token looping in RLT.",
+      "captions": [
+        "RNNs carried a sequential state across time, hitting speed and memory walls.",
+        "Transformers parallelized tokens yet fixed reasoning depth at N layers.",
+        "Looped blocks and RLT carry state to scale computation without new layers."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. RNN: Seq State", "tone": "warn" },
+          { "label": "2. Transformer (Fix N)", "tone": "good" },
+          { "label": "3. Looped: Reuse Block", "tone": "good" },
+          { "label": "4. RLT: Token Loop", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "What RNNs broke and what Transformers froze",
+      "body": "An RNN updates one running state `h_t = tanh(W_h h_{t-1} + W_x x_t + b)`. That dependency prevents time parallelism on GPUs and shrinks gradients across steps—plain RNNs rarely recall past 10 to 20 tokens.\n\nTransformers cut the chain so every token attends in parallel. Yet a hidden limit remains: a 48-layer Transformer spends 48 blocks on \"2+2\" and 48 blocks on the hardest reasoning step. Chain-of-thought models buy extra compute externally by emitting extra tokens; looped designs seek variable depth inside the weights.",
+      "takeaway": "Transformers fixed RNN sequential bottlenecks and distance decay, yet locked every token into a rigid layer count.",
+      "captions": [
+        "Left: RNNs wait step by step and forget dependencies past 10-20 tokens.",
+        "Right: Transformers run in parallel yet spend fixed blocks per token.",
+        "External chain-of-thought spends output tokens; looping adds internal depth."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Recurrent Chain (RNN)",
+          "tone": "bad",
+          "items": [
+            "Step t waits for step t-1",
+            "Signals fade past 10-20 steps",
+            "Starves parallel GPU cores"
+          ]
+        },
+        "right": {
+          "title": "Fixed-Depth Transformer",
+          "tone": "warn",
+          "items": [
+            "Full parallel over all tokens",
+            "O(n^2) attention over sequence",
+            "Same N blocks on easy or hard"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Looped Transformers reuse one shared block",
+      "body": "Universal Transformers (Dehghani et al., 2018) showed how to add depth without storing more layers: apply one shared block repeatedly (`z^{(k)} = Block(z^{(k-1)})`) instead of stacking `N` distinct weight sets.\n\nEven with identical weights, each pass updates a changing representation—much like Newton's method iterating toward a root. Stored parameters shrink cleanly, though compute still runs `N` times during forward and backward passes. Modern looped models add a learned exit gate so harder tokens loop longer.",
+      "takeaway": "Looped Transformers apply one shared block iteratively to add depth without multiplying stored parameters.",
+      "captions": [
+        "Token x enters the shared Transformer block for an initial pass.",
+        "The learned exit gate checks whether to refine again or stop.",
+        "Repeating the block refines z^(k) without storing extra weight layers."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "in", "label": "Token Input x", "x": -3.1, "y": 0.0, "sub": "initial state" },
+          { "id": "blk", "label": "Shared Block", "x": 0.0, "y": 1.1, "sub": "reused weights" },
+          { "id": "gate", "label": "Exit Gate", "x": 0.0, "y": -1.2, "sub": "loop or stop?" },
+          { "id": "out", "label": "Output z^(N)", "x": 3.1, "y": 0.0, "sub": "refined vector" }
+        ],
+        "edges": [
+          ["in", "blk", "pass 1"],
+          ["blk", "gate", "check"],
+          ["gate", "blk", "loop back"],
+          ["gate", "out", "exit"]
+        ],
+        "path": ["in", "blk", "gate", "blk", "gate", "out"],
+        "packet": "z^(k)"
+      }
+    },
+    {
+      "title": "RLT carries state across every token",
+      "body": "Recurrent Looped Transformer (RLT, Zhang 2026) moves the loop from inside one token to across the entire sequence. It pairs two stacks: a parallel causal encoder producing key-value context over observed tokens, and a recurrent decoder.\n\nThe decoder never resets between tokens—not even at the prompt/response boundary. Each new token receives the prior decoder output `s_{t-1}` and a bounded decoder KV cache merged with encoder context. Running one identical transition across prefill, sampling, and RL replay removes trainer/sampler mismatches by construction.",
+      "takeaway": "RLT pairs a parallel encoder with a recurrent decoder that carries state s_{t-1} across prompt and response tokens alike.",
+      "captions": [
+        "Observed tokens flow forward through the parallel causal encoder.",
+        "The decoder merges fresh encoder memory with prior state s_{t-1}.",
+        "Updated state s_t loops directly to the next token, prompt or response."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Observed Tokens", "sub": "Prompt & reply tokens" },
+          { "label": "48L Causal Encoder", "sub": "Parallel KV memory" },
+          { "label": "48L Recurrent Dec", "sub": "Reads old state s_t-1" },
+          { "label": "Logits + Next s_t", "sub": "Same step at boundary" }
+        ],
+        "packet": "token t",
+        "returnPacket": "state s_t"
+      }
+    },
+    {
+      "title": "Worked example: 96 per token vs. 24,000 total",
+      "body": "Plug concrete layer counts into the RLT mechanism. Take a 48-layer encoder plus a 48-layer decoder. Every single token—whether token 1 of the prompt or token 500 of the response—evaluates 48 + 48 = 96 logical blocks, matching a plain 96-layer Transformer.\n\nUnlike a standard Transformer starting each token from zero, RLT chains each decoder pass onto the previous token's state. After 100 tokens the decoder state path spans 4,800 block evaluations; after 500 tokens it reaches 24,000; and at 1,000 tokens it spans 48,000.",
+      "takeaway": "Per-token work stays fixed at 96 blocks while accumulated decoder depth grows by 48 blocks per token (24,000 at 500 tokens).",
+      "captions": [
+        "Token 1 runs 48 decoder blocks (0.05K), matching fixed-depth per-token work.",
+        "By 100 tokens, chained decoder state spans 4.8K block evaluations.",
+        "At 500 and 1,000 tokens, accumulated path reaches 24K and 48K evaluations."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Accumulated Decoder Evals (48L x Tokens)",
+        "unit": "K",
+        "bars": [
+          { "label": "1 token", "value": 0.05 },
+          { "label": "100 tokens", "value": 4.8 },
+          { "label": "500 tokens", "value": 24, "highlight": true },
+          { "label": "1000 tokens", "value": 48, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "What RLT proves structurally vs. what stays open",
+      "body": "Separate what follows from RLT's definition from what remains unmeasured. By construction, available sequence depth grows with context at fixed per-token work, prefill/sampling/RL replay share one exact transition, and parallel encoder batching separates cleanly from sequential decoding.\n\nEqually clear, the paper reports no measured throughput, latency, or scaling benchmarks from a trained system, and leaves open whether training teaches models to exploit that extra depth for better reasoning.",
+      "takeaway": "RLT guarantees growing structural depth and RL consistency by design, while realized speed and reasoning gains remain unmeasured.",
+      "captions": [
+        "Green cards: properties guaranteed directly by RLT's architecture.",
+        "Yellow cards: empirical questions the paper leaves explicitly unmeasured.",
+        "Never confuse structural capacity for proven benchmark accuracy."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Structural: Growing Depth",
+            "text": "Decoder path grows with tokens at fixed 96-block cost",
+            "tone": "good"
+          },
+          {
+            "title": "Structural: RL Consistency",
+            "text": "Single transition eliminates prompt/response sampler drift",
+            "tone": "good"
+          },
+          {
+            "title": "Open: Real Speed & Scale",
+            "text": "Paper gives no measured throughput, latency, or scaling",
+            "tone": "warn"
+          },
+          {
+            "title": "Open: Reasoning Quality",
+            "text": "Unproven if training turns extra depth into reasoning",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "title": "The full sequence arc compared",
+      "body": "Compare all four designs along training parallelism, stored parameters, and available depth. Plain RNNs store one step yet cannot parallelize over time and fade around 20 steps. Standard Transformers parallelize fully with `N` parameter sets and fixed depth.\n\nLooped Transformers drop to `1x` shared block weights while keeping depth capped per token. RLT keeps parallel encoding with `Nx` depth per token while opening unbounded cross-token state depth, trading decoder time-parallelism.",
+      "takeaway": "Each design trades time-parallelism, parameter reuse, and fixed versus unbounded depth differently.",
+      "captions": [
+        "RNNs lack time parallelism and fade past ~20 steps; Transformers parallelize fully.",
+        "Looped Transformers share 1x block weights while staying bounded per token.",
+        "RLT pairs parallel encoding with unbounded cross-token decoder depth."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["RNN", "Trans", "Loop", "RLT"],
+        "colLabels": ["Para", "Prm", "Dpth"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "No" },
+          { "r": 0, "c": 1, "label": "1x" },
+          { "r": 0, "c": 2, "label": "~20" },
+          { "r": 1, "c": 0, "label": "Full" },
+          { "r": 1, "c": 1, "label": "Nx" },
+          { "r": 1, "c": 2, "label": "Fix" },
+          { "r": 2, "c": 0, "label": "Tok" },
+          { "r": 2, "c": 1, "label": "1x" },
+          { "r": 2, "c": 2, "label": "Fix" },
+          { "r": 3, "c": 0, "label": "Enc" },
+          { "r": 3, "c": 1, "label": "Nx" },
+          { "r": 3, "c": 2, "label": "Unbd" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2],
+          [1, 0], [1, 1], [1, 2],
+          [2, 0], [2, 1], [2, 2],
+          [3, 0], [3, 1], [3, 2]
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and when to stay simple",
+      "body": "Avoid three mistakes with looped designs: claiming weight reuse gives free compute (each loop still runs forward and backward), assuming structural depth guarantees better reasoning without benchmarks, and overlooking sequential decoder latency.\n\nUnless fixed per-token depth or RL boundary drift is a proven bottleneck for your problem, start with a standard Transformer (or a linear/SSM hybrid if `O(n^2)` memory is the real limit) and measure quality and latency first.",
+      "takeaway": "Do not mistake weight reuse for free FLOPs or unproven depth for accuracy; start with standard Transformers unless depth is a proven limit.",
+      "captions": [
+        "Looping cuts stored parameter count, not compute per forward pass.",
+        "Recurrent decoder state across tokens trades away decoder parallelism.",
+        "Start with standard Transformers unless fixed depth is a measured bottleneck."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Reuse != Free Compute",
+            "text": "Running 1 shared block N times still pays N blocks of FLOPs",
+            "tone": "bad"
+          },
+          {
+            "title": "Verify Reasoning Gains",
+            "text": "Treat cross-token depth quality as open until benchmarked",
+            "tone": "warn"
+          },
+          {
+            "title": "Sequential Decoder Cost",
+            "text": "Compare cross-token latency against parallel attention",
+            "tone": "warn"
+          },
+          {
+            "title": "No Depth Bottleneck?",
+            "text": "Use a simpler Transformer baseline and measure first",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

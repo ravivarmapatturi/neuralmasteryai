@@ -1,0 +1,230 @@
+{
+  "slug": "dl-vision-architectures",
+  "title": "Vision Architectures",
+  "summary": "Move beyond whole-image classification to Vision Transformers, Swin windows, YOLO and DETR detectors, IoU/NMS filtering, and pixel-level segmentation.",
+  "minutes": 10,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "From classification to dense prediction",
+      "body": "Image classification collapses spatial maps into one whole-picture label because \"is there a dog?\" ignores location. Self-driving cars and medical scans need dense prediction: bounding boxes around every object or exact masks for every pixel.\n\nKeeping location changes three parts of the model. The backbone exposes intermediate spatial feature maps instead of pooling everything away. A feature pyramid combines fine maps for 20-pixel objects with coarse maps for 500-pixel ones, feeding specialized box or mask heads.",
+      "takeaway": "Dense vision keeps multi-scale spatial feature maps in pyramids rather than pooling location away.",
+      "captions": [
+        "Left: classification pools away coordinates into a single whole-image score.",
+        "Right: detection and segmentation keep multi-scale feature maps intact.",
+        "Feature pyramids pair high-res edges with coarse object-level context."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Image Classification",
+          "tone": "neutral",
+          "items": [
+            "Global pooling drops position",
+            "One class label per image",
+            "Answers 'is a dog present?'"
+          ]
+        },
+        "right": {
+          "title": "Dense Prediction",
+          "tone": "good",
+          "items": [
+            "Preserves spatial layouts",
+            "Feature pyramid tracks scale",
+            "Outputs boxes or pixel masks"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Vision Transformers and the fourth-power cost",
+      "body": "ViT (2020) cuts a 224x224 image into 16x16 patches (196 tokens), projects each 768-value patch, adds position embeddings, and runs global attention. Because every patch attends to every other, cost scales as N^2 = (S/P)^4.\n\nDoubling side length multiplies attention scores 16x: 224px needs 38,416 scores per head, 448px needs 614,656, and 896px jumps to 9,834,496! DeiT solved ViT's data hunger with distillation, Swin restored linear cost via shifted 7x7 local windows, and self-supervised DINOv2/v3 learn strong label-free backbones.",
+      "takeaway": "Global ViT attention grows as (S/P)^4, reaching 9.8M scores at 896px—motivating Swin's shifted local windows.",
+      "captions": [
+        "At 224px (196 patches), global attention computes 38.4K scores per head.",
+        "Doubling image side to 448px multiplies attention cost 16x to 614.7K.",
+        "At 896px (3,136 patches), global scores explode 256x to 9,834.5K per head."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "ViT Scores Per Head (16x16 Patch)",
+        "unit": "K",
+        "bars": [
+          { "label": "224px (196p)", "value": 38.4 },
+          { "label": "448px (784p)", "value": 614.7 },
+          { "label": "896px (3136p)", "value": 9834.5, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Object detection: IoU and non-max suppression",
+      "body": "Object detectors predict a box `(x1, y1, x2, y2)`, class label, and confidence score for an unknown count of objects. Two calculations drive every classic detector.\n\nIntersection over Union (`area(A intersect B) / area(A union B)`) measures box overlap from 0 to 1, grading training matches and COCO mAP across thresholds 0.5 to 0.95. Non-max suppression (NMS) removes duplicate boxes around the same object: sort predictions by score, keep the winner, discard boxes overlapping past a threshold, and repeat.",
+      "takeaway": "IoU scores box overlap (0 to 1), and NMS sorts by confidence to delete duplicate boxes past a threshold.",
+      "captions": [
+        "Detectors propose several overlapping boxes around the same dog.",
+        "Sorting by confidence puts the strongest box (0.92) first.",
+        "IoU measures overlap against the top box, dropping duplicates above threshold."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Predicted Boxes", "sub": "3 dog + 1 cat boxes" },
+          { "label": "Sort by Confidence", "sub": "0.92, 0.88, 0.85, 0.60" },
+          { "label": "Compute IoU Overlap", "sub": "Inter / Union vs best" },
+          { "label": "Drop IoU > 0.5", "sub": "Keep best unique boxes" }
+        ],
+        "packet": "4 boxes"
+      }
+    },
+    {
+      "title": "Detector families: R-CNN, YOLO, and DETR",
+      "body": "Detectors evolved through three families. Two-stage Faster R-CNN (2015) uses a Region Proposal Network to nominate objects first, then classifies and refines each crop. One-stage YOLO (2016) skips proposals to predict boxes directly over a grid at 45 FPS, later using focal loss to tame massive background imbalance.\n\nDETR (2020) eliminated hand-tuned anchors and NMS altogether: 100 learned object queries attend to image features and match ground truth one-to-one via Hungarian matching. RT-DETR and YOLOv10 now bring NMS-free prediction to real time.",
+      "takeaway": "Detectors moved from two-stage proposals (Faster R-CNN) to one-pass grids (YOLO) to NMS-free set queries (DETR).",
+      "captions": [
+        "R-CNN evolved from 1-minute crops to shared-backbone Faster R-CNN.",
+        "YOLO and SSD collapsed detection into one real-time forward pass.",
+        "DETR, RT-DETR, and YOLOv10 match queries one-to-one without NMS."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "2014 R-CNN (2k crops)", "tone": "neutral" },
+          { "label": "2015 Faster R-CNN", "tone": "good" },
+          { "label": "2016 YOLO (45 FPS)", "tone": "good" },
+          { "label": "2020 DETR (Set Match)", "tone": "good" },
+          { "label": "2023+ RT-DETR/YOLOv10", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Running IoU and NMS on dog and cat boxes",
+      "body": "Run our IoU and NMS logic on three overlapping dog detections—scores 0.92 (idx 0), 0.85 (idx 1), 0.60 (idx 2)—plus one cat box scoring 0.88 (idx 3) with threshold 0.5. Sorting by confidence orders them `[0, 3, 1, 2]`.\n\nBox 0 and box 1 share IoU 0.895, far over 0.5, so boxes 1 and 2 are discarded. Cat box 3 has 0 overlap with box 0 and survives, leaving indices `[0, 3]`—matching `torchvision.ops.nms`. Note NMS's flaw: two crowded people overlapping at IoU 0.6 lose the lower-scoring person.",
+      "takeaway": "On our dog-and-cat test, IoU 0.895 drops duplicate dog boxes and leaves [0, 3], though NMS struggles in tight crowds.",
+      "captions": [
+        "Boxes sort by score: 0.92 (dog 0), 0.88 (cat 3), 0.85 (dog 1), 0.60 (dog 2).",
+        "0.92 stays; 0.88 cat has zero overlap so it survives too.",
+        "0.85 (IoU 0.895) and 0.60 overlap dog 0 above 0.5 and get suppressed."
+      ],
+      "scene": {
+        "type": "array",
+        "values": [".92", ".88", ".85", ".60"],
+        "highlight": [0, 1],
+        "pointers": [
+          { "name": "nms", "path": [0, 1, 2, 3] }
+        ]
+      }
+    },
+    {
+      "title": "Pixel segmentation: U-Net, Mask R-CNN, SAM",
+      "body": "Segmentation labels every pixel: semantic (one class per pixel), instance (separate mask per object), or panoptic (both). U-Net pairs a downsampling encoder with an upsampling decoder, adding skip connections across matching resolutions so the decoder merges coarse class meaning with crisp pixel boundaries.\n\nMask R-CNN adds a 28x28 mask branch per detected box, Mask2Former unifies all three tasks using DETR queries, and Meta's Segment Anything (SAM, over 1B masks) segments unseen objects from clicks, boxes, video frames, or text.",
+      "takeaway": "U-Net skip paths preserve crisp boundaries, Mask R-CNN masks each box, and SAM segments any prompt zero-shot.",
+      "captions": [
+        "The U-Net encoder downsamples to low resolution to recognize what objects exist.",
+        "The decoder upsamples back up, but downsampling erased exact pixel edges.",
+        "Skip wires copy high-res encoder maps straight across to sharpen masks."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "e1", "label": "Enc High-Res", "x": -3.1, "y": 1.3, "sub": "sharp edges" },
+          { "id": "e2", "label": "Enc Bottleneck", "x": -1.0, "y": -1.3, "sub": "coarse semantics" },
+          { "id": "d2", "label": "Dec Upsample", "x": 1.0, "y": -1.3, "sub": "grows resolution" },
+          { "id": "d1", "label": "Full Pixel Mask", "x": 3.1, "y": 1.3, "sub": "sharp output" }
+        ],
+        "edges": [
+          ["e1", "e2", "downsample"],
+          ["e2", "d2", "context"],
+          ["d2", "d1", "upsample"],
+          ["e1", "d1", "skip detail"]
+        ],
+        "path": ["e1", "d1"],
+        "packet": "edges"
+      }
+    },
+    {
+      "title": "Choosing the right vision architecture",
+      "body": "Three constraints guide architecture choice: output shape, latency budget, and labeled data size. Pretrained backbones dominate nearly every setup today.\n\nUse fine-tuned ViT or ConvNeXt for general classification (or EfficientNet/MobileNet on small edge hardware). Pick current YOLO or RT-DETR for real-time boxes, DETR models for highest accuracy, U-Net for specialist medical or satellite pixels, Mask R-CNN or Mask2Former for instance/panoptic tasks, and SAM when prompting beats hand-drawing masks.",
+      "takeaway": "Start from a pretrained backbone, then pick YOLO/RT-DETR for real-time boxes, U-Net for specialist masks, or SAM for zero-shot prompts.",
+      "captions": [
+        "Classification runs on pretrained ViT/ConvNeXt or compact MobileNet CNNs.",
+        "Real-time detection picks YOLO or RT-DETR; top accuracy picks DETR.",
+        "Pixel masks choose U-Net, Mask2Former, or zero-shot prompted SAM."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Image Classification",
+            "text": "Pretrained ViT or ConvNeXt; EfficientNet/MobileNet on edge",
+            "tone": "neutral"
+          },
+          {
+            "title": "Real-Time Detection",
+            "text": "Current YOLO models or RT-DETR for fast bounding boxes",
+            "tone": "good"
+          },
+          {
+            "title": "Top-Accuracy Detection",
+            "text": "DETR-family detector on a strong pretrained backbone",
+            "tone": "good"
+          },
+          {
+            "title": "Specialist Segmentation",
+            "text": "U-Net with skip connections for medical or satellite maps",
+            "tone": "neutral"
+          },
+          {
+            "title": "Instance / Panoptic",
+            "text": "Mask R-CNN or unified DETR-style Mask2Former",
+            "tone": "neutral"
+          },
+          {
+            "title": "Zero-Shot Interactive",
+            "text": "SAM family prompted with clicks, boxes, or text",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and when to switch",
+      "body": "Watch three mistakes: forgetting NMS (leaving duplicate detections), raising image resolution without checking the (S/P)^4 global attention blow-up, and tracking classification scores while ignoring IoU and mAP localization errors.\n\nDo not train a plain ViT from scratch on a few thousand images (use pretrained weights or a CNN), avoid global attention on giant images (use Swin), switch to set-prediction detectors in dense crowds, and stick to classification if you never need coordinates.",
+      "takeaway": "Skip global ViTs on tiny datasets or huge images, and switch from NMS to set-prediction in dense crowds.",
+      "captions": [
+        "Avoid training ViT from scratch on tiny data—pretrain or pick a CNN.",
+        "Switch to Swin local windows before scaling images to high resolution.",
+        "Use set-prediction detectors when tight crowds defeat overlap thresholds."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Plain ViT on Small Data",
+            "text": "Use pretrained ViT/DINOv2 or a CNN with built-in locality",
+            "tone": "bad"
+          },
+          {
+            "title": "Global Attn at High Res",
+            "text": "896px costs 9.8M scores/head; use Swin shifted windows",
+            "tone": "warn"
+          },
+          {
+            "title": "NMS in Dense Crowds",
+            "text": "Overlapping people (IoU 0.6) get dropped; use DETR/set head",
+            "tone": "warn"
+          },
+          {
+            "title": "Presence Only? Classify",
+            "text": "Skip detection box labels if 'is it there?' is enough",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

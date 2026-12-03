@@ -1,0 +1,263 @@
+{
+  "slug": "dl-nn-layers-reference",
+  "title": "Neural Network Layers",
+  "summary": "Learn how fifteen reusable PyTorch layers handle tensor shapes, share weights, count parameters, and trade memory for compute.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "03",
+  "moduleTitle": "Training Deep Networks",
+  "moduleSummary": "How normalization, residual paths, clipping, mixed precision, and reusable layers keep deep networks trainable and clear.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Three questions for reading any layer",
+      "body": "Every deep architecture is assembled from roughly fifteen reusable layers. Three questions define each one: what formula it computes, what shapes go in and out, and how many parameters it holds.\n\nPyTorch places batch size B first: `(B, C, H, W)` for vision maps and `(B, T, D)` for sequences. Some layers share weights across positions (convolutions, RNNs, attention projections) so parameter counts stay independent of image or sequence size, while pooling, flatten, dropout, and softmax learn zero weights.",
+      "takeaway": "Reading any layer comes down to its math formula, input/output tensor axes, and whether weights are shared or zero.",
+      "captions": [
+        "Input tensors enter with batch B first: (B, C, H, W) or (B, T, D).",
+        "Each layer transforms values using learned or fixed operations.",
+        "Checking output shapes and parameter counts reveals memory and speed costs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Input Tensor Shape", "sub": "(B,C,H,W) or (B,T,D)" },
+          { "label": "Layer Operation", "sub": "Shared or dense map" },
+          { "label": "Output Tensor Shape", "sub": "Stride & padding check" },
+          { "label": "Params & Compute", "sub": "Memory vs FLOPs cost" }
+        ],
+        "packet": "batch B=8"
+      }
+    },
+    {
+      "title": "Linear, embedding, and flatten blocks",
+      "body": "A Linear layer maps every input feature to every output (`y = Wx + b`), using `d_in * d_out + d_out` parameters. Turning `(8, 512)` into `(8, 256)` costs 131,328 weights; two Linear layers form the transformer FFN holding about two-thirds of all block parameters.\n\nAn Embedding table is a matrix of `V * d` rows indexed by integer token IDs. `Embedding(32000, 512)` holds 16,384,000 weights yet fetches just one row per token instead of multiplying giant one-hot vectors. Flatten reshapes `(B, C, H, W)` to `(B, C*H*W)` with 0 weights.",
+      "takeaway": "Linear layers mix all features densely, while Embedding indexes rows by token ID to skip huge matrix multiplies.",
+      "captions": [
+        "A 32,000-row embedding table stores one 512-dim vector per vocabulary ID.",
+        "Token IDs jump directly to matching rows without multiplying one-hot zeros.",
+        "This makes Embedding huge in RAM (16.38M params) yet nearly free per token."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7"],
+        "highlight": [1, 4, 6],
+        "pointers": [
+          { "name": "tokID", "path": [1, 4, 6, 4] }
+        ]
+      }
+    },
+    {
+      "title": "Convolutional, depthwise, and pooling layers",
+      "body": "Convolutions slide shared `k`-wide filters over time (Conv1d), images (Conv2d), or volumes (Conv3d), preserving size when `k=3, p=1, s=1`. On `(8, 64, 32, 32)`, a full `3x3` Conv2d uses 36,928 weights.\n\nDepthwise Conv2d (`groups=64`) runs one `3x3` filter per channel for just 640 weights, followed by a `1x1` pointwise conv to mix channels. ConvTranspose2d upsamples (`k=2, s=2` doubles height and width), though checkerboard artefacts motivate fixed interpolation plus conv. Pooling downsamples with 0 weights.",
+      "takeaway": "Depthwise convolutions filter each channel separately (640 vs 36,928 params), and pooling summarizes windows with zero weights.",
+      "captions": [
+        "Left: a full 3x3 Conv2d mixes all 64 input and output channels (36,928 weights).",
+        "Right: depthwise Conv2d runs one 3x3 filter per channel for 640 weights.",
+        "Add a cheap 1x1 conv afterward to mix across channels."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Full 3x3 Conv2d (64ch)",
+          "tone": "warn",
+          "items": [
+            "Filter spans all 64 channels",
+            "Formula: 9 * 64 * 64 + 64",
+            "36,928 learned parameters"
+          ]
+        },
+        "right": {
+          "title": "Depthwise Conv2d (g=64)",
+          "tone": "good",
+          "items": [
+            "One 3x3 filter per channel",
+            "Formula: 9 * 64 + 64",
+            "Only 640 learned parameters"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Recurrent layers step across sequences",
+      "body": "Recurrent layers process `(B, T, d_in)` one timestep at a time, updating hidden state `h_t` with shared weights. A plain RNN updates `h_t = tanh(W_x x_t + W_h h_{t-1} + b)`, yet fades over long chains.\n\nLSTM adds a cell state and forget, input, and output gates (`4 * [h(d_in + h) + 2h]` weights): going from `128` to `256` uses 395,264 parameters on `(8, 20, 128)`. GRU merges both states into update and reset gates (`3` sets), using 296,448 weights—three-quarters of LSTM—for constant inference memory per step.",
+      "takeaway": "LSTM (4 gate sets) and GRU (3 gate sets) regulate memory step by step with fixed inference RAM.",
+      "captions": [
+        "Current input x_t and previous state h_{t-1} enter the recurrent gates together.",
+        "Gates choose what old memory to keep and what candidate features to write.",
+        "Updated state h_t exits for step t+1 using 395k (LSTM) or 296k (GRU) weights."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "ht1", "label": "Prev State h_t-1", "x": -3.1, "y": 1.2, "sub": "carries history" },
+          { "id": "xt", "label": "Input Token x_t", "x": -3.1, "y": -1.2, "sub": "step t vector" },
+          { "id": "gates", "label": "Gated Cell", "x": 0.0, "y": 0.0, "sub": "LSTM 4x / GRU 3x" },
+          { "id": "ht", "label": "Next State h_t", "x": 3.1, "y": 0.0, "sub": "(8, 20, 256)" }
+        ],
+        "edges": [
+          ["ht1", "gates", "forget/reset"],
+          ["xt", "gates", "input/cand"],
+          ["gates", "ht", "output"]
+        ],
+        "path": ["ht1", "gates", "ht"],
+        "packet": "h_t"
+      }
+    },
+    {
+      "title": "Attention projections and transformer blocks",
+      "body": "Self-attention projects `(B, T, d)` into Q, K, and V, runs `h` parallel `d/h` heads, and mixes outputs through `W^O`. That takes `4d^2 + 4d` weights—1,050,624 for `d=512, 8 heads`—regardless of head count or length `T`. RoPE injects order with 0 weights.\n\nCross-attention reads K and V from another sequence, such as encoder text or image patches. One full block adds a `4d`-wide FFN (`~8d^2` weights), totaling `~12d^2` (~201M at `d=4096`), while attention's `4 T^2 d` cost passes projections once `T > 2d`.",
+      "takeaway": "Attention weights stay 4d^2 + 4d for any head count or length, yet T x T score compute dominates at long contexts.",
+      "captions": [
+        "RoPE rotates Q and K angles by position using zero learned parameters.",
+        "Four d x d projections (Q, K, V, Out) hold 1,050,624 weights at d=512.",
+        "A 4d FFN adds ~8d^2 weights while T^2 attention dominates long sequence FLOPs."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. RoPE Position Rotation", "sub": "0 learned parameters" },
+          { "label": "2. Linear Q, K, V Maps", "sub": "3d^2 + 3d parameters" },
+          { "label": "3. Scaled T x T Attention", "sub": "4 T^2 d ops across heads" },
+          { "label": "4. Output Projection W^O", "sub": "1d^2 + d (total 4d^2+4d)" },
+          { "label": "5. 4d FFN + Add & Norm", "sub": "~8d^2 params (~12d^2 block)" }
+        ],
+        "packet": "(8,16,512)",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Normalization axes across vision and language",
+      "body": "Every normalization layer standardizes a group of values and applies learned scale and shift, differing only in how values are grouped.\n\nBatchNorm2d(64) averages each channel across the batch and spatial positions (128 weights plus running stats), turning predictions erratic at batch size 1 if `model.eval()` is missed. LayerNorm(512) (1,024 weights), RMSNorm(512) (512 weights, no mean or shift), and GroupNorm(8, 64) (128 weights) normalize inside single examples so train and eval match.",
+      "takeaway": "Pick normalization by grouping axis: BatchNorm uses the batch (differs at eval), while Layer, RMS, and GroupNorm stay per-example.",
+      "captions": [
+        "BatchNorm groups across batch items (2C params) and switches stats at eval.",
+        "LayerNorm (2d) and RMSNorm (d) normalize each token identically in both modes.",
+        "GroupNorm (2C) splits channels within one image for small-batch vision."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["BN", "LN", "RMS", "GN"],
+        "colLabels": ["Grp", "Prm", "Eval"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "Btch" },
+          { "r": 0, "c": 1, "label": "2C" },
+          { "r": 0, "c": 2, "label": "Diff" },
+          { "r": 1, "c": 0, "label": "Exmp" },
+          { "r": 1, "c": 1, "label": "2d" },
+          { "r": 1, "c": 2, "label": "Same" },
+          { "r": 2, "c": 0, "label": "Exmp" },
+          { "r": 2, "c": 1, "label": "d" },
+          { "r": 2, "c": 2, "label": "Same" },
+          { "r": 3, "c": 0, "label": "Grp" },
+          { "r": 3, "c": 1, "label": "2C" },
+          { "r": 3, "c": 2, "label": "Same" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2],
+          [1, 0], [1, 1], [1, 2],
+          [2, 0], [2, 1], [2, 2],
+          [3, 0], [3, 1], [3, 2]
+        ]
+      }
+    },
+    {
+      "title": "Zero-weight utility layers and graph ops",
+      "body": "Several core layers carry zero parameters. Dropout(0.1) masks random units during training and must turn off via `model.eval()`. Softmax normalizes logits into probabilities for classification and attention weights.\n\nReLU, GELU, and SiLU apply elementwise curves with zero weights, while residual wiring `y = x + F(x)` demands matching input and output shapes. For irregular networks instead of grids, GCN, GraphSAGE, and GAT layers aggregate neighbor features using shared weights.",
+      "takeaway": "Zero-parameter ops shape activations and probabilities, while residual paths and graph ops structure data flow.",
+      "captions": [
+        "Dropout and Softmax shape training noise and probabilities with 0 weights.",
+        "Residual skips lock block widths together so input x adds straight to F(x).",
+        "Graph layers extend shared weight transforms from pixel grids to arbitrary edges."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Dropout(0.1) - 0 Params",
+            "text": "Drops units at train time; turn off via model.eval()",
+            "tone": "warn"
+          },
+          {
+            "title": "Softmax & Activations",
+            "text": "Probabilities and ReLU/GELU/SiLU curves add 0 weights",
+            "tone": "neutral"
+          },
+          {
+            "title": "Residual y = x + F(x)",
+            "text": "Wiring pattern requiring matching input and output shapes",
+            "tone": "good"
+          },
+          {
+            "title": "Graph Layers (GCN/GAT)",
+            "text": "Aggregate irregular node neighbors with shared weights",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "PyTorch parameter counts versus real compute",
+      "body": "Running all 15 layers on batch `B=8` in PyTorch 2.5 confirms the parameter formulas—and reveals a trap: weights measure RAM, not speed.\n\n`Embedding(32000, 512)` holds 16,384,000 weights (more than every other layer combined) yet indexes just one row per token. Meanwhile, a 1,792-parameter `Conv2d(3, 64, k=3)` slides across a `32x32` grid for ~1.8M multiply-adds, and `MultiheadAttention(512, 8)` (1,050,624 weights) slows down quadratically with `T`.",
+      "takeaway": "Parameter count predicts weight memory, whereas compute depends on how many positions reuse each weight.",
+      "captions": [
+        "MultiheadAttention(512) leads compute-heavy layers at 1,051K weights (Embed is 16.38M).",
+        "LSTM (395K), GRU (296K), and Linear (131K) scale with channel dimensions.",
+        "Depthwise Conv2d drops all the way down to 0.64K (640) weights."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Checked Weights (K, B=8; Embed=16.38M)",
+        "unit": "K",
+        "bars": [
+          { "label": "MHA 512", "value": 1051, "highlight": true },
+          { "label": "LSTM 256", "value": 395 },
+          { "label": "GRU 256", "value": 296 },
+          { "label": "Linear 512", "value": 131 },
+          { "label": "Conv1d k5", "value": 41 },
+          { "label": "ConvT 2x2", "value": 8.2 },
+          { "label": "Conv2d 3x3", "value": 1.8 },
+          { "label": "DWConv 3x3", "value": 0.6, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and layer alternatives",
+      "body": "Three habits prevent most bugs: write expected tensor shapes next to every layer, use depthwise separable blocks when full convs multiply channels unnecessarily, and budget training memory for activations and optimizer states rather than weights alone.\n\nSwap poorly matched layers cleanly: use Conv2d instead of Linear on raw pixels, GroupNorm or LayerNorm instead of BatchNorm on tiny batches, interpolation plus conv to stop checkerboard artefacts, attention over LSTMs for fast long-sequence training, and global average pooling over Flatten.",
+      "takeaway": "Match each layer to your tensor structure, batch size, and image-size flexibility instead of defaulting to dense or BatchNorm layers.",
+      "captions": [
+        "Swap Linear on pixels for Conv2d and Flatten for global average pooling.",
+        "Replace BatchNorm on small batches and transposed convs with cleaner alternatives.",
+        "Budget RAM for activations and optimizer state, not just model weights."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Pixels -> Use Conv2d",
+            "text": "Convolutions exploit 2D locality with far fewer weights",
+            "tone": "good"
+          },
+          {
+            "title": "Small Batch -> Layer/Group",
+            "text": "BatchNorm noise breaks tiny batches and sequences",
+            "tone": "warn"
+          },
+          {
+            "title": "Checkerboard -> Interp",
+            "text": "Fixed resize + conv avoids ConvTranspose artefacts",
+            "tone": "bad"
+          },
+          {
+            "title": "Any Size -> Avg Pool",
+            "text": "Replaces Flatten so CNN heads handle variable images",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

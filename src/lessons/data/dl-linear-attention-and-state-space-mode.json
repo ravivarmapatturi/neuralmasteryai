@@ -1,0 +1,209 @@
+{
+  "slug": "dl-linear-attention-and-state-space-mode",
+  "title": "Linear Attention & Mamba",
+  "summary": "See how associative kernel math and Mamba's selective state-space recurrence cut quadratic attention to linear time, and why hybrids keep full attention for exact recall.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Why 10,000 tokens cost 100 million scores",
+      "body": "Standard attention compares every token with every other token. On a 1,000-token sequence, that creates 1,000,000 pair scores; double length to 2,000 and it hits 4,000,000; reach 10,000 tokens and a single layer builds 100,000,000 scores.\n\nLinear attention and state-space models fix that quadratic growth the same way: instead of saving every past token to re-compare against, compress history into one fixed-size running summary updated token by token.",
+      "takeaway": "Quadratic attention grows to 100M pair scores at 10,000 tokens, motivating fixed-size state compression.",
+      "captions": [
+        "At 1,000 tokens, attention scores 1M token pairs per head.",
+        "Doubling length to 2,000 multiplies pair comparisons 4x to 4M.",
+        "At 10,000 tokens, pair scores jump 100x to 100 million."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Attention Pair Scores (Millions)",
+        "unit": "M",
+        "bars": [
+          { "label": "1,000 tok", "value": 1 },
+          { "label": "2,000 tok", "value": 4 },
+          { "label": "10,000 tok", "value": 100, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Reordering matrix multiplication with kernels",
+      "body": "Softmax forces standard attention `(Q K^T) V` to materialize the full `n x n` score matrix before multiplying `V`. Katharopoulos et al. (2020) replace softmax with a positive kernel feature map `phi(x) = elu(x) + 1`, turning the product associative: `(phi(Q) phi(K)^T) V = phi(Q) (phi(K)^T V)`.\n\nComputing `phi(K)^T V` first builds a compact `d x d` matrix whose size ignores sequence length `n`. Cost drops from `O(n^2 d)` to `O(n d^2)`, delivering up to 4000x faster generation on very long texts, though flatter weights blur sharp lookups.",
+      "takeaway": "Replacing softmax with a positive kernel lets phi(K)^T V run first as a d x d matrix, cutting cost to O(n d^2).",
+      "captions": [
+        "Left: softmax forces building the full n x n matrix first (O(n^2 d)).",
+        "Right: associative grouping builds a small d x d summary first (O(n d^2)).",
+        "Size depends only on model width d, speeding up long generation up to 4000x."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Softmax (Q K^T) V",
+          "tone": "bad",
+          "items": [
+            "Must build n x n scores first",
+            "100M scores at 10,000 tokens",
+            "O(n^2 d) time and cache growth"
+          ]
+        },
+        "right": {
+          "title": "Linear phi(Q)(phiK^T V)",
+          "tone": "good",
+          "items": [
+            "Computes d x d matrix first",
+            "Size never grows with length n",
+            "O(n d^2), up to 4000x faster"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Linear attention seen as a running recurrence",
+      "body": "That associative regrouping also turns autoregressive generation into an RNN step. Maintain one running `d x d` matrix `S_i = S_{i-1} + phi(k_i) v_i^T` and a running normalizer `z_i = z_{i-1} + phi(k_i)`.\n\nTo generate token `i`, compute `y_i = (phi(q_i)^T S_i) / (phi(q_i)^T z_i)`. Token 10,000 costs the exact same compute and memory as token 10, eliminating standard attention's growing KV cache—at the price that `S_i` blurs every past token into one sum.",
+      "takeaway": "Autoregressive linear attention updates a constant-size d x d state S_i so token 10,000 costs the same as token 10.",
+      "captions": [
+        "Each token maps to query, key, and value through phi(x) = elu(x) + 1.",
+        "Outer product phi(k_i) v_i^T adds straight into fixed state S_i.",
+        "Query phi(q_i) reads S_i and z_i in constant time without a growing KV cache."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Token x_i -> q, k, v", "sub": "Map via phi = elu + 1" },
+          { "label": "Update State S_i", "sub": "S_{i-1} + phi(k) v^T" },
+          { "label": "Update Norm z_i", "sub": "z_{i-1} + phi(k)" },
+          { "label": "Output y_i", "sub": "Constant d x d RAM" }
+        ],
+        "packet": "token 10k"
+      }
+    },
+    {
+      "title": "State-space models and Mamba's selective scan",
+      "body": "Classical state-space models discretize `h'(t) = A h(t) + B x(t)` into `h_t = A_bar h_{t-1} + B_bar x_t` and `y_t = C h_t`. Earlier S4 fixed `A`, `B`, and `C` so training ran as a global convolution, yet fixed filters lacked content-based reasoning to tell important tokens from filler.\n\nMamba (S6, Gu & Dao 2023) makes `B`, `C`, and step size `Delta` functions of `x_t`. That breaks the global convolution shortcut, so Mamba uses a hardware-aware parallel scan fused in GPU SRAM—reaching linear scaling, up to 5x higher throughput, and a 3B model matching Transformers twice its size.",
+      "takeaway": "Mamba makes B, C, and Delta depend on x_t for content-aware selection, trained fast via fused GPU parallel scans.",
+      "captions": [
+        "Token x_t feeds both the state update and Mamba's selection gates.",
+        "Dynamic B, C, and Delta let the model linger on key words or skip filler.",
+        "A fused GPU parallel scan trains this input-dependent recurrence in linear time."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "xt", "label": "Token Input x_t", "x": -3.1, "y": 0.0, "sub": "drives selection" },
+          { "id": "sel", "label": "Select B, C, Delta", "x": -0.7, "y": 1.3, "sub": "content-aware filter" },
+          { "id": "ht", "label": "Hidden State h_t", "x": 1.3, "y": 0.0, "sub": "A_bar h + B_bar x" },
+          { "id": "yt", "label": "Output y_t", "x": 3.3, "y": 0.0, "sub": "C h_t readout" }
+        ],
+        "edges": [
+          ["xt", "sel", "linear proj"],
+          ["sel", "ht", "keep or skip"],
+          ["xt", "ht", "B_bar x_t"],
+          ["ht", "yt", "C h_t"]
+        ],
+        "path": ["xt", "sel", "ht", "yt"],
+        "packet": "x_t"
+      }
+    },
+    {
+      "title": "The trade-off: compression vs. exact recall",
+      "body": "Every fixed-size state pays for speed the same way: lossy compression. Jelassi et al. (ICML 2024) proved a 2-layer Transformer can copy strings of exponential length, whereas any fixed latent state of size `N` is mathematically capped at `O(N)` information.\n\nExperiments confirmed that Mamba-family models trail Pythia Transformers sharply on exact copying and retrieval. Attention keeps an uncompressed KV cache so it can fetch token 47 intact; SSMs compress everything into one finite summary.",
+      "takeaway": "Fixed-size states hold at most O(N) bits, so SSMs lose to attention on exact long-range copying.",
+      "captions": [
+        "Tokens stream into a fixed 4-slot state container one by one.",
+        "Once the state fills up, new facts push earlier exact details out.",
+        "Uncompressed KV caches avoid eviction, trading higher RAM for exact recall."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Fixed Latent State (N slots)",
+        "slots": 4,
+        "items": [
+          { "label": "Tok 1: user" },
+          { "label": "Tok 2: key" },
+          { "label": "Tok 3: fact" },
+          { "label": "Tok 4: pin" },
+          { "label": "Tok 5: code" },
+          { "label": "Tok 6: date" }
+        ]
+      }
+    },
+    {
+      "title": "The delta rule edits memory in place",
+      "body": "Plain linear attention updates `S_t = S_{t-1} + k_t v_t^T`, only adding—so writing a new value under an existing key mixes old and new together. DeltaNet (Schlag et al., 2021) first reads what `S_{t-1}` returns for `k_t`, then writes only the difference: `S_t = (I - beta_t k_t k_t^T) S_{t-1} + beta_t k_t v_t^T`.\n\nGated DeltaNet and Kimi Delta Attention add decay `alpha_t` so stale entries fade. Kimi Linear (48B) matched full attention while cutting KV cache use by up to 75%, and Kimi K3 (2026) puts KDA in 69 of 93 layers.",
+      "takeaway": "The delta rule erases the old value along key k_t before writing the correction, making fixed state editable.",
+      "captions": [
+        "First read what state S_{t-1} currently associates with key k_t.",
+        "Subtract that estimate from target v_t and decay stale entries by alpha_t.",
+        "Write the corrected fact into S_t without adding unbounded KV memory."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Query Current State", "sub": "Read S_{t-1}^T k_t" },
+          { "label": "2. Compute Value Error", "sub": "v_t - S_{t-1}^T k_t" },
+          { "label": "3. Erase & Decay Old Key", "sub": "(I - beta k k^T) alpha S" },
+          { "label": "4. Write Updated Correction", "sub": "+ beta k_t v_t^T in place" }
+        ],
+        "packet": "edit key",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Hybrid models pair SSMs with attention",
+      "body": "Instead of betting everything on one mechanism, modern hybrid architectures interleave fast recurrent or linear layers with occasional attention layers. Cheap constant-memory layers handle broad context mixing, while attention layers give exact retrieval.\n\nAI21's Jamba alternates Transformer, Mamba, and MoE blocks to support 256K context on a single 80GB GPU. DeepMind's Griffin (RecurrentGemma) mixes gated linear recurrence (RG-LRU) with local sliding-window attention, matching Llama-2 quality using 6x fewer training tokens.",
+      "takeaway": "Hybrids like Jamba, Griffin, and Kimi mix many cheap SSM/linear layers with occasional attention layers for recall.",
+      "captions": [
+        "The layer stack steps across three cheap SSM/linear mixing layers in a row.",
+        "Every fourth layer runs attention to retrieve exact past details.",
+        "This ratio captures high recall while slashing KV cache memory."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["SSM", "SSM", "SSM", "ATTN", "SSM", "SSM", "SSM", "ATTN"],
+        "highlight": [3, 7],
+        "pointers": [
+          { "name": "layer", "path": [0, 1, 2, 3, 4, 5, 6, 7] }
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and where each model fits",
+      "body": "Avoid three traps: assuming kernel linear attention equals softmax sharpness, treating pure SSMs as full attention replacements on exact copy tasks, or trusting O(n) notation without benchmarking real GPU kernels.\n\nUse standard attention when exact long-range retrieval matters at moderate length, pure linear or SSM models for ultra-long streaming where KV RAM breaks, and hybrids like Jamba or Griffin to balance both—or stick with the simpler baseline when quadratic cost isn't yet your bottleneck.",
+      "takeaway": "Pick full attention for sharp recall, SSMs for ultra-long streams, hybrids for both, or stay simple if cost is fine.",
+      "captions": [
+        "Kernel linear attention blurs sharp lookups; benchmark exact recall tasks.",
+        "Keep full attention when exact copying or moderate-length reasoning rules.",
+        "Measure real GPU speed and quality before adding hybrid complexity."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Sharp Needle Retrieval",
+            "text": "Keep softmax attention when exact token recall dominates",
+            "tone": "good"
+          },
+          {
+            "title": "Ultra-Long Streams",
+            "text": "Pure linear or Mamba SSMs keep step RAM constant",
+            "tone": "good"
+          },
+          {
+            "title": "Kernel != Softmax Match",
+            "text": "Big-O linear speed still trades off sharp similarity focus",
+            "tone": "warn"
+          },
+          {
+            "title": "No Bottleneck Yet?",
+            "text": "Start with a simpler baseline and measure on hardware",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

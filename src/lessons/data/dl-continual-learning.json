@@ -1,0 +1,231 @@
+{
+  "slug": "dl-continual-learning",
+  "title": "Continual Learning",
+  "summary": "Understand why training sequentially causes catastrophic forgetting, how EWC, replay, and adapters protect earlier skills, and how continual updates work for LLMs.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 6,
+  "steps": [
+    {
+      "title": "Why sequential training erases old tasks",
+      "body": "Real models rarely train once and freeze forever: fraud detectors see new scams and language models receive updated docs. Yet training sequentially on Task B using only Task B's data rapidly wrecks Task A—a failure called catastrophic forgetting.\n\nIn our digit experiment, a small net learns Task A to 0.92 accuracy, then learns shuffled-pixel Task B—dropping Task A down to 0.39. Because Task B's gradient ignores Task A, shared weights get overwritten. Settings range from task-incremental (task ID given) and domain-incremental to class-incremental (hardest, no task ID).",
+      "takeaway": "Training on Task B minimizes only Task B's loss, overwriting shared weights until Task A collapses from 0.92 to 0.39.",
+      "captions": [
+        "The model first trains on Task A digits and reaches 0.92 accuracy.",
+        "Next, gradients from Task B move shared weights without checking Task A.",
+        "Task A drops to 0.39 while Task B reaches 0.91—catastrophic forgetting."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Task A hits 0.92", "tone": "good" },
+          { "label": "Train on Task B only", "tone": "warn" },
+          { "label": "Shared weights shift", "tone": "bad" },
+          { "label": "Task A falls to 0.39", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Balancing stability against plasticity",
+      "body": "Every continual-learning method navigates the stability-plasticity trade-off. Stability preserves what the model already learned; plasticity lets it adapt cleanly to new data.\n\nFreeze every weight and you keep 0.92 on Task A while learning nothing on Task B. Let every weight move freely and Task B hits 0.91 while Task A collapses to 0.39. We measure success via forgetting (accuracy lost on Task A) and forward transfer, compared against joint training on all data together (0.91 on A, 0.93 on B) as the upper bound.",
+      "takeaway": "Continual learning balances stability (retaining old tasks) and plasticity (learning new ones) below the joint-training ceiling.",
+      "captions": [
+        "Left: total stability freezes weights so Task A holds 0.92 while B stalls.",
+        "Right: unchecked plasticity learns Task B (0.91) and erases Task A (0.39).",
+        "Joint training on both sets at once (0.91 / 0.93) marks the upper ceiling."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Max Stability (Frozen)",
+          "tone": "warn",
+          "items": [
+            "Task A stays intact at 0.92",
+            "Weights refuse new updates",
+            "Fails to adapt to Task B"
+          ]
+        },
+        "right": {
+          "title": "Max Plasticity (Naive)",
+          "tone": "bad",
+          "items": [
+            "Learns Task B up to 0.91",
+            "Overwrites shared Task A paths",
+            "Task A plunges down to 0.39"
+          ]
+        }
+      }
+    },
+    {
+      "title": "EWC anchors key weights with elastic springs",
+      "body": "Regularization methods train on Task B alone while penalizing changes to weights vital for Task A. Elastic Weight Consolidation (EWC, Kirkpatrick et al., 2017) scores each weight's importance using the diagonal Fisher information `F_i`—how sharply Task A's log-likelihood reacts when `theta_i` shifts.\n\nTask B minimizes `L_B(theta) + (lambda/2) sum F_i (theta_i - theta*_A,i)^2`, acting like springs of varying stiffness tied to Task A's solution. However, diagonal Fisher ignores weight interactions and loses precision across many tasks; Learning without Forgetting uses output distillation instead.",
+      "takeaway": "EWC penalizes shifts in Task A's high-Fisher weights with quadratic springs while letting low-importance weights adapt.",
+      "captions": [
+        "Task B gradients pull on both weights during the new training run.",
+        "High-Fisher weight stays pinned near anchor theta*_A by a stiff spring.",
+        "Low-Fisher weight moves freely to adapt to Task B."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "lossB", "label": "Task B Gradient", "x": -3.1, "y": 0.0, "sub": "minimizes L_B" },
+          { "id": "w1", "label": "Key Weight (Hi F)", "x": -0.2, "y": 1.3, "sub": "stiff EWC pull" },
+          { "id": "w2", "label": "Free Weight (Lo F)", "x": -0.2, "y": -1.3, "sub": "low Fisher score" },
+          { "id": "anc", "label": "Anchor theta*_A", "x": 2.9, "y": 1.3, "sub": "pins key weight" },
+          { "id": "upd", "label": "Task B Adaptation", "x": 2.9, "y": -1.3, "sub": "learns new rule" }
+        ],
+        "edges": [
+          ["lossB", "w1", "resisted"],
+          ["anc", "w1", "Fisher spring"],
+          ["lossB", "w2", "pushes"],
+          ["w2", "upd", "updates freely"]
+        ],
+        "path": ["lossB", "w2", "upd"],
+        "packet": "grad B"
+      }
+    },
+    {
+      "title": "Replay mixes small old buffers into new batches",
+      "body": "Replay takes a blunt, highly effective approach: keep a tiny buffer of Task A examples—often 5% via random reservoir sampling—and mix them into every Task B training batch so Task A's loss actively pushes back against forgetting.\n\nWhen privacy or retention rules prohibit saving old user data, generative replay trains a generator to sample synthetic Task A examples instead (or GEM/A-GEM projects Task B gradients to avoid hurting the buffer). Replay usually beats regularization per unit of effort, costing mainly buffer memory.",
+      "takeaway": "Mixing even 5% of saved (or generated) Task A samples into Task B batches directly resists forgetting.",
+      "captions": [
+        "A small fixed-capacity buffer retains representative examples from Task A.",
+        "Older items get replaced via reservoir sampling when capacity fills.",
+        "Mixing buffered samples into Task B batches protects earlier accuracy."
+      ],
+      "scene": {
+        "type": "stack",
+        "title": "Replay Buffer (5% = 70 Task-A Items)",
+        "slots": 4,
+        "items": [
+          { "label": "A: digit 3" },
+          { "label": "A: digit 7" },
+          { "label": "A: digit 1" },
+          { "label": "A: digit 8" },
+          { "label": "A: digit 4" },
+          { "label": "A: digit 9" }
+        ]
+      }
+    },
+    {
+      "title": "Parameter isolation separates weights per task",
+      "body": "Parameter isolation prevents interference altogether by never modifying Task A's weights during Task B training.\n\nProgressive networks (2016) freeze old layer columns and wire new columns alongside them. Masking methods like PackNet and HAT lock a subset of weights per task, while modern adapter setups freeze a shared base model and train lightweight per-task modules such as LoRA. Forgetting drops to zero, though total model size grows with tasks and inference usually requires knowing which task an input belongs to.",
+      "takeaway": "Freezing base weights and adding per-task columns, masks, or LoRA adapters yields zero forgetting at extra storage cost.",
+      "captions": [
+        "The shared pretrained base stays completely frozen after initial training.",
+        "Task A keeps its own frozen adapter so earlier skills cannot degrade.",
+        "Task B learns inside a separate LoRA adapter selected at inference."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Frozen Shared Base", "sub": "Weights locked against drift" },
+          { "label": "2. Task A Adapter (Frozen)", "sub": "Zero interference from Task B" },
+          { "label": "3. Task B LoRA Adapter", "sub": "Learns new task deltas only" },
+          { "label": "4. Task Identity Router", "sub": "Selects active task adapter" }
+        ],
+        "packet": "task B",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Measured forgetting on handwritten digits",
+      "body": "Measure all methods on a 64->128->10 network trained first on 1,400 digit images (Task A: 0.92), then 600 steps on the same digits with 64 pixels shuffled (Task B).\n\nNaive sequential training sinks Task A to 0.39 (Task B: 0.91). EWC (strength 2,000) preserves Task A at 0.76 while dipping Task B to 0.86—making the stability-plasticity trade visible in two numbers. Replaying just 70 Task A samples (5%) achieves 0.82 on Task A and 0.91 on Task B, closest to joint training's 0.91 / 0.93 ceiling.",
+      "takeaway": "On shuffled digits, Task A drops to 0.39 naively, holds 0.76 with EWC, and reaches 0.82 with 5% replay (vs 0.91 joint).",
+      "captions": [
+        "Naive sequential training collapses Task A accuracy from 0.92 down to 0.39.",
+        "EWC recovers Task A to 0.76 (paying a 0.05 drop on Task B plasticity).",
+        "Replay of just 70 samples (5%) holds Task A at 0.82 and Task B at 0.91."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Task A Accuracy After Task B",
+        "bars": [
+          { "label": "Naive", "value": 0.39 },
+          { "label": "EWC", "value": 0.76 },
+          { "label": "Replay 5%", "value": 0.82, "highlight": true },
+          { "label": "Joint Max", "value": 0.91, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Continual learning for large language models",
+      "body": "Large language models undergo repeated updates—continued pretraining, instruction rounds, domain tuning, and safety fixes—without the full original corpus. Weight-importance penalties like EWC struggle here because LLM superposition packs many skills into each shared weight.\n\nFive practices hold up at scale: mix a few percent of general pretraining or instruction data into updates, re-warm to a lower peak learning rate, use LoRA adapters (\"learn less, forget less\"), prefer on-policy RL over heavy SFT, and use RAG instead of training for changing facts.",
+      "takeaway": "LLMs resist forgetting through general data mixing, low re-warmed learning rates, LoRA adapters, on-policy RL, and RAG for facts.",
+      "captions": [
+        "Mix a few percent of general data into continued pretraining and SFT batches.",
+        "Use lower re-warmed learning rates, LoRA adapters, and on-policy RL.",
+        "Store rapidly changing facts in RAG prompts instead of overwriting weights."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "General Data Mixing",
+            "text": "Mix a few percent of prior pretraining/instruction data",
+            "tone": "good"
+          },
+          {
+            "title": "Lower Re-Warmed LR",
+            "text": "Keep peak learning rate below original pretraining",
+            "tone": "neutral"
+          },
+          {
+            "title": "LoRA Adapters",
+            "text": "Updates fewer weights: learns less and forgets less",
+            "tone": "good"
+          },
+          {
+            "title": "On-Policy RL Tuning",
+            "text": "Moves output distribution less than supervised fine-tuning",
+            "tone": "neutral"
+          },
+          {
+            "title": "RAG for New Facts",
+            "text": "Injects facts in prompts with zero weight forgetting",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Choosing an approach and avoiding mistakes",
+      "body": "Pick your tool from practical limits. If old examples are allowed, use replay; if retention rules bar saving data, try generative replay, distillation, or EWC. Use parameter isolation for few known tasks (useless in class-incremental streams), RAG for changing facts, and joint retraining whenever compute allows.\n\nNever report only new-task accuracy—always track an accuracy matrix across prior tasks, verify data-retention compliance before saving buffers, and avoid EWC on huge multi-update LLMs.",
+      "takeaway": "Track an accuracy matrix across all past tasks, pick replay or adapters by constraints, and use RAG or joint training when they fit.",
+      "captions": [
+        "Always grade a matrix across past tasks rather than just the latest task.",
+        "Check privacy retention limits before saving experience replay buffers.",
+        "Retrain jointly if affordable, or keep changing facts inside RAG prompts."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Grade All Tasks Matrix",
+            "text": "Check Task A retention too, not only Task B accuracy",
+            "tone": "bad"
+          },
+          {
+            "title": "Can Keep Old Data? Replay",
+            "text": "5% buffer works best if privacy retention permits it",
+            "tone": "good"
+          },
+          {
+            "title": "Open Stream? Skip Adapters",
+            "text": "Adapters grow linearly and fail without task IDs",
+            "tone": "warn"
+          },
+          {
+            "title": "All Data + Compute? Joint",
+            "text": "Retraining jointly beats every continual workaround",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

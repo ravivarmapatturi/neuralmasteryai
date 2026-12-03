@@ -1,0 +1,257 @@
+{
+  "slug": "dl-training-deep-networks",
+  "title": "Training Deep Networks",
+  "summary": "Learn why gradients vanish or explode across fifty layers and how normalization, residual wires, clipping, and mixed precision keep deep training steady.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "03",
+  "moduleTitle": "Training Deep Networks",
+  "moduleSummary": "How normalization, residual paths, clipping, mixed precision, and reusable layers keep deep networks trainable and clear.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Why depth needs gradient protection",
+      "body": "A wide single hidden layer can approximate smooth functions in theory, yet needs exponentially more units than a deep stack. Deep models build features out of features, turning edges into objects or tokens into sentence structure.\n\nThe price is backprop across fifty layers. Error signals must travel backward from layer 50 to layer 1, and without protection they shrink to zero or blow up. In our 50-layer experiment below, residual wires and LayerNorm hold gradient norms steady between 3.44 and 4.80.",
+      "takeaway": "Depth reuses features efficiently, provided normalization and residual paths protect gradients all the way to layer 1.",
+      "captions": [
+        "Left: a plain 50-layer chain shrinks or blows up signals before layer 1.",
+        "Right: LayerNorm and residual skips keep gradients balanced across depth.",
+        "Measured norms stay between 3.44 and 4.80 across all fifty layers."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Plain 50-Layer Chain",
+          "tone": "bad",
+          "items": [
+            "Gradient multiplies 49 times",
+            "Sigmoid drops to 0.00 at L1",
+            "Early layers stop learning"
+          ]
+        },
+        "right": {
+          "title": "Normalized + Residual",
+          "tone": "good",
+          "items": [
+            "Identity wire bypasses weights",
+            "LayerNorm stabilizes inputs",
+            "Norms hold at 3.44 to 4.80"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The gradient is a 49-step product",
+      "body": "In a plain network where each layer computes h_l = phi(W_l h_{l-1}), the chain rule multiplies one Jacobian per layer from the loss back to layer 1. Each factor multiplies the activation slope phi' by the weight matrix W_l.\n\nRepeating a small factor compounds fast. If each layer scales gradients by a = 0.8 across 50 layers, 0.8^49 shrinks to 0.000018. With sigmoid (slope at most 0.25), 20 layers drop gradients to 10^-12. Scale by 1.2 instead and 1.2^49 explodes to 7,600, throwing weights to NaN.",
+      "takeaway": "Multiplying 49 layer Jacobians compounds tiny per-layer drifts into vanishing or exploding gradients.",
+      "captions": [
+        "Forward activations flow from layer 1 up to the loss at layer 50.",
+        "Backprop multiplies the error by each layer's slope and weight matrix.",
+        "Forty-nine small factors crush or blow up the update at layer 1."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Layer 1 Weights", "sub": "Gets 49th product" },
+          { "label": "Layer 25 Jacobian", "sub": "diag(phi') * W" },
+          { "label": "Layer 50 Output", "sub": "Starts backprop" },
+          { "label": "Loss Score", "sub": "0.8^49 or 1.2^49 drift" }
+        ],
+        "packet": "forward",
+        "returnPacket": "grad prod"
+      }
+    },
+    {
+      "title": "Normalization keeps activation scale steady",
+      "body": "He and Xavier initialization only set a clean scale at step 0. Once weights update, lower layers shift and hand a layer inputs with standard deviation 7 instead of 1. Normalization standardizes each group using its mean and spread, then applies learned gamma and beta.\n\nThe variants differ in which values share statistics. BatchNorm averages across 64 or 256 batch examples and needs running stats via model.eval(). LayerNorm and RMSNorm normalize each single example, fitting variable-length transformers.",
+      "takeaway": "Normalization resets drifting activation scales; BatchNorm uses batch axes while LayerNorm and RMSNorm use one example.",
+      "captions": [
+        "BatchNorm computes channel stats across the batch and uses running averages at eval.",
+        "LayerNorm standardizes all features inside each token independently.",
+        "RMSNorm drops mean subtraction and beta, powering Llama, Qwen, and Mistral."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "BatchNorm (2015)",
+            "text": "Stats across 64-256 batch items; needs model.eval() at test",
+            "tone": "warn"
+          },
+          {
+            "title": "LayerNorm (2016)",
+            "text": "Normalizes each example alone; identical in train and eval",
+            "tone": "good"
+          },
+          {
+            "title": "RMSNorm (2019)",
+            "text": "Divides by root-mean-square only; saves compute in LLMs",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Residual wires bypass the chain",
+      "body": "Even with BatchNorm, researchers found a 56-layer plain network had worse training error than a 20-layer one. ResNets fixed this optimization trap in 2015 by changing y = F(x) to y = x + F(x), letting inputs skip straight over each block.\n\nDifferentiate y and you get I + dF/dx. Expanding that across 50 blocks leaves a pure identity term I running straight from the loss to layer 1 through zero weight matrices. ResNets reached 152 and 1,001 layers, and pre-norm keeps residual variance calm.",
+      "takeaway": "Adding y = x + F(x) creates an untouched identity highway so gradients reach layer 1 intact.",
+      "captions": [
+        "Inputs split into two routes: the direct identity wire and the sub-layer branch.",
+        "Pre-norm stabilizes the input entering F(x) before adding back to the stream.",
+        "During backprop, gradients ride the direct I path straight to early layers."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "in", "label": "Input Stream x", "x": -3.1, "y": 0.0, "sub": "enters block" },
+          { "id": "norm", "label": "Pre-LayerNorm", "x": -1.0, "y": 1.3, "sub": "steady std" },
+          { "id": "fx", "label": "Sub-Layer F(x)", "x": 1.2, "y": 1.3, "sub": "learns delta" },
+          { "id": "add", "label": "Add x + F(x)", "x": 3.1, "y": 0.0, "sub": "merges stream" }
+        ],
+        "edges": [
+          ["in", "add", "identity I"],
+          ["in", "norm"],
+          ["norm", "fx"],
+          ["fx", "add", "residual"]
+        ],
+        "path": ["in", "add"],
+        "packet": "grad I"
+      }
+    },
+    {
+      "title": "Measured gradients across 50 layers",
+      "body": "We can measure all four setups on a 50-layer, 256-wide network with batch size 64 in PyTorch. With sigmoid and std 0.05, layer 50 starts at 0.525, layer 25 drops to 6.02e-19, and layer 1 hits exact float32 zero.\n\nWith oversized tanh (std 0.15), gradients explode to 30,600 at layer 1—nearly 50,000 times larger than layer 50's 0.625. ReLU with He initialization keeps layer 1 alive at 0.487 versus 3.49 at layer 50. Adding residuals (scaled by 1/sqrt(50)) and LayerNorm keeps norms flat: 4.80, 4.03, and 3.44.",
+      "takeaway": "In a 50-layer test, sigmoid underflows to 0 and big tanh explodes to 30,600, while residuals plus LayerNorm hold 4.80 to 3.44.",
+      "captions": [
+        "Row 1 (sigmoid): gradients collapse from 0.53 at layer 50 down to 0.00 at layer 1.",
+        "Row 2 (tanh 0.15): layer 1 explodes to 3.06e4 (3e4), wrecking any shared step size.",
+        "Rows 3-4: ReLU He stays usable, and Residual + LN holds 4.80, 4.03, and 3.44."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["Sigm", "Tanh+", "ReLU", "ResLN"],
+        "colLabels": ["L1", "L25", "L50"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "0.00" },
+          { "r": 0, "c": 1, "label": "~0" },
+          { "r": 0, "c": 2, "label": "0.53" },
+          { "r": 1, "c": 0, "label": "3e4" },
+          { "r": 1, "c": 1, "label": "130" },
+          { "r": 1, "c": 2, "label": "0.63" },
+          { "r": 2, "c": 0, "label": "0.49" },
+          { "r": 2, "c": 1, "label": "1.35" },
+          { "r": 2, "c": 2, "label": "3.49" },
+          { "r": 3, "c": 0, "label": "4.80" },
+          { "r": 3, "c": 1, "label": "4.03" },
+          { "r": 3, "c": 2, "label": "3.44" }
+        ],
+        "order": [
+          [0, 2], [0, 1], [0, 0],
+          [1, 2], [1, 1], [1, 0],
+          [2, 2], [2, 1], [2, 0],
+          [3, 2], [3, 1], [3, 0]
+        ]
+      }
+    },
+    {
+      "title": "Regularization stops networks from memorizing",
+      "body": "Once gradients flow cleanly, deep networks often carry more parameters than training examples and happily memorize noise. Regularization pushes weights toward general patterns.\n\nDropout zeroes activations with probability p during training and scales survivors by 1/(1-p), turning off at inference. Older dense layers used p up to 0.5, Transformers often use 0.1, and large single-pass language models use 0 because tokens rarely repeat. Pair this with AdamW weight decay and image crops or flips where data is scarce.",
+      "takeaway": "Use dropout, decoupled weight decay, and data augmentation to stop wide networks from memorizing noise.",
+      "captions": [
+        "Older dense layers often dropped 50% of activations during training.",
+        "Transformers trim dropout to 10% alongside AdamW weight decay.",
+        "Single-pass LLMs often drop to 0% because non-repeating data regularizes best."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Typical Dropout Rate (%)",
+        "unit": "%",
+        "bars": [
+          { "label": "Dense FC", "value": 50 },
+          { "label": "Transformer", "value": 10, "highlight": true },
+          { "label": "1-Pass LLM", "value": 0, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Keeping updates stable across training steps",
+      "body": "Even well-built networks hit bad batches or early chaos. Three guards keep updates safe. First, warmup raises the learning rate linearly from near zero while weights are random and Adam's variance estimates settle, then decays smoothly on a cosine curve.\n\nSecond, gradient norm clipping caps global ||g|| at max_norm = 1.0 before optimizer.step(), keeping direction intact. Third, bfloat16 keeps float32's 3.39e38 range so tiny 1e-8 gradients survive, whereas float16 underflows below 6.10e-5 and needs loss scaling.",
+      "takeaway": "Combine LR warmup, 1.0 gradient clipping, and bfloat16 arithmetic to prevent spikes and numeric underflow.",
+      "captions": [
+        "Training begins with linear warmup while Adam statistics initialize.",
+        "bfloat16 preserves float32 dynamic range so small 1e-8 gradients survive.",
+        "Norm clipping caps spikes at 1.0 before cosine decay finishes the run."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Warmup LR from 0", "tone": "neutral" },
+          { "label": "bfloat16 keeps 1e-8", "tone": "good" },
+          { "label": "Batch grad spike", "tone": "warn" },
+          { "label": "Clip norm to 1.0", "tone": "good" },
+          { "label": "Cosine LR decay", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Putting it together in one modern block",
+      "body": "Every stabilization idea meets in one Llama-style pre-norm Transformer block: h = x + Attention(RMSNorm(x)), then y = h + FFN(RMSNorm(h)).\n\nNotice how every piece cooperates. Pre-norm stabilizes each sub-layer's input without blocking the residual stream. The SwiGLU FFN keeps activation slopes healthy instead of saturating like sigmoid. Training runs AdamW with weight decay, linear warmup plus cosine decay, norm clipping at 1.0, and bfloat16 math.",
+      "takeaway": "A modern block chains pre-RMSNorm, attention, SwiGLU FFN, and two clean residual connections.",
+      "captions": [
+        "The token stream x enters and splits into RMSNorm plus a direct residual wire.",
+        "Attention mixes context and adds back into h without blocking gradients.",
+        "A second RMSNorm and SwiGLU FFN update h into output y for the next block."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Input Stream x", "sub": "Residual highway starts" },
+          { "label": "2. RMSNorm(x) -> Attention", "sub": "Normalized sub-layer input" },
+          { "label": "3. Add Residual h = x + Attn", "sub": "Identity gradient path kept" },
+          { "label": "4. RMSNorm(h) -> SwiGLU FFN", "sub": "Healthy slopes, no collapse" },
+          { "label": "5. Add Residual y = h + FFN", "sub": "Passes forward to next block" }
+        ],
+        "packet": "stream x",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Common mistakes and when to skip complexity",
+      "body": "Watch for three common mistakes: stacking deep layers without logging per-layer gradient norms, changing normalization without checking tensor axes, and using gradient clipping to mask a learning rate that is far too high.\n\nAlso know when simpler beats fancy. Skip residuals and normalization on shallow 2-to-4-layer nets with He init. Never use BatchNorm on tiny batches of 1 to 8 or sequence tokens—use LayerNorm or RMSNorm. Always use GradScaler in float16, and compare dropout runs using validation loss.",
+      "takeaway": "Check gradient norms on small batches first, and skip BatchNorm or heavy residuals where shallow or sequence setups fit better.",
+      "captions": [
+        "Avoid BatchNorm on tiny batches and never hide a bad LR behind clipping.",
+        "Always enable loss scaling if running float16 instead of bfloat16.",
+        "Shallow 2-4 layer networks work fine with He init and no residual clutter."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Tiny Batches + BatchNorm",
+            "text": "Switch to LayerNorm, RMSNorm, or GroupNorm instead",
+            "tone": "bad"
+          },
+          {
+            "title": "Clipping Hiding a Bug",
+            "text": "Always hitting max_norm means LR or setup is broken",
+            "tone": "warn"
+          },
+          {
+            "title": "float16 Without Scaling",
+            "text": "Use bfloat16 or enable GradScaler loss scaling",
+            "tone": "bad"
+          },
+          {
+            "title": "Shallow 2-4 Layer Nets",
+            "text": "Plain He-initialized layers need no residual overhead",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

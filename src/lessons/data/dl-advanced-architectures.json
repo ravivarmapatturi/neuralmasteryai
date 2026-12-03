@@ -1,0 +1,226 @@
+{
+  "slug": "dl-advanced-architectures",
+  "title": "Graphs, Metric, RL & Multimodal",
+  "summary": "Explore GNN message passing on graphs, metric embeddings, reward-driven RL nets, self-supervision, CLIP multimodal alignment, and dilated time-series models.",
+  "minutes": 10,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Message passing on irregular graphs",
+      "body": "CNNs assume pixel grids and Transformers assume ordered token lists, yet molecules, friendship webs, and road maps are graphs with no fixed ordering and varying neighbor counts.\n\nGraph Neural Networks solve this via order-independent message passing: each node gathers neighbor vectors (sum, mean, or max) and updates its state. After `k` layers, nodes see `k` hops out. GCN averages with degree normalization, GraphSAGE samples fixed neighborhoods inductively, and GAT learns edge attention—kept to 2-4 layers to prevent over-smoothing.",
+      "takeaway": "GNNs pass order-independent messages across edges so each layer lets nodes summarize one more hop of neighbors.",
+      "captions": [
+        "Leader node 0 sends messages along friendship edges to neighbors 1 and 2.",
+        "A second message-passing layer carries information 2 hops out to node 3.",
+        "Order-independent aggregation works for any graph shape or node numbering."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "n0", "label": "Leader A (Node 0)", "x": -3.1, "y": 0.0, "sub": "labeled side 0" },
+          { "id": "n1", "label": "Friend 1", "x": -0.7, "y": 1.3, "sub": "1 hop from A" },
+          { "id": "n2", "label": "Friend 2", "x": -0.7, "y": -1.3, "sub": "1 hop from A" },
+          { "id": "n3", "label": "Member 3", "x": 1.4, "y": 0.0, "sub": "2 hops out" },
+          { "id": "n33", "label": "Leader B (33)", "x": 3.3, "y": 0.0, "sub": "labeled side 1" }
+        ],
+        "edges": [
+          ["n0", "n1", "hop 1"],
+          ["n0", "n2", "hop 1"],
+          ["n1", "n3", "hop 2"],
+          ["n2", "n3"],
+          ["n33", "n3", "hop 1"]
+        ],
+        "path": ["n0", "n1", "n3"],
+        "packet": "msg"
+      }
+    },
+    {
+      "title": "Karate Club GCN: 0.97 with edges vs. 0.56 without",
+      "body": "Test message passing on Zachary's Karate Club: 34 members connected by 78 friendships right before the club split in two. Give a 2-layer GCN zero personal features—only one-hot node IDs—and label just the two leaders (nodes 0 and 33).\n\nAfter 200 Adam updates, 2 hops of edge averaging classify 31 of the 32 unlabeled members accurately (0.97). Remove edges (`A_hat = I`) and accuracy collapses to 0.56. Stacking 12 GCN layers would instead over-smooth every member toward one identical vector.",
+      "takeaway": "Two GCN hops propagate two leader labels to 0.97 accuracy across 32 nodes, whereas dropping edges falls to 0.56.",
+      "captions": [
+        "Left: removing edges (A_hat = I) leaves the model guessing at 0.56 accuracy.",
+        "Right: two GCN message-passing hops reach 0.97 accuracy from 2 labels.",
+        "All predictive power came from propagating information along friendships."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Karate Club Accuracy (2 of 34 Labeled)",
+        "bars": [
+          { "label": "No Edges (I)", "value": 0.56 },
+          { "label": "2-Layer GCN", "value": 0.97, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Metric learning: similarity instead of fixed classes",
+      "body": "Classifiers fail when new categories keep arriving, such as face recognition where new people appear with one photo. Metric learning skips fixed class lists and trains an encoder where vector distance measures similarity.\n\nSiamese networks run pairs through shared weights to pull matches together and push non-matches apart. Triplet nets (FaceNet, 2015) require an anchor to sit closer to a positive than to hard negatives by a margin, while ArcFace trains angular margins for tight clusters used in search and verification.",
+      "takeaway": "Metric learning maps inputs into vectors where distance means similarity, handling unseen identities without retraining.",
+      "captions": [
+        "Shared-weight encoders embed an anchor photo alongside positive and negative samples.",
+        "Triplet loss pulls the matching positive closer and pushes hard negatives past a margin.",
+        "Stored vectors let new identities match via nearest-neighbor search."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Anchor + Pos + Neg", "sub": "Shared encoder weights" },
+          { "label": "Embed Vectors", "sub": "Distance = similarity" },
+          { "label": "Triplet Margin Loss", "sub": "Pull Pos, push Neg out" },
+          { "label": "Vector Lookup", "sub": "Matches unseen IDs" }
+        ],
+        "packet": "anchor"
+      }
+    },
+    {
+      "title": "Reinforcement learning networks learn from rewards",
+      "body": "In reinforcement learning, agents receive delayed scalar rewards rather than correct action labels. Different network families estimate value, choose actions, or blend both.\n\nDQN (2015) learns action Q-values from pixels using experience replay and a slow target net. Policy gradients output continuous actions directly, Actor-Critic adds a baseline critic, and PPO clips step sizes for stability. Today GRPO (DeepSeek-R1, 2024) drops the critic, scoring sampled answers against the group mean reward to train reasoning LLMs.",
+      "takeaway": "RL networks learn from delayed rewards using value nets (DQN), policy/actor-critic nets (PPO), or group-relative scoring (GRPO).",
+      "captions": [
+        "DQN learns expected state-action rewards stabilized by replay and target nets.",
+        "Policy and Actor-Critic nets handle continuous control and lower variance.",
+        "PPO and critic-free GRPO align language models and verify reasoning steps."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "DQN (Value Network)",
+            "text": "Predicts Q-values via replay buffer & slow target net",
+            "tone": "neutral"
+          },
+          {
+            "title": "Policy Gradient",
+            "text": "Outputs continuous action probabilities directly",
+            "tone": "neutral"
+          },
+          {
+            "title": "Actor-Critic & PPO",
+            "text": "Pairs policy actor with value critic and clipped steps",
+            "tone": "good"
+          },
+          {
+            "title": "GRPO (DeepSeek-R1)",
+            "text": "Drops critic; scores answer groups against mean reward",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Self-supervised learning builds labels from data",
+      "body": "Unlabeled data dwarfs labeled datasets, so self-supervised learning turns data itself into free supervision before fine-tuning.\n\nThree families dominate. Masked prediction hides inputs (next tokens, BERT words, or 75% of image patches in MAE). Contrastive methods (SimCLR, MoCo) train augmented crops of the same image to agree against negatives. Negative-free BYOL and DINOv2/v3 match a student to a slow teacher across crops, while JEPA predicts masked embeddings rather than unpredictable pixels.",
+      "takeaway": "Self-supervised pretraining creates tasks from unlabeled data via masking, cross-view agreement, or embedding prediction.",
+      "captions": [
+        "Left: contrastive SimCLR and MoCo match crops while pushing away negatives.",
+        "Right: DINO, MAE, and JEPA learn strong vision features with zero negative pairs.",
+        "Most modern foundation models start with self-supervised pretraining."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Contrastive SSL (SimCLR)",
+          "tone": "neutral",
+          "items": [
+            "Matches two crops of one image",
+            "Needs large negative batches",
+            "MoCo caches negatives in queue"
+          ]
+        },
+        "right": {
+          "title": "Teacher & Masked SSL",
+          "tone": "good",
+          "items": [
+            "DINO: student matches teacher",
+            "MAE: reconstructs 75% masks",
+            "JEPA: predicts target vectors"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Combining images and text in multimodal nets",
+      "body": "Multimodal networks connect modalities via dual encoders or joint fusion. CLIP (2021) trained separate image and text encoders on 400M pairs using huge 32,768-pair batches so matching captions beat random batch negatives—enabling zero-shot classification and search. SigLIP improves scaling with per-pair sigmoid losses.\n\nWhen tasks require counting objects or reading dense screenshots, dual encoders compress too much into one vector. Fusion VLMs instead project visual patches straight into an LLM's token stream for joint self-attention.",
+      "takeaway": "Dual encoders (CLIP, SigLIP) enable fast zero-shot search, while fusion VLMs attend over image patches and text together.",
+      "captions": [
+        "Images and questions enter separate vision encoders and tokenizers.",
+        "A modality projector translates image patch features into LLM token space.",
+        "The language model runs joint attention over image patches and text together."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Image + Text Prompt", "sub": "Pixels alongside user words" },
+          { "label": "2. Vision Encoder (ViT/SigLIP)", "sub": "Extracts visual patch tokens" },
+          { "label": "3. Modality Projector", "sub": "Maps patches to LLM dims" },
+          { "label": "4. Fusion LLM Self-Attention", "sub": "Attends over both modalities" }
+        ],
+        "packet": "img+text",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Dilated convolutions and time-series networks",
+      "body": "Beyond classical statistical forecasters and generic RNNs, dedicated networks exploit temporal structure. Temporal Convolutional Networks (TCNs) stack causal 1D filters with growing dilation gaps (skipping 1, 2, 4... steps), expanding receptive fields exponentially while training in parallel.\n\nN-BEATS forecasts via stacked residual blocks that isolate trend and seasonality. Temporal Fusion Transformers blend recurrent local encoders with attention, while TimesFM and Chronos (2024) pretrain foundation forecasters on vast series collections for zero-shot prediction.",
+      "takeaway": "TCNs use causal dilated convolutions for exponential parallel context, alongside N-BEATS, TFT, and pretrained forecasters.",
+      "captions": [
+        "Dilated filters skip inputs so receptive fields double at each layer.",
+        "Causal wiring keeps output y_t dependent only on past steps x0..x6.",
+        "Unlike RNNs, every dilated convolution layer trains in parallel."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "yt", "label": "y_t" },
+          { "id": "d2a", "label": "d=2", "parent": "yt" },
+          { "id": "d2b", "label": "d=2", "parent": "yt" },
+          { "id": "x0", "label": "x0", "parent": "d2a" },
+          { "id": "x2", "label": "x2", "parent": "d2a" },
+          { "id": "x4", "label": "x4", "parent": "d2b" },
+          { "id": "x6", "label": "x6", "parent": "d2b" }
+        ],
+        "path": ["yt", "d2a", "x0"]
+      }
+    },
+    {
+      "title": "Common mistakes and simpler alternatives",
+      "body": "Always verify graph edges help—like our 0.97 vs 0.56 check—never generalize from a single tiny graph, and inspect negative sampling in metric learning. Skip GNNs if node features alone suffice, use graph transformers for far-apart nodes instead of deep GNNs, and stick to ordinary classifiers on small fixed label sets.\n\nPrefer supervised training over sample-hungry RL when clean labels exist, choose fusion VLMs over CLIP for fine counts, start from self-supervised vision weights, and test classical baselines on short time series.",
+      "takeaway": "Check simpler feature models, supervised labels, classical forecasters, and fusion VLMs before complex architectures.",
+      "captions": [
+        "Ablate edges on GNNs and pick graph transformers for long-range hops.",
+        "Use standard classifiers for fixed classes and supervised labels over RL.",
+        "Prefer fusion VLMs over dual encoders when fine spatial details matter."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Check Graph Edge Gain",
+            "text": "If A_hat = I scores close to GCN, drop graph complexity",
+            "tone": "warn"
+          },
+          {
+            "title": "Fixed Set -> Classifier",
+            "text": "Skip metric triplets when label list is small and static",
+            "tone": "neutral"
+          },
+          {
+            "title": "Fine Counts -> Fusion VLM",
+            "text": "CLIP compresses images to 1 vector; use VLM fusion instead",
+            "tone": "good"
+          },
+          {
+            "title": "Short Series -> Classical",
+            "text": "Try classical stats before heavy deep time-series nets",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

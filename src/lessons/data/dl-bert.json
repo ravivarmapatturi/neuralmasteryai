@@ -1,0 +1,243 @@
+{
+  "slug": "dl-bert",
+  "title": "BERT Encoders",
+  "summary": "See how BERT sums three embeddings, masks 15% of words to read both ways, fine-tunes on tasks, and differs from contrastively tuned sentence embedders.",
+  "minutes": 8,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "04",
+  "moduleTitle": "More Architectures",
+  "moduleSummary": "Bidirectional encoders, vision detectors, linear state-space models, looped transformers, non-grid networks, and continual learning.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Bidirectional encoders at a glance",
+      "body": "BERT (Google, 2018) keeps only the Transformer's encoder stack so every word attends left and right simultaneously. Pretraining one model once and fine-tuning briefly beat custom pipelines across eleven NLP benchmarks.\n\nBERT-base stacks 12 layers, 768 hidden width, and 12 heads (~110M weights); BERT-large doubles to 24 layers, 1,024 width, and 16 heads (~340M). Trained on ~3.3B words with a 30,000-subword WordPiece vocabulary up to 512 tokens, it runs smoothly on a single laptop.",
+      "takeaway": "BERT uses an encoder-only transformer stack so every token reads both left and right context at once.",
+      "captions": [
+        "Left: GPT-style decoders hide future words to predict one token ahead.",
+        "Right: BERT encoders read the entire 512-token input in both directions.",
+        "BERT-base (110M weights) fits easily on everyday hardware."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Decoder-Only (GPT)",
+          "tone": "neutral",
+          "items": [
+            "Causal mask hides future text",
+            "Predicts next token step by step",
+            "Built for open generation"
+          ]
+        },
+        "right": {
+          "title": "Encoder-Only (BERT)",
+          "tone": "good",
+          "items": [
+            "Reads left and right together",
+            "12L / 768d / ~110M (base)",
+            "Built to classify & extract"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Three embeddings summed before attention",
+      "body": "Before any self-attention runs, BERT builds each token's input vector by summing three separate lookups element-wise: a token embedding (which WordPiece subword it is), a segment embedding (sentence A or sentence B), and a position embedding (index 0 to 511).\n\nEvery sequence starts with a special `[CLS]` token and uses `[SEP]` to split sentence pairs or end single texts. Because `[CLS]` attends to every word in both directions, its final vector becomes the pooled summary read by classification heads.",
+      "takeaway": "BERT sums token, segment, and position embeddings per word, using [CLS] as a full-input summary slot.",
+      "captions": [
+        "Every input begins with [CLS] and separates sentence pairs with [SEP].",
+        "Token, segment, and position vectors add element-wise at each position.",
+        "The summed 768-dim vectors flow up into 12 bidirectional encoder layers."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Tokens + [CLS] + [SEP]", "sub": "30k WordPiece IDs up to 512" },
+          { "label": "2. + Token Embedding", "sub": "Word/subword identity vector" },
+          { "label": "3. + Segment Embedding", "sub": "Marks Sentence A vs Sentence B" },
+          { "label": "4. + Position Embedding", "sub": "Index slot 0 through 511" },
+          { "label": "5. Summed Vector -> Encoder", "sub": "[CLS] summarizes whole input" }
+        ],
+        "packet": "[CLS] cheque",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Masked Language Modeling hides 15% of words",
+      "body": "If every token sees the whole sentence, how do we train without giving away the answer? Masked Language Modeling (MLM) hides 15% of input tokens and trains BERT to predict the missing words from both sides.\n\nThose masked slots follow an 80/10/10 recipe: 80% become `[MASK]`, 10% become a random token, and 10% stay unchanged. Because `[MASK]` never appears in real inputs at inference time, forcing BERT to guess unmasked and random spots ensures every token position builds strong contextual features.",
+      "takeaway": "MLM hides 15% of tokens (80% [MASK], 10% random, 10% unchanged) so BERT learns bidirectional features everywhere.",
+      "captions": [
+        "Left and right context tokens attend inward toward the hidden slot at index 2.",
+        "80% of targets show [MASK], 10% show a random word, and 10% stay untouched.",
+        "This prevents reliance on [MASK], which never appears during real inference."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["CLS", "The", "MASK", "bark", "at", "mail", "SEP"],
+        "highlight": [2],
+        "pointers": [
+          { "name": "left", "path": [0, 1, 2] },
+          { "name": "right", "path": [6, 5, 4, 3, 2] }
+        ]
+      }
+    },
+    {
+      "title": "Next Sentence Prediction and what RoBERTa found",
+      "body": "Original BERT paired MLM with a second objective called Next Sentence Prediction (NSP). Half the inputs fed two real consecutive sentences labeled `IsNext`, while the other half swapped sentence B for a random passage labeled `NotNext`, training a binary classifier on `[CLS]`.\n\nThe goal was teaching cross-sentence reasoning for QA and natural language inference. Yet RoBERTa (2019) later ran controlled ablations showing that dropping NSP completely—and training longer on more data with dynamic masks—actually scored higher.",
+      "takeaway": "Original BERT trained [CLS] on Next Sentence Prediction, though RoBERTa later improved scores by dropping NSP.",
+      "captions": [
+        "Sentence A and B pass through BERT separated by [SEP].",
+        "A binary head on [CLS] predicts IsNext vs random NotNext.",
+        "RoBERTa's ablation showed dropping NSP and training longer worked better."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Pair: A [SEP] B", "sub": "50% real, 50% random" },
+          { "label": "BERT Encoder", "sub": "Updates [CLS] vector" },
+          { "label": "NSP Binary Head", "sub": "IsNext vs NotNext" },
+          { "label": "RoBERTa Ablation", "sub": "Drop NSP, train longer" }
+        ],
+        "packet": "A [SEP] B"
+      }
+    },
+    {
+      "title": "Fine-tuning versus frozen feature extraction",
+      "body": "Once pretrained, BERT adapts to downstream tasks in two ways. Fine-tuning attaches a small task head—often a linear classifier over `[CLS]`—and updates every BERT weight alongside the head end-to-end on labeled data.\n\nFeature extraction keeps all 110M BERT weights frozen and feeds its output vectors to a separate downstream model. Fine-tuning typically achieves higher accuracy because internal representations adapt, while freezing BERT saves compute and shares one base model across many tasks.",
+      "takeaway": "Fine-tune all weights for peak task accuracy, or freeze BERT as a feature extractor to share one model cheaply.",
+      "captions": [
+        "Top branch: freeze BERT and feed fixed vectors to a tiny task classifier.",
+        "Bottom branch: backprop updates every BERT weight plus the new task head.",
+        "Fine-tuning created the standard pretrain-then-adapt NLP workflow."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "bert", "label": "Pretrained BERT", "x": -3.1, "y": 0.0, "sub": "110M weights" },
+          { "id": "frz", "label": "Freeze Weights", "x": -0.3, "y": 1.3, "sub": "zero weight updates" },
+          { "id": "ext", "label": "Task Classifier", "x": 2.9, "y": 1.3, "sub": "cheap, shared base" },
+          { "id": "ft", "label": "End-to-End Tune", "x": -0.3, "y": -1.3, "sub": "adapts all layers" },
+          { "id": "head", "label": "Task BERT Head", "x": 2.9, "y": -1.3, "sub": "highest accuracy" }
+        ],
+        "edges": [
+          ["bert", "frz", "fixed vecs"],
+          ["frz", "ext"],
+          ["bert", "ft", "full grads"],
+          ["ft", "head"]
+        ],
+        "path": ["bert", "ft", "head"],
+        "packet": "task grads"
+      }
+    },
+    {
+      "title": "Running it: mask guesses and raw vector failure",
+      "body": "Running `bert-base-uncased` fills `Plants create [MASK] through photosynthesis` with `energy` (0.15) and `The [MASK] barked` with `dog` (0.28). Yet on `She deposited the cheque at the [MASK] before it closed`, BERT picks `door` (0.70) over `bank`, trusting local phrasing over reasoning.\n\nMean-pooling raw BERT also fails semantic search: comparing `How do I reset my password?` to a paraphrase scores 0.68, while an unrelated question (`capital of Australia?`) scores 0.64. Sentence-tuned `all-MiniLM-L6-v2` (22M params) fixes that gap: 0.63 versus 0.05.",
+      "takeaway": "Raw BERT vectors collapse together (0.68 vs 0.64), so retrieval needs a contrastively tuned SBERT model (0.63 vs 0.05).",
+      "captions": [
+        "Left: raw BERT scores a paraphrase (0.68) and unrelated question (0.64) nearly equal.",
+        "Right: sentence-tuned MiniLM (22M params) drops unrelated similarity to 0.05.",
+        "Contrastive fine-tuning separates meaning without growing the model."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Cosine Similarity: Paraphrase vs Unrelated",
+        "bars": [
+          { "label": "BERT Para", "value": 0.68 },
+          { "label": "BERT Unrel", "value": 0.64 },
+          { "label": "MiniLM Para", "value": 0.63, "highlight": true },
+          { "label": "MiniLM Unrel", "value": 0.05, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "The encoder family from RoBERTa to ModernBERT",
+      "body": "Later encoders refined BERT's training recipe and speed. RoBERTa (2019) trained with 10x more data, bigger batches, dynamic masking, and no NSP. ALBERT shared weights across layers, while DistilBERT kept ~97% quality with 40% fewer weights and 60% faster inference.\n\nELECTRA (2020) spotted generator-replaced tokens across 100% of positions instead of just 15%, DeBERTa split content and position in attention, and ModernBERT (Dec 2024) brought RoPE, 8,192 context, FlashAttention, and 2T tokens.",
+      "takeaway": "Six years of encoder upgrades brought 100%-token training (ELECTRA), speed (DistilBERT), and 8,192 context (ModernBERT).",
+      "captions": [
+        "RoBERTa and DistilBERT (2019) improved data scale, speed, and dynamic masks.",
+        "ELECTRA and DeBERTa (2020) trained every token and split content from position.",
+        "ModernBERT (2024) brought RoPE, FlashAttention, and 8,192-token context."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "2018 BERT (512 ctx)", "tone": "neutral" },
+          { "label": "2019 RoBERTa/Distil", "tone": "good" },
+          { "label": "2020 ELECTRA/DeBERTa", "tone": "good" },
+          { "label": "2024 ModernBERT (8k)", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Where bidirectional encoders fit today",
+      "body": "Even alongside massive generative LLMs, BERT-family encoders (RoBERTa, DeBERTa, ModernBERT) remain the default choice when you already have the complete text and need to understand it cheaply and accurately.\n\nThey lead production text classification, named-entity recognition, and extractive QA. Even more widely, contrastively tuned encoder variants (SBERT, MiniLM, ModernBERT) form the bi-encoder retrieval models powering RAG and semantic search.",
+      "takeaway": "Small encoders still lead high-volume classification, span extraction, and contrastively tuned RAG retrieval.",
+      "captions": [
+        "Encoders shine at classification, NER tagging, and answer extraction.",
+        "Contrastive bi-encoders power fast vector search inside RAG pipelines.",
+        "Reserve decoder LLMs for open-ended text generation and multi-step reasoning."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Text Classification & NER",
+            "text": "Fast, cheap, and accurate with fine-tuned DeBERTa or RoBERTa",
+            "tone": "good"
+          },
+          {
+            "title": "RAG & Semantic Search",
+            "text": "Contrastively tuned bi-encoders map meaning into vectors",
+            "tone": "good"
+          },
+          {
+            "title": "Extractive QA",
+            "text": "Finds exact answer spans using left and right context",
+            "tone": "neutral"
+          },
+          {
+            "title": "Open Text Generation",
+            "text": "Use decoder LLMs (GPT, LLaMA, Claude) instead of BERT",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and when to skip BERT",
+      "body": "Avoid three pitfalls: mean-pooling raw BERT for search without contrastive tuning, expecting pretrained MLM fills to reason across scenes (`door` vs `bank`), and forcing bidirectional encoders to generate text.\n\nSkip classic 512-token BERT on long documents (use ModernBERT or chunking), zero-label tasks with no fine-tuning data (prompt an LLM or NLI zero-shot model), or broad reasoning tasks requiring world knowledge. Where labeled data and tight latency meet, encoders remain hard to beat.",
+      "takeaway": "Skip raw BERT for sentence similarity, open generation, long docs (>512 tokens), or zero-label reasoning.",
+      "captions": [
+        "Never use raw BERT vectors directly for search—pick SBERT-tuned embedders.",
+        "Switch to ModernBERT or chunking once texts exceed 512 tokens.",
+        "Prompt an instruction LLM when you lack labeled training data."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Raw BERT for Search",
+            "text": "Unrelated texts score 0.64; use contrastive SBERT models",
+            "tone": "bad"
+          },
+          {
+            "title": "Docs Over 512 Tokens",
+            "text": "Switch to ModernBERT (8,192 ctx) or split into chunks",
+            "tone": "warn"
+          },
+          {
+            "title": "Zero Labeled Examples",
+            "text": "Use zero-shot LLM prompting or NLI instead",
+            "tone": "neutral"
+          },
+          {
+            "title": "Fine-Tune for Scene Tasks",
+            "text": "MLM alone relies on local stats like 'at the door'",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}
