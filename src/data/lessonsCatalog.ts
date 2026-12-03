@@ -178,6 +178,21 @@ export const LESSON_TRACKS: LessonTrack[] = [
     title: 'Data Structures & Algorithms',
     modules: [
       {
+        id: 'data-structures-and-algorithms-linked-chains-stacks-and-queues',
+        number: '03',
+        title: 'Linked Chains, Stacks & Queues',
+        summary: 'Rewire node chains, spot cycles with two speeds, and manage LIFO stacks, ring buffers, and deques.',
+        lessons: [
+          {
+            slug: 'ds-linked-lists',
+            title: 'Linked Lists: Singly, Doubly & Circular',
+            summary: 'Chain nodes with pointers so inserting, deleting, and moving known items to the front runs in O(1) without shifting neighbors.',
+            minutes: 8,
+            load: () => import('../lessons/LinkedLists'),
+          },
+        ],
+      },
+      {
         id: 'data-structures-and-algorithms-hashing-and-fast-lookup',
         number: '04',
         title: 'Hashing & Fast Lookup',
@@ -189,6 +204,21 @@ export const LESSON_TRACKS: LessonTrack[] = [
             summary: 'Turn arbitrary keys into bucket indices for O(1) average lookup, resolve bucket collisions cleanly, and rehash before tables crowd.',
             minutes: 9,
             load: () => import('../lessons/HashTables'),
+          },
+        ],
+      },
+      {
+        id: 'data-structures-and-algorithms-heaps-tries-and-range-queries',
+        number: '06',
+        title: 'Heaps, Tries & Range Queries',
+        summary: 'Track extremes in heaps, index prefixes in tries, and update range totals in logarithmic time.',
+        lessons: [
+          {
+            slug: 'ds-heaps',
+            title: 'Heaps & Priority Queues',
+            summary: 'Keep the smallest or largest item at the root of an array-backed complete tree so push and pop cost O(log n) without full sorting.',
+            minutes: 9,
+            load: () => import('../lessons/Heaps'),
           },
         ],
       },
@@ -243,7 +273,9 @@ const trackOrder = new Map<string, number>([
   ['System Design', 6],
 ]);
 const lessonOrder = new Map<string, number>([
+  ['ds-linked-lists', 1],
   ['ds-hash-tables', 1],
+  ['ds-heaps', 1],
   ['ds-binary-search', 3],
   ['sd-caching', 1],
 ]);

@@ -1,9 +1,12 @@
 import { Line, RoundedBox, Text } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { FONT, ease, lerp, seg, useSceneTime } from './Movie3D';
-import { ArrowHead, Card, CheckMark, CrossMark, INK, Label, MeterBar, Packet } from './parts';
+import { ArrowHead, Card, CheckMark, CrossMark, Label, MeterBar, Packet } from './parts';
 
 const PRICES = [8, 14, 19, 25, 31, 42, 55, 68];
+const DARK_INK = '#0f172a';
+const MUTED_CELL = '#cbd5e1';
+const MUTED_BORDER = '#64748b';
 
 interface TraceFrame {
   lo: number;
@@ -37,23 +40,23 @@ function buildSearchTrace(values: number[], target: number): { frames: TraceFram
   return { frames, foundIdx: -1 };
 }
 
-function RangeBracket({ xStart, xEnd, y, color = '#2563eb' }: { xStart: number; xEnd: number; y: number; color?: string }) {
+function RangeBracket({ xStart, xEnd, y, color = '#1d4ed8' }: { xStart: number; xEnd: number; y: number; color?: string }) {
   if (xEnd < xStart - 0.05) return null;
-  const w = Math.max(0.2, xEnd - xStart);
+  const w = Math.max(0.24, xEnd - xStart);
   const cx = (xStart + xEnd) / 2;
   return (
-    <group position={[cx, y, 0.1]}>
+    <group position={[cx, y, 0.12]}>
       <mesh>
-        <boxGeometry args={[w, 0.06, 0.06]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.25} />
+        <boxGeometry args={[w, 0.08, 0.08]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
       </mesh>
-      <mesh position={[-w / 2, 0.1, 0]}>
-        <boxGeometry args={[0.06, 0.22, 0.06]} />
-        <meshStandardMaterial color={color} />
+      <mesh position={[-w / 2, 0.12, 0]}>
+        <boxGeometry args={[0.08, 0.28, 0.08]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} />
       </mesh>
-      <mesh position={[w / 2, 0.1, 0]}>
-        <boxGeometry args={[0.06, 0.22, 0.06]} />
-        <meshStandardMaterial color={color} />
+      <mesh position={[w / 2, 0.12, 0]}>
+        <boxGeometry args={[0.08, 0.28, 0.08]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.2} />
       </mesh>
     </group>
   );
@@ -64,10 +67,11 @@ function ArrayCell({
   y,
   value,
   index,
-  w = 0.86,
-  h = 0.74,
+  w = 1.02,
+  h = 0.84,
   color,
-  textColor = INK,
+  border,
+  textColor = DARK_INK,
   opacity = 1,
   glow = 0,
   showIndex = true,
@@ -79,6 +83,7 @@ function ArrayCell({
   w?: number;
   h?: number;
   color: string;
+  border?: string;
   textColor?: string;
   opacity?: number;
   glow?: number;
@@ -86,20 +91,25 @@ function ArrayCell({
 }) {
   return (
     <group position={[x, y, 0]}>
-      <RoundedBox args={[w, h, 0.42]} radius={0.07}>
+      {border && (
+        <RoundedBox args={[w + 0.07, h + 0.07, 0.36]} radius={0.08} position={[0, 0, -0.02]}>
+          <meshStandardMaterial color={border} transparent opacity={opacity} roughness={0.45} />
+        </RoundedBox>
+      )}
+      <RoundedBox args={[w, h, 0.44]} radius={0.08}>
         <meshStandardMaterial
           color={color}
           transparent
           opacity={opacity}
           emissive={color}
           emissiveIntensity={glow}
-          roughness={0.4}
+          roughness={0.38}
         />
       </RoundedBox>
       <Text
         font={FONT}
-        position={[0, 0, 0.22]}
-        fontSize={Math.min(0.28, w * 0.34)}
+        position={[0, 0, 0.23]}
+        fontSize={Math.min(0.32, w * 0.36)}
         color={textColor}
         anchorX="center"
         anchorY="middle"
@@ -108,7 +118,7 @@ function ArrayCell({
         {String(value)}
       </Text>
       {showIndex && index !== undefined && (
-        <Label position={[0, -h / 2 - 0.22, 0.1]} size={0.18} color="#64748b">
+        <Label position={[0, -h / 2 - 0.22, 0.1]} size={0.19} color="#334155">
           {String(index)}
         </Label>
       )}
@@ -136,7 +146,7 @@ function CatalogScaleScene() {
   return (
     <group>
       {/* Left: Linear scan vs Binary halving */}
-      <Label position={[-2.2, 1.88, 0]} size={0.19} color="#991b1b">
+      <Label position={[-2.1, 1.74, 0]} size={0.21} color="#991b1b">
         Linear scan: checks 1 row at a time
       </Label>
       {PRICES.map((p, k) => {
@@ -145,25 +155,27 @@ function CatalogScaleScene() {
         return (
           <ArrayCell
             key={`lin-${p}`}
-            x={-4.05 + k * 0.53}
-            y={1.2}
-            w={0.47}
-            h={0.5}
+            x={-4.24 + k * 0.61}
+            y={1.06}
+            w={0.54}
+            h={0.58}
             value={p}
-            color={hit ? '#86efac' : checked ? '#fee2e2' : '#e2e8f0'}
-            textColor={hit ? '#14532d' : checked ? '#991b1b' : INK}
+            color={hit ? '#22c55e' : checked ? '#f87171' : MUTED_CELL}
+            border={hit ? '#15803d' : checked ? '#dc2626' : MUTED_BORDER}
+            textColor={hit ? '#ffffff' : checked ? '#450a0a' : DARK_INK}
+            glow={hit ? 0.25 : 0}
             showIndex={false}
           />
         );
       })}
-      <group position={[-4.05 + Math.min(5, scanPos) * 0.53, 1.56, 0.2]}>
+      <group position={[-4.24 + Math.min(5, scanPos) * 0.61, 1.5, 0.2]}>
         <mesh rotation={[0, 0, Math.PI]}>
-          <coneGeometry args={[0.1, 0.2, 10]} />
+          <coneGeometry args={[0.12, 0.22, 12]} />
           <meshStandardMaterial color="#dc2626" />
         </mesh>
       </group>
 
-      <Label position={[-2.2, 0.22, 0]} size={0.19} color="#15803d">
+      <Label position={[-2.1, 0.24, 0]} size={0.21} color="#15803d">
         Binary search: drops half on every check
       </Label>
       {PRICES.map((p, k) => {
@@ -172,57 +184,60 @@ function CatalogScaleScene() {
         return (
           <ArrayCell
             key={`bin-${p}`}
-            x={-4.05 + k * 0.53}
-            y={active ? -0.45 : -0.68}
-            w={0.47}
-            h={0.5}
+            x={-4.24 + k * 0.61}
+            y={active ? -0.4 : -0.64}
+            w={0.54}
+            h={0.58}
             value={p}
-            color={isHit ? '#86efac' : k === midIdx ? '#fde68a' : active ? '#dbeafe' : '#e2e8f0'}
-            opacity={active ? 1 : 0.3}
+            color={isHit ? '#22c55e' : k === midIdx ? '#fbbf24' : active ? '#60a5fa' : MUTED_CELL}
+            border={isHit ? '#15803d' : k === midIdx ? '#b45309' : active ? '#1d4ed8' : MUTED_BORDER}
+            textColor={isHit ? '#ffffff' : DARK_INK}
+            opacity={active ? 1 : 0.35}
+            glow={isHit ? 0.25 : 0}
             showIndex={false}
           />
         );
       })}
-      <RangeBracket xStart={-4.05 + loIdx * 0.53 - 0.22} xEnd={-4.05 + 7 * 0.53 + 0.22} y={-0.98} color="#2563eb" />
+      <RangeBracket xStart={-4.24 + loIdx * 0.61 - 0.26} xEnd={-4.24 + 7 * 0.61 + 0.26} y={-1.02} color="#1d4ed8" />
 
       <Card
-        position={[-2.2, -1.65, 0]}
-        w={3.9}
-        h={0.68}
-        color={binPhase > 0.8 ? '#dcfce7' : '#eff6ff'}
-        border={binPhase > 0.8 ? '#16a34a' : '#3b82f6'}
+        position={[-2.05, -1.72, 0]}
+        w={4.9}
+        h={0.7}
+        color={binPhase > 0.8 ? '#4ade80' : '#93c5fd'}
+        border={binPhase > 0.8 ? '#15803d' : '#1d4ed8'}
         title={binPhase > 0.8 ? '1,000,000 rows -> 20 steps max' : 'Each check cuts remaining rows by 50%'}
-        textColor={binPhase > 0.8 ? '#14532d' : '#1e3a8a'}
-        titleSize={0.19}
+        textColor={DARK_INK}
+        titleSize={0.22}
       />
 
       {/* Right: 1000x growth -> only +10 steps */}
-      <Label position={[2.4, 1.88, 0]} size={0.19} color="#334155">
+      <Label position={[2.65, 1.74, 0]} size={0.21} color="#1e293b">
         Max steps vs catalog size
       </Label>
-      <mesh position={[2.4, -1.35, 0]}>
-        <boxGeometry args={[3.7, 0.08, 0.9]} />
-        <meshStandardMaterial color="#cbd5e1" />
+      <mesh position={[2.65, -1.38, 0]}>
+        <boxGeometry args={[3.7, 0.12, 1.0]} />
+        <meshStandardMaterial color="#94a3b8" />
       </mesh>
       {SCALE_BARS.map((b, k) => {
-        const x = 1.15 + k * 0.84;
-        const h = Math.max(0.05, (b.steps / 20) * 2.35 * grow);
+        const x = 1.32 + k * 0.88;
+        const h = Math.max(0.06, (b.steps / 20) * 2.4 * grow);
         const isHi = b.highlight && lit > 0.3;
         return (
-          <group key={b.label} position={[x, -1.31, 0]}>
+          <group key={b.label} position={[x, -1.32, 0]}>
             <mesh position={[0, h / 2, 0]}>
-              <boxGeometry args={[0.52, h, 0.52]} />
+              <boxGeometry args={[0.58, h, 0.58]} />
               <meshStandardMaterial
-                color={isHi ? '#22c55e' : '#818cf8'}
-                emissive={isHi ? '#22c55e' : '#000000'}
-                emissiveIntensity={isHi ? 0.35 : 0}
+                color={isHi ? '#16a34a' : '#6366f1'}
+                emissive={isHi ? '#22c55e' : '#4f46e5'}
+                emissiveIntensity={isHi ? 0.4 : 0.12}
               />
             </mesh>
-            <Label position={[0, -0.34, 0.3]} size={0.18} color="#475569">
+            <Label position={[0, -0.38, 0.35]} size={0.2} color="#1e293b">
               {b.label}
             </Label>
             {grow > 0.5 && (
-              <Label position={[0, h + 0.24, 0.2]} size={0.19} color={isHi ? '#15803d' : '#334155'}>
+              <Label position={[0, h + 0.26, 0.2]} size={0.21} color={isHi ? '#15803d' : '#312e81'}>
                 {String(b.steps)}
               </Label>
             )}
@@ -240,11 +255,9 @@ function HalvingRaceScene({ target }: { target: number }) {
   const t = useSceneTime();
   const { frames, foundIdx } = useMemo(() => buildSearchTrace(PRICES, target), [target]);
 
-  // Linear scan steps 0..PRICES.length
   const linLimit = foundIdx >= 0 ? foundIdx + 1 : PRICES.findIndex((v) => v > target) + 1 || PRICES.length;
   const linStep = Math.min(linLimit, Math.floor(seg(t, 0.4, 5.4) * linLimit + 0.999));
 
-  // Binary search phases: one phase per frame over [0.4, 5.6]
   const totalF = frames.length;
   const rawPhase = seg(t, 0.4, 5.4) * totalF;
   const frameIdx = Math.min(totalF - 1, Math.floor(rawPhase));
@@ -268,14 +281,14 @@ function HalvingRaceScene({ target }: { target: number }) {
       ? cur.nextHi
       : cur.hi;
 
-  const xAt = (idx: number) => -3.5 + idx * 1.0;
+  const xAt = (idx: number) => -4.025 + idx * 1.15;
 
   return (
     <group>
-      <Label position={[-4.2, 1.9, 0]} size={0.19} anchorX="left" color="#991b1b">
+      <Label position={[-4.52, 1.7, 0]} size={0.21} anchorX="left" color="#991b1b">
         {`Linear scan for $${target}: checks 1 element per step`}
       </Label>
-      <Label position={[4.2, 1.9, 0]} size={0.19} anchorX="right" color="#991b1b">
+      <Label position={[4.52, 1.7, 0]} size={0.21} anchorX="right" color="#991b1b">
         {`${linStep} checks`}
       </Label>
 
@@ -286,29 +299,31 @@ function HalvingRaceScene({ target }: { target: number }) {
           <ArrayCell
             key={`l-${k}`}
             x={xAt(k)}
-            y={1.2}
-            w={0.86}
-            h={0.62}
+            y={1.06}
+            w={1.02}
+            h={0.68}
             value={v}
-            color={isHit ? '#86efac' : visited ? '#fee2e2' : '#e2e8f0'}
-            textColor={isHit ? '#14532d' : visited ? '#991b1b' : INK}
-            opacity={visited && !isHit ? 0.55 : 1}
+            color={isHit ? '#22c55e' : visited ? '#f87171' : MUTED_CELL}
+            border={isHit ? '#15803d' : visited ? '#dc2626' : MUTED_BORDER}
+            textColor={isHit ? '#ffffff' : visited ? '#450a0a' : DARK_INK}
+            opacity={visited && !isHit ? 0.65 : 1}
+            glow={isHit ? 0.25 : 0}
             showIndex={false}
           />
         );
       })}
       {linStep > 0 && (
-        <Label position={[xAt(Math.min(PRICES.length - 1, linStep - 1)), 0.65, 0.1]} size={0.18} color="#dc2626">
-          {foundIdx >= 0 && linStep - 1 === foundIdx ? 'found!' : 'next'}
+        <Label position={[xAt(Math.min(PRICES.length - 1, linStep - 1)), 0.48, 0.1]} size={0.18} color="#b91c1c">
+          {foundIdx >= 0 && linStep - 1 === foundIdx ? 'found!' : 'scan'}
         </Label>
       )}
 
-      <Line points={[[-4.2, 0.36, 0], [4.2, 0.36, 0]]} color="#cbd5e1" lineWidth={1.5} />
+      <Line points={[[-4.55, 0.24, 0], [4.55, 0.24, 0]]} color="#64748b" lineWidth={2} />
 
-      <Label position={[-4.2, 0.08, 0]} size={0.19} anchorX="left" color="#15803d">
+      <Label position={[-4.52, -0.02, 0]} size={0.21} anchorX="left" color="#15803d">
         {`Binary search for $${target}: halves [lo..hi] per check`}
       </Label>
-      <Label position={[4.2, 0.08, 0]} size={0.19} anchorX="right" color="#15803d">
+      <Label position={[4.52, -0.02, 0]} size={0.21} anchorX="right" color="#15803d">
         {`${Math.min(totalF, frameIdx + (t > 0.4 ? 1 : 0))} checks`}
       </Label>
 
@@ -320,37 +335,46 @@ function HalvingRaceScene({ target }: { target: number }) {
           <ArrayCell
             key={`b-${k}`}
             x={xAt(k)}
-            y={inside || isHit ? -0.68 : -0.94}
-            w={0.86}
-            h={0.62}
+            y={inside || isHit ? -0.72 : -0.98}
+            w={1.02}
+            h={0.68}
             value={v}
-            color={isHit ? '#86efac' : isMid ? '#fde68a' : inside ? '#dbeafe' : '#e2e8f0'}
-            textColor={isHit ? '#14532d' : inside ? '#1e3a8a' : '#64748b'}
-            opacity={inside || isHit ? 1 : 0.28}
-            glow={isHit ? 0.25 : 0}
+            color={isHit ? '#22c55e' : isMid ? '#fbbf24' : inside ? '#60a5fa' : MUTED_CELL}
+            border={isHit ? '#15803d' : isMid ? '#b45309' : inside ? '#1d4ed8' : MUTED_BORDER}
+            textColor={isHit ? '#ffffff' : DARK_INK}
+            opacity={inside || isHit ? 1 : 0.32}
+            glow={isHit ? 0.3 : 0}
             showIndex={false}
           />
         );
       })}
 
       {!doneBin && t > 0.4 && (
-        <group position={[xAt(cur.mid), -1.42, 0.2]}>
-          <Label position={[0, 0, 0]} size={0.18} color="#b45309">
-            {cur.outcome === 'hit'
-              ? `mid=${cur.mid}: ${PRICES[cur.mid]} == ${target}`
-              : cur.outcome === 'go-right'
-                ? `mid=${cur.mid}: ${PRICES[cur.mid]} < ${target} -> drop left`
-                : `mid=${cur.mid}: ${PRICES[cur.mid]} > ${target} -> drop right`}
-          </Label>
-        </group>
-      )}
-      {doneBin && (
-        <Label position={[0, -1.52, 0.2]} size={0.21} color={foundIdx >= 0 ? '#15803d' : '#b91c1c'}>
-          {foundIdx >= 0
-            ? `Found $${target} at index ${foundIdx} in ${totalF} checks!`
-            : `$${target} not present — interval emptied in ${totalF} checks`}
+        <Label position={[xAt(cur.mid), -1.34, 0.2]} size={0.18} color="#b45309">
+          {`mid=${cur.mid}`}
         </Label>
       )}
+
+      <Card
+        position={[0, -1.88, 0]}
+        w={7.8}
+        h={0.54}
+        color={doneBin ? (foundIdx >= 0 ? '#4ade80' : '#fca5a5') : '#fde68a'}
+        border={doneBin ? (foundIdx >= 0 ? '#15803d' : '#dc2626') : '#d97706'}
+        title={
+          doneBin
+            ? foundIdx >= 0
+              ? `Found $${target} at index ${foundIdx} in ${totalF} checks!`
+              : `$${target} not present — interval emptied in ${totalF} checks`
+            : cur.outcome === 'hit'
+              ? `mid=${cur.mid}: ${PRICES[cur.mid]} == ${target} (match!)`
+              : cur.outcome === 'go-right'
+                ? `mid=${cur.mid}: ${PRICES[cur.mid]} < ${target} -> drop left half`
+                : `mid=${cur.mid}: ${PRICES[cur.mid]} > ${target} -> drop right half`
+        }
+        textColor={DARK_INK}
+        titleSize={0.21}
+      />
     </group>
   );
 }
@@ -360,7 +384,7 @@ export function HalvingRaceMovie() {
   return (
     <Movie3D
       duration={6.2}
-      camera={[0, 0.7, 10.2]}
+      camera={[0, 0.5, 8.3]}
       caption={(t) =>
         t < 2
           ? `Searching sorted prices for $${target}: linear checks 1 by 1`
@@ -393,22 +417,22 @@ function DropLeftHalfScene() {
   const compare = ease(seg(t, 2.0, 3.3));
   const dropLeft = ease(seg(t, 3.5, 5.0));
   const moveLo = ease(seg(t, 4.0, 5.4));
-  const xAt = (idx: number) => -3.5 + idx * 1.0;
+  const xAt = (idx: number) => -4.025 + idx * 1.15;
   const loX = lerp(xAt(0), xAt(4), moveLo);
 
   return (
     <group>
-      <Label position={[0, 1.88, 0]} size={0.22} color="#1e3a8a">
+      <Label position={[0, 1.72, 0]} size={0.22} color="#1e3a8a">
         {'target = 42   ·   mid = (0 + 7) // 2 = 3'}
       </Label>
 
       {findMid > 0.1 && (
-        <group position={[xAt(3), 1.02, 0.2]}>
-          <mesh rotation={[0, 0, Math.PI]} position={[0, -0.25, 0]}>
-            <coneGeometry args={[0.14, 0.3, 12]} />
-            <meshStandardMaterial color="#db2777" />
+        <group position={[xAt(3), 1.18, 0.2]}>
+          <mesh rotation={[0, 0, Math.PI]} position={[0, -0.28, 0]}>
+            <coneGeometry args={[0.16, 0.34, 14]} />
+            <meshStandardMaterial color="#db2777" emissive="#db2777" emissiveIntensity={0.25} />
           </mesh>
-          <Label position={[0, 0.12, 0]} size={0.2} color="#be185d">
+          <Label position={[0, 0.16, 0]} size={0.22} color="#9d174d">
             {compare > 0.4 ? 'mid = 3 (25 < 42)' : 'mid = 3'}
           </Label>
         </group>
@@ -416,48 +440,61 @@ function DropLeftHalfScene() {
 
       {PRICES.map((v, k) => {
         const isLeft = k <= 3;
-        const y = isLeft ? lerp(0.05, -0.34, dropLeft) : 0.05;
-        const op = isLeft ? lerp(1, 0.25, dropLeft) : 1;
+        const y = isLeft ? lerp(0.12, -0.34, dropLeft) : 0.12;
+        const op = isLeft ? lerp(1, 0.32, dropLeft) : 1;
         const color =
           k === 3 && compare > 0.2 && dropLeft < 0.5
-            ? '#fde68a'
+            ? '#fbbf24'
             : isLeft && dropLeft > 0.4
-              ? '#fee2e2'
+              ? '#f87171'
               : k >= 4
-                ? '#bbf7d0'
-                : '#dbeafe';
+                ? '#4ade80'
+                : '#60a5fa';
+        const border =
+          k === 3 && compare > 0.2 && dropLeft < 0.5
+            ? '#b45309'
+            : isLeft && dropLeft > 0.4
+              ? '#dc2626'
+              : k >= 4
+                ? '#15803d'
+                : '#1d4ed8';
         return (
           <ArrayCell
             key={k}
             x={xAt(k)}
             y={y}
-            w={0.86}
-            h={0.74}
+            w={1.02}
+            h={0.84}
             value={v}
             index={k}
             color={color}
+            border={border}
+            textColor={DARK_INK}
             opacity={op}
           />
         );
       })}
 
-      <RangeBracket xStart={loX - 0.38} xEnd={xAt(7) + 0.38} y={-0.84} color="#2563eb" />
+      <RangeBracket xStart={loX - 0.48} xEnd={xAt(7) + 0.48} y={-0.94} color="#1d4ed8" />
 
-      <group position={[loX, -1.24, 0.2]}>
-        <Label position={[0, 0, 0]} size={0.2} color="#2563eb">
-          {moveLo > 0.6 ? 'lo = 4' : 'lo = 0'}
-        </Label>
-      </group>
-      <group position={[xAt(7), -1.64, 0.2]}>
-        <Label position={[0, 0, 0]} size={0.2} color="#475569">
-          hi = 7
-        </Label>
-      </group>
+      <Label position={[loX, -1.34, 0.2]} size={0.22} color="#1d4ed8">
+        {moveLo > 0.6 ? 'lo = 4' : 'lo = 0'}
+      </Label>
+      <Label position={[xAt(7), -1.34, 0.2]} size={0.22} color="#334155">
+        hi = 7
+      </Label>
 
       {dropLeft > 0.35 && (
-        <Label position={[-1.9, -1.96, 0.2]} size={0.19} color="#b91c1c">
-          [0..3] discarded: all &lt;= 25 &lt; 42
-        </Label>
+        <Card
+          position={[0, -1.9, 0.1]}
+          w={6.8}
+          h={0.52}
+          color="#fca5a5"
+          border="#dc2626"
+          title="[0..3] discarded: all <= 25 < 42"
+          textColor="#450a0a"
+          titleSize={0.22}
+        />
       )}
     </group>
   );
@@ -469,22 +506,22 @@ function ShrinkRightHalfScene() {
   const findMid = ease(seg(t, 0.6, 1.8));
   const hit = ease(seg(t, 2.2, 3.6));
   const collapseHi = ease(seg(t, 3.8, 5.2));
-  const xAt = (idx: number) => -3.5 + idx * 1.0;
+  const xAt = (idx: number) => -4.025 + idx * 1.15;
   const hiX = lerp(xAt(7), xAt(5), collapseHi);
 
   return (
     <group>
-      <Label position={[0, 1.88, 0]} size={0.22} color="#15803d">
+      <Label position={[0, 1.72, 0]} size={0.22} color="#15803d">
         {'Active window [4..7]   ·   mid = (4 + 7) // 2 = 5'}
       </Label>
 
       {findMid > 0.1 && (
-        <group position={[xAt(5), 1.02, 0.2]}>
-          <mesh rotation={[0, 0, Math.PI]} position={[0, -0.25, 0]}>
-            <coneGeometry args={[0.14, 0.3, 12]} />
-            <meshStandardMaterial color="#16a34a" />
+        <group position={[xAt(5), 1.18, 0.2]}>
+          <mesh rotation={[0, 0, Math.PI]} position={[0, -0.28, 0]}>
+            <coneGeometry args={[0.16, 0.34, 14]} />
+            <meshStandardMaterial color="#16a34a" emissive="#16a34a" emissiveIntensity={0.25} />
           </mesh>
-          <Label position={[0, 0.14, 0]} size={0.2} color="#15803d">
+          <Label position={[0, 0.16, 0]} size={0.22} color="#15803d">
             {hit > 0.4 ? 'mid = 5 · 42 == 42!' : 'mid = 5'}
           </Label>
         </group>
@@ -497,32 +534,33 @@ function ShrinkRightHalfScene() {
           <ArrayCell
             key={k}
             x={xAt(k)}
-            y={isDiscarded ? -0.34 : 0.05}
-            w={0.86}
-            h={0.74}
+            y={isDiscarded ? -0.34 : 0.12}
+            w={1.02}
+            h={0.84}
             value={v}
             index={k}
-            color={isMatch ? '#4ade80' : isDiscarded ? '#fee2e2' : '#dbeafe'}
-            textColor={isMatch ? '#064e3b' : INK}
-            opacity={isDiscarded ? 0.24 : 1}
-            glow={isMatch ? 0.3 : 0}
+            color={isMatch ? '#22c55e' : isDiscarded ? '#fca5a5' : '#60a5fa'}
+            border={isMatch ? '#15803d' : isDiscarded ? '#dc2626' : '#1d4ed8'}
+            textColor={isMatch ? '#ffffff' : DARK_INK}
+            opacity={isDiscarded ? 0.3 : 1}
+            glow={isMatch ? 0.35 : 0}
           />
         );
       })}
 
-      {hit > 0.5 && <CheckMark position={[xAt(5) + 0.56, 0.45, 0.45]} scale={0.75 * hit} />}
+      {hit > 0.5 && <CheckMark position={[xAt(5) + 0.62, 0.56, 0.45]} scale={0.8 * hit} />}
 
-      <RangeBracket xStart={xAt(4) - 0.38} xEnd={hiX + 0.38} y={-0.84} color="#16a34a" />
+      <RangeBracket xStart={xAt(4) - 0.48} xEnd={hiX + 0.48} y={-0.94} color="#15803d" />
 
-      <Label position={[xAt(4), -1.24, 0.2]} size={0.2} color="#2563eb">
+      <Label position={[xAt(4), -1.32, 0.2]} size={0.21} color="#1d4ed8">
         lo = 4
       </Label>
-      <Label position={[hiX, -1.64, 0.2]} size={0.2} color="#475569">
+      <Label position={[hiX, -1.66, 0.2]} size={0.21} color="#334155">
         {collapseHi > 0.6 ? 'hi = 5' : 'hi = 7'}
       </Label>
 
       {hit > 0.6 && (
-        <Label position={[0, -2.02, 0.2]} size={0.2} color="#15803d">
+        <Label position={[0, -2.04, 0.2]} size={0.22} color="#15803d">
           Found index 5 in 2 comparisons
         </Label>
       )}
@@ -555,27 +593,23 @@ function LoopInvariantScene({ target }: { target: number }) {
       : frame.nextHi
     : Math.round(lerp(frame.hi, frame.nextHi, update));
 
-  const xAt = (i: number) => -3.5 + i * 1.0;
+  const xAt = (i: number) => -4.025 + i * 1.15;
 
   return (
     <group>
-      <Label position={[0, 1.88, 0]} size={0.2} color="#3730a3">
+      <Label position={[0, 1.72, 0]} size={0.21} color="#312e81">
         {done && foundIdx < 0
           ? `lo (${curLo}) > hi (${curHi}) -> loop exits, return -1`
-          : `while lo <= hi:  target = ${target}  ·  mid = (${frame.lo} + ${frame.hi}) // 2 = ${frame.mid}`}
+          : `while lo <= hi: target = ${target} · mid = (${frame.lo}+${frame.hi})//2 = ${frame.mid}`}
       </Label>
 
-      <group position={[xAt(frame.mid), 1.08, 0.2]}>
-        <mesh rotation={[0, 0, Math.PI]} position={[0, -0.22, 0]}>
-          <coneGeometry args={[0.13, 0.28, 12]} />
+      <group position={[xAt(frame.mid), 1.18, 0.2]}>
+        <mesh rotation={[0, 0, Math.PI]} position={[0, -0.26, 0]}>
+          <coneGeometry args={[0.15, 0.32, 12]} />
           <meshStandardMaterial color={frame.outcome === 'hit' ? '#16a34a' : '#d97706'} />
         </mesh>
-        <Label position={[0, 0.14, 0]} size={0.19} color={frame.outcome === 'hit' ? '#15803d' : '#b45309'}>
-          {frame.outcome === 'hit'
-            ? `arr[${frame.mid}] == ${target}`
-            : frame.outcome === 'go-right'
-              ? `${PRICES[frame.mid]} < ${target} -> lo = mid+1`
-              : `${PRICES[frame.mid]} > ${target} -> hi = mid-1`}
+        <Label position={[0, 0.14, 0]} size={0.21} color={frame.outcome === 'hit' ? '#15803d' : '#b45309'}>
+          {`mid=${frame.mid}`}
         </Label>
       </group>
 
@@ -586,40 +620,46 @@ function LoopInvariantScene({ target }: { target: number }) {
           <ArrayCell
             key={k}
             x={xAt(k)}
-            y={inRange || isHit ? 0.12 : -0.18}
-            w={0.86}
-            h={0.72}
+            y={inRange || isHit ? 0.16 : -0.16}
+            w={1.02}
+            h={0.8}
             value={v}
             index={k}
-            color={isHit ? '#4ade80' : k === frame.mid ? '#fde68a' : inRange ? '#dbeafe' : '#e2e8f0'}
-            opacity={inRange || isHit ? 1 : 0.26}
-            glow={isHit ? 0.25 : 0}
+            color={isHit ? '#22c55e' : k === frame.mid ? '#fbbf24' : inRange ? '#60a5fa' : MUTED_CELL}
+            border={isHit ? '#15803d' : k === frame.mid ? '#b45309' : inRange ? '#1d4ed8' : MUTED_BORDER}
+            textColor={isHit ? '#ffffff' : DARK_INK}
+            opacity={inRange || isHit ? 1 : 0.3}
+            glow={isHit ? 0.3 : 0}
           />
         );
       })}
 
-      <RangeBracket xStart={xAt(curLo) - 0.36} xEnd={xAt(curHi) + 0.36} y={-0.72} color={curLo > curHi ? '#dc2626' : '#2563eb'} />
+      <RangeBracket xStart={xAt(curLo) - 0.46} xEnd={xAt(curHi) + 0.46} y={-0.76} color={curLo > curHi ? '#dc2626' : '#1d4ed8'} />
 
-      <Label position={[xAt(Math.max(0, Math.min(7, curLo))), -1.12, 0.2]} size={0.19} color="#2563eb">
+      <Label position={[xAt(Math.max(0, Math.min(7, curLo))), -1.14, 0.2]} size={0.21} color="#1d4ed8">
         {`lo = ${curLo}`}
       </Label>
-      <Label position={[xAt(Math.max(0, Math.min(7, curHi))), -1.52, 0.2]} size={0.19} color="#475569">
+      <Label position={[xAt(Math.max(0, Math.min(7, curHi))), -1.48, 0.2]} size={0.21} color="#334155">
         {`hi = ${curHi}`}
       </Label>
 
       <Card
-        position={[0, -1.98, 0]}
-        w={6.4}
-        h={0.48}
-        color={done && foundIdx < 0 ? '#fee2e2' : '#eff6ff'}
-        border={done && foundIdx < 0 ? '#ef4444' : '#3b82f6'}
+        position={[0, -1.96, 0]}
+        w={8.4}
+        h={0.54}
+        color={done && foundIdx < 0 ? '#fca5a5' : frame.outcome === 'hit' && done ? '#4ade80' : '#93c5fd'}
+        border={done && foundIdx < 0 ? '#dc2626' : frame.outcome === 'hit' && done ? '#15803d' : '#1d4ed8'}
         title={
           done && foundIdx < 0
-            ? 'Invariant kept: [lo, hi] shrank cleanly until lo > hi -> -1'
-            : 'Invariant: if target exists, it is inside inclusive [lo, hi]'
+            ? 'Invariant kept: [lo, hi] shrank cleanly until lo > hi -> return -1'
+            : frame.outcome === 'hit'
+              ? `arr[${frame.mid}] == ${target} -> match inside [lo, hi]!`
+              : frame.outcome === 'go-right'
+                ? `${PRICES[frame.mid]} < ${target} -> set lo = mid + 1 (${frame.nextLo})`
+                : `${PRICES[frame.mid]} > ${target} -> set hi = mid - 1 (${frame.nextHi})`
         }
-        textColor={done && foundIdx < 0 ? '#991b1b' : '#1e3a8a'}
-        titleSize={0.18}
+        textColor={DARK_INK}
+        titleSize={0.2}
       />
     </group>
   );
@@ -630,7 +670,7 @@ export function LoopInvariantMovie() {
   return (
     <Movie3D
       duration={6.2}
-      camera={[0, 0.7, 10.2]}
+      camera={[0, 0.5, 8.3]}
       caption={() => `Inclusive [lo, hi] trace for target ${target}${target === 20 ? ' (missing)' : ''}`}
       controls={
         <>
@@ -715,15 +755,15 @@ function AnswerSpaceScene({ maxDays }: { maxDays: number }) {
 
   const curLo = done ? answerIdx : Math.round(lerp(frame.lo, frame.nextLo, step));
   const curHi = done ? answerIdx : Math.round(lerp(frame.hi, frame.nextHi, step));
-  const xAt = (i: number) => -3.3 + i * 1.1;
+  const xAt = (i: number) => -3.9 + i * 1.3;
 
   return (
     <group>
-      <Label position={[0, 1.88, 0]} size={0.21} color="#1e293b">
+      <Label position={[0, 1.66, 0]} size={0.22} color="#0f172a">
         {`Van capacity C in [10..22]  ·  goal: ship within ${maxDays} days`}
       </Label>
 
-      <Label position={[0, 1.38, 0]} size={0.18} color="#475569">
+      <Label position={[0, 1.18, 0]} size={0.2} color="#334155">
         {`Testing C = ${CAPACITIES[frame.mid]}: needs ${daysNeeded(VAN_ORDERS, CAPACITIES[frame.mid])} days -> ok(${CAPACITIES[frame.mid]}) = ${frame.ok ? 'True' : 'False'}`}
       </Label>
 
@@ -733,40 +773,41 @@ function AnswerSpaceScene({ maxDays }: { maxDays: number }) {
         const isBest = (done || frame.bestIdx === k) && k === answerIdx && t > 1.2;
         const isMid = !done && k === frame.mid;
         return (
-          <group key={c} position={[xAt(k), inWin || isBest ? 0.15 : -0.1, 0]}>
+          <group key={c} position={[xAt(k), inWin || isBest ? 0.08 : -0.14, 0]}>
             <Card
               position={[0, 0, 0]}
-              w={0.94}
-              h={0.96}
-              color={isBest && done ? '#4ade80' : ok ? '#dcfce7' : '#fee2e2'}
-              border={isMid ? '#d97706' : isBest ? '#16a34a' : undefined}
+              w={1.18}
+              h={1.08}
+              d={0.26}
+              color={isBest && done ? '#16a34a' : ok ? '#4ade80' : '#f87171'}
+              border={isMid ? '#d97706' : isBest ? '#14532d' : ok ? '#15803d' : '#b91c1c'}
               title={ok ? 'T' : 'F'}
               sub={`C=${c}`}
-              textColor={ok ? '#14532d' : '#991b1b'}
-              titleSize={0.28}
-              subSize={0.18}
-              opacity={inWin || isBest ? 1 : 0.3}
-              glow={isBest && done ? 0.25 : 0}
+              textColor={isBest && done ? '#ffffff' : DARK_INK}
+              titleSize={0.34}
+              subSize={0.2}
+              opacity={inWin || isBest ? 1 : 0.34}
+              glow={isBest && done ? 0.3 : 0}
             />
           </group>
         );
       })}
 
-      <RangeBracket xStart={xAt(Math.min(6, curLo)) - 0.42} xEnd={xAt(Math.max(0, curHi)) + 0.42} y={-0.64} color="#2563eb" />
+      <RangeBracket xStart={xAt(Math.min(6, curLo)) - 0.54} xEnd={xAt(Math.max(0, curHi)) + 0.54} y={-0.68} color="#1d4ed8" />
 
-      <Label position={[xAt(Math.max(0, Math.min(6, curLo))), -1.04, 0.2]} size={0.19} color="#2563eb">
+      <Label position={[xAt(Math.max(0, Math.min(6, curLo))), -1.06, 0.2]} size={0.21} color="#1d4ed8">
         {`lo=${curLo}`}
       </Label>
-      <Label position={[xAt(Math.max(0, Math.min(6, curHi))), -1.44, 0.2]} size={0.19} color="#475569">
+      <Label position={[xAt(Math.max(0, Math.min(6, curHi))), -1.42, 0.2]} size={0.21} color="#334155">
         {`hi=${curHi}`}
       </Label>
 
       <Card
         position={[0, -1.94, 0]}
-        w={5.8}
-        h={0.5}
-        color={done ? '#dcfce7' : '#fef3c7'}
-        border={done ? '#16a34a' : '#f59e0b'}
+        w={8.5}
+        h={0.56}
+        color={done ? '#4ade80' : '#fcd34d'}
+        border={done ? '#15803d' : '#d97706'}
         title={
           done
             ? `First True is capacity ${CAPACITIES[answerIdx]} (${daysNeeded(VAN_ORDERS, CAPACITIES[answerIdx])} days)`
@@ -774,8 +815,8 @@ function AnswerSpaceScene({ maxDays }: { maxDays: number }) {
               ? `ok(${CAPACITIES[frame.mid]}) = True -> save ans=${CAPACITIES[frame.mid]}, try smaller (hi=mid-1)`
               : `ok(${CAPACITIES[frame.mid]}) = False -> too small, raise lo=mid+1`
         }
-        textColor={done ? '#14532d' : '#92400e'}
-        titleSize={0.18}
+        textColor={DARK_INK}
+        titleSize={0.2}
       />
     </group>
   );
@@ -786,7 +827,7 @@ export function AnswerSpaceMovie() {
   return (
     <Movie3D
       duration={6}
-      camera={[0, 0.7, 10.2]}
+      camera={[0, 0.5, 8.3]}
       caption={() => 'Monotonic [F..T] predicate: binary search finds the first True capacity'}
       controls={
         <>
@@ -819,90 +860,107 @@ function PitfallsScene() {
   return (
     <group>
       {/* Top-Left: Endless lo = mid loop */}
-      <group position={[-2.25, 1.05, 0]}>
-        <RoundedBox args={[4.1, 1.85, 0.08]} radius={0.1} position={[0, 0, -0.15]}>
-          <meshStandardMaterial color="#fef2f2" />
+      <group position={[-2.3, 1.08, 0]}>
+        <RoundedBox args={[4.44, 2.04, 0.08]} radius={0.12} position={[0, 0, -0.2]}>
+          <meshStandardMaterial color="#dc2626" />
         </RoundedBox>
-        <Label position={[0, 0.68, 0.1]} size={0.19} color="#991b1b">
+        <RoundedBox args={[4.34, 1.94, 0.1]} radius={0.1} position={[0, 0, -0.14]}>
+          <meshStandardMaterial color="#fecaca" />
+        </RoundedBox>
+        <Label position={[0, 0.72, 0.1]} size={0.21} color="#7f1d1d">
           1. Endless lo = mid loop
         </Label>
-        <ArrayCell x={-0.65} y={0.0} w={0.75} h={0.55} value={4} color="#fde68a" showIndex={false} />
-        <ArrayCell x={0.65} y={0.0} w={0.75} h={0.55} value={5} color="#e2e8f0" showIndex={false} />
-        <Packet position={[lerp(-0.65, 0.3, Math.sin(loopCycle * Math.PI)), 0.36, 0.2]} radius={0.1} color="#dc2626" />
-        <Label position={[0, -0.58, 0.1]} size={0.18} color="#b91c1c">
+        <ArrayCell x={-0.75} y={0.0} w={0.86} h={0.62} value={4} color="#fbbf24" border="#b45309" showIndex={false} />
+        <ArrayCell x={0.75} y={0.0} w={0.86} h={0.62} value={5} color="#cbd5e1" border="#64748b" showIndex={false} />
+        <Packet position={[lerp(-0.75, 0.35, Math.sin(loopCycle * Math.PI)), 0.42, 0.25]} radius={0.12} color="#dc2626" />
+        <Label position={[0, -0.66, 0.1]} size={0.19} color="#7f1d1d">
           mid=(4+5)//2=4 stalls forever
         </Label>
       </group>
 
       {/* Top-Right: Consistent template */}
-      <group position={[2.25, 1.05, 0]}>
-        <RoundedBox args={[4.1, 1.85, 0.08]} radius={0.1} position={[0, 0, -0.15]}>
-          <meshStandardMaterial color="#f0fdf4" />
+      <group position={[2.3, 1.08, 0]}>
+        <RoundedBox args={[4.44, 2.04, 0.08]} radius={0.12} position={[0, 0, -0.2]}>
+          <meshStandardMaterial color="#16a34a" />
         </RoundedBox>
-        <Label position={[0, 0.68, 0.1]} size={0.19} color="#15803d">
+        <RoundedBox args={[4.34, 1.94, 0.1]} radius={0.1} position={[0, 0, -0.14]}>
+          <meshStandardMaterial color="#bbf7d0" />
+        </RoundedBox>
+        <Label position={[0, 0.72, 0.1]} size={0.21} color="#14532d">
           2. Consistent template
         </Label>
         {[0, 1, 2].map((k) => (
           <ArrayCell
             key={k}
-            x={-0.9 + k * 0.9}
+            x={-1.05 + k * 0.92}
             y={0.0}
-            w={0.7}
-            h={0.55}
+            w={0.76}
+            h={0.62}
             value={k === 1 ? 'T' : k === 0 ? 'F' : 'T'}
-            color={k === 1 && skipPhase > 0.5 ? '#4ade80' : '#dcfce7'}
+            color={k === 1 && skipPhase > 0.5 ? '#16a34a' : k === 0 ? '#f87171' : '#4ade80'}
+            border={k === 1 && skipPhase > 0.5 ? '#14532d' : k === 0 ? '#b91c1c' : '#15803d'}
+            textColor={k === 1 && skipPhase > 0.5 ? '#ffffff' : DARK_INK}
             showIndex={false}
           />
         ))}
-        <CheckMark position={[1.45, 0.0, 0.2]} scale={0.55 * skipPhase} />
-        <Label position={[0, -0.58, 0.1]} size={0.18} color="#166534">
+        <CheckMark position={[1.65, 0.0, 0.22]} scale={0.62 * skipPhase} />
+        <Label position={[0, -0.66, 0.1]} size={0.19} color="#14532d">
           lo &lt; hi pairs with hi = mid, lo = mid+1
         </Label>
       </group>
 
       {/* Bottom-Left: Unsorted input silently fails */}
-      <group position={[-2.25, -1.05, 0]}>
-        <RoundedBox args={[4.1, 1.85, 0.08]} radius={0.1} position={[0, 0, -0.15]}>
-          <meshStandardMaterial color="#fffbeb" />
+      <group position={[-2.3, -1.08, 0]}>
+        <RoundedBox args={[4.44, 2.04, 0.08]} radius={0.12} position={[0, 0, -0.2]}>
+          <meshStandardMaterial color="#d97706" />
         </RoundedBox>
-        <Label position={[0, 0.68, 0.1]} size={0.19} color="#92400e">
+        <RoundedBox args={[4.34, 1.94, 0.1]} radius={0.1} position={[0, 0, -0.14]}>
+          <meshStandardMaterial color="#fde68a" />
+        </RoundedBox>
+        <Label position={[0, 0.72, 0.1]} size={0.21} color="#78350f">
           3. Unsorted / non-monotonic
         </Label>
         {[42, 8, 25, 14].map((v, k) => (
           <ArrayCell
             key={v}
-            x={-1.2 + k * 0.8}
+            x={-1.4 + k * 0.8}
             y={0.0}
-            w={0.66}
-            h={0.52}
+            w={0.7}
+            h={0.58}
             value={v}
-            color={k === 0 && unsortPhase > 0.5 ? '#fca5a5' : '#fef3c7'}
-            opacity={k === 0 && unsortPhase > 0.5 ? 0.35 : 1}
+            color={k === 0 && unsortPhase > 0.5 ? '#ef4444' : '#60a5fa'}
+            border={k === 0 && unsortPhase > 0.5 ? '#991b1b' : '#1d4ed8'}
+            textColor={k === 0 && unsortPhase > 0.5 ? '#ffffff' : DARK_INK}
+            opacity={k === 0 && unsortPhase > 0.5 ? 0.45 : 1}
             showIndex={false}
           />
         ))}
-        <CrossMark position={[1.45, 0.0, 0.2]} scale={0.5 * unsortPhase} />
-        <Label position={[0, -0.58, 0.1]} size={0.18} color="#92400e">
+        <CrossMark position={[1.68, 0.0, 0.22]} scale={0.56 * unsortPhase} />
+        <Label position={[0, -0.66, 0.1]} size={0.19} color="#78350f">
           Drops 42! Verify sorted order first
         </Label>
       </group>
 
       {/* Bottom-Right: Integer overflow guard */}
-      <group position={[2.25, -1.05, 0]}>
-        <RoundedBox args={[4.1, 1.85, 0.08]} radius={0.1} position={[0, 0, -0.15]}>
-          <meshStandardMaterial color="#fffbeb" />
+      <group position={[2.3, -1.08, 0]}>
+        <RoundedBox args={[4.44, 2.04, 0.08]} radius={0.12} position={[0, 0, -0.2]}>
+          <meshStandardMaterial color="#2563eb" />
         </RoundedBox>
-        <Label position={[0, 0.68, 0.1]} size={0.19} color="#92400e">
+        <RoundedBox args={[4.34, 1.94, 0.1]} radius={0.1} position={[0, 0, -0.14]}>
+          <meshStandardMaterial color="#bfdbfe" />
+        </RoundedBox>
+        <Label position={[0, 0.72, 0.1]} size={0.21} color="#1e3a8a">
           4. Midpoint overflow guard
         </Label>
         <MeterBar
-          position={[0, 0.06, 0.1]}
-          w={3.2}
-          h={0.24}
+          position={[0, 0.05, 0.1]}
+          w={3.6}
+          h={0.28}
           fill={overflowPhase > 0.55 ? 0.55 : 1.0}
-          color={overflowPhase > 0.55 ? '#22c55e' : '#ef4444'}
+          color={overflowPhase > 0.55 ? '#16a34a' : '#dc2626'}
+          trackColor="#94a3b8"
         />
-        <Label position={[0, -0.56, 0.1]} size={0.18} color={overflowPhase > 0.55 ? '#15803d' : '#b91c1c'}>
+        <Label position={[0, -0.66, 0.1]} size={0.19} color={overflowPhase > 0.55 ? '#14532d' : '#991b1b'}>
           {overflowPhase > 0.55 ? 'Safe: lo + (hi - lo) // 2' : '32-bit overflow on (lo + hi)'}
         </Label>
       </group>
@@ -912,10 +970,10 @@ function PitfallsScene() {
 
 /* ---------- 8. Halve, compare, keep the invariant ---------- */
 const RECAP_NODES = [
-  { x: -3.2, title: '1. Confirm', sub: 'sorted / mono', color: '#dbeafe', border: '#3b82f6', text: '#1e3a8a' },
-  { x: -1.05, title: '2. Test mid', sub: '(lo + hi) // 2', color: '#fef3c7', border: '#f59e0b', text: '#92400e' },
-  { x: 1.05, title: '3. Drop 50%', sub: 'lo=mid+1 / hi=mid-1', color: '#e0e7ff', border: '#6366f1', text: '#3730a3' },
-  { x: 3.2, title: '4. Converge', sub: '1M in 20 steps', color: '#dcfce7', border: '#16a34a', text: '#14532d' },
+  { x: -3.45, title: '1. Confirm', sub: 'sorted / mono', color: '#60a5fa', border: '#1d4ed8', text: DARK_INK },
+  { x: -1.15, title: '2. Test mid', sub: '(lo + hi) // 2', color: '#fbbf24', border: '#b45309', text: DARK_INK },
+  { x: 1.15, title: '3. Drop 50%', sub: 'lo=mid+1 / hi=mid-1', color: '#a78bfa', border: '#5b21b6', text: DARK_INK },
+  { x: 3.45, title: '4. Converge', sub: '1M in 20 steps', color: '#4ade80', border: '#15803d', text: DARK_INK },
 ];
 
 function SummaryPipelineScene() {
@@ -923,49 +981,50 @@ function SummaryPipelineScene() {
   const fly = seg(t, 0.4, 5.2);
   const activeIdx = Math.min(3, Math.floor(fly * 4));
   const halve = ease(seg(t, 1.2, 5.2));
-  const remainW = lerp(7.6, 0.35, halve);
+  const remainW = lerp(8.8, 0.42, halve);
 
   return (
     <group>
       {RECAP_NODES.slice(1).map((n, k) => (
         <group key={n.title}>
-          <Line points={[[RECAP_NODES[k].x + 0.85, 0.65, 0], [n.x - 0.85, 0.65, 0]]} color="#94a3b8" lineWidth={2.5} />
-          <ArrowHead position={[n.x - 0.88, 0.65, 0]} angle={0} color="#64748b" scale={0.7} />
+          <Line points={[[RECAP_NODES[k].x + 1.02, 0.72, 0], [n.x - 1.02, 0.72, 0]]} color="#475569" lineWidth={3} />
+          <ArrowHead position={[n.x - 1.04, 0.72, 0]} angle={0} color="#334155" scale={0.72} />
         </group>
       ))}
 
       {RECAP_NODES.map((n, k) => (
         <Card
           key={n.title}
-          position={[n.x, 0.65, 0]}
-          w={1.75}
-          h={1.2}
+          position={[n.x, 0.72, 0]}
+          w={2.02}
+          h={1.28}
+          d={0.2}
           color={n.color}
           border={n.border}
           title={n.title}
           sub={n.sub}
           textColor={n.text}
-          titleSize={0.21}
+          titleSize={0.23}
           subSize={0.18}
           glow={k === activeIdx ? 0.25 : 0}
         />
       ))}
 
       {fly > 0 && fly < 1 && (
-        <Packet position={[lerp(-3.2, 3.2, fly), 1.48, 0.3]} color="#2563eb" radius={0.15} glow={0.6} />
+        <Packet position={[lerp(-3.45, 3.45, fly), 1.62, 0.35]} color="#1d4ed8" radius={0.17} glow={0.65} />
       )}
 
       {/* Live shrinking interval bar underneath */}
-      <Label position={[0, -0.45, 0]} size={0.2} color="#334155">
+      <Label position={[0, -0.44, 0]} size={0.22} color="#1e293b">
         {`Candidate window: ${Math.max(1, Math.round(lerp(1_000_000, 1, halve * halve))).toLocaleString()} items`}
       </Label>
-      <RoundedBox args={[7.6, 0.34, 0.14]} radius={0.05} position={[0, -1.0, -0.05]}>
-        <meshStandardMaterial color="#e2e8f0" />
+      <RoundedBox args={[8.8, 0.4, 0.16]} radius={0.06} position={[0, -1.04, -0.05]}>
+        <meshStandardMaterial color="#94a3b8" />
       </RoundedBox>
-      <RoundedBox args={[remainW, 0.42, 0.22]} radius={0.06} position={[lerp(0, 1.4, halve), -1.0, 0.05]}>
-        <meshStandardMaterial color={halve > 0.85 ? '#22c55e' : '#3b82f6'} emissive="#22c55e" emissiveIntensity={halve > 0.85 ? 0.3 : 0} />
+      <RoundedBox args={[remainW, 0.48, 0.24]} radius={0.07} position={[lerp(0, 1.5, halve), -1.04, 0.06]}>
+        <meshStandardMaterial color={halve > 0.85 ? '#16a34a' : '#2563eb'} emissive={halve > 0.85 ? '#22c55e' : '#3b82f6'} emissiveIntensity={0.3} />
       </RoundedBox>
-      <Label position={[0, -1.65, 0]} size={0.2} color="#15803d">
+      <Label position={[0, -1.72, 0]} size={0.22} color="#15803d">
         {'One invariant, halved every round -> O(log n)'}
       </Label>
     </group>
@@ -976,7 +1035,7 @@ function SummaryPipelineScene() {
 export const CatalogScaleMovie = () => (
   <Movie3D
     duration={6}
-    camera={[0, 0.7, 10.2]}
+    camera={[0, 0.5, 8.3]}
     caption={(t) =>
       t < 2.5
         ? 'Linear scan checks row by row; binary search halves the range'
@@ -990,7 +1049,7 @@ export const CatalogScaleMovie = () => (
 export const DropLeftHalfMovie = () => (
   <Movie3D
     duration={5.8}
-    camera={[0, 0.7, 10.2]}
+    camera={[0, 0.5, 8.3]}
     caption={(t) =>
       t < 2.2
         ? 'Start at lo = 0, hi = 7; mid = (0 + 7) // 2 = 3 holds 25'
@@ -1004,7 +1063,7 @@ export const DropLeftHalfMovie = () => (
 export const ShrinkRightHalfMovie = () => (
   <Movie3D
     duration={5.6}
-    camera={[0, 0.7, 10.2]}
+    camera={[0, 0.5, 8.3]}
     caption={(t) =>
       t < 2.2
         ? 'Active range [4..7] computes mid = (4 + 7) // 2 = 5'
@@ -1018,7 +1077,7 @@ export const ShrinkRightHalfMovie = () => (
 export const PitfallsMovie = () => (
   <Movie3D
     duration={5.4}
-    camera={[0, 0.7, 10.2]}
+    camera={[0, 0.5, 8.3]}
     caption={() => 'Four classic traps: lo = mid stall, mismatched bounds, unsorted input, int overflow'}
   >
     <PitfallsScene />
@@ -1028,7 +1087,7 @@ export const PitfallsMovie = () => (
 export const SummaryPipelineMovie = () => (
   <Movie3D
     duration={5.6}
-    camera={[0, 0.7, 10.2]}
+    camera={[0, 0.5, 8.3]}
     caption={() => 'Confirm monotonicity, test midpoint, discard 50%, repeat until lo > hi'}
   >
     <SummaryPipelineScene />
