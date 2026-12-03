@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import PlaygroundWidget, { widgetTitle } from './generic/PlaygroundWidget';
+import { LESSON_WIDGETS } from './widgets';
 import { NotesContext } from './notesContext';
 import './lessons.css';
 
@@ -49,7 +51,10 @@ export default function LessonShell({ steps, next }: { steps: LessonStep[]; next
     return () => window.removeEventListener('keydown', onKey);
   }, [go, i]);
 
-  const step = steps[i];
+  const { slug = '' } = useParams<{ slug: string }>();
+  const widget = LESSON_WIDGETS[slug];
+  const raw = steps[i];
+  const step = raw.extra || !widget || !widgetTitle(widget) ? raw : { ...raw, extra: { label: '✎ Try it', node: <PlaygroundWidget slug={widget} /> } };
   const showExtra = Boolean(step.extra && tab === 'extra');
   /** Movies carry the notes inside their own frame; other stages keep the text column. */
   const inMovie = !showExtra && step.inMovie !== false;
