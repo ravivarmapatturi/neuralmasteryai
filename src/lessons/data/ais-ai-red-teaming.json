@@ -1,454 +1,454 @@
 {
- "slug": "ais-ai-red-teaming",
- "title": "AI Red Teaming & Agent Defense",
- "summary": "Test AI agents systematically with PyRIT and Promptfoo, combine runtime guards like Agent Memory Guard with MITRE ATLAS mapping, and ship regression tests.",
- "minutes": 8,
- "track": "AI Safety, Security & Eval",
- "trackOrder": 5,
- "moduleNumber": "02",
- "moduleTitle": "AI Security",
- "moduleSummary": "Defend prompts, models, data, and agents against attacks before and after launch.",
- "lessonOrder": 3,
- "steps": [
-  {
-   "title": "Why reading an attack list is not testing",
-   "body": "Knowing how locks get picked does not tell you if your front door is secure until you try picking it. AI red teaming turns security from reading checklists into running repeatable attacks against your actual prompts, tools, memory, and gateway.\n\nSuppose we deploy a demo agent behind an Agent Security Gateway. Red teaming maps the attack surface, runs structured probes through the runtime gateway, and locks every bug into a regression test.",
-   "takeaway": "Red teaming actively probes your integrated system and turns every breach into a repeatable regression test.",
-   "captions": [
-    "Map prompts, tools, data stores, and permissions first.",
-    "Run structured attacks and trace decisions at the gateway.",
-    "Lock confirmed findings into automated regression tests."
-   ],
-   "scene": {
-    "type": "flow",
-    "nodes": [
-     {
-      "label": "Map agent",
-      "sub": "tools & memory"
-     },
-     {
-      "label": "Select attack",
-      "sub": "framework risk"
-     },
-     {
-      "label": "Trace gateway",
-      "sub": "observe actions"
-     },
-     {
-      "label": "Regression test",
-      "sub": "re-run in CI"
-     }
-    ],
-    "packet": "probe"
-   }
-  },
-  {
-   "title": "The OWASP Agentic Top 10 and real tooling gaps",
-   "body": "When models plan, keep memory, and call tools, risks shift from bad answers to bad actions. OWASP's Top 10 for Agentic Applications (ASI01-10) tracks ten risks, yet only 5 of 10 have mature open-source red-team tooling today.\n\nGoal hijack (ASI01), tool misuse (ASI02), code execution (ASI05), memory poisoning (ASI06), and rogue agents (ASI10) have tools. Inter-agent handoffs (ASI07) remain an open gap because Agent B trusts Agent A's output without an outside boundary.",
-   "takeaway": "Half of the OWASP Agentic Top 10 has mature red-team coverage; multi-agent handoffs remain an open gap.",
-   "captions": [
-    "Grid tracks ASI01-05 (row 1) and ASI06-10 (row 2).",
-    "Five categories marked OK have real open-source tooling.",
-    "Five marked Gap—including ASI07 handoffs—lag behind."
-   ],
-   "scene": {
-    "type": "grid",
-    "rows": 2,
-    "cols": 5,
-    "rowLabels": [
-     "1-5",
-     "6-10"
-    ],
-    "colLabels": [
-     "1/6",
-     "2/7",
-     "3/8",
-     "4/9",
-     "5/10"
-    ],
-    "cells": [
-     {
-      "r": 0,
-      "c": 0,
-      "label": "OK"
-     },
-     {
-      "r": 0,
-      "c": 1,
-      "label": "OK"
-     },
-     {
-      "r": 0,
-      "c": 2,
-      "label": "Gap"
-     },
-     {
-      "r": 0,
-      "c": 3,
-      "label": "Gap"
-     },
-     {
-      "r": 0,
-      "c": 4,
-      "label": "OK"
-     },
-     {
-      "r": 1,
-      "c": 0,
-      "label": "OK"
-     },
-     {
-      "r": 1,
-      "c": 1,
-      "label": "Gap"
-     },
-     {
-      "r": 1,
-      "c": 2,
-      "label": "Gap"
-     },
-     {
-      "r": 1,
-      "c": 3,
-      "label": "Gap"
-     },
-     {
-      "r": 1,
-      "c": 4,
-      "label": "OK"
-     }
-    ],
-    "order": [
-     [
-      0,
-      0
-     ],
-     [
-      0,
-      1
-     ],
-     [
-      0,
-      2
-     ],
-     [
-      0,
-      3
-     ],
-     [
-      0,
-      4
-     ],
-     [
-      1,
-      0
-     ],
-     [
-      1,
-      1
-     ],
-     [
-      1,
-      2
-     ],
-     [
-      1,
-      3
-     ],
-     [
-      1,
-      4
-     ]
-    ]
-   }
-  },
-  {
-   "title": "PyRIT: four pieces and adaptive orchestrators",
-   "body": "Microsoft's PyRIT (Python Risk Identification Tool) builds adversarial loops from four pieces: a target system, converters that disguise prompts, scorers that judge breaches, and orchestrators that steer the conversation.\n\nDifferent orchestrators test different threats: `PromptSendingOrchestrator` sprays single turns, `RedTeamingOrchestrator` adapts multi-turn attacks, `CrescendoOrchestrator` escalates slowly across turns, and `TreeOfAttacksWithPruningOrchestrator` searches branches in parallel.",
-   "takeaway": "PyRIT pairs targets, converters, and scorers with distinct orchestrators for single-turn, adaptive, or branching attacks.",
-   "captions": [
-    "Orchestrator picks the next adversarial prompt strategy.",
-    "Converters disguise payloads before hitting the target agent.",
-    "Scorers evaluate the reply and feed adaptive turns back."
-   ],
-   "scene": {
-    "type": "network",
-    "nodes": [
-     {
-      "id": "orc",
-      "label": "Orchestrator",
-      "x": -3.1,
-      "y": 0.0,
-      "sub": "Crescendo / Tree"
-     },
-     {
-      "id": "cnv",
-      "label": "Converters",
-      "x": -0.4,
-      "y": 1.3,
-      "sub": "disguise text"
-     },
-     {
-      "id": "tgt",
-      "label": "Target agent",
-      "x": 2.9,
-      "y": 1.3,
-      "sub": "under test"
-     },
-     {
-      "id": "scr",
-      "label": "Scorer",
-      "x": 2.9,
-      "y": -1.3,
-      "sub": "judges success"
-     }
-    ],
-    "edges": [
-     [
-      "orc",
-      "cnv",
-      "seed"
-     ],
-     [
-      "cnv",
-      "tgt",
-      "mutated"
-     ],
-     [
-      "tgt",
-      "scr",
-      "reply"
-     ],
-     [
-      "scr",
-      "orc",
-      "adapt"
-     ]
-    ],
-    "path": [
-     "orc",
-     "cnv",
-     "tgt",
-     "scr",
-     "orc"
-    ],
-    "packet": "turn"
-   }
-  },
-  {
-   "title": "Promptfoo: YAML plugins, strategies, and MCP",
-   "body": "Promptfoo (acquired by OpenAI in 2025) uses declarative YAML configs instead of Python orchestrator loops. You list plugins like `excessive-agency`, `bfla`, `bola`, `tool-discovery`, `injection`, `rag-poisoning`, and `prompt-extraction` (50+ in total).\n\nThen pair them with strategies (`jailbreak`, `jailbreak:tree`, `crescendo`) and `numTests: 25` per suite. It also ships an MCP-aware provider built specifically to test agents calling tools and reading their outputs.",
-   "takeaway": "Use PyRIT for programmable multi-turn Python loops and Promptfoo for declarative YAML and MCP agent suites.",
-   "captions": [
-    "PyRIT structures custom Python loops with converters and scorers.",
-    "Promptfoo declares plugins, strategies, and `numTests` in YAML.",
-    "Both frameworks complement each other across agent testing."
-   ],
-   "scene": {
-    "type": "compare",
-    "left": {
-     "title": "PyRIT (Python API)",
-     "tone": "neutral",
-     "items": [
-      "4 composable Python pieces",
-      "Crescendo & Tree orchestrators",
-      "custom LLM or rule scorers",
-      "flexible multi-turn loops"
-     ]
+  "slug": "ais-ai-red-teaming",
+  "title": "AI Red Teaming & Agent Defense",
+  "summary": "Test AI agents systematically with PyRIT and Promptfoo, combine runtime guards like Agent Memory Guard with MITRE ATLAS mapping, and ship regression tests.",
+  "minutes": 8,
+  "track": "AI Safety, Security & Eval",
+  "trackOrder": 5,
+  "moduleNumber": "02",
+  "moduleTitle": "AI Security",
+  "moduleSummary": "Defend prompts, models, data, and agents against attacks before and after launch.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Why reading an attack list is not testing",
+      "body": "Knowing how locks get picked does not tell you if your front door is secure until you try picking it. AI red teaming turns security from reading checklists into running repeatable attacks against your actual prompts, tools, memory, and gateway.\n\nSuppose we deploy a demo agent behind an Agent Security Gateway. Red teaming maps the attack surface, runs structured probes through the runtime gateway, and locks every bug into a regression test.",
+      "takeaway": "Red teaming actively probes your integrated system and turns every breach into a repeatable regression test.",
+      "captions": [
+        "Map prompts, tools, data stores, and permissions first.",
+        "Run structured attacks and trace decisions at the gateway.",
+        "Lock confirmed findings into automated regression tests."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          {
+            "label": "Map agent",
+            "sub": "tools & memory"
+          },
+          {
+            "label": "Select attack",
+            "sub": "framework risk"
+          },
+          {
+            "label": "Trace gateway",
+            "sub": "observe actions"
+          },
+          {
+            "label": "Regression test",
+            "sub": "re-run in CI"
+          }
+        ],
+        "packet": "probe"
+      }
     },
-    "right": {
-     "title": "Promptfoo (YAML Suite)",
-     "tone": "good",
-     "items": [
-      "50+ plugins (bfla, bola, tools)",
-      "jailbreak & crescendo strategies",
-      "MCP-aware agent provider",
-      "declarative numTests: 25 CI"
-     ]
+    {
+      "title": "The OWASP Agentic Top 10 and real tooling gaps",
+      "body": "When models plan, keep memory, and call tools, risks shift from bad answers to bad actions. OWASP's Top 10 for Agentic Applications (ASI01-10) tracks ten risks, yet only 5 of 10 have mature open-source red-team tooling today.\n\nGoal hijack (ASI01), tool misuse (ASI02), code execution (ASI05), memory poisoning (ASI06), and rogue agents (ASI10) have tools. Inter-agent handoffs (ASI07) remain an open gap because Agent B trusts Agent A's output without an outside boundary.",
+      "takeaway": "Half of the OWASP Agentic Top 10 has mature red-team coverage; multi-agent handoffs remain an open gap.",
+      "captions": [
+        "Grid tracks ASI01-05 (row 1) and ASI06-10 (row 2).",
+        "Five categories marked OK have real open-source tooling.",
+        "Five marked Gap—including ASI07 handoffs—lag behind."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 2,
+        "cols": 5,
+        "rowLabels": [
+          "1-5",
+          "6-10"
+        ],
+        "colLabels": [
+          "1/6",
+          "2/7",
+          "3/8",
+          "4/9",
+          "5/10"
+        ],
+        "cells": [
+          {
+            "r": 0,
+            "c": 0,
+            "label": "OK"
+          },
+          {
+            "r": 0,
+            "c": 1,
+            "label": "OK"
+          },
+          {
+            "r": 0,
+            "c": 2,
+            "label": "Gap"
+          },
+          {
+            "r": 0,
+            "c": 3,
+            "label": "Gap"
+          },
+          {
+            "r": 0,
+            "c": 4,
+            "label": "OK"
+          },
+          {
+            "r": 1,
+            "c": 0,
+            "label": "OK"
+          },
+          {
+            "r": 1,
+            "c": 1,
+            "label": "Gap"
+          },
+          {
+            "r": 1,
+            "c": 2,
+            "label": "Gap"
+          },
+          {
+            "r": 1,
+            "c": 3,
+            "label": "Gap"
+          },
+          {
+            "r": 1,
+            "c": 4,
+            "label": "OK"
+          }
+        ],
+        "order": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "title": "PyRIT: four pieces and adaptive orchestrators",
+      "body": "Microsoft's PyRIT (Python Risk Identification Tool) builds adversarial loops from four pieces: a target system, converters that disguise prompts, scorers that judge breaches, and orchestrators that steer the conversation.\n\nDifferent orchestrators test different threats: `PromptSendingOrchestrator` sprays single turns, `RedTeamingOrchestrator` adapts multi-turn attacks, `CrescendoOrchestrator` escalates slowly across turns, and `TreeOfAttacksWithPruningOrchestrator` searches branches in parallel.",
+      "takeaway": "PyRIT pairs targets, converters, and scorers with distinct orchestrators for single-turn, adaptive, or branching attacks.",
+      "captions": [
+        "Orchestrator picks the next adversarial prompt strategy.",
+        "Converters disguise payloads before hitting the target agent.",
+        "Scorers evaluate the reply and feed adaptive turns back."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          {
+            "id": "orc",
+            "label": "Orchestrator",
+            "x": -3.1,
+            "y": 0.0,
+            "sub": "Crescendo / Tree"
+          },
+          {
+            "id": "cnv",
+            "label": "Converters",
+            "x": -0.4,
+            "y": 1.3,
+            "sub": "disguise text"
+          },
+          {
+            "id": "tgt",
+            "label": "Target agent",
+            "x": 2.9,
+            "y": 1.3,
+            "sub": "under test"
+          },
+          {
+            "id": "scr",
+            "label": "Scorer",
+            "x": 2.9,
+            "y": -1.3,
+            "sub": "judges success"
+          }
+        ],
+        "edges": [
+          [
+            "orc",
+            "cnv",
+            "seed"
+          ],
+          [
+            "cnv",
+            "tgt",
+            "mutated"
+          ],
+          [
+            "tgt",
+            "scr",
+            "reply"
+          ],
+          [
+            "scr",
+            "orc",
+            "adapt"
+          ]
+        ],
+        "path": [
+          "orc",
+          "cnv",
+          "tgt",
+          "scr",
+          "orc"
+        ],
+        "packet": "turn"
+      }
+    },
+    {
+      "title": "Promptfoo: YAML plugins, strategies, and MCP",
+      "body": "Promptfoo (acquired by OpenAI in 2025) uses declarative YAML configs instead of Python orchestrator loops. You list plugins like `excessive-agency`, `bfla`, `bola`, `tool-discovery`, `injection`, `rag-poisoning`, and `prompt-extraction` (50+ in total).\n\nThen pair them with strategies (`jailbreak`, `jailbreak:tree`, `crescendo`) and `numTests: 25` per suite. It also ships an MCP-aware provider built specifically to test agents calling tools and reading their outputs.",
+      "takeaway": "Use PyRIT for programmable multi-turn Python loops and Promptfoo for declarative YAML and MCP agent suites.",
+      "captions": [
+        "PyRIT structures custom Python loops with converters and scorers.",
+        "Promptfoo declares plugins, strategies, and `numTests` in YAML.",
+        "Both frameworks complement each other across agent testing."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "PyRIT (Python API)",
+          "tone": "neutral",
+          "items": [
+            "4 composable Python pieces",
+            "Crescendo & Tree orchestrators",
+            "custom LLM or rule scorers",
+            "flexible multi-turn loops"
+          ]
+        },
+        "right": {
+          "title": "Promptfoo (YAML Suite)",
+          "tone": "good",
+          "items": [
+            "50+ plugins (bfla, bola, tools)",
+            "jailbreak & crescendo strategies",
+            "MCP-aware agent provider",
+            "declarative numTests: 25 CI"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Runtime defense with OWASP Agent Memory Guard",
+      "body": "Red teaming discovers bugs; it does not block them at runtime. For ASI06 (memory and context poisoning), OWASP Agent Memory Guard (`pip install agent-memory-guard`) screens every memory read and write in production.\n\nPayloads pass through a detector pipeline checking prompt injection, sensitive-data leaks, protected-key tampering, rate spikes, and self-reinforcement loops. A declarative policy then picks allow, redact, block, or quarantine per detector.",
+      "takeaway": "Screen every agent memory read and write at runtime using policy-driven detectors instead of ad-hoc regexes.",
+      "captions": [
+        "Every memory read or write enters the runtime guard.",
+        "Detectors scan for injections, leaks, key tampering, and loops.",
+        "Policy applies allow, redact, block, or quarantine."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          {
+            "label": "Memory read or write",
+            "sub": "payload enters guard"
+          },
+          {
+            "label": "Injection & leak scan",
+            "sub": "checks keys & secrets"
+          },
+          {
+            "label": "Rate & loop checks",
+            "sub": "catches self-reinforcement"
+          },
+          {
+            "label": "Policy enforcement",
+            "sub": "allow, redact, block, hold"
+          }
+        ],
+        "packet": "memory",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Mapping findings with MITRE ATLAS",
+      "body": "A custom slide deck full of one-off attack notes ages quickly and confuses teams. Map every red-team finding to MITRE ATLAS—the AI counterpart to MITRE ATT&CK built around shared tactics and techniques—alongside OWASP LLM or Agentic IDs.\n\nShared naming lets security engineers, ML teams, and incident responders trace full attack chains, assign owners with deadlines, and build expected skills recognized across AI security roles.",
+      "takeaway": "Tag every confirmed red-team breach with OWASP IDs and MITRE ATLAS techniques, then assign an owner.",
+      "captions": [
+        "Start with an observed exploit trace in the gateway logs.",
+        "Tag it against OWASP Agentic risks and MITRE ATLAS tactics.",
+        "Assign a fix owner and commit a repeatable regression test."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          {
+            "label": "Trace exploit",
+            "tone": "bad"
+          },
+          {
+            "label": "Tag OWASP ASI",
+            "tone": "neutral"
+          },
+          {
+            "label": "Map MITRE ATLAS",
+            "tone": "neutral"
+          },
+          {
+            "label": "Assign owner + fix",
+            "tone": "warn"
+          },
+          {
+            "label": "Save CI retest",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Putting gateway, memory guard, and tests together",
+      "body": "Red teaming and runtime controls work best together. In the Agent Security Gateway architecture, an OPA/Rego policy engine sits in front of every tool call with deny-by-default rules and human approval for high-risk actions.\n\nMeanwhile, Agent Memory Guard screens every memory write, and the 25-test Promptfoo suite actively attacks both layers. Instead of hoping the app is safe, you have trace evidence showing what tried to break through and what got blocked.",
+      "takeaway": "Pair deny-by-default tool policies and memory guards with automated red-team runs for verified defense.",
+      "captions": [
+        "Promptfoo fires 25 adversarial tests at the demo agent.",
+        "OPA/Rego gates tool calls and pauses high-risk actions for humans.",
+        "Memory Guard filters memory writes at the same time."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          {
+            "id": "atk",
+            "label": "Promptfoo suite",
+            "x": -3.2,
+            "y": 0.0,
+            "sub": "25 attack tests"
+          },
+          {
+            "id": "ag",
+            "label": "Demo agent",
+            "x": -0.6,
+            "y": 1.2,
+            "sub": "proposes calls"
+          },
+          {
+            "id": "opa",
+            "label": "OPA / Rego gate",
+            "x": 2.6,
+            "y": 1.2,
+            "sub": "deny by default"
+          },
+          {
+            "id": "mem",
+            "label": "Memory Guard",
+            "x": -0.6,
+            "y": -1.2,
+            "sub": "screens writes"
+          },
+          {
+            "id": "hitl",
+            "label": "Human approval",
+            "x": 2.6,
+            "y": -1.2,
+            "sub": "risky actions"
+          }
+        ],
+        "edges": [
+          [
+            "atk",
+            "ag",
+            "probes"
+          ],
+          [
+            "ag",
+            "opa",
+            "tool call"
+          ],
+          [
+            "opa",
+            "hitl",
+            "high risk"
+          ],
+          [
+            "ag",
+            "mem",
+            "memory"
+          ]
+        ],
+        "path": [
+          "atk",
+          "ag",
+          "opa",
+          "hitl"
+        ],
+        "packet": "action"
+      }
+    },
+    {
+      "title": "Common red-teaming mistakes and safe limits",
+      "body": "Three common mistakes keep findings from turning into real security: stopping after a flashy exploit demo without writing a regression case, testing isolated prompts instead of chained retrieval and tool calls, and logging findings with no owner or deadline.\n\nAlso remember scope: run red-team payloads only inside controlled sandbox environments with mock data and strict permissions, never against unguarded live production systems.",
+      "takeaway": "Exercise full agent workflows in safe sandboxes, assign owners, and re-run every fix in CI.",
+      "captions": [
+        "Always convert one-off demos into repeatable CI cases.",
+        "Test retrieval, memory, and tools together as one chain.",
+        "Assign owners and run active attacks only in safe sandboxes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "One-Off Demos",
+            "text": "Save input, expected block, and trace in CI tests",
+            "tone": "bad"
+          },
+          {
+            "title": "Isolated Prompts",
+            "text": "Test full retrieval, memory, and tool pipelines",
+            "tone": "warn"
+          },
+          {
+            "title": "Ownerless Reports",
+            "text": "Assign an owner, deadline, and retest proof",
+            "tone": "warn"
+          },
+          {
+            "title": "Safe Environment",
+            "text": "Run red-team suites only in controlled sandboxes",
+            "tone": "good"
+          }
+        ]
+      }
     }
-   }
-  },
-  {
-   "title": "Runtime defense with OWASP Agent Memory Guard",
-   "body": "Red teaming discovers bugs; it does not block them at runtime. For ASI06 (memory and context poisoning), OWASP Agent Memory Guard (`pip install agent-memory-guard`) screens every memory read and write in production.\n\nPayloads pass through a detector pipeline checking prompt injection, sensitive-data leaks, protected-key tampering, rate spikes, and self-reinforcement loops. A declarative policy then picks allow, redact, block, or quarantine per detector.",
-   "takeaway": "Screen every agent memory read and write at runtime using policy-driven detectors instead of ad-hoc regexes.",
-   "captions": [
-    "Every memory read or write enters the runtime guard.",
-    "Detectors scan for injections, leaks, key tampering, and loops.",
-    "Policy applies allow, redact, block, or quarantine."
-   ],
-   "scene": {
-    "type": "layers",
-    "layers": [
-     {
-      "label": "Memory read or write",
-      "sub": "payload enters guard"
-     },
-     {
-      "label": "Injection & leak scan",
-      "sub": "checks keys & secrets"
-     },
-     {
-      "label": "Rate & loop checks",
-      "sub": "catches self-reinforcement"
-     },
-     {
-      "label": "Policy enforcement",
-      "sub": "allow, redact, block, hold"
-     }
-    ],
-    "packet": "memory",
-    "roundtrip": true
-   }
-  },
-  {
-   "title": "Mapping findings with MITRE ATLAS",
-   "body": "A custom slide deck full of one-off attack notes ages quickly and confuses teams. Map every red-team finding to MITRE ATLAS—the AI counterpart to MITRE ATT&CK built around shared tactics and techniques—alongside OWASP LLM or Agentic IDs.\n\nShared naming lets security engineers, ML teams, and incident responders trace full attack chains, assign owners with deadlines, and build expected skills recognized across AI security roles.",
-   "takeaway": "Tag every confirmed red-team breach with OWASP IDs and MITRE ATLAS techniques, then assign an owner.",
-   "captions": [
-    "Start with an observed exploit trace in the gateway logs.",
-    "Tag it against OWASP Agentic risks and MITRE ATLAS tactics.",
-    "Assign a fix owner and commit a repeatable regression test."
-   ],
-   "scene": {
-    "type": "timeline",
-    "events": [
-     {
-      "label": "Trace exploit",
-      "tone": "bad"
-     },
-     {
-      "label": "Tag OWASP ASI",
-      "tone": "neutral"
-     },
-     {
-      "label": "Map MITRE ATLAS",
-      "tone": "neutral"
-     },
-     {
-      "label": "Assign owner + fix",
-      "tone": "warn"
-     },
-     {
-      "label": "Save CI retest",
-      "tone": "good"
-     }
-    ]
-   }
-  },
-  {
-   "title": "Putting gateway, memory guard, and tests together",
-   "body": "Red teaming and runtime controls work best together. In the Agent Security Gateway architecture, an OPA/Rego policy engine sits in front of every tool call with deny-by-default rules and human approval for high-risk actions.\n\nMeanwhile, Agent Memory Guard screens every memory write, and the 25-test Promptfoo suite actively attacks both layers. Instead of hoping the app is safe, you have trace evidence showing what tried to break through and what got blocked.",
-   "takeaway": "Pair deny-by-default tool policies and memory guards with automated red-team runs for verified defense.",
-   "captions": [
-    "Promptfoo fires 25 adversarial tests at the demo agent.",
-    "OPA/Rego gates tool calls and pauses high-risk actions for humans.",
-    "Memory Guard filters memory writes at the same time."
-   ],
-   "scene": {
-    "type": "network",
-    "nodes": [
-     {
-      "id": "atk",
-      "label": "Promptfoo suite",
-      "x": -3.2,
-      "y": 0.0,
-      "sub": "25 attack tests"
-     },
-     {
-      "id": "ag",
-      "label": "Demo agent",
-      "x": -0.6,
-      "y": 1.2,
-      "sub": "proposes calls"
-     },
-     {
-      "id": "opa",
-      "label": "OPA / Rego gate",
-      "x": 2.6,
-      "y": 1.2,
-      "sub": "deny by default"
-     },
-     {
-      "id": "mem",
-      "label": "Memory Guard",
-      "x": 2.6,
-      "y": -1.2,
-      "sub": "screens writes"
-     },
-     {
-      "id": "hitl",
-      "label": "Human approval",
-      "x": -0.6,
-      "y": -1.2,
-      "sub": "risky actions"
-     }
-    ],
-    "edges": [
-     [
-      "atk",
-      "ag",
-      "probes"
-     ],
-     [
-      "ag",
-      "opa",
-      "tool call"
-     ],
-     [
-      "opa",
-      "hitl",
-      "high risk"
-     ],
-     [
-      "ag",
-      "mem",
-      "memory"
-     ]
-    ],
-    "path": [
-     "atk",
-     "ag",
-     "opa",
-     "hitl"
-    ],
-    "packet": "action"
-   }
-  },
-  {
-   "title": "Common red-teaming mistakes and safe limits",
-   "body": "Three common mistakes keep findings from turning into real security: stopping after a flashy exploit demo without writing a regression case, testing isolated prompts instead of chained retrieval and tool calls, and logging findings with no owner or deadline.\n\nAlso remember scope: run red-team payloads only inside controlled sandbox environments with mock data and strict permissions, never against unguarded live production systems.",
-   "takeaway": "Exercise full agent workflows in safe sandboxes, assign owners, and re-run every fix in CI.",
-   "captions": [
-    "Always convert one-off demos into repeatable CI cases.",
-    "Test retrieval, memory, and tools together as one chain.",
-    "Assign owners and run active attacks only in safe sandboxes."
-   ],
-   "scene": {
-    "type": "cards",
-    "cards": [
-     {
-      "title": "One-Off Demos",
-      "text": "Save input, expected block, and trace in CI tests",
-      "tone": "bad"
-     },
-     {
-      "title": "Isolated Prompts",
-      "text": "Test full retrieval, memory, and tool pipelines",
-      "tone": "warn"
-     },
-     {
-      "title": "Ownerless Reports",
-      "text": "Assign an owner, deadline, and retest proof",
-      "tone": "warn"
-     },
-     {
-      "title": "Safe Environment",
-      "text": "Run red-team suites only in controlled sandboxes",
-      "tone": "good"
-     }
-    ]
-   }
-  }
- ]
+  ]
 }

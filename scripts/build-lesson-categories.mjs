@@ -16,7 +16,7 @@ const CATEGORIES = [
   { id: 'machine-learning', title: 'Machine Learning', symbol: 'function', color: '#0d9488', learn: ['machine-learning', 'reinforcement-learning', 'graph-ml', 'search-ranking-recommendations'], tracks: [] },
   { id: 'deep-learning', title: 'Deep Learning', symbol: 'gpu', color: '#e11d48', learn: ['deep-learning', 'computer-vision', 'nlp', 'speech-audio', 'interpretability'], tracks: ['Build It & Landmark Papers'] },
   { id: 'llms-agents', title: 'LLMs & AI Agents', symbol: 'llm', color: '#6366f1', learn: ['llms-genai', 'agents', 'context-engineering', 'inference-engineering', 'harness-engineering', 'agent-observability'], tracks: ['LLMs & AI Agents', 'Harness Engineering'] },
-  { id: 'ai-safety', title: 'AI Safety, Security & Eval', symbol: 'shield', color: '#f59e0b', learn: ['ai-safety', 'ai-security', 'ai-evaluation'], tracks: [] },
+  { id: 'ai-safety', title: 'AI Safety, Security & Eval', symbol: 'shield', color: '#f59e0b', learn: ['ai-safety', 'ai-security', 'ai-evaluation'], tracks: ['AI Safety, Security & Eval'] },
   { id: 'mlops', title: 'MLOps & AIOps', symbol: 'chart', color: '#db2777', learn: ['mlops', 'ml-system-design'], tracks: ['AIOps & MLOps'] },
   { id: 'system-design', title: 'System Design', symbol: 'server', color: '#0ea5e9', learn: ['software-system-design', 'databases'], tracks: ['System Design', 'Networking, APIs & Architecture'] },
   { id: 'cloud-devops', title: 'Cloud & DevOps', symbol: 'cloud', color: '#2563eb', learn: ['cli-reference'], tracks: ['Azure Cloud', 'DevOps & DevSecOps'] },
