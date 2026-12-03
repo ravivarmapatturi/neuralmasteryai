@@ -1,0 +1,281 @@
+{
+  "slug": "dl-activation-functions",
+  "title": "Activation Functions",
+  "summary": "Compare saturating sigmoids, zero-centred tanh, ReLU and dying units, smooth transformer gates like GELU and SwiGLU, and numerically stable softmax.",
+  "minutes": 8,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "01",
+  "moduleTitle": "Neural Network Basics",
+  "moduleSummary": "How neurons, activations, losses, optimizers, initialization, and schedules turn inputs into trained models.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Two jobs of every activation",
+      "body": "Each neuron computes z = w^T x + b and passes it through phi(z). Forward, phi must bend the signal so stacked layers do not collapse into one linear map.\n\nBackward, its slope phi'(z) multiplies the incoming error signal at every layer. If slopes shrink toward zero across fifty layers, gradients vanish; if they hit exact zero, that neuron stops learning completely.",
+      "takeaway": "An activation bends signals going forward and scales every gradient flowing backward.",
+      "captions": [
+        "Forward, the raw weighted sum z passes through phi(z).",
+        "Loss error flows backward from the end of the network.",
+        "Each layer multiplies that backward gradient by local slope phi'(z)."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Sum z = w^T x + b", "sub": "Linear neuron score" },
+          { "label": "Activation phi(z)", "sub": "Bends forward signal" },
+          { "label": "Next Layers", "sub": "Compute prediction" },
+          { "label": "Loss L", "sub": "Sends error back" }
+        ],
+        "packet": "z = 1.0",
+        "returnPacket": "grad * phi'(z)"
+      }
+    },
+    {
+      "title": "Four traits that decide training quality",
+      "body": "No activation wins on all four properties, which is why deep learning uses different functions in hidden layers versus outputs.\n\nFirst, does it saturate (flat slope far from zero)? Second, are outputs zero-centred, or always positive (which forces weight updates to zig-zag)? Third, are there dead regions with exact zero slope? Fourth, is it cheap to compute and smooth without corners?",
+      "takeaway": "Judge any activation by saturation, zero-centring, dead zones, and speed/smoothness.",
+      "captions": [
+        "Flat tails starve deep layers of learning signal.",
+        "Zero-centred outputs prevent weights from zig-zagging together.",
+        "Exact-zero zones kill units, while smooth curves aid large runs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Avoid Saturation",
+            "text": "Flat tails shrink gradients toward zero",
+            "tone": "good"
+          },
+          {
+            "title": "Zero-Centred Outputs",
+            "text": "Positive-only inputs force zig-zag updates",
+            "tone": "good"
+          },
+          {
+            "title": "Dead Zero Zones",
+            "text": "Exact zero slope freezes unit weights",
+            "tone": "warn"
+          },
+          {
+            "title": "Cheap & Smooth",
+            "text": "Comparisons beat exponentials at billion scale",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Saturating functions: step, sigmoid, tanh",
+      "body": "The original perceptron step function had zero slope everywhere except at zero, making gradient descent impossible. Sigmoid, 1 / (1 + e^-z), smoothed it into (0, 1) with derivative sigma(z)(1 - sigma(z)).\n\nSigmoid's slope peaks at just 0.25 at z = 0 and falls to 0.045 by z = 3, starving deep hidden layers. Tanh rescales sigmoid to (-1, 1): zero-centred with a peak slope of 1.0 (4x better), though at z = 3 its slope still drops to 0.01.",
+      "takeaway": "Sigmoid and tanh saturate at large |z|; save sigmoid for binary outputs and tanh for gates.",
+      "captions": [
+        "Sigmoid peaks at 0.25 and drops to 0.045 by z = 3.",
+        "Tanh hits a 1.0 peak slope at z = 0—four times sigmoid.",
+        "Both still flatten near the tails, dropping tanh to 0.01 at z = 3."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Measured Slopes f'(z)",
+        "bars": [
+          { "label": "Sig z=0", "value": 0.25 },
+          { "label": "Sig z=3", "value": 0.045 },
+          { "label": "Tanh z=0", "value": 1.0, "highlight": true },
+          { "label": "Tanh z=3", "value": 0.01 }
+        ]
+      }
+    },
+    {
+      "title": "ReLU and the dying neuron cliff",
+      "body": "ReLU, max(0, z), keeps slope exactly 1 for positive inputs using one cheap comparison, speeding up networks like AlexNet (2012) several-fold.\n\nIts catch is the negative half where slope is 0. In a 1,000-unit ReLU layer tested on 10,000 inputs, shifting biases by -2.0 silences 12.9% of units forever; at -5.0, 100.0% die. Leaky ReLU (0.01 negative slope), PReLU, ELU, and SELU keep a nonzero slope so units can recover.",
+      "takeaway": "ReLU keeps positive gradients intact (slope 1), but negative inputs can freeze units permanently.",
+      "captions": [
+        "At bias shift 0.0, all 1,000 ReLU units stay active on the batch.",
+        "A large update shifting biases by -2.0 silences 12.9% of units forever.",
+        "At -5.0, 100% of units output zero and receive zero gradient."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Dead ReLU Units by Bias Shift",
+        "unit": "%",
+        "bars": [
+          { "label": "Shift 0.0", "value": 0 },
+          { "label": "Shift -2.0", "value": 12.9 },
+          { "label": "Shift -5.0", "value": 100.0, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Smooth and gated: GELU, SiLU, SwiGLU",
+      "body": "Transformers smooth away ReLU's corner at zero. GELU multiplies z by the Gaussian CDF, dipping to -0.17 near z = -0.75 (used in BERT and GPT-2/3). SiLU uses sigmoid as the gate: z * sigma(z).\n\nNotice GELU's slope at z = -1 is -0.083: nonzero, so units never die like ReLU. Modern LLMs (Llama, Mistral, Qwen, DeepSeek) go further with SwiGLU: one projection gates another via SiLU(W1 x) * W3 x, cutting width from 4d to (8/3)d.",
+      "takeaway": "GELU, SiLU, and SwiGLU smoothly gate values so gradients still flow without corners.",
+      "captions": [
+        "Input x splits into two projections: gate W1 x and value W3 x.",
+        "SiLU turns W1 x into a smooth multiplier between 0 and 1.",
+        "Elementwise multiply filters W3 x before W2 projects back."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "x", "label": "Input x", "x": -3.3, "y": 0.0, "sub": "hidden dim d" },
+          { "id": "w1", "label": "Gate SiLU(W1x)", "x": -0.6, "y": 1.2, "sub": "how much passes" },
+          { "id": "w3", "label": "Value W3 x", "x": -0.6, "y": -1.2, "sub": "what passes" },
+          { "id": "mul", "label": "Multiply Gate", "x": 1.5, "y": 0.0, "sub": "width (8/3)d" },
+          { "id": "w2", "label": "Output W2", "x": 3.5, "y": 0.0, "sub": "back to dim d" }
+        ],
+        "edges": [
+          ["x", "w1"],
+          ["x", "w3"],
+          ["w1", "mul"],
+          ["w3", "mul"],
+          ["mul", "w2"]
+        ],
+        "path": ["x", "w1", "mul", "w2"],
+        "packet": "gate"
+      }
+    },
+    {
+      "title": "Whole vectors and stable softmax",
+      "body": "Output layers follow task rules: identity (f(z) = z) for unbounded regression, softplus log(1 + e^z) for positive numbers like standard deviation, and softmax for multi-class probabilities.\n\nSoftmax computes e^z_i / sum(e^z_j). Given large logits [1000, 1001, 1002], naive e^1000 overflows float and outputs [nan, nan, nan]. Subtracting the maximum score shifts inputs to [-2, -1, 0], yielding clean probabilities [0.0900, 0.2447, 0.6652].",
+      "takeaway": "Subtract the maximum logit before exponentiating in softmax to prevent numerical overflow.",
+      "captions": [
+        "Left: exponentiating [1000, 1001, 1002] overflows straight to NaN.",
+        "Right: subtracting max 1002 shifts scores to [-2, -1, 0].",
+        "Stable softmax outputs exact probabilities summing to 1.0."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Naive Softmax (1000+)",
+          "tone": "bad",
+          "items": [
+            "Computes exp(1000) directly",
+            "Overflows to inf / inf",
+            "Outputs [nan, nan, nan]"
+          ]
+        },
+        "right": {
+          "title": "Subtract Max (Stable)",
+          "tone": "good",
+          "items": [
+            "Shifts scores to [-2, -1, 0]",
+            "Largest term is exp(0) = 1",
+            "Outputs [0.09, 0.245, 0.665]"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Worked slopes at five test points",
+      "body": "Evaluating z = [-3, -1, 0, 1, 3] with autograd puts every tradeoff side by side. At z = 3, sigmoid's slope is 0.045 and tanh's is 0.010, confirming tail saturation.\n\nReLU gives exact 0 on negatives and 1 on positives, while GELU keeps small negative slopes (-0.012 at -3, -0.083 at -1) and even reaches 1.083 at z = 1. Pair softmax with fused cross_entropy on raw logits so gradients stay clean at p - y.",
+      "takeaway": "Computed slopes confirm saturation in sigmoid/tanh, zero cliffs in ReLU, and live flow in GELU.",
+      "captions": [
+        "Autograd slopes evaluated across z = -3, -1, 0, 1, and 3.",
+        "Sigmoid and tanh flatten near -3 and 3; ReLU zeroes negatives.",
+        "GELU stays nonzero at -1 (-0.08) and reaches 1.08 at +1."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 5,
+        "rowLabels": ["Sig", "Tanh", "ReLU", "GELU"],
+        "colLabels": ["-3", "-1", "0", "1", "3"],
+        "cells": [
+          { "r": 0, "c": 0, "label": ".045" },
+          { "r": 0, "c": 1, "label": ".197" },
+          { "r": 0, "c": 2, "label": "0.25" },
+          { "r": 0, "c": 3, "label": ".197" },
+          { "r": 0, "c": 4, "label": ".045" },
+          { "r": 1, "c": 0, "label": "0.01" },
+          { "r": 1, "c": 1, "label": "0.42" },
+          { "r": 1, "c": 2, "label": "1.00" },
+          { "r": 1, "c": 3, "label": "0.42" },
+          { "r": 1, "c": 4, "label": "0.01" },
+          { "r": 2, "c": 0, "label": "0" },
+          { "r": 2, "c": 1, "label": "0" },
+          { "r": 2, "c": 2, "label": "0" },
+          { "r": 2, "c": 3, "label": "1" },
+          { "r": 2, "c": 4, "label": "1" },
+          { "r": 3, "c": 0, "label": "-.01" },
+          { "r": 3, "c": 1, "label": "-.08" },
+          { "r": 3, "c": 2, "label": "0.50" },
+          { "r": 3, "c": 3, "label": "1.08" },
+          { "r": 3, "c": 4, "label": "1.01" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2], [0, 3], [0, 4],
+          [1, 0], [1, 1], [1, 2], [1, 3], [1, 4],
+          [2, 0], [2, 1], [2, 2], [2, 3], [2, 4],
+          [3, 0], [3, 1], [3, 2], [3, 3], [3, 4]
+        ]
+      }
+    },
+    {
+      "title": "Choosing hidden vs output activations",
+      "body": "Pick hidden activations by architecture: ReLU is the fast default for CNNs and plain MLPs, GELU or SwiGLU powers transformers and modern LLMs, and tanh works inside bounded LSTM and GRU gates.\n\nPick output activations strictly by target shape: identity for unbounded regression numbers, sigmoid for a single binary probability (or one independent sigmoid per tag in multi-label tasks), and softmax when classes are mutually exclusive.",
+      "takeaway": "Use ReLU or SwiGLU inside the network, and match the output layer to your target type.",
+      "captions": [
+        "Left: hidden layer defaults balance non-saturation and smooth gradients.",
+        "Right: output activations shape raw logits to match the prediction goal.",
+        "Multi-label problems need independent sigmoids, never softmax."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Hidden Layer Defaults",
+          "tone": "good",
+          "items": [
+            "CNNs & MLPs: ReLU (or Leaky)",
+            "Transformers: GELU or SwiGLU",
+            "RNN / LSTM gates: tanh & sig"
+          ]
+        },
+        "right": {
+          "title": "Output Layer Defaults",
+          "tone": "good",
+          "items": [
+            "Regression: Identity f(z)=z",
+            "Binary / Multi-label: Sigmoid",
+            "Single-label classes: Softmax"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use them",
+      "body": "Avoid putting sigmoid or tanh inside deep feed-forward hidden layers where saturated tails kill gradients. If many ReLU units die early, lower the learning rate first or switch to Leaky ReLU or GELU.\n\nNever put a bounded activation on an unbounded regression target, never use SELU alongside normalization layers or attention, and never run softmax followed by a separate log when fused cross_entropy on logits is stable.",
+      "takeaway": "Keep saturating activations out of deep MLPs, fuse softmax with loss, and leave regression unbounded.",
+      "captions": [
+        "Sigmoid inside deep MLPs shrinks gradients across every layer.",
+        "Unfused softmax + log risks overflow; always pass raw logits to loss.",
+        "Use identity outputs for regression and skip SELU with LayerNorm."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Sigmoid in Deep Hidden",
+            "text": "0.25 max slope starves early layers",
+            "tone": "bad"
+          },
+          {
+            "title": "SELU + Normalization",
+            "text": "Breaks self-normalizing guarantee; use GELU/ReLU",
+            "tone": "warn"
+          },
+          {
+            "title": "Bounded Regression Out",
+            "text": "Clips target range; use Identity f(z) = z",
+            "tone": "bad"
+          },
+          {
+            "title": "Unfused Softmax + Log",
+            "text": "Use fused cross_entropy on raw logits",
+            "tone": "warn"
+          }
+        ]
+      }
+    }
+  ]
+}

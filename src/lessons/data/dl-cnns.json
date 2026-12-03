@@ -1,0 +1,297 @@
+{
+  "slug": "dl-cnns",
+  "title": "Convolutional Networks",
+  "summary": "See why dense layers blow up on photos, how shared 3x3 filters cut weights to 1,792, how receptive fields grow, and where CNNs meet Vision Transformers.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "02",
+  "moduleTitle": "Core Architectures",
+  "moduleSummary": "How CNNs, RNNs, transformers, autoencoders, and diffusion models process images, sequences, and generation.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Why dense layers fail on photographs",
+      "body": "Connect every pixel of a 224 x 224 colour photo (150,528 inputs) to a same-size hidden layer with 64 channels and you need 483,385,147,392 weights—far too many to store or learn. Worse, a dense net learns 'cat' separately at every pixel spot.\n\nImages obey two facts: locality (nearby pixels form edges and textures) and translation equivariance (an edge detector works anywhere). Sharing one small 3x3 filter cuts that layer to just 1,792 weights.",
+      "takeaway": "Local windows plus weight sharing cut image weights from 483 billion to 1,792 while working at every spot.",
+      "captions": [
+        "Left: a dense map needs 483.4 billion weights and memorizes coordinates.",
+        "Right: 64 shared 3x3 filters need just 1,792 weights total.",
+        "Locality and translation equivariance let one filter scan the whole image."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Dense Image Map",
+          "tone": "bad",
+          "items": [
+            "483,385,147,392 total weights",
+            "Relearns cat at every corner",
+            "Breaks when shifted 2 pixels"
+          ]
+        },
+        "right": {
+          "title": "3x3 Conv (64 Filters)",
+          "tone": "good",
+          "items": [
+            "Only 1,792 learned weights",
+            "Exploits local pixel patches",
+            "Weight count ignores image size"
+          ]
+        }
+      }
+    },
+    {
+      "title": "How a CNN turns pixels into features",
+      "body": "Instead of connecting all pixels to everything, a convolutional network slides small learned filters across an image to build a hierarchy of features.\n\nEarly filters detect edges and colour blobs. Pooling or stride-2 layers shrink spatial size and widen each neuron's view so deeper layers combine edges into textures, object parts, and full predictions.",
+      "takeaway": "CNNs slide shared filters to build feature maps, downsample, and merge nearby clues into object concepts.",
+      "captions": [
+        "A small k x k kernel slides across every patch of the input image.",
+        "Each filter produces a feature map highlighting where its pattern matched.",
+        "Pooling grows receptive fields before the final head scores classes."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Image (H x W x 3)", "sub": "Raw RGB pixels" },
+          { "label": "Slide 3x3 Kernel", "sub": "Shared local sum" },
+          { "label": "Feature Maps", "sub": "Edges to object parts" },
+          { "label": "Pool & Predict", "sub": "Combine evidence" }
+        ],
+        "packet": "3x3 patch"
+      }
+    },
+    {
+      "title": "Sliding a kernel: worked Sobel example",
+      "body": "A convolution multiplies a k x k kernel across each patch plus bias, summing all C_in channels into one output channel. Total weights equal k^2 * C_in * C_out + C_out; output width is floor((n + 2p - k)/s) + 1 (3x3 with padding p=1, stride s=1 preserves size).\n\nTest a 6x6 image—dark left, bright right—with a 3x3 vertical Sobel kernel and zero padding. Flat regions score 0, the dark-to-bright seam scores 4 (3 at corners), and zero padding creates a -4 edge at the right border.",
+      "takeaway": "Convolving a kernel produces a feature map scoring pattern strength at every location, border padding included.",
+      "captions": [
+        "Columns 0-1 stay zero where patches sit over solid dark pixels.",
+        "Columns 2-3 light up (3 and 4) along the dark-to-bright vertical edge.",
+        "Column 5 reads -3/-4 because zero padding adds a dark right border."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 6,
+        "rowLabels": ["r0", "r1", "r2", "r5"],
+        "colLabels": ["c0", "c1", "c2", "c3", "c4", "c5"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "0" },
+          { "r": 0, "c": 1, "label": "0" },
+          { "r": 0, "c": 2, "label": "3" },
+          { "r": 0, "c": 3, "label": "3" },
+          { "r": 0, "c": 4, "label": "0" },
+          { "r": 0, "c": 5, "label": "-3" },
+          { "r": 1, "c": 0, "label": "0" },
+          { "r": 1, "c": 1, "label": "0" },
+          { "r": 1, "c": 2, "label": "4" },
+          { "r": 1, "c": 3, "label": "4" },
+          { "r": 1, "c": 4, "label": "0" },
+          { "r": 1, "c": 5, "label": "-4" },
+          { "r": 2, "c": 0, "label": "0" },
+          { "r": 2, "c": 1, "label": "0" },
+          { "r": 2, "c": 2, "label": "4" },
+          { "r": 2, "c": 3, "label": "4" },
+          { "r": 2, "c": 4, "label": "0" },
+          { "r": 2, "c": 5, "label": "-4" },
+          { "r": 3, "c": 0, "label": "0" },
+          { "r": 3, "c": 1, "label": "0" },
+          { "r": 3, "c": 2, "label": "3" },
+          { "r": 3, "c": 3, "label": "3" },
+          { "r": 3, "c": 4, "label": "0" },
+          { "r": 3, "c": 5, "label": "-3" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5],
+          [1, 0], [1, 1], [1, 2], [1, 3], [1, 4], [1, 5],
+          [2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5],
+          [3, 0], [3, 1], [3, 2], [3, 3], [3, 4], [3, 5]
+        ]
+      }
+    },
+    {
+      "title": "Pooling and growing the receptive field",
+      "body": "A single 3x3 kernel only sees a tiny 3x3 patch. Stack two stride-1 layers and each unit sees 5x5 input pixels; after L layers, the receptive field spans r = 1 + L(k - 1).\n\nMax pooling (2x2 window, stride 2, zero parameters) cuts height and width in half, trims later compute 4x, and tolerates 1-pixel shifts. Modern CNNs often replace pooling with stride-2 convolutions and finish with global average pooling before the final linear head.",
+      "takeaway": "Stacking small 3x3 layers and downsampling lets late neurons see whole objects without huge kernels.",
+      "captions": [
+        "Layer 1 looks at a 3x3 input window for simple edges.",
+        "Stacking a second 3x3 layer widens the receptive field to 5x5.",
+        "2x2 pooling halves map size and doubles how fast deeper layers grow."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Input Pixels (224 x 224)", "sub": "Raw image grid" },
+          { "label": "Conv 1: 3x3 (RF = 3x3)", "sub": "Detects local edges" },
+          { "label": "Conv 2: 3x3 (RF = 5x5)", "sub": "Combines edges into corners" },
+          { "label": "2x2 Max Pool (112x112, 2x RF)", "sub": "Halves size, cuts 4x compute" }
+        ],
+        "packet": "features",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Equivariance vs invariance on shifted digits",
+      "body": "Convolution is translation-equivariant: shift the input 3 pixels right and the feature map shifts 3 pixels right (aside from borders). Global pooling adds translation invariance, ignoring where a stroke sat.\n\nTrain a 4,810-parameter MLP and a 5,130-parameter CNN on 8x8 handwritten digits. On centered test digits, both score high (97.2% vs 98.5%). Shift digits 2 pixels right: the MLP collapses to 16.5% while the CNN holds 95.4%.",
+      "takeaway": "Convolutions move with the object and global pooling discards position, preserving 95.4% accuracy on shifted digits.",
+      "captions": [
+        "Centered digits: both MLP (97.2%) and CNN (98.5%) classify well.",
+        "Shifted 2px right: MLP collapses to 16.5% (near random 10% guessing).",
+        "CNN keeps 95.4% accuracy thanks to its built-in shift inductive bias."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "8x8 Handwritten Digit Accuracy",
+        "unit": "%",
+        "bars": [
+          { "label": "MLP orig", "value": 97.2 },
+          { "label": "MLP +2px", "value": 16.5 },
+          { "label": "CNN orig", "value": 98.5, "highlight": true },
+          { "label": "CNN +2px", "value": 95.4, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "The CNN architecture lineage",
+      "body": "LeNet-5 (1998) proved conv-plus-pool blocks on bank digits. AlexNet (2012) scaled to 60M parameters on GPUs with ReLU and cut ImageNet top-5 error from ~26% to ~15%. VGG (2014) replaced 5x5s with stacked 3x3s (18 weights vs 25).\n\nGoogLeNet introduced 1x1 channel bottlenecks. ResNet (2015) added y = x + F(x) skips to train 152 layers. MobileNet, EfficientNet (joint scaling), and ConvNeXt (2022, matching Swin Transformers) refined speed and recipes.",
+      "takeaway": "Thirty years of CNNs solved depth, scale, and efficiency using small 3x3s, 1x1 bottlenecks, and skip connections.",
+      "captions": [
+        "LeNet (1998) and AlexNet (2012) proved conv layers at GPU scale.",
+        "VGG (3x3 stacks) and ResNet (skip links) enabled 152-layer depth.",
+        "EfficientNet and ConvNeXt matched Vision Transformers on compute."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1998: LeNet-5", "tone": "neutral" },
+          { "label": "2012: AlexNet", "tone": "good" },
+          { "label": "2014: VGG (3x3)", "tone": "neutral" },
+          { "label": "2015: ResNet Skip", "tone": "good" },
+          { "label": "2019: EfficientNet", "tone": "neutral" },
+          { "label": "2022: ConvNeXt", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Making convolutions cheap on phones",
+      "body": "Standard convolutions spend k^2 * C_in * C_out multiplies per pixel to filter space and mix channels at once. Depthwise separable convolutions (MobileNet, 2017) split those jobs: one k x k filter per input channel, followed by a 1x1 pointwise mixer.\n\nWith k = 3 and C_out = 256 channels, cost drops to 1/256 + 1/9 = 0.115—about 11.5% of standard cost (nearly 9x cheaper!). Also watch early layers: high resolution drives most MACs (15B in VGG-16), while late dense heads hold most weights.",
+      "takeaway": "Depthwise separable convolutions split spatial and channel work to cut multiply-adds roughly 9x.",
+      "captions": [
+        "Standard 3x3 conv mixes spatial patches and all channels together.",
+        "Depthwise (3x3 per channel) + pointwise (1x1) splits the work.",
+        "At 256 channels, separable cost drops to 11.5%—nearly 9x cheaper."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Multiply-Add Cost (C_out=256, k=3)",
+        "unit": "%",
+        "bars": [
+          { "label": "Standard 3x3", "value": 100 },
+          { "label": "Separable", "value": 11.5, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "What CNN backbones power",
+      "body": "The same convolutional backbone adapts to four vision tasks just by swapping the output head on top of its feature maps.\n\nClassification pools the final map to one vector. Object detectors (YOLO, Faster R-CNN, DETR) predict boxes across feature scales. Segmentation nets (U-Net) downsample for context and upsample with skip links for pixel masks. Transfer learning reuses pretrained backbones on tiny datasets.",
+      "takeaway": "One pretrained CNN backbone serves classification, detection, pixel segmentation, and feature extraction.",
+      "captions": [
+        "Global pooling feeds a linear head for whole-image labels.",
+        "Multi-scale heads detect object boxes while U-Net predicts pixel masks.",
+        "Pretrained CNN weights transfer cleanly to small domain datasets."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Classification",
+            "text": "Pool final feature map and classify image",
+            "tone": "good"
+          },
+          {
+            "title": "Object Detection",
+            "text": "Predict boxes & classes on maps (YOLO, R-CNN)",
+            "tone": "neutral"
+          },
+          {
+            "title": "Pixel Segmentation",
+            "text": "U-Net downsamples then upsamples with skips",
+            "tone": "good"
+          },
+          {
+            "title": "Transfer Backbones",
+            "text": "Reuse pretrained features on small datasets",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Why vision moved toward transformers too",
+      "body": "Locality helps CNNs learn from less data, but distant pixels only interact after many stacked layers. Vision Transformers (ViT, 2020) chop images into 16x16 patches and run global self-attention from layer 1.\n\nWithout local bias, ViT trailed ResNets on ImageNet's 1.3M images, yet surpassed them once pretrained on 300M images. Today ViTs and hybrids rule giant multimodal models, while CNNs shine on small data, mobile devices, and high-res grids.",
+      "takeaway": "CNNs win on small datasets and tight edge devices; Vision Transformers scale higher with massive data.",
+      "captions": [
+        "Left: CNNs bring local shift bias that excels at 1.3M images and edge speed.",
+        "Right: ViTs connect all 16x16 patches early, winning once data hits 300M.",
+        "ConvNeXt proved modern training recipes close much of the gap."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "CNNs (Local Bias)",
+          "tone": "good",
+          "items": [
+            "Strong on small/medium datasets",
+            "Fast real-time mobile inference",
+            "Linear compute in high-res px"
+          ]
+        },
+        "right": {
+          "title": "Vision Transformers",
+          "tone": "neutral",
+          "items": [
+            "Global 16x16 patch attention L1",
+            "Beats CNNs at 300M+ pretrain scale",
+            "Quadratic O(N^2) in patch count"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use CNNs",
+      "body": "Watch out for wrong stride/padding math shrinking maps early, pooling away exact positions when coordinates matter (like form fields), or replacing convolutions with dense pixel maps.\n\nSkip CNNs completely on tabular spreadsheets where columns have no spatial order (use boosted trees or MLPs), on graph or irregular mesh data (use GNNs), and on massive multimodal corpora where ViTs scale further.",
+      "takeaway": "Skip CNNs on tabular columns and arbitrary graphs, and watch padding or pooling when location matters.",
+      "captions": [
+        "Calculate stride and padding carefully so feature maps stay aligned.",
+        "Avoid global pooling when exact object coordinates matter.",
+        "Use boosted trees for tables and GNNs for irregular graph meshes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Ignored Pad & Stride",
+            "text": "Maps shrink or border-shift unexpectedly",
+            "tone": "warn"
+          },
+          {
+            "title": "Over-Aggressive Pooling",
+            "text": "Discards exact location needed on forms",
+            "tone": "warn"
+          },
+          {
+            "title": "Tabular Spreadsheets",
+            "text": "Columns lack spatial locality; use GBDTs/MLPs",
+            "tone": "bad"
+          },
+          {
+            "title": "Graphs & Arbitrary Meshes",
+            "text": "No regular pixel grid; use graph neural nets",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

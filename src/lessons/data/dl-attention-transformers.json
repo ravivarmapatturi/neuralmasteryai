@@ -1,0 +1,301 @@
+{
+  "slug": "dl-attention-transformers",
+  "title": "Attention & Transformers",
+  "summary": "Trace tokens into embeddings with position, scaled Q-K-V self-attention, multi-head splits, causal masks, transformer blocks, and BERT, GPT, and T5 families.",
+  "minutes": 10,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "02",
+  "moduleTitle": "Core Architectures",
+  "moduleSummary": "How CNNs, RNNs, transformers, autoencoders, and diffusion models process images, sequences, and generation.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Why transformers replaced recurrence",
+      "body": "RNNs process tokens one by one (step t waits for t - 1) and multiply the same matrix across time, starving GPUs and shrinking distant gradients.\n\nThe 2017 Transformer removed recurrence entirely: every token connects directly to every other token in parallel. Its base architecture pairs a 6-layer encoder stack (understanding inputs) with a 6-layer decoder stack (generating outputs via cross-attention).",
+      "takeaway": "Transformers trade sequential loops for parallel all-to-all attention, making distance O(1).",
+      "captions": [
+        "Left: RNNs wait step by step and lose signals across long chains.",
+        "Right: Transformers score all token pairs simultaneously on GPUs.",
+        "Base N=6 encoder and decoder stacks reuse attention and FFN blocks."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Recurrent Nets (RNN)",
+          "tone": "bad",
+          "items": [
+            "Step t waits for t - 1",
+            "Distant tokens fade over steps",
+            "No time parallelism during train"
+          ]
+        },
+        "right": {
+          "title": "Transformer (2017)",
+          "tone": "good",
+          "items": [
+            "Every pair attends in 1 step",
+            "Full sequence runs in parallel",
+            "O(n^2) cost is GPU-friendly"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Input embeddings plus positional encoding",
+      "body": "First, text splits into tokens—in 'your cat is a lovely cat', 'cat' maps twice to the same ID 1274 and fetches the same 512-number row from the embedding table.\n\nBecause self-attention treats inputs as an unordered set (permutation-equivariant: swap two inputs and outputs swap identically), order must enter before attention runs. Original Transformers add sine/cosine waves; modern LLMs rotate Q and K via RoPE.",
+      "takeaway": "Token embeddings look up identical word vectors, so positional encodings inject order upfront.",
+      "captions": [
+        "Tokens become integer IDs and pull matching rows from the embedding table.",
+        "Both 'cat' words pull the exact same vector before position enters.",
+        "Sinusoidal waves or RoPE rotations encode distance before attention."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Text -> Token IDs", "sub": "e.g. cat = 1274" },
+          { "label": "Embed Lookup (512d)", "sub": "Same ID, same row" },
+          { "label": "Add Position Signal", "sub": "Sin/cos or RoPE" },
+          { "label": "Input Matrix X", "sub": "Shape (n, d_model)" }
+        ],
+        "packet": "cat [1274]"
+      }
+    },
+    {
+      "title": "Self-attention: Q, K, V and sqrt(d_k) scaling",
+      "body": "Each token projects into Query (what I seek), Key (what I match), and Value (what I offer). Attention computes softmax(Q K^T / sqrt(d_k)) V, turning (n, d_k) x (d_k, n) into an (n, n) grid and back to (n, d_v)—preserving shape so blocks can stack.\n\nWhy divide by sqrt(d_k)? Independent 64-dim entries add variance up to 64 (std 8), pushing softmax near one-hot: 'sat' hits 98.0% unscaled vs 82.1% scaled, saving gradients.",
+      "takeaway": "Dividing Q K^T by sqrt(d_k) keeps dot-product variance at 1 so softmax gradients do not vanish.",
+      "captions": [
+        "Without sqrt(d_k) scaling, 'sat' puts 98.0% weight on itself.",
+        "Other tokens ('cat' 1.5%, 'The' 0.5%) lose gradient signal.",
+        "Scaling trims the peak to 82.1% so 'cat' (11.1%) and 'The' (6.7%) learn."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "sat Softmax Weights (Unscaled vs Scaled)",
+        "unit": "%",
+        "bars": [
+          { "label": "Raw sat", "value": 98.0 },
+          { "label": "Raw cat", "value": 1.5 },
+          { "label": "Raw The", "value": 0.5 },
+          { "label": "Scaled sat", "value": 82.1, "highlight": true },
+          { "label": "Scaled cat", "value": 11.1, "highlight": true },
+          { "label": "Scaled The", "value": 6.7, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Worked trace: 'The cat sat' (d_model = 4)",
+      "body": "Trace 3 tokens: 'The' [1,0,1,1], 'cat' [1,1,0,1], 'sat' [0,1,2,2]. Multiplying Q K^T yields a 3x3 raw score grid: 'The' scores [4, 4, 5], 'cat' scores [3, 4, 3], and 'sat' scores [6, 7, 11].\n\nNotice the diagonal [4, 4, 11]: tokens attend strongly to themselves. Dividing by sqrt(4) = 2, running softmax ([0.067, 0.111, 0.821] on row 3), and blending V gives 'sat' output [2.754, 1.889, 2.643, 2.000].",
+      "takeaway": "Q K^T builds an all-pairs score matrix whose softmax blends Value vectors into contextual outputs.",
+      "captions": [
+        "Row 0 ('The') scores [4, 4, 5] against Keys The, cat, and sat.",
+        "Row 1 ('cat') scores [3, 4, 3], peaking at its self-score of 4.",
+        "Row 2 ('sat') scores [6, 7, 11], then scales by 1/2 before softmax."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 3,
+        "rowLabels": ["The", "cat", "sat"],
+        "colLabels": ["The", "cat", "sat"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "4" },
+          { "r": 0, "c": 1, "label": "4" },
+          { "r": 0, "c": 2, "label": "5" },
+          { "r": 1, "c": 0, "label": "3" },
+          { "r": 1, "c": 1, "label": "4" },
+          { "r": 1, "c": 2, "label": "3" },
+          { "r": 2, "c": 0, "label": "6" },
+          { "r": 2, "c": 1, "label": "7" },
+          { "r": 2, "c": 2, "label": "11" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2],
+          [1, 0], [1, 1], [1, 2],
+          [2, 0], [2, 1], [2, 2]
+        ]
+      }
+    },
+    {
+      "title": "Multi-head attention and GQA",
+      "body": "Instead of one attention view, project Q, K, and V to 512 dims and slice them into 8 parallel heads of width d_k = 64 each. One head can track grammar while another tracks coreference or local phrasing.\n\nEach head runs scaled dot-product attention independently; outputs concatenate back to 512 dims and mix through W^O. Modern LLMs add Grouped-Query Attention (GQA) so multiple query heads share K/V heads, shrinking inference KV caches.",
+      "takeaway": "Multi-head attention runs 8 parallel 64-dim attention views and mixes them via W^O; GQA shares K/V to save RAM.",
+      "captions": [
+        "Input X projects once and splits into 8 parallel 64-dim heads.",
+        "Each head attends to distinct syntactic or long-range patterns.",
+        "Head outputs concatenate back to 512 dims and project via W^O."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "x", "label": "Input (n x 512)", "x": -3.3, "y": 0.0, "sub": "projected Q, K, V" },
+          { "id": "h1", "label": "Head 1 (64d)", "x": -0.6, "y": 1.3, "sub": "syntax view" },
+          { "id": "h2", "label": "Head 2 (64d)", "x": -0.6, "y": 0.0, "sub": "coreference view" },
+          { "id": "h8", "label": "Head 8 (64d)", "x": -0.6, "y": -1.3, "sub": "local view" },
+          { "id": "cat", "label": "Concat (512d)", "x": 1.6, "y": 0.0, "sub": "stack all heads" },
+          { "id": "wo", "label": "Output W^O", "x": 3.5, "y": 0.0, "sub": "mixes heads" }
+        ],
+        "edges": [
+          ["x", "h1"],
+          ["x", "h2"],
+          ["x", "h8"],
+          ["h1", "cat"],
+          ["h2", "cat"],
+          ["h8", "cat"],
+          ["cat", "wo"]
+        ],
+        "path": ["x", "h1", "cat", "wo"],
+        "packet": "Q,K,V"
+      }
+    },
+    {
+      "title": "Padding masks and causal masks",
+      "body": "Two masks block forbidden pairs by setting their raw scores to -inf (or -1e9 in float math) before softmax, turning e^-inf into exact 0 weight without altering other tokens.\n\nPadding masks hide filler <pad> tokens. Causal (look-ahead) masks let position t attend only to <= t, hiding future tokens. Forget the causal mask during training and loss plummets by copying token t+1—then collapses at generation.",
+      "takeaway": "Setting blocked scores to -inf before softmax zeroes out padding and future tokens cleanly.",
+      "captions": [
+        "Token t0 can only attend to k0; future keys k1..k3 stay masked at -inf.",
+        "Each new token opens one more past key along the lower triangle.",
+        "Softmax turns every -inf cell into exact zero probability."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 4,
+        "rowLabels": ["t0", "t1", "t2", "t3"],
+        "colLabels": ["k0", "k1", "k2", "k3"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "OK" },
+          { "r": 0, "c": 1, "label": "-inf" },
+          { "r": 0, "c": 2, "label": "-inf" },
+          { "r": 0, "c": 3, "label": "-inf" },
+          { "r": 1, "c": 0, "label": "OK" },
+          { "r": 1, "c": 1, "label": "OK" },
+          { "r": 1, "c": 2, "label": "-inf" },
+          { "r": 1, "c": 3, "label": "-inf" },
+          { "r": 2, "c": 0, "label": "OK" },
+          { "r": 2, "c": 1, "label": "OK" },
+          { "r": 2, "c": 2, "label": "OK" },
+          { "r": 2, "c": 3, "label": "-inf" },
+          { "r": 3, "c": 0, "label": "OK" },
+          { "r": 3, "c": 1, "label": "OK" },
+          { "r": 3, "c": 2, "label": "OK" },
+          { "r": 3, "c": 3, "label": "OK" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2], [0, 3],
+          [1, 0], [1, 1], [1, 2], [1, 3],
+          [2, 0], [2, 1], [2, 2], [2, 3],
+          [3, 0], [3, 1], [3, 2], [3, 3]
+        ]
+      }
+    },
+    {
+      "title": "Cross-attention and the transformer block",
+      "body": "After self-attention mixes across tokens, an Add & Norm residual (LayerNorm(x + Sublayer(x))) keeps deep gradients flowing. Next, a two-layer position-wise FFN transforms each token independently.\n\nIn encoder-decoder models, the encoder finishes all N = 6 layers once, then every decoder layer runs cross-attention: Queries come from the decoder while Keys and Values come from that final encoder output.",
+      "takeaway": "A transformer block chains attention, residual Add & Norm, optional cross-attention, and a per-token FFN.",
+      "captions": [
+        "Tokens first run masked self-attention and residual Add & Norm.",
+        "In seq2seq models, cross-attention pulls final encoder Keys and Values.",
+        "A position-wise FFN and Add & Norm finish the block before stacking."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Masked Self-Attention", "sub": "Mixes visible past tokens" },
+          { "label": "2. Add & LayerNorm", "sub": "Residual highway + norm" },
+          { "label": "3. Cross-Attn (Enc K, V)", "sub": "Queries read final encoder" },
+          { "label": "4. Position-Wise FFN", "sub": "Per-token MLP transform" },
+          { "label": "5. Add & Norm -> Next Block", "sub": "Stacks N = 6 layers" }
+        ],
+        "packet": "token vec",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Vision Transformers and multimodal models",
+      "body": "Attention is not text-only. Vision Transformers (ViT, 2020) slice an image into 16x16 patches, flatten each patch through a linear projection, add positional encodings, and pass the sequence through a standard Transformer encoder.\n\nBecause images become tokens, multimodal systems (CLIP for retrieval, LLaVA for vision-language chat) project visual patches directly into a language model's embedding space.",
+      "takeaway": "Cutting images into 16x16 patch tokens lets standard Transformer blocks process vision and multimodal data.",
+      "captions": [
+        "An image splits into a sequence of fixed 16x16 pixel patches.",
+        "Linear projection turns each patch into a d_model vector.",
+        "Position embeddings enter before standard encoder self-attention runs."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "16x16 Image Patches", "sub": "Treats grid as tokens" },
+          { "label": "Linear Patch Embed", "sub": "Maps patch to d_model" },
+          { "label": "+ Position Embed", "sub": "Encodes 2D location" },
+          { "label": "Encoder Self-Attn", "sub": "Same block as text" }
+        ],
+        "packet": "16x16 patch"
+      }
+    },
+    {
+      "title": "Three transformer families and how to pick",
+      "body": "Choose the shape by which tokens may attend. Encoder-only (BERT, RoBERTa, DeBERTa, SBERT) uses bidirectional attention with masked-token pretraining—best for embeddings, search, and classification.\n\nDecoder-only (GPT, LLaMA, Mistral, Claude) uses causal masking and next-token prediction—ruling open generation and chat. Encoder-decoder (T5, BART) splits reading and writing with cross-attention for translation and summaries.",
+      "takeaway": "Pick encoders for embeddings/search, decoders for open generation, and encoder-decoders for source-to-target translation.",
+      "captions": [
+        "Encoder-only (BERT, SBERT) attends both ways for embeddings and tags.",
+        "Decoder-only (GPT, LLaMA) masks the future for open-ended generation.",
+        "Encoder-decoder (T5, BART) bridges long inputs to target sequences."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Encoder-Only (BERT/SBERT)",
+            "text": "Bidirectional; ideal for search, NER & embeddings",
+            "tone": "good"
+          },
+          {
+            "title": "Decoder-Only (GPT/LLaMA)",
+            "text": "Causal next-token; standard for chat, code & tools",
+            "tone": "good"
+          },
+          {
+            "title": "Encoder-Decoder (T5/BART)",
+            "text": "Cross-attention; natural for translate & summarize",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Common limits and when not to use transformers",
+      "body": "Watch five bottlenecks: O(n^2) memory at long context (solved by FlashAttention, sparse, or linear/SSM models), growing KV caches (shrunk by GQA and PagedAttention), leaked causal masks, slow inference (quantization), and fixed compute per token.\n\nSkip transformers for small tabular tables (use boosted trees), tiny image sets from scratch (use a CNN), and ultra-long streams when linear SSMs fit better.",
+      "takeaway": "Use FlashAttention, GQA, and quantization at scale—and skip transformers on small tabular or tiny image data.",
+      "captions": [
+        "FlashAttention avoids storing huge n x n score matrices on GPU.",
+        "GQA and PagedAttention tame growing KV caches during generation.",
+        "Skip transformers on small tables (trees win) or tiny vision sets (CNNs)."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Quadratic O(n^2) Cost",
+            "text": "Use FlashAttention, sparse, or linear/SSM models",
+            "tone": "warn"
+          },
+          {
+            "title": "Growing KV Cache",
+            "text": "Shrink memory with GQA and PagedAttention",
+            "tone": "warn"
+          },
+          {
+            "title": "Leaked Causal Mask",
+            "text": "Train loss drops via cheating; generation breaks",
+            "tone": "bad"
+          },
+          {
+            "title": "Small Tabular / Tiny Imgs",
+            "text": "Boosted trees or CNNs generalize with less data",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

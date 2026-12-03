@@ -1,0 +1,276 @@
+{
+  "slug": "dl-generative-models",
+  "title": "GANs, Diffusion & Flow",
+  "summary": "Learn how GANs play a generator-critic game, how DDPM learns to undo noise, how flow matching learns straight paths 10x faster, and how guidance steers generation.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "02",
+  "moduleTitle": "Core Architectures",
+  "moduleSummary": "How CNNs, RNNs, transformers, autoencoders, and diffusion models process images, sequences, and generation.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "What it means to generate new data",
+      "body": "Classifiers learn p(y | x), mapping images to labels. Generative models learn p(x)—transforming simple Gaussian noise z ~ N(0, I) into the thin, curved manifold where real data lives.\n\nEvery generator balances two competing goals: fidelity (each sample looks sharp and realistic) and diversity (samples cover every part of the dataset instead of repeating one easy example). On our 2D ring test, pure noise lands on the ring just 13% of the time.",
+      "takeaway": "Generative models transform simple Gaussian noise into realistic, diverse samples on the data manifold.",
+      "captions": [
+        "Sampling begins from easy standard normal noise z ~ N(0, I).",
+        "A learned transform moves random points onto the thin data region.",
+        "Every model balances sharp fidelity against full distribution coverage."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Noise z ~ N(0, I)", "sub": "Easy to sample" },
+          { "label": "Learned Transform", "sub": "GAN, DDPM, or Flow" },
+          { "label": "Data Region p(x)", "sub": "Target ring / photos" },
+          { "label": "Fidelity & Coverage", "sub": "Sharp & covers modes" }
+        ],
+        "packet": "z ~ N(0,I)"
+      }
+    },
+    {
+      "title": "GANs: the generator vs critic game",
+      "body": "A GAN (Goodfellow et al., 2014) pits a Generator G(z) against a Discriminator D(x) in a minimax game: D tries to separate real samples from fakes, while G tries to fool D until D guesses 1/2 everywhere.\n\nGANs produce crisp images in one fast pass, yet game dynamics struggle: G can collapse onto a few modes, vanishing gradients stall learning if D wins early (use max log D(G(z))), and losses fail to track quality—requiring FID instead.",
+      "takeaway": "GANs generate fast sharp samples in one pass, but minimax game training risks instability and mode collapse.",
+      "captions": [
+        "Generator G turns random noise z into fake samples for critic D.",
+        "Critic D scores both real training examples and G(z) fakes.",
+        "Competition drives G toward reality, risking mode collapse if D dominates."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "z", "label": "Noise z", "x": -3.3, "y": 1.1, "sub": "random vector" },
+          { "id": "G", "label": "Generator G(z)", "x": -0.7, "y": 1.1, "sub": "1-pass sample" },
+          { "id": "real", "label": "Real Data x", "x": -0.7, "y": -1.1, "sub": "training batch" },
+          { "id": "D", "label": "Critic D(x)", "x": 1.6, "y": 0.0, "sub": "real vs fake prob" },
+          { "id": "game", "label": "Minimax Loss", "x": 3.5, "y": 0.0, "sub": "1/2 at optimum" }
+        ],
+        "edges": [
+          ["z", "G"],
+          ["G", "D", "fake"],
+          ["real", "D", "real"],
+          ["D", "game"]
+        ],
+        "path": ["z", "G", "D", "game"],
+        "packet": "sample"
+      }
+    },
+    {
+      "title": "Diffusion: the forward noising process",
+      "body": "Instead of playing an adversarial game, diffusion starts by defining a fixed forward process that gradually corrupts clean data x_0 across T steps (often 1,000) into pure Gaussian noise.\n\nBecause sums of Gaussians stay Gaussian, you never loop T steps during training. A closed-form equation jumps straight to any noise level t in one mix: x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * eps, making training fast.",
+      "takeaway": "Diffusion corrupts data toward pure noise, and a closed-form equation reaches any step t in one jump.",
+      "captions": [
+        "At t = 0, clean data x_0 sits sharply on the data distribution.",
+        "Small Gaussian nudges steadily blur structure across steps 250-750.",
+        "By t = 1,000, the sample becomes pure standard normal noise."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "t=0: Clean x0", "tone": "good" },
+          { "label": "t=250: Light Noise", "tone": "neutral" },
+          { "label": "t=500: Mid Blur", "tone": "neutral" },
+          { "label": "t=750: Faint Shape", "tone": "warn" },
+          { "label": "t=1000: Pure N(0,I)", "tone": "bad" }
+        ]
+      }
+    },
+    {
+      "title": "Diffusion: learning to reverse the noise",
+      "body": "Ho et al.'s DDPM (2020) proved reversing diffusion reduces to plain regression: pick clean x_0, random step t, and noise eps; create x_t in one jump; and train a network to predict eps using squared error.\n\nWhy does predicting noise generate images? That noise estimate points along the score (grad log p_t(x)), nudging noisy samples uphill toward high data density over T reverse steps—reliable, though slower than a GAN's single pass.",
+      "takeaway": "DDPM trains by plain MSE regression to predict added noise, then reverses noise step by step to sample.",
+      "captions": [
+        "Training picks clean x_0, jumps to noisy x_t, and predicts added eps.",
+        "Plain squared-error regression avoids fragile GAN game dynamics.",
+        "Sampling walks backward from pure noise x_T down to clean data x_0."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Clean x_0 & Random Step t", "sub": "Draw Gaussian noise eps" },
+          { "label": "2. Jump to x_t via alpha_bar_t", "sub": "No loop needed to train" },
+          { "label": "3. Predict Noise eps_theta", "sub": "Plain MSE regression" },
+          { "label": "4. Reverse x_T -> x_0", "sub": "Follows score uphill" }
+        ],
+        "packet": "eps",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Flow matching: straight paths to data",
+      "body": "Flow matching (Lipman et al. / rectified flow, 2022) simplifies paths further. Pick noise x_0 and data x_1, draw the straight line x_t = (1 - t) x_0 + t x_1 for t in [0, 1], and train a network v_theta(x_t, t) by MSE to predict its constant velocity x_1 - x_0.\n\nBecause learned paths stay nearly straight, integrating d x / dt = v_theta needs far fewer Euler steps—powering Stable Diffusion 3 (2024) and FLUX.",
+      "takeaway": "Flow matching learns straight velocity paths from noise to data, cutting sampling steps sharply.",
+      "captions": [
+        "Left: DDPM follows curved variance schedules needing many steps.",
+        "Right: flow matching interpolates linearly and learns velocity x_1 - x_0.",
+        "Straighter trajectories let Euler integration reach data in far fewer steps."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "DDPM Denoising",
+          "tone": "neutral",
+          "items": [
+            "Curved noise schedule alpha_bar",
+            "Predicts added noise eps",
+            "200 reverse steps on 2D ring"
+          ]
+        },
+        "right": {
+          "title": "Flow Matching",
+          "tone": "good",
+          "items": [
+            "Straight line (1-t)x0 + t*x1",
+            "Predicts velocity (x1 - x0)",
+            "20 Euler steps (SD3 & FLUX)"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Worked ring experiment: DDPM vs Flow",
+      "body": "Train identical 3-layer SiLU networks on points forming a 2D ring of radius 2 (+/- 0.25) using plain MSE. Pure Gaussian noise hits the ring only 13% by chance.\n\nDDPM (200 denoising steps) places 99% of 5,000 samples on the ring, covering every eighth evenly (0.097 to 0.145 share, vs real data 0.112 to 0.132). Flow matching hits the same 99% fidelity and 0.105 to 0.136 diversity in just 20 Euler steps—10x faster.",
+      "takeaway": "Both DDPM (200 steps) and flow matching (20 steps) achieve 99% ring fidelity and full mode coverage.",
+      "captions": [
+        "Pure Gaussian noise lands near the radius-2 ring only 13% of the time.",
+        "DDPM reaches 99% coverage across all 8 sectors in 200 reverse steps.",
+        "Flow matching matches 99% fidelity and diversity in just 20 steps (10x less)."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Samples on Radius-2 Ring (5k pts)",
+        "unit": "%",
+        "bars": [
+          { "label": "Pure Noise", "value": 13 },
+          { "label": "DDPM (200)", "value": 99, "highlight": true },
+          { "label": "Flow (20)", "value": 99, "highlight": true },
+          { "label": "Real Data", "value": 100 }
+        ]
+      }
+    },
+    {
+      "title": "Why diffusion and flow overtook GANs",
+      "body": "At billion-parameter, billion-image scale, reliability mattered far more than single-step speed. GANs optimize an unstable two-player game, drop modes silently, and offer loss curves that do not correlate with sample quality.\n\nDiffusion and flow matching train with ordinary MSE regression: the loss falls steadily as quality improves, penalizes missing any part of the data, and enables likelihood calculation via ODEs.",
+      "takeaway": "Plain regression stability and full mode coverage allowed diffusion and flow models to scale past GANs.",
+      "captions": [
+        "Left: GAN minimax games suffer mode drops and uninformative loss curves.",
+        "Right: diffusion and flow behave like stable supervised regression.",
+        "Reliable scaling won out; distillation later restored single-step speed."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "GAN Training Tradeoffs",
+          "tone": "warn",
+          "items": [
+            "Fragile 2-player minimax game",
+            "Prone to dropping modes",
+            "Loss ignores visual progress"
+          ]
+        },
+        "right": {
+          "title": "Diffusion & Flow Scaling",
+          "tone": "good",
+          "items": [
+            "Stable plain MSE regression",
+            "Penalizes missing data modes",
+            "Loss tracks sample quality"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Steering prompts and cutting steps",
+      "body": "To obey text prompts tightly, classifier-free guidance (CFG, 2022) trains with and without condition c, then extrapolates at w = 3 to 8 (two passes per step). ControlNet (2023) adds edge, pose, or depth control.\n\nFor speed, DDIM and DPM-Solver cut steps to 20-50; consistency models and adversarial distillation drop that to 1-4 steps; latent spaces cut pixel cost; and Diffusion Transformers (DiT) replace U-Nets.",
+      "takeaway": "CFG steers prompts, ControlNet adds structure, ODE solvers/distillation cut steps, and DiT scales compute.",
+      "captions": [
+        "CFG extrapolates past unconditional predictions to follow text prompts.",
+        "ControlNet adds structural hints while ODE solvers and distillation cut steps.",
+        "DiT replaces U-Nets with transformers operating on latent patches."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Classifier-Free Guidance",
+            "text": "Scale w=3..8 steers prompts; costs 2 passes/step",
+            "tone": "good"
+          },
+          {
+            "title": "ControlNet Conditioning",
+            "text": "Guides frozen models with edges, pose, or depth",
+            "tone": "neutral"
+          },
+          {
+            "title": "Samplers & Distillation",
+            "text": "DDIM, DPM-Solver, and Consistency cut to 1-4 steps",
+            "tone": "good"
+          },
+          {
+            "title": "Diffusion Transformers",
+            "text": "DiT replaces U-Net over compressed latent patches",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Where each generative family lives today",
+      "body": "Modern generative pipelines combine families rather than picking just one. Diffusion and flow matching over DiT backbones dominate image, video, 3D, and protein generation.\n\nVAEs and VQ-VAEs form the latent compression layer underneath. GANs survive where instant one-pass speed matters and as adversarial losses keeping VAE decoders crisp and distilling diffusion into 1-4 steps, while autoregressive transformers rule text.",
+      "takeaway": "Modern media pipelines pair VAEs for compression, flow/diffusion DiTs for generation, and GAN losses for crispness.",
+      "captions": [
+        "Text or structural prompts condition a Diffusion Transformer in latent space.",
+        "Flow matching denoises a compact 48x-smaller latent tensor in ~20 steps.",
+        "A VAE decoder (trained with GAN sharpness) paints the final pixels."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Text Prompt c", "sub": "CFG / Cross-attention" },
+          { "label": "Flow / Diffusion DiT", "sub": "20 steps in latent" },
+          { "label": "VAE Latent Decode", "sub": "GAN loss keeps crisp" },
+          { "label": "Sharp Image / Video", "sub": "High fidelity & mix" }
+        ],
+        "packet": "latent"
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use them",
+      "body": "Do not judge generators by sharpness alone while ignoring mode coverage, never use raw GAN loss curves to measure progress (use FID or human review), and do not stick to 200+ steps by habit when fast ODE samplers or flow matching match quality.\n\nNever train new large image generators as GANs from scratch, avoid pixel-space diffusion at high resolution, skip very high CFG scales that oversaturate colors, and keep text on autoregressive LLMs.",
+      "takeaway": "Measure both fidelity and coverage, run diffusion in latent space, keep CFG moderate, and use LLMs for text.",
+      "captions": [
+        "Check both quality and diversity; never read GAN losses as visual scores.",
+        "Avoid raw pixel-space diffusion and extreme CFG saturation.",
+        "Keep text generation on autoregressive LLMs rather than diffusion."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Trusting GAN Loss Curves",
+            "text": "Losses reflect game state, not quality; track FID",
+            "tone": "bad"
+          },
+          {
+            "title": "Pixel-Space High-Res",
+            "text": "Run diffusion inside a pretrained VAE latent",
+            "tone": "bad"
+          },
+          {
+            "title": "Extreme Guidance Scale",
+            "text": "High CFG oversaturates images and drops diversity",
+            "tone": "warn"
+          },
+          {
+            "title": "Diffusion for Text",
+            "text": "Use autoregressive transformers for discrete text",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

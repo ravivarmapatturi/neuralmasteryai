@@ -1,0 +1,289 @@
+{
+  "slug": "dl-neural-network-fundamentals",
+  "title": "How Neural Networks Learn",
+  "summary": "See why a single neuron fails on XOR, how hidden layers bend space, and how forward passes, backprop, initialization, and mini-batches train a network.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "01",
+  "moduleTitle": "Neural Network Basics",
+  "moduleSummary": "How neurons, activations, losses, optimizers, initialization, and schedules turn inputs into trained models.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Why one neuron fails on XOR",
+      "body": "A single neuron computes phi(w^T x + b), which draws one straight cut across its inputs. With sigmoid, that is logistic regression; with a step rule, it is Rosenblatt's 1958 perceptron.\n\nConsider the 4-row XOR table: inputs (0,0) and (1,1) output 0, while (0,1) and (1,0) output 1. Plot them on a square and the 1s sit on opposite corners. No single straight line can separate them, which Minsky and Papert highlighted in 1969.",
+      "takeaway": "A single neuron draws one straight boundary, so it cannot separate opposite XOR corners.",
+      "captions": [
+        "Left: one linear neuron draws a single cut and fails on opposite corners.",
+        "Right: a hidden layer re-represents inputs so the output neuron can split them.",
+        "Adding layers solves XOR, driving loss down to 0.0012."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "One Neuron (Linear)",
+          "tone": "bad",
+          "items": [
+            "Draws one straight cut",
+            "Stuck on opposite corners",
+            "XOR error never hits zero"
+          ]
+        },
+        "right": {
+          "title": "Hidden Layer (MLP)",
+          "tone": "good",
+          "items": [
+            "Learns intermediate features",
+            "Combines OR and AND cuts",
+            "Solves XOR at 0.0012 loss"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The training loop at a glance",
+      "body": "To solve nonlinear patterns like XOR, a neural network passes each input through four stages during every training update.\n\nFirst, inputs flow into a hidden layer to build new features. Next, the output predicts a probability p and compares it to target y to measure loss. Finally, backpropagation sends gradients backward to nudge every weight in the direction that lowers the error.",
+      "takeaway": "Training alternates a forward prediction pass with a backward pass that updates every weight.",
+      "captions": [
+        "Inputs move left to right through hidden features to a loss score.",
+        "The forward pass produces p and measures how far it is from target y.",
+        "Backpropagation flows backward to adjust every layer's weights."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Inputs (0, 1)", "sub": "Raw feature pair" },
+          { "label": "Hidden (tanh)", "sub": "4 learned units" },
+          { "label": "Output & Loss", "sub": "Prob p vs target y" },
+          { "label": "Weight Update", "sub": "Step against gradient" }
+        ],
+        "packet": "forward",
+        "returnPacket": "grads"
+      }
+    },
+    {
+      "title": "Stacking neurons into a hidden layer",
+      "body": "Place neurons side by side and they compute h = phi(W1 x + b1) in parallel. Feeding h into an output layer builds a multi-layer perceptron (MLP), where middle layers are hidden because the dataset never specifies their values.\n\nOn XOR, one hidden unit can learn OR and another learns AND. Outputting 'OR but not AND' is now linearly separable. Theory shows one wide hidden layer can approximate smooth functions (Cybenko, 1989), yet deep stacks need far fewer units.",
+      "takeaway": "Each hidden layer transforms inputs into new coordinates where the next layer's job is easier.",
+      "captions": [
+        "Raw inputs x1 and x2 enter the hidden layer together.",
+        "Hidden units compute intermediate detectors like OR and AND.",
+        "The output unit combines them cleanly to classify XOR."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "x1", "label": "Input x1", "x": -3.1, "y": 1.1, "sub": "0 or 1" },
+          { "id": "x2", "label": "Input x2", "x": -3.1, "y": -1.1, "sub": "0 or 1" },
+          { "id": "h1", "label": "Hidden OR", "x": 0.0, "y": 1.1, "sub": "phi(w1 x + b1)" },
+          { "id": "h2", "label": "Hidden AND", "x": 0.0, "y": -1.1, "sub": "phi(w2 x + b2)" },
+          { "id": "out", "label": "Output XOR", "x": 3.1, "y": 0.0, "sub": "OR and not AND" }
+        ],
+        "edges": [
+          ["x1", "h1"],
+          ["x2", "h1"],
+          ["x1", "h2"],
+          ["x2", "h2"],
+          ["h1", "out"],
+          ["h2", "out"]
+        ],
+        "path": ["x1", "h1", "out"],
+        "packet": "signal"
+      }
+    },
+    {
+      "title": "Why nonlinearity is essential",
+      "body": "Drop the activation phi between two layers and compute W2(W1 x + b1) + b2. Algebra regroups that into (W2 W1)x + (W2 b1 + b2), which is still just a single linear layer.\n\nAny number of linear layers collapses into one, leaving XOR unsolved. Adding a nonlinear bend like tanh (zero-centred, range -1 to 1), ReLU (max(0, z) with slope 1 for positive inputs), or GELU and SwiGLU in transformers is what gives depth real expressive power.",
+      "takeaway": "Without nonlinear activations between layers, stacking layers collapses into one linear map.",
+      "captions": [
+        "Left: stacked linear layers collapse into a single matrix multiply.",
+        "Right: activations like tanh and ReLU bend boundaries between layers.",
+        "Only nonlinear depth separates patterns like XOR."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Linear Layers Only",
+          "tone": "bad",
+          "items": [
+            "W2(W1 x) = (W2 W1) x",
+            "100 layers equal 1 layer",
+            "Still fails on XOR"
+          ]
+        },
+        "right": {
+          "title": "Nonlinear Activations",
+          "tone": "good",
+          "items": [
+            "tanh bends smoothly (-1, 1)",
+            "ReLU keeps slope 1 on z > 0",
+            "GELU / SwiGLU power LLMs"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The forward pass and binary cross-entropy",
+      "body": "During the forward pass, our XOR network computes hidden pre-activations z1 = W1 x + b1, applies h = tanh(z1), computes output z2 = W2 h + b2, and squashes it via sigmoid to a probability p between 0 and 1.\n\nTo score how wrong p is against target y (0 or 1), we compute binary cross-entropy: L = -[y log p + (1 - y) log(1 - p)]. When p matches y, L approaches 0; when p is confidently wrong, L grows without bound.",
+      "takeaway": "The forward pass computes hidden states layer by layer and scores the prediction with cross-entropy.",
+      "captions": [
+        "Inputs step down through linear projections and tanh activation.",
+        "Sigmoid converts the final score z2 into probability p.",
+        "Binary cross-entropy measures error against target y."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Hidden Sum z1 = W1 x + b1", "sub": "2 inputs -> 4 units" },
+          { "label": "2. Activation h = tanh(z1)", "sub": "Bends into (-1, 1)" },
+          { "label": "3. Output Logit z2 = W2 h + b2", "sub": "4 hidden -> 1 score" },
+          { "label": "4. Sigmoid p & Cross-Entropy", "sub": "Scores error against y" }
+        ],
+        "packet": "x=[0,1]",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Backpropagation: sharing the error",
+      "body": "Backpropagation applies the chain rule in reverse, caching forward values so one backward pass costs only about twice the forward pass regardless of parameter count.\n\nFor sigmoid paired with cross-entropy, the output error simplifies to dL/dz2 = p - y. If y = 1 and the network predicts p = 0.9, the error is -0.1, nudging z2 upward. Then W2^T carries error back to h, multiplies by tanh slope (1 - h^2), and computes every weight gradient.",
+      "takeaway": "Backprop reuses forward activations to compute every weight gradient in one reverse sweep.",
+      "captions": [
+        "Forward values flow left to right from input x to loss L.",
+        "Output error p - y = -0.1 when y = 1 and prediction p = 0.9.",
+        "Gradients travel back through transposed weights W2^T and 1 - h^2."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Input x", "sub": "dW1 = d1 x^T" },
+          { "label": "Hidden h", "sub": "d1 = (W2^T d2)*(1-h^2)" },
+          { "label": "Output p=0.9", "sub": "Target y=1" },
+          { "label": "Loss L", "sub": "Start d2 = p - y" }
+        ],
+        "packet": "forward",
+        "returnPacket": "grad -0.1"
+      }
+    },
+    {
+      "title": "Why starting weights matter",
+      "body": "Where weights start decides whether a layer learns at all. If every neuron begins with the same weight, all 100 neurons compute the same output, receive identical gradients, and behave like a single neuron forever.\n\nRandom numbers break symmetry, but scale also matters. Because a neuron sums n_in inputs, variance grows by n_in * Var(w) per layer. Xavier sets Var(w) = 1/n_in (or 2/(n_in+n_out)) for tanh, while He doubles it to 2/n_in because ReLU zeroes half its inputs.",
+      "takeaway": "Initialize randomly to break symmetry, using Xavier scale for tanh and He scale for ReLU.",
+      "captions": [
+        "Equal weights freeze every neuron in a layer into identical clones.",
+        "Xavier keeps tanh variance balanced across forward and backward passes.",
+        "He initialization doubles variance (2/n_in) to offset ReLU zeroing."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Equal Starting Weights",
+            "text": "Symmetry traps 100 neurons into acting like 1",
+            "tone": "bad"
+          },
+          {
+            "title": "Xavier (1 / n_in)",
+            "text": "Keeps tanh and sigmoid variance steady",
+            "tone": "good"
+          },
+          {
+            "title": "He (2 / n_in)",
+            "text": "Compensates for ReLU zeroing half of inputs",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Training in mini-batches",
+      "body": "Our XOR dataset has only 4 rows, so every step uses the whole set. Real datasets hold millions of examples, where computing exact gradients per step would crawl.\n\nMini-batch gradient descent estimates the gradient on a random slice of 32 to a few thousand rows per update, completing one epoch after a full pass. That batch noise is helpful: it uses GPU hardware efficiently and helps training escape sharp minima that generalize poorly.",
+      "takeaway": "Mini-batches estimate gradients cheaply, parallelize on GPUs, and add helpful noise.",
+      "captions": [
+        "A dataset of 8 examples is processed in mini-batches of 4.",
+        "The batch window steps from indices 0-3 to 4-7 to finish one epoch.",
+        "Each mini-batch produces one noisy, fast weight update."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7"],
+        "highlight": [0, 1, 2, 3],
+        "pointers": [
+          { "name": "start", "path": [0, 0, 4, 4] },
+          { "name": "end", "path": [3, 3, 7, 7] }
+        ]
+      }
+    },
+    {
+      "title": "Worked example: training XOR in NumPy",
+      "body": "Run a 2-to-4-to-1 network (tanh hidden, sigmoid output, lr = 1.0) on the 4 XOR pairs with seed 1. First, finite differences confirm our backprop gradient dL/dW1[0,0] = -0.029283 to six decimal places.\n\nLoss starts at 0.6712 (all predictions near 0.5), drops to 0.0149 by step 200, and reaches 0.0012 at step 2,000 with predictions [0.000, 0.999, 0.999, 0.002]. Yet seed 0 stalls near 0.35 loss, proving falling loss alone does not guarantee convergence.",
+      "takeaway": "Verify backprop with finite differences and inspect real predictions, not just falling loss.",
+      "captions": [
+        "Step 0 starts near random guessing at 0.67 loss.",
+        "By step 200, loss drops to 0.01 and XOR outputs separate.",
+        "By step 2,000, loss hits 0.001 and predictions match 0, 1, 1, 0."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 4,
+        "rowLabels": ["Stp 0", "St200", "S2000"],
+        "colLabels": ["Loss", "00", "01", "11"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "0.67" },
+          { "r": 0, "c": 1, "label": "0.50" },
+          { "r": 0, "c": 2, "label": "0.66" },
+          { "r": 0, "c": 3, "label": "0.55" },
+          { "r": 1, "c": 0, "label": "0.01" },
+          { "r": 1, "c": 1, "label": "0.00" },
+          { "r": 1, "c": 2, "label": "0.98" },
+          { "r": 1, "c": 3, "label": "0.02" },
+          { "r": 2, "c": 0, "label": "0.00" },
+          { "r": 2, "c": 1, "label": "0.00" },
+          { "r": 2, "c": 2, "label": "1.00" },
+          { "r": 2, "c": 3, "label": "0.00" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2], [0, 3],
+          [1, 0], [1, 1], [1, 2], [1, 3],
+          [2, 0], [2, 1], [2, 2], [2, 3]
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use nets",
+      "body": "Three classic mistakes trip up beginners: stacking linear layers with no activation, starting all weights equal, and trusting a falling loss curve without inspecting predictions or checking gradients.\n\nAlso know when to skip neural nets. On small tabular datasets (hundreds to tens of thousands of rows), gradient-boosted trees usually win with less tuning; on near-linear data or regulated tasks, linear or logistic regression is faster and easier to explain.",
+      "takeaway": "Skip neural networks on small tabular or linear tasks where boosted trees or linear models excel.",
+      "captions": [
+        "Avoid linear-only stacks, identical weight init, and blind trust in loss.",
+        "Use gradient-boosted trees for small or medium tabular tables.",
+        "Save neural networks for images, audio, text, and complex unstructured data."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "No Nonlinearity in Stack",
+            "text": "Entire stack collapses to one linear layer",
+            "tone": "bad"
+          },
+          {
+            "title": "Trusting Loss Blindly",
+            "text": "Seed 0 stalled at 0.35; always check predictions",
+            "tone": "warn"
+          },
+          {
+            "title": "Small Tabular Tables",
+            "text": "Boosted trees usually beat MLPs with less tuning",
+            "tone": "neutral"
+          },
+          {
+            "title": "Linear / Regulated Data",
+            "text": "Logistic or linear regression is fast and clear",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "slug": "dl-initialization-regularization-schedul",
+  "title": "Init, Regularization & Schedules",
+  "summary": "See how Xavier and He initialization preserve signal across 50 layers, how regularization prevents memorization, and how warmup, cosine, and WSD schedules guide training.",
+  "minutes": 8,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "01",
+  "moduleTitle": "Neural Network Basics",
+  "moduleSummary": "How neurons, activations, losses, optimizers, initialization, and schedules turn inputs into trained models.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Three decisions before step one",
+      "body": "Before training begins, three choices decide whether a deep network stays stable and generalizes: weight initialization, regularization, and the learning-rate schedule.\n\nWatch a 50-layer, 512-wide test network with zero training: good initialization preserves an activation standard deviation of 0.932 at layer 50, while bad scale collapses it to 5.10e-33 before the first update.",
+      "takeaway": "Initialization keeps initial signals alive, regularization prevents memorization, and schedules guide convergence.",
+      "captions": [
+        "Weights are scaled at the start so signals neither vanish nor explode.",
+        "Regularization stops large models from memorizing training noise.",
+        "Schedules warm up safely, explore, and decay to settle into the valley."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Initialize Weights", "sub": "Xavier or He scale" },
+          { "label": "Regularize Fit", "sub": "Decay, dropout, data" },
+          { "label": "Schedule LR", "sub": "Warmup then decay" },
+          { "label": "Stable 50 Layers", "sub": "Std stays near 0.93" }
+        ],
+        "packet": "scale 1.0",
+        "returnPacket": "std 0.932"
+      }
+    },
+    {
+      "title": "Why initialization breaks symmetry and sets scale",
+      "body": "Starting every weight at zero (or any equal constant) leaves all 512 neurons in a layer computing the same output and receiving identical gradients—acting like one neuron forever.\n\nRandom draws break symmetry, and variance sets signal survival. For z = sum(w_i x_i) over n inputs, Var(z) = n * Var(w) * Var(x). Raise a slightly wrong factor to the 50th power across 50 layers and signals either implode to zero or overflow to NaN.",
+      "takeaway": "Initialization must be random to break symmetry and keep n * Var(w) near 1 across layers.",
+      "captions": [
+        "Each of the 50 layers multiplies signal variance by n * Var(w).",
+        "Without matched scale, 50 layers crush spread down to 1e-33.",
+        "Matched variance keeps activations around unit scale end to end."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Input x0 (512 dims, std 1.0)", "sub": "Unit-variance batch" },
+          { "label": "Layer 10: Var(z) = n * Var(w)", "sub": "Factor compounds by depth" },
+          { "label": "Layer 25: Halfway Check", "sub": "Bad scale already shrinks" },
+          { "label": "Layer 50: He ReLU = 0.932 std", "sub": "Bad N(0, 0.01) = 5.1e-33" }
+        ],
+        "packet": "signal",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Deriving Xavier and He initialization",
+      "body": "For tanh or sigmoid near zero, keeping n * Var(w) = 1 preserves signal variance. Glorot and Bengio (2010) averaged forward n_in and backward n_out into Xavier initialization: Var(w) = 2 / (n_in + n_out), or 1 / n_in (LeCun init).\n\nReLU zeroes every negative input—half the signal—halving the second moment at every layer. He et al. (2015) doubled the variance to Var(w) = 2 / n_in to cancel that halving.",
+      "takeaway": "Use Xavier (1/n) for tanh or sigmoid, and He (2/n_in) to compensate for ReLU zeroing half of inputs.",
+      "captions": [
+        "Left: Xavier keeps variance steady when activations pass both signs.",
+        "Right: He doubles variance to offset ReLU dropping all negative values.",
+        "Residual nets also scale output branches by 1 / sqrt(2 * layers)."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Xavier / Glorot Init",
+          "tone": "neutral",
+          "items": [
+            "Var(w) = 1/n or 2/(n_in+n_out)",
+            "Built for tanh and sigmoid",
+            "Loses half per ReLU layer"
+          ]
+        },
+        "right": {
+          "title": "He / Kaiming Init",
+          "tone": "good",
+          "items": [
+            "Var(w) = 2 / n_in",
+            "Offsets ReLU zeroing negatives",
+            "Default for ReLU networks"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Measured spread after fifty layers",
+      "body": "Run 1,000 random 512-wide vectors through 50 untrained layers and measure the final standard deviation. Small N(0, 0.01^2) weights kill both tanh (5.10e-33) and ReLU (9.65e-41) completely.\n\nXavier keeps tanh alive at 0.097, yet collapses ReLU to 2.32e-08 (roughly 2^-25). Switch to He initialization and ReLU finishes 50 layers at 0.932—almost identical to the input spread of 1.0.",
+      "takeaway": "Across 50 ReLU layers, Xavier drops std to 2.32e-08 while He initialization preserves it at 0.932.",
+      "captions": [
+        "Small normal and ReLU+Xavier collapse near zero by layer 50.",
+        "Xavier keeps tanh workable at 0.097 std.",
+        "He initialization keeps ReLU signal alive at 0.932 std."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Activation Std After 50 Layers",
+        "bars": [
+          { "label": "N(0,0.01)", "value": 0.0 },
+          { "label": "ReLU+Xav", "value": 0.0 },
+          { "label": "Tanh+Xav", "value": 0.097 },
+          { "label": "Tanh+He", "value": 0.554 },
+          { "label": "ReLU+He", "value": 0.932, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Regularization: preventing memorization",
+      "body": "Large networks easily memorize training examples and their noise. Regularization nudges them toward general patterns. AdamW weight decay (0.01-0.1) shrinks weight matrices directly, avoiding biases and norms.\n\nDropout zeroes activations with probability p (0.1 in transformers, up to 0.5 in dense layers) and scales survivors by 1/(1-p), disabled at eval. Augmentation, label smoothing (0.9), early stopping, and fresh data complete the toolkit.",
+      "takeaway": "Combine weight decay, dropout, label-preserving augmentation, and early stopping when data is scarce.",
+      "captions": [
+        "Weight decay and dropout stop parameters from memorizing noise.",
+        "Data augmentation and label smoothing curb brittle overconfidence.",
+        "More unique training data remains the strongest regularizer of all."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Weight Decay (0.01-0.1)",
+            "text": "Apply via AdamW to weight matrices, not norms",
+            "tone": "neutral"
+          },
+          {
+            "title": "Dropout (p=0.1-0.5)",
+            "text": "Zeroes random units during training; off at eval",
+            "tone": "neutral"
+          },
+          {
+            "title": "Data Augmentation",
+            "text": "Label-preserving crops, flips, or mixup",
+            "tone": "good"
+          },
+          {
+            "title": "Label Smoothing (0.9)",
+            "text": "Stops logits from racing toward infinity",
+            "tone": "neutral"
+          },
+          {
+            "title": "Early Stopping",
+            "text": "Keep checkpoint with lowest validation loss",
+            "tone": "neutral"
+          },
+          {
+            "title": "More Data",
+            "text": "Large LLM pretraining uses minimal dropout",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Why the learning rate changes over time",
+      "body": "A single fixed learning rate forces a bad trade-off. Early on, weights are random and Adam's moment estimates are empty, so an immediate full-size step can throw training off course—linear warmup from near zero prevents that.\n\nAt peak rate, mini-batch noise makes weights bounce across wide regions to find a good valley. Later, decaying the learning rate shrinks that bounce so weights settle cleanly onto the valley floor.",
+      "takeaway": "Warm up to avoid early spikes, explore near peak rate, then decay so noisy updates settle.",
+      "captions": [
+        "Linear warmup avoids unstable jumps while weights and Adam moments are cold.",
+        "Training near peak rate lets weights travel to a promising valley.",
+        "Decaying the rate shrinks mini-batch bounce so loss drops cleanly."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Warmup: 0 -> peak", "tone": "good" },
+          { "label": "Peak: explore basin", "tone": "neutral" },
+          { "label": "Decay: shrink bounce", "tone": "good" },
+          { "label": "Floor: settle at min", "tone": "neutral" }
+        ]
+      }
+    },
+    {
+      "title": "Worked cosine schedule over 10,000 steps",
+      "body": "Trace a standard 10,000-step transformer schedule with 500 warmup steps, peak 3e-4, and floor 3e-5 (10% of peak). At step 0, learning rate starts tiny at 6.0e-7, hits 1.5e-4 at step 250, and peaks at 3.0e-4 at step 500.\n\nCosine decay then drops gently at first (2.7e-4 at step 2,500), speeds up through the midpoint (1.8e-4 at step 5,000), and tapers smoothly down to 0.74e-4 and 0.30e-4 by step 9,999.",
+      "takeaway": "Warmup climbs linearly to peak 3e-4, then half a cosine smoothly tapers down to 10% at step 10,000.",
+      "captions": [
+        "Warmup climbs linearly from 0.006 to peak 3.0 (x1e-4) at step 500.",
+        "Cosine holds near peak early (2.7 at step 2,500) before dropping.",
+        "Rate tapers softly to 0.30 (10% of peak) at the final step."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Cosine LR (x1e-4) Over 10k Steps",
+        "bars": [
+          { "label": "Step 0", "value": 0.006 },
+          { "label": "Step 250", "value": 1.5 },
+          { "label": "Step 500", "value": 3.0, "highlight": true },
+          { "label": "Step 2500", "value": 2.7 },
+          { "label": "Step 5000", "value": 1.8 },
+          { "label": "Step 7500", "value": 0.74 },
+          { "label": "Step 9999", "value": 0.3 }
+        ]
+      }
+    },
+    {
+      "title": "Comparing schedules: Step, Cosine, and WSD",
+      "body": "Step decay cuts the rate by 0.1x at fixed epochs (classic ResNet), while reduce-on-plateau drops it when validation stalls. One-cycle ramps up high then back down fast. Linear decay suits BERT fine-tuning.\n\nCosine decay requires fixing total steps T upfront: stop early and weights never settled. Warmup-stable-decay (WSD, MiniCPM 2024) holds peak LR, letting you branch off a short 10-20% decay from any checkpoint.",
+      "takeaway": "Use cosine when total steps are fixed, and warmup-stable-decay when you want anytime checkpoints.",
+      "captions": [
+        "Left: cosine needs a fixed step budget upfront to reach its floor.",
+        "Right: WSD holds a stable plateau and branches short decays on demand.",
+        "Both match accuracy at equal steps, while WSD lets runs continue."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Cosine Decay (Fixed T)",
+          "tone": "neutral",
+          "items": [
+            "Must know total steps T upfront",
+            "Mid-run checkpoints stay noisy",
+            "Transformer baseline standard"
+          ]
+        },
+        "right": {
+          "title": "Warmup-Stable-Decay",
+          "tone": "good",
+          "items": [
+            "Holds peak after short warmup",
+            "Branch short 10-20% decay anytime",
+            "Resume or compare lengths freely"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use them",
+      "body": "Do not put Xavier init on a 30+ layer ReLU network (variance halves each layer), leave dropout active during evaluation, or decay biases and normalization gains.\n\nSkip heavy dropout during large-scale pretraining where tokens are seen once, never flip digits like 6 and 9 during augmentation, avoid cosine schedules when total steps are unknown, and always add warmup before raising Adam's learning rate.",
+      "takeaway": "Match init to activation, turn dropout off at eval, preserve labels when augmenting, and always warm up Adam.",
+      "captions": [
+        "Mismatched init and active eval dropout silently degrade accuracy.",
+        "Augmentations must never alter labels, like flipping 6 into 9.",
+        "Skip cosine when run length is open, and warm up Adam on transformers."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Xavier on Deep ReLU",
+            "text": "Shrinks variance 2^30x in 30 layers; use He",
+            "tone": "bad"
+          },
+          {
+            "title": "Dropout Left On at Eval",
+            "text": "Corrupts predictions; always switch to eval mode",
+            "tone": "bad"
+          },
+          {
+            "title": "Label-Breaking Augment",
+            "text": "Flipping digit 6 turns it into 9; preserve labels",
+            "tone": "warn"
+          },
+          {
+            "title": "Adam Without Warmup",
+            "text": "Add hundreds or thousands of warmup steps first",
+            "tone": "bad"
+          },
+          {
+            "title": "Dropout on Huge Pretrain",
+            "text": "Single-pass data cannot be memorized; skip it",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

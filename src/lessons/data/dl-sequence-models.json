@@ -1,0 +1,311 @@
+{
+  "slug": "dl-sequence-models",
+  "title": "Sequence Models",
+  "summary": "See why order matters in sequences, why plain RNNs forget past step 20, how LSTM and GRU gates preserve gradients over 100 steps, and why attention and SSMs emerged.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "02",
+  "moduleTitle": "Core Architectures",
+  "moduleSummary": "How CNNs, RNNs, transformers, autoencoders, and diffusion models process images, sequences, and generation.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Why sequence order carries meaning",
+      "body": "Standard tabular models and single-image CNNs assume examples are independent—shuffle spreadsheet rows and nothing breaks. Sequences like text, speech waveforms, weather series, and DNA break that rule on purpose.\n\nCompare 'dog bite man' with 'man bite dog': identical words, swapped order, opposite meaning. Sequence models process elements in order so step t's prediction can depend on everything before it.",
+      "takeaway": "In sequences, swapping two elements flips the meaning, so models must track order across time.",
+      "captions": [
+        "Start with three ordered tokens: dog, bite, man.",
+        "Swapping positions 0 and 2 produces man, bite, dog.",
+        "Same words, opposite meaning—sequence models must read order."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["dog", "bite", "man"],
+        "highlight": [0, 2],
+        "swaps": [[0, 2]]
+      }
+    },
+    {
+      "title": "The recurrent neural network loop",
+      "body": "A plain RNN reads one token at a time while updating a running summary vector called the hidden state: h_t = tanh(W_h h_{t-1} + W_x x_t + b). Reusing the exact same W_h, W_x, and b at every step handles arbitrary lengths.\n\nThat loop creates a major bottleneck: step t cannot start until h_{t-1} finishes, leaving GPU cores idle across time, and training must unroll gradients all the way backward through time (BPTT).",
+      "takeaway": "RNNs reuse one weight matrix step by step, forcing serial execution and long backpropagation chains.",
+      "captions": [
+        "Each step combines current input x_t with previous state h_{t-1}.",
+        "Step 2 must wait for step 1, preventing time-parallel GPU compute.",
+        "BPTT sends gradients backward through every intermediate hidden state."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Step 1: x1 -> h1", "sub": "Shared W_h, W_x" },
+          { "label": "Step 2: x2 -> h2", "sub": "Waits on h1" },
+          { "label": "Step 3: x3 -> h3", "sub": "Waits on h2" },
+          { "label": "Step T: hT -> Loss", "sub": "BPTT flows back" }
+        ],
+        "packet": "h_t",
+        "returnPacket": "BPTT grad"
+      }
+    },
+    {
+      "title": "Why RNN gradients vanish or explode",
+      "body": "Unrolling BPTT from loss at step T back to step t multiplies (T - t) Jacobian factors: prod(diag(tanh'(z_k)) * W_h). Because it is a product of identical W_h matrices, the largest eigenvalue dominates exponentially.\n\nIf each factor averages 0.45, after 10 steps 0.45^10 = 0.0003—memory caps around 10-20 steps. If factors exceed 1, like 1.5^10 = 57.7, gradients explode to NaN unless you add gradient clipping.",
+      "takeaway": "Repeated multiplication shrinks gradients exponentially (~10-20 step limit) or blows them up unless clipped.",
+      "captions": [
+        "Left: factors below 1 decay exponentially, cutting memory after ~15 steps.",
+        "Right: factors above 1 compound upward into NaNs without clipping.",
+        "Both bugs come from multiplying the exact same W_h matrix repeatedly."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Factors < 1 (Vanish)",
+          "tone": "bad",
+          "items": [
+            "0.45^10 = 0.0003 after 10 steps",
+            "Usable memory ~10-20 steps",
+            "Early inputs lose learning signal"
+          ]
+        },
+        "right": {
+          "title": "Factors > 1 (Explode)",
+          "tone": "warn",
+          "items": [
+            "1.5^10 = 57.7 compounds fast",
+            "Triggers huge norms and NaNs",
+            "Fixed cheaply via grad clipping"
+          ]
+        }
+      }
+    },
+    {
+      "title": "LSTM and GRU: gated additive memory",
+      "body": "LSTMs (1997) add a cell state highway c_t controlled by three sigmoid gates (forget f_t, input i_t, output o_t): c_t = f_t * c_{t-1} + i_t * c~_t. Backprop along c_t multiplies only by f_t, skipping W_h and tanh'!\n\nSet forget bias to 1 (f_t = 0.95) and 0.95^50 = 7.7% survives 50 steps. GRU (2014) merges this into two gates (update z_t and reset r_t) with no separate cell state, cutting ~25% of parameters.",
+      "takeaway": "LSTM and GRU gates create an additive gradient highway through time so early tokens stay reachable.",
+      "captions": [
+        "Previous cell c_{t-1} flows straight into new c_t through forget gate f_t.",
+        "Input gate i_t blends in new candidate memory elementwise.",
+        "No W_h multiplication along the cell path keeps gradients alive."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "cprev", "label": "Cell c_{t-1}", "x": -3.1, "y": 1.1, "sub": "long-term lane" },
+          { "id": "hx", "label": "Inputs [h, x]", "x": -3.1, "y": -1.1, "sub": "step state + token" },
+          { "id": "fg", "label": "Forget Gate f_t", "x": -0.4, "y": 1.1, "sub": "bias=1 keeps ~0.95" },
+          { "id": "ig", "label": "In Gate i_t * c~", "x": -0.4, "y": -1.1, "sub": "adds new info" },
+          { "id": "cnew", "label": "New Cell c_t", "x": 1.7, "y": 1.1, "sub": "additive highway" },
+          { "id": "hnew", "label": "Out h_t = o*tanh", "x": 3.5, "y": -0.3, "sub": "next hidden state" }
+        ],
+        "edges": [
+          ["cprev", "fg"],
+          ["hx", "fg"],
+          ["hx", "ig"],
+          ["fg", "cnew"],
+          ["ig", "cnew"],
+          ["cnew", "hnew"]
+        ],
+        "path": ["cprev", "fg", "cnew"],
+        "packet": "grad"
+      }
+    },
+    {
+      "title": "Worked measurement: gradient reach at 100 steps",
+      "body": "Measure |d(h_T)/d(x_1)| across 20 random sequences (hidden size 64, LSTM forget bias = 1.0) from length T = 5 up to 100. At T = 50, plain RNN collapses to 2.9e-13 and GRU falls to 1.0e-10, while LSTM stays at 3.3e-5—eight orders of magnitude stronger!\n\nBy T = 100, plain RNN underflows to exact 0.0 and GRU hits 9.2e-21, while LSTM stays at 4.7e-9. Gates stretch memory far further, yet still decay slowly.",
+      "takeaway": "At 50 steps LSTM holds 3.3e-5 vs RNN's 2.9e-13, though even gated states still decay by step 100.",
+      "captions": [
+        "At T = 5 and 10, all three cells still carry visible first-token signal.",
+        "By T = 50, RNN plunges to 2.9e-13 while LSTM retains 3.3e-5.",
+        "By T = 100, plain RNN hits exact 0.0 while LSTM holds 4.7e-9."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 5,
+        "rowLabels": ["RNN", "GRU", "LSTM"],
+        "colLabels": ["T=5", "T=10", "T=25", "T=50", "T=100"],
+        "cells": [
+          { "r": 0, "c": 0, "label": ".14" },
+          { "r": 0, "c": 1, "label": "4e-3" },
+          { "r": 0, "c": 2, "label": "5e-7" },
+          { "r": 0, "c": 3, "label": "e-13" },
+          { "r": 0, "c": 4, "label": "0.0" },
+          { "r": 1, "c": 0, "label": ".10" },
+          { "r": 1, "c": 1, "label": "7e-3" },
+          { "r": 1, "c": 2, "label": "9e-6" },
+          { "r": 1, "c": 3, "label": "e-10" },
+          { "r": 1, "c": 4, "label": "e-21" },
+          { "r": 2, "c": 0, "label": ".11" },
+          { "r": 2, "c": 1, "label": "5e-2" },
+          { "r": 2, "c": 2, "label": "3e-3" },
+          { "r": 2, "c": 3, "label": "3e-5" },
+          { "r": 2, "c": 4, "label": "5e-9" }
+        ],
+        "order": [
+          [0, 0], [1, 0], [2, 0],
+          [0, 1], [1, 1], [2, 1],
+          [0, 2], [1, 2], [2, 2],
+          [0, 3], [1, 3], [2, 3],
+          [0, 4], [1, 4], [2, 4]
+        ]
+      }
+    },
+    {
+      "title": "Seq2Seq bottlenecks and Bahdanau attention",
+      "body": "Translation pairs variable-length inputs with variable-length outputs. Plain Seq2Seq (2014) runs an encoder RNN over the whole source sentence and compresses everything into a single fixed-size context vector for the decoder.\n\nLong sentences choke through that bottleneck. Bahdanau/Luong attention (2014) fixed it: at each decoding step, score the decoder against every encoder state, apply softmax, and sum directly.",
+      "takeaway": "Attention broke the single-vector Seq2Seq bottleneck by letting decoders read every encoder step directly.",
+      "captions": [
+        "Left: plain Seq2Seq squeezes an entire document into one final vector.",
+        "Right: Seq2Seq + attention scores every encoder state per generated word.",
+        "Softmax weights create a fresh, targeted context vector at each step."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Plain Seq2Seq",
+          "tone": "bad",
+          "items": [
+            "Packs full input into 1 vector",
+            "Long sentences lose early words",
+            "Decoder cannot inspect source"
+          ]
+        },
+        "right": {
+          "title": "Seq2Seq + Attention",
+          "tone": "good",
+          "items": [
+            "Decoder scores all encoder states",
+            "Softmax weights pick key tokens",
+            "Fresh context at every step"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Recurrent variants worth knowing",
+      "body": "Engineers adapted recurrent cells across specialized problems. Bidirectional RNNs (BiLSTM) run both forward and backward passes to read past and future context, ideal for encoders when the whole sequence is known upfront.\n\nDeep stacked RNNs build layered abstraction, peephole LSTMs inspect the cell state inside gates for precise timing, ConvLSTMs filter spatial weather or video grids over time, and Pointer Networks select input tokens directly.",
+      "takeaway": "Bidirectional, stacked, peephole, ConvLSTM, and Pointer variants adapt recurrence to special inputs.",
+      "captions": [
+        "Bidirectional cells combine left-to-right and right-to-left context.",
+        "Stacked and peephole variants deepen layers or expose timing memory.",
+        "ConvLSTM handles spatial video grids; Pointer Nets select input items."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "BiRNN / BiLSTM",
+            "text": "Reads both ways; needs full sequence upfront",
+            "tone": "good"
+          },
+          {
+            "title": "Deep Stacked RNN",
+            "text": "Stacks hidden sequences across multiple layers",
+            "tone": "neutral"
+          },
+          {
+            "title": "Peephole LSTM",
+            "text": "Gates inspect cell state directly for timing",
+            "tone": "neutral"
+          },
+          {
+            "title": "ConvLSTM",
+            "text": "Replaces dense gates with convs for video/radar",
+            "tone": "neutral"
+          },
+          {
+            "title": "Pointer Networks",
+            "text": "Outputs attention pointers back to input tokens",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Why classic recurrence ran out of road",
+      "body": "Each fix solved the prior bug yet left a wall standing. Plain RNNs faded after 10-20 steps; LSTMs solved vanishing gradients yet stayed strictly serial step-by-step.\n\nSeq2Seq handled variable lengths yet suffered a 1-vector bottleneck; adding attention removed the bottleneck yet kept a slow sequential RNN underneath. In 2017, Transformers removed recurrence entirely so every pair connects in parallel.",
+      "takeaway": "Each RNN patch still forced step-by-step execution until Transformers removed recurrence altogether.",
+      "captions": [
+        "Plain RNNs failed past ~15 steps; LSTMs stayed sequential on GPUs.",
+        "Seq2Seq + attention still dragged a serial RNN chain underneath.",
+        "Transformers dropped recurrence in 2017 for direct parallel links."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "RNN: ~15-step cap", "tone": "bad" },
+          { "label": "LSTM: still serial", "tone": "warn" },
+          { "label": "Seq2Seq: 1-vec cap", "tone": "warn" },
+          { "label": "Attn: RNN bottleneck", "tone": "neutral" },
+          { "label": "2017: Transformer", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Recurrence returns: Mamba, RWKV, xLSTM",
+      "body": "Transformers train in parallel, yet self-attention scales as O(n^2) and generating 100,000 tokens builds a huge KV cache that grows linearly with history.\n\nSince 2023, state-space models (Mamba), linear attention, RWKV, and xLSTM (2024) use linear recurrences: they train in parallel like Transformers, yet generate token by token using one fixed-size state—powering fast 2025-2026 hybrid models.",
+      "takeaway": "Modern linear recurrences (Mamba, xLSTM) train in parallel while keeping per-step memory constant.",
+      "captions": [
+        "Left: Transformers pay O(n^2) compute and grow KV caches per token.",
+        "Right: SSMs and linear recurrences keep a fixed-size state at 100k tokens.",
+        "Modern hybrids interleave many linear-state layers with full attention."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Full Attention",
+          "tone": "neutral",
+          "items": [
+            "O(n^2) pair cost across length",
+            "KV cache grows with 100k tokens",
+            "Exact recall of distant tokens"
+          ]
+        },
+        "right": {
+          "title": "Linear Recurrence / SSM",
+          "tone": "good",
+          "items": [
+            "Trains in parallel across time",
+            "Constant fixed-size step memory",
+            "Mamba, RWKV, xLSTM & hybrids"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use RNNs",
+      "body": "Never expect a plain RNN to learn dependencies past ~15 steps, never assume LSTM gradients never decay, never skip gradient clipping on recurrent loops, and never shuffle temporal splits.\n\nUse Transformers for large-scale language modeling, avoid bidirectional RNNs on live streaming audio/text where future tokens have not arrived, and try classical forecasting on small 200-point tabular series.",
+      "takeaway": "Clip RNN gradients, match context length to cell reach, and skip BiRNNs on live streaming data.",
+      "captions": [
+        "Unclipped recurrent loops explode; plain RNNs stall past 15 steps.",
+        "Bidirectional models require the entire sequence upfront, breaking streams.",
+        "Use Transformers for large NLP and SSM hybrids for giant contexts."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Plain RNN > 20 Steps",
+            "text": "Gradients drop to 1e-13; use LSTM or attention",
+            "tone": "bad"
+          },
+          {
+            "title": "No Gradient Clipping",
+            "text": "Exploding products trigger NaNs in recurrent nets",
+            "tone": "bad"
+          },
+          {
+            "title": "BiRNN for Streaming",
+            "text": "Future tokens are absent live; stay unidirectional",
+            "tone": "warn"
+          },
+          {
+            "title": "Large-Scale Language",
+            "text": "Use Transformers or linear-SSM hybrids instead",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

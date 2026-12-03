@@ -1,0 +1,268 @@
+{
+  "slug": "dl-autoencoders",
+  "title": "Autoencoders & VAEs",
+  "summary": "Learn how bottleneck networks compress unlabeled digits better than PCA, detect anomalies, shape sampleable spaces in VAEs, and quantize tokens for latent diffusion.",
+  "minutes": 8,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "02",
+  "moduleTitle": "Core Architectures",
+  "moduleSummary": "How CNNs, RNNs, transformers, autoencoders, and diffusion models process images, sequences, and generation.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Learning structure without labels",
+      "body": "Most data has no labels. An autoencoder learns self-supervised structure by squeezing an input through a tight bottleneck code z = f(x) and training a decoder g(z) to rebuild x cleanly.\n\nTested on 1,797 handwritten 8x8 digits (64 pixels), a 2-number autoencoder beats PCA at reconstruction (0.0409 vs 0.0526 MSE), and an 8-number code flags random noise at 13x higher error.",
+      "takeaway": "An autoencoder learns compact features without labels by compressing inputs and reconstructing them.",
+      "captions": [
+        "A 64-pixel digit enters the encoder network f(x).",
+        "The encoder squeezes it down to a compact 2D or 8D latent code z.",
+        "The decoder g(z) rebuilds 64 pixels and measures MSE against the original."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Digit x (64 px)", "sub": "Unlabeled input" },
+          { "label": "Encoder f(x)", "sub": "Compresses features" },
+          { "label": "Latent Code z", "sub": "2 or 8 numbers" },
+          { "label": "Decoder g(z) -> x^", "sub": "Rebuild & check MSE" }
+        ],
+        "packet": "64 px",
+        "returnPacket": "MSE error"
+      }
+    },
+    {
+      "title": "Why the narrow bottleneck is essential",
+      "body": "Without a narrow bottleneck—say z had 64 numbers for a 64-pixel input—the network could simply learn the identity copy function, achieving zero reconstruction error while discovering nothing useful.\n\nForcing 64 pixels into 2 to 8 numbers discards noise and forces the code to retain core patterns like digit identity, slant, and stroke thickness. Yet plain codes still leave giant empty gaps in latent space.",
+      "takeaway": "A narrow bottleneck prevents trivial copying and forces the code to capture shared structure.",
+      "captions": [
+        "Left: wide codes let the network copy pixels verbatim without learning.",
+        "Right: tight 8-number bottlenecks force compression of digit shape.",
+        "Plain bottlenecks compress well, though codes still cluster irregularly."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "No Bottleneck (64 -> 64)",
+          "tone": "bad",
+          "items": [
+            "Copies input pixels directly",
+            "Zero error, zero understanding",
+            "Fails to extract real patterns"
+          ]
+        },
+        "right": {
+          "title": "Bottleneck (64 -> 8)",
+          "tone": "good",
+          "items": [
+            "Must drop noise to fit 8 dims",
+            "Encodes digit, slant & thickness",
+            "Purely self-supervised learning"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Autoencoders vs PCA on curved data",
+      "body": "PCA also compresses data and rebuilds it. In fact, a linear autoencoder with no activations trained under MSE finds the exact same flat subspace as PCA.\n\nReal images sit on curved surfaces, so nonlinear ReLU layers bend along the data. On 297 held-out 8x8 digits with a 2-number code, PCA scores 0.0526 MSE while the nonlinear autoencoder drops to 0.0409—roughly 22% lower error. PCA still wins when you need instant closed-form, orthogonal axes.",
+      "takeaway": "Nonlinear autoencoders beat PCA by ~22% on curved digit data, while PCA offers fast closed-form simplicity.",
+      "captions": [
+        "With 2 code numbers, PCA fits a flat plane and scores 0.0526 test MSE.",
+        "Adding nonlinear ReLU layers lets the autoencoder curve along digits.",
+        "Held-out MSE drops ~22% to 0.0409 using the exact same 2D budget."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "2D Code Held-Out Reconstruction MSE",
+        "bars": [
+          { "label": "PCA (flat)", "value": 0.0526 },
+          { "label": "Autoenc (2D)", "value": 0.0409, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Variants that skip the narrow bottleneck",
+      "body": "Three major variants stop trivial copying without shrinking code dimensions. Denoising autoencoders (2008) corrupt inputs with noise and train to restore the clean original—directly inspiring diffusion models.\n\nSparse autoencoders use wide codes with an L1 penalty so few units fire per input; LLM interpretability labs now extract millions of human-readable features this way. Masked autoencoders (MAE, 2021) hide 75% of ViT patches to pretrain vision encoders.",
+      "takeaway": "Denoising, L1 sparsity, and 75% patch masking prevent copying even when the latent code is wide.",
+      "captions": [
+        "Denoising AEs restore clean inputs from noisy corruptions.",
+        "Sparse AEs isolate interpretable concepts inside LLM activations.",
+        "Masked AEs rebuild 75% hidden patches to pretrain Vision Transformers."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Denoising Autoencoder",
+            "text": "Corrupt input and rebuild clean; root of diffusion",
+            "tone": "good"
+          },
+          {
+            "title": "Sparse Autoencoder (L1)",
+            "text": "Wide code, few active units; interprets LLMs",
+            "tone": "good"
+          },
+          {
+            "title": "Masked Autoencoder (75%)",
+            "text": "Hides 75% of ViT patches to pretrain vision",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Worked anomaly check on digits vs noise",
+      "body": "Train an 8-number autoencoder strictly on 1,500 handwritten digits, then test on 297 held-out digits versus random noise pixels. Real digits reconstruct at 0.0177 MSE, while unfamiliar random noise jumps 13x to 0.2295 MSE.\n\nImagine inspecting circuit boards: trained on healthy boards, the decoder fills in missing components as if present, lighting up high error exactly at the defect without needing labeled failures.",
+      "takeaway": "Unfamiliar inputs reconstruct poorly (0.2295 vs 0.0177), turning reconstruction error into an anomaly score.",
+      "captions": [
+        "Unseen real digits compress through the 8D code at 0.0177 MSE.",
+        "Random noise lacks digit structure and blows up to 0.2295 MSE (~13x).",
+        "High local reconstruction error flags defects without anomaly labels."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "8D Autoencoder Reconstruction MSE",
+        "bars": [
+          { "label": "Real Digits", "value": 0.0177, "highlight": true },
+          { "label": "Random Noise", "value": 0.2295 }
+        ]
+      }
+    },
+    {
+      "title": "Variational Autoencoders: making codes sampleable",
+      "body": "In our 8D digit test, plain autoencoder codes drift far from zero (mean 3.01, std 1.37 to 2.30). Sample random standard normal points and most decode to junk.\n\nA Variational Autoencoder (VAE, 2013) outputs mean mu and log-variance, adding a KL divergence penalty toward N(0, I) inside the ELBO loss. Digit codes center cleanly at mean 0.12 (std up to 1.10), letting random samples and interpolations generate plausible digits.",
+      "takeaway": "A VAE pairs probabilistic encoding with a KL pull toward N(0, I) so random latent samples decode cleanly.",
+      "captions": [
+        "Left: plain AE codes sit near 3.01 with wide empty gaps in between.",
+        "Right: VAE KL regularization pulls digit means near 0.12 around N(0, I).",
+        "Smooth, gap-free latent regions let random normal draws generate digits."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Plain Autoencoder Codes",
+          "tone": "warn",
+          "items": [
+            "Digit code mean sits at 3.01",
+            "Gaps between real clusters",
+            "Random N(0,1) decodes to junk"
+          ]
+        },
+        "right": {
+          "title": "VAE (Probabilistic + KL)",
+          "tone": "good",
+          "items": [
+            "Predicts Gaussian mu & log_var",
+            "KL pulls codes to mean 0.12",
+            "Samples & interpolates smoothly"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The reparameterization trick",
+      "body": "Training a VAE requires backprop through sampling z, yet you cannot differentiate 'draw a random number'. The reparameterization trick moves randomness outside the weights: sample parameter-free eps ~ N(0, I) and compute z = mu + sigma * eps.\n\nGradients now flow cleanly backward through mu and sigma into the encoder. One limitation stays: MSE pixel targets average uncertain details, making standalone VAE images blurry.",
+      "takeaway": "Writing z = mu + sigma * eps moves randomness outside the graph so gradients reach the encoder.",
+      "captions": [
+        "The encoder outputs deterministic parameters mu and sigma.",
+        "Parameter-free noise eps enters from outside without needing gradients.",
+        "Backprop flows cleanly from decoder loss back through mu and sigma."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "enc", "label": "Encoder f(x)", "x": -3.3, "y": 0.0, "sub": "outputs distribution" },
+          { "id": "mu", "label": "Mean mu", "x": -0.7, "y": 1.3, "sub": "differentiable" },
+          { "id": "sig", "label": "Scale sigma", "x": -0.7, "y": -0.1, "sub": "exp(0.5 * log_var)" },
+          { "id": "eps", "label": "Noise eps ~ N(0,I)", "x": -0.7, "y": -1.5, "sub": "outside graph" },
+          { "id": "z", "label": "z = mu + sig*eps", "x": 1.6, "y": 0.0, "sub": "sampleable code" },
+          { "id": "dec", "label": "Decoder g(z)", "x": 3.5, "y": 0.0, "sub": "ELBO loss back" }
+        ],
+        "edges": [
+          ["enc", "mu"],
+          ["enc", "sig"],
+          ["mu", "z", "grad ok"],
+          ["sig", "z", "grad ok"],
+          ["eps", "z", "no grad"],
+          ["z", "dec"]
+        ],
+        "path": ["enc", "mu", "z", "dec"],
+        "packet": "grad flow"
+      }
+    },
+    {
+      "title": "Discrete codebook tokens: VQ-VAE",
+      "body": "VQ-VAE (2017) swaps continuous vectors for discrete integers. Each spatial encoder vector snaps to its nearest entry in a learned codebook (say 512 vectors), using a straight-through estimator to pass gradients across the non-differentiable lookup.\n\nImages and waveforms turn into integer token grids—letting autoregressive transformers generate images (VQGAN, early DALL-E) and neural audio codecs (SoundStream, EnCodec) compress speech to a few kbps.",
+      "takeaway": "VQ-VAE quantizes features into discrete codebook tokens so transformers can model images and audio.",
+      "captions": [
+        "Spatial encoder outputs walk across each position in the feature grid.",
+        "Each vector snaps to its nearest learned codebook entry (e.g. v92).",
+        "The integer token sequence feeds transformers or audio codecs directly."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["v14", "v92", "v07", "v92", "v41", "v14"],
+        "highlight": [1, 3],
+        "pointers": [
+          { "name": "snap", "path": [0, 1, 2, 3, 4, 5] }
+        ]
+      }
+    },
+    {
+      "title": "Autoencoders inside modern generators",
+      "body": "While diffusion and flow matching replaced VAEs as standalone image generators, autoencoders sit right at their core. Latent diffusion (Stable Diffusion, 2022) first trains an autoencoder with KL, perceptual, and adversarial losses.\n\nIt shrinks a 512 x 512 x 3 pixel image down to a sharp 64 x 64 x 4 latent grid—48 times smaller! Diffusion runs cheaply inside that compact latent space, and the decoder paints final pixels back out.",
+      "takeaway": "Modern image and video generators run diffusion inside an autoencoder's 48x-smaller latent space.",
+      "captions": [
+        "Step 1-2: the encoder compresses a 512x512x3 image 48x into 64x64x4.",
+        "Step 3: diffusion or flow matching denoises inside the cheap latent space.",
+        "Step 4: the autoencoder decoder restores crisp full-resolution pixels."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Raw Image (512 x 512 x 3)", "sub": "786,432 pixel numbers" },
+          { "label": "2. AE Encoder (64 x 64 x 4)", "sub": "48x smaller latent space" },
+          { "label": "3. Latent Diffusion / Flow", "sub": "Fast generation in latent" },
+          { "label": "4. AE Decoder Back to Pixels", "sub": "Sharp reconstructed image" }
+        ],
+        "packet": "latent",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use them",
+      "body": "Low MSE does not prove semantic understanding—test codes on downstream tasks. Never sample random N(0,1) vectors from a plain autoencoder without a VAE or fitted prior, and always validate anomaly scores since some defects still reconstruct cleanly.\n\nSkip autoencoders for quick linear reduction (use PCA), 2D visualization plots (use UMAP or t-SNE), sharp generation alone (use latent diffusion), or anomaly tasks where labeled anomalies already exist.",
+      "takeaway": "Do not sample plain AE codes, test anomaly thresholds on real defects, and use PCA or UMAP when simpler tools fit.",
+      "captions": [
+        "Avoid sampling plain autoencoders or trusting low MSE blindly.",
+        "Use PCA for linear compression and t-SNE/UMAP for 2D plotting.",
+        "Use supervised classifiers whenever labeled anomaly examples exist."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Sample Plain AE Codes",
+            "text": "Space has empty gaps; use a VAE or fitted prior",
+            "tone": "bad"
+          },
+          {
+            "title": "Low MSE != Semantics",
+            "text": "Verify representations on real downstream tasks",
+            "tone": "warn"
+          },
+          {
+            "title": "2D Data Plots -> UMAP",
+            "text": "Use PCA for linear view or UMAP/t-SNE for plots",
+            "tone": "neutral"
+          },
+          {
+            "title": "Labeled Anomalies Exist",
+            "text": "A supervised classifier beats reconstruction error",
+            "tone": "good"
+          }
+        ]
+      }
+    }
+  ]
+}

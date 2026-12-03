@@ -1,0 +1,305 @@
+{
+  "slug": "dl-loss-functions",
+  "title": "Loss Functions",
+  "summary": "See how losses arise from noise assumptions, why outliers pull MSE far past MAE, why classifiers need cross-entropy, and how embeddings and masks are scored.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "01",
+  "moduleTitle": "Neural Network Basics",
+  "moduleSummary": "How neurons, activations, losses, optimizers, initialization, and schedules turn inputs into trained models.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "The loss teaches what errors matter",
+      "body": "Activations decide what a model can output, while the loss function decides what it should output. Training changes weights solely to shrink this one number.\n\nTake six target values: [10, 11, 12, 13, 14, 100]. Five cluster around 12, and one outlier sits at 100. Depending on which loss coach you pick, a single constant predictor settles at 26.67, 12.68, or 99.98.",
+      "takeaway": "A network optimizes whatever errors your loss penalizes most, not what you vaguely intended.",
+      "captions": [
+        "Noise assumptions and error costs shape the chosen loss penalty.",
+        "Gradients carry that penalty backward into every parameter.",
+        "Changing the loss shifts where predictions land on the same data."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Model Pred y_hat", "sub": "Raw prediction" },
+          { "label": "Loss Function L", "sub": "Scores error vs y" },
+          { "label": "Gradient dL/dw", "sub": "Pulls weights" },
+          { "label": "Learned Target", "sub": "Mean, median, prob" }
+        ],
+        "packet": "errors",
+        "returnPacket": "update"
+      }
+    },
+    {
+      "title": "Where standard losses come from",
+      "body": "Most losses come from one recipe: assume the target y equals the prediction plus random noise, then minimize the negative log-likelihood -log p(y | x; theta).\n\nGaussian noise produces mean squared error (MSE). Heavier-tailed Laplace noise gives mean absolute error (MAE). A coin-flip model gives binary cross-entropy, and K classes give categorical cross-entropy. When error costs are asymmetric, you design custom losses instead.",
+      "takeaway": "Standard losses equal negative log-likelihood under a specific assumption about target noise.",
+      "captions": [
+        "Start by assuming how targets vary around predictions.",
+        "Compute probability p(y | x) under that noise distribution.",
+        "Minimizing -log p yields MSE, MAE, or cross-entropy as smooth surrogates."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Noise Model Assumption", "sub": "Gaussian, Laplace, or coin flip" },
+          { "label": "2. Likelihood p(y | x; theta)", "sub": "Probability of observed target" },
+          { "label": "3. Negative Log-Likelihood", "sub": "-log p turns products into sums" },
+          { "label": "4. Smooth Surrogate Loss", "sub": "MSE, MAE, or Cross-Entropy" }
+        ],
+        "packet": "recipe",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Regression losses: MSE, MAE, Huber, Quantile",
+      "body": "Write error e = y_hat - y. Mean squared error (MSE) averages e^2; its gradient 2e shrinks smoothly near zero, but one error of 10 costs as much as 100 errors of 1.\n\nMean absolute error (MAE) averages |e| with constant gradient +/-1, ignoring outlier size at the cost of coarser precision near zero. Huber loss blends MSE for |e| <= delta with MAE beyond delta. Quantile (pinball) loss charges tau for under-predicting and (1 - tau) for over-predicting.",
+      "takeaway": "MSE targets smooth precision, MAE resists outliers, Huber blends both, and quantile splits risk.",
+      "captions": [
+        "Left: MSE's squared penalty amplifies rare outliers quadratically.",
+        "Right: MAE stays linear while Huber switches smoothly at delta.",
+        "Quantile loss tilts predictions up or down for uncertainty bands."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "MSE (Squared Error)",
+          "tone": "warn",
+          "items": [
+            "Gradient 2e shrinks near zero",
+            "1 error of 10 = 100 errors of 1",
+            "Dragged heavily by outliers"
+          ]
+        },
+        "right": {
+          "title": "MAE, Huber & Quantile",
+          "tone": "good",
+          "items": [
+            "MAE gradient +/-1 resists outliers",
+            "Huber blends MSE near 0 + MAE far",
+            "Quantile splits under/over costs"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Worked example: fitting [10..14, 100]",
+      "body": "Fit one constant c to [10, 11, 12, 13, 14, 100] with 3,000 Adam steps under each loss. MSE settles at 26.67—the exact arithmetic mean, dragged well above five of the six numbers by the 100 outlier.\n\nMAE lands at 12.68, right between the two middle values 12 and 13 (the median). Huber (delta = 1) lands at 12.50, ignoring the outlier's pull. Quantile 0.9 settles at 99.98 so only 10% of points sit above it.",
+      "takeaway": "MSE learns the conditional mean, MAE and Huber learn near the median, and quantile targets percentiles.",
+      "captions": [
+        "MAE (12.68) and Huber (12.50) stay near the cluster 10-14.",
+        "MSE is dragged to 26.67 by the single outlier at 100.",
+        "Quantile 0.9 jumps to 99.98 to keep 90% of targets below."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Best Constant on [10..14, 100]",
+        "bars": [
+          { "label": "Huber (d=1)", "value": 12.50, "highlight": true },
+          { "label": "MAE (median)", "value": 12.68, "highlight": true },
+          { "label": "MSE (mean)", "value": 26.67 },
+          { "label": "Quantile 0.9", "value": 99.98 }
+        ]
+      }
+    },
+    {
+      "title": "Why classifiers use cross-entropy, not MSE",
+      "body": "Binary cross-entropy pairs with sigmoid p = sigma(z) via L = -[y log p + (1 - y) log(1 - p)]. Its logit gradient simplifies cleanly to p - y.\n\nIf you used squared error (p - y)^2 instead, the chain rule leaves an extra sigmoid slope: 2(p - y) p(1 - p). Test a confidently wrong prediction at logit z = -6 (p = 0.0025 when true y = 1): cross-entropy gives a strong gradient of -0.9975, while squared error collapses 200x to -0.0049.",
+      "takeaway": "Cross-entropy gives strong gradients (-0.9975) on confident mistakes where MSE stalls (-0.0049).",
+      "captions": [
+        "Test case: true label y = 1 while logit z = -6 predicts p = 0.0025.",
+        "Squared error gradient collapses to 0.0049 magnitude due to p(1-p).",
+        "Cross-entropy delivers 0.9975 magnitude—200x stronger correction."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "|dLoss/dlogit| at z=-6, y=1",
+        "bars": [
+          { "label": "Squared Err", "value": 0.0049 },
+          { "label": "Cross-Ent", "value": 0.9975, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Multi-class, focal, hinge, and KL divergence",
+      "body": "Categorical cross-entropy generalizes BCE to K classes via -log p_true (sparse CE takes an integer index, ideal for 100k-token LLM vocabularies). Label smoothing softens targets like 0.9/0.1 so logits stay finite.\n\nWhen background pixels swamp objects, focal loss scales by (1 - p_t)^gamma: at gamma = 2, easy p_t = 0.9 examples drop 100-fold. Hinge loss max(0, 1 - y*y_hat) enforces margins without probabilities, and KL divergence matches full distributions in distillation.",
+      "takeaway": "Add label smoothing to curb overconfidence, focal loss for severe imbalance, and KL to match teachers.",
+      "captions": [
+        "Left: fused cross-entropy and label smoothing train calibrated probabilities.",
+        "Right: focal, hinge, and KL losses handle extreme skew, margins, and teachers.",
+        "Always feed raw logits to fused F.cross_entropy for stability."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Multi-Class Standards",
+          "tone": "good",
+          "items": [
+            "Categorical CE: -log p_true",
+            "Sparse index saves vocab RAM",
+            "Label smooth 0.9/0.1 calibrates"
+          ]
+        },
+        "right": {
+          "title": "Skew, Margin & Match",
+          "tone": "neutral",
+          "items": [
+            "Focal (g=2): 100x less on easy",
+            "Hinge: enforces margin >= 1",
+            "KL div: distills teacher dist"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Losses that shape embedding spaces",
+      "body": "Retrieval and face models output vectors where distance encodes similarity rather than class labels. Contrastive loss pulls matching pairs together and pushes mismatched pairs past margin m.\n\nTriplet loss enforces d(a, p) + m < d(a, n) using hard negatives that sit dangerously close. Modern encoders like CLIP and text retrievers use InfoNCE: softmax cross-entropy with temperature tau over similarities, using every other item in a huge batch as a negative.",
+      "takeaway": "Contrastive, triplet, and InfoNCE losses pull matching vectors together and push non-matches apart.",
+      "captions": [
+        "Anchor dog vector pulls closer to a matching positive dog.",
+        "Hard negative wolf vector is pushed beyond margin m.",
+        "InfoNCE turns batch similarities into a softmax retrieval objective."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "a", "label": "Anchor (dog 1)", "x": -3.1, "y": 0.0, "sub": "query vector" },
+          { "id": "p", "label": "Positive (dog 2)", "x": 0.0, "y": 1.2, "sub": "pull together" },
+          { "id": "n", "label": "Hard Neg (wolf)", "x": 0.0, "y": -1.2, "sub": "push past margin m" },
+          { "id": "nce", "label": "InfoNCE Softmax", "x": 3.1, "y": 0.0, "sub": "temp tau over batch" }
+        ],
+        "edges": [
+          ["a", "p", "close"],
+          ["a", "n", "apart > m"],
+          ["p", "nce"],
+          ["n", "nce"]
+        ],
+        "path": ["a", "p", "nce"],
+        "packet": "embed"
+      }
+    },
+    {
+      "title": "Segmentation losses for tiny regions",
+      "body": "In a medical scan where a tumor covers 1% of pixels, predicting 'healthy' everywhere achieves 99% accuracy and low per-pixel cross-entropy while missing every lesion.\n\nDice loss directly measures mask overlap: 1 - 2|P & G| / (|P| + |G|), treating small foreground targets on equal footing with huge backgrounds. IoU (Jaccard) and weighted Tversky losses work similarly, and practitioners typically combine cross-entropy plus Dice.",
+      "takeaway": "Combine cross-entropy with Dice or Tversky loss so rare foreground pixels cannot be ignored.",
+      "captions": [
+        "A 4x4 scan mask holds only 2 foreground tumor pixels among 14 background ones.",
+        "Per-pixel accuracy looks high even if those 2 tumor cells are missed.",
+        "Dice loss scores overlap directly so tiny regions keep full weight."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 4,
+        "rowLabels": ["r0", "r1", "r2", "r3"],
+        "colLabels": ["c0", "c1", "c2", "c3"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "0" },
+          { "r": 0, "c": 1, "label": "0" },
+          { "r": 0, "c": 2, "label": "0" },
+          { "r": 0, "c": 3, "label": "0" },
+          { "r": 1, "c": 0, "label": "0" },
+          { "r": 1, "c": 1, "label": "1" },
+          { "r": 1, "c": 2, "label": "1" },
+          { "r": 1, "c": 3, "label": "0" },
+          { "r": 2, "c": 0, "label": "0" },
+          { "r": 2, "c": 1, "label": "0" },
+          { "r": 2, "c": 2, "label": "0" },
+          { "r": 2, "c": 3, "label": "0" },
+          { "r": 3, "c": 0, "label": "0" },
+          { "r": 3, "c": 1, "label": "0" },
+          { "r": 3, "c": 2, "label": "0" },
+          { "r": 3, "c": 3, "label": "0" }
+        ],
+        "order": [
+          [1, 1], [1, 2],
+          [0, 0], [0, 1], [0, 2], [0, 3],
+          [1, 0], [1, 3],
+          [2, 0], [2, 1], [2, 2], [2, 3],
+          [3, 0], [3, 1], [3, 2], [3, 3]
+        ]
+      }
+    },
+    {
+      "title": "Choosing a loss by task",
+      "body": "Before accepting a default loss, ask what mistake hurts most in your product. Also remember that the smooth surrogate loss you minimize during training (cross-entropy) is different from the discrete metric you report (accuracy, F1, IoU).\n\nValidation loss can even rise from overconfidence while accuracy keeps climbing, and reweighting classes shifts probability calibration—so train unweighted and tune your decision threshold instead.",
+      "takeaway": "Match the loss to real mistake costs, and tune thresholds separately from smooth surrogate losses.",
+      "captions": [
+        "Regression picks MSE cleanly, or Huber and quantile for outliers and risk.",
+        "Classification picks fused cross-entropy, adding focal or smoothing if skewed.",
+        "Retrieval uses InfoNCE while segmentation pairs cross-entropy with Dice."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Regression -> MSE / Huber",
+            "text": "Use Huber or MAE for outliers; quantile for bands",
+            "tone": "neutral"
+          },
+          {
+            "title": "Binary -> BCE on Logits",
+            "text": "Switch to focal loss under severe skew",
+            "tone": "good"
+          },
+          {
+            "title": "Multi-Class -> Fused CE",
+            "text": "Add label smoothing if logits over-shoot",
+            "tone": "good"
+          },
+          {
+            "title": "LM -> Token CE + KL",
+            "text": "Add KL term when distilling a teacher",
+            "tone": "neutral"
+          },
+          {
+            "title": "Embeddings -> InfoNCE",
+            "text": "Use in-batch negatives; triplet if few classes",
+            "tone": "good"
+          },
+          {
+            "title": "Masks -> CE + Dice",
+            "text": "Use Tversky when misses cost more than alarms",
+            "tone": "neutral"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Common mistakes and when not to use them",
+      "body": "Do not feed MSE on targets with heavy outliers when you want typical day performance—Storm days in delivery times pull the mean up, making ordinary predictions overestimate.\n\nNever optimize raw accuracy (its derivative is zero almost everywhere), never use softmax cross-entropy for multi-label problems where multiple tags can apply, and never run softmax, log, and loss separately instead of a fused logit loss.",
+      "takeaway": "Avoid MSE on heavy-tailed targets, squared error on classes, and softmax on multi-label tags.",
+      "captions": [
+        "MSE overreacts to outliers while squared error stalls wrong classifiers.",
+        "Accuracy has zero gradient; train on smooth surrogates and tune thresholds.",
+        "Multi-label outputs need independent binary cross-entropy per tag."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "MSE + Heavy Outliers",
+            "text": "Pulls ordinary predictions up; use Huber or MAE",
+            "tone": "bad"
+          },
+          {
+            "title": "Squared Error on Probs",
+            "text": "Vanishes on confident errors; use cross-entropy",
+            "tone": "bad"
+          },
+          {
+            "title": "Accuracy as Training Loss",
+            "text": "Step function has zero slope; optimize surrogate",
+            "tone": "warn"
+          },
+          {
+            "title": "Softmax for Multi-Label",
+            "text": "Forces classes to compete; use BCE per label",
+            "tone": "warn"
+          }
+        ]
+      }
+    }
+  ]
+}

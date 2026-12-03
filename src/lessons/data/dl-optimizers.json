@@ -1,0 +1,276 @@
+{
+  "slug": "dl-optimizers",
+  "title": "Optimizers",
+  "summary": "Understand why plain gradient descent stalls in steep ravines, how momentum and RMSProp accelerate progress, how Adam and AdamW work, and when newer optimizers apply.",
+  "minutes": 9,
+  "track": "Deep Learning",
+  "trackOrder": 4,
+  "moduleNumber": "01",
+  "moduleTitle": "Neural Network Basics",
+  "moduleSummary": "How neurons, activations, losses, optimizers, initialization, and schedules turn inputs into trained models.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "What an optimizer actually decides",
+      "body": "Backpropagation gives us the gradient of the loss with respect to every parameter, but it does not say how big a step to take or how to combine past clues.\n\nAn optimizer turns raw gradients into parameter updates: theta <- theta - alpha * step. On a narrow 2D bowl with curvature ratio 10,000, plain gradient descent fails to finish in 2,000 steps while Adam solves it in 310.",
+      "takeaway": "Optimizers smooth and rescale raw gradients so training moves smoothly across uneven slopes.",
+      "captions": [
+        "Gradients arrive from backpropagation at every step.",
+        "The optimizer tracks running moments or velocities in memory.",
+        "Scaled updates shift parameters safely down the loss surface."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Gradient g", "sub": "Slope from backprop" },
+          { "label": "History (m, v)", "sub": "Direction & scale" },
+          { "label": "Step Size lr", "sub": "Controls update speed" },
+          { "label": "Update theta", "sub": "Lowers loss safely" }
+        ],
+        "packet": "g",
+        "returnPacket": "delta theta"
+      }
+    },
+    {
+      "title": "Batch, SGD, and mini-batch gradient descent",
+      "body": "Optimizers first differ by how many examples feed each gradient estimate. Full batch gradient descent scans the entire dataset before a single step—exact, yet painfully slow for millions of examples.\n\nStrict SGD updates after one noisy example. Mini-batch gradient descent takes a random slice of 32 to a few thousand examples: it maps straight onto GPU parallelism, and its mild gradient noise helps escape saddle points and sharp minima.",
+      "takeaway": "Mini-batch descent combines GPU parallelism with useful noise to generalize well.",
+      "captions": [
+        "Left: full batch is too slow; single-row SGD is too noisy.",
+        "Right: mini-batches (32-4096 rows) balance hardware speed and noise.",
+        "In deep learning, 'SGD' almost always means mini-batch updates."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Full Batch or 1-Row SGD",
+          "tone": "warn",
+          "items": [
+            "Full batch: exact, far too slow",
+            "1-row SGD: cheap, noisy jumps",
+            "Misses GPU tensor parallelism"
+          ]
+        },
+        "right": {
+          "title": "Mini-Batch (32 to 4,096)",
+          "tone": "good",
+          "items": [
+            "Fast parallel matrix math",
+            "Noise escapes sharp minima",
+            "Standard backbone of training"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Why plain gradient descent crawls in ravines",
+      "body": "Consider a narrow valley f(x, y) = 0.5(x^2 + k y^2), flat along x (curvature 1) and steep along y (curvature k). To stop y from overshooting and exploding, the learning rate must stay under alpha < 2/k.\n\nWith condition number k = 10,000, alpha < 0.0002. Along the flat x direction, each step shrinks x by a tiny 0.02%! Plain gradient descent bounces wildly off the steep walls while barely creeping forward.",
+      "takeaway": "In ill-conditioned valleys, the steepest wall caps the learning rate while flat directions crawl.",
+      "captions": [
+        "Starting at (10.0, 1.0), steep curvature k forces a tiny step size.",
+        "Updates bounce across the y walls every iteration.",
+        "Along flat x, x barely moves from 10.0 to 9.97."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "s0", "label": "Start (10.0, 1.0)", "x": -3.2, "y": 1.2, "sub": "flat x, steep y" },
+          { "id": "s1", "label": "Bounce (9.99,-0.9)", "x": -1.1, "y": -1.2, "sub": "alpha capped < 2/k" },
+          { "id": "s2", "label": "Bounce (9.98, 0.8)", "x": 1.1, "y": 1.2, "sub": "y flips sign" },
+          { "id": "s3", "label": "Crawl (9.97,-0.7)", "x": 3.2, "y": -1.2, "sub": "0.02% x progress" }
+        ],
+        "edges": [
+          ["s0", "s1", "zig-zag"],
+          ["s1", "s2", "zig-zag"],
+          ["s2", "s3", "0.02% x"]
+        ],
+        "path": ["s0", "s1", "s2", "s3"],
+        "packet": "lr < 2/k"
+      }
+    },
+    {
+      "title": "Momentum: canceling side-to-side bounce",
+      "body": "Polyak momentum (1964) keeps a running velocity v = beta * v + g (typically beta = 0.9) and steps along v. Across the narrow valley, +y and -y gradients flip signs and cancel out.\n\nAlong the consistent flat valley floor, gradients add up—accelerating steps up to 1 / (1 - 0.9) = 10x faster. Nesterov momentum peeks ahead at the projected point before measuring slope. Still, momentum shares one global learning rate capped by the steepest wall.",
+      "takeaway": "Momentum damps oscillations across steep walls and speeds up consistent flat directions up to 10x.",
+      "captions": [
+        "Plain SGD crawls slowly along the flat x valley from 10.0.",
+        "Momentum cancels y-axis bounce and builds speed along x.",
+        "A rolling ball covers the valley toward 0.0 far faster."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["10.0", "7.1", "4.2", "1.8", "0.3", "0.0"],
+        "highlight": [5],
+        "pointers": [
+          { "name": "SGD", "path": [0, 0, 1, 1] },
+          { "name": "Mom", "path": [0, 1, 2, 3, 4, 5] }
+        ]
+      }
+    },
+    {
+      "title": "Adaptive rates: AdaGrad and RMSProp",
+      "body": "Another fix gives each parameter its own step size based on past gradient scale: shrink steps on steep parameters and grow them on flat ones.\n\nAdaGrad (2011) divides by the square root of the sum of all squared gradients G_i. That helps sparse word embeddings early on, but G_i grows forever and freezes learning. RMSProp (2012) swaps the sum for an exponential moving average, forgetting old spikes so step sizes stay live.",
+      "takeaway": "RMSProp tracks an exponential average of recent squared gradients so step sizes adapt without stalling.",
+      "captions": [
+        "Left: AdaGrad sums all past squared gradients, shrinking lr to zero.",
+        "Right: RMSProp decays old gradients with an EMA to stay responsive.",
+        "Dividing by sqrt(v_i) equalizes steps across steep and flat axes."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "AdaGrad (Sum All g^2)",
+          "tone": "warn",
+          "items": [
+            "G_i <- G_i + g_i^2 grows forever",
+            "Good for sparse rare features",
+            "Learning rate decays to 0"
+          ]
+        },
+        "right": {
+          "title": "RMSProp (EMA of g^2)",
+          "tone": "good",
+          "items": [
+            "Forgets old squared gradients",
+            "Tracks recent gradient scale",
+            "Moves evenly on steep & flat"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Adam: momentum plus adaptive scaling",
+      "body": "Adam (Kingma and Ba, 2014) merges both tricks: a first moment m (mean gradient, beta1 = 0.9) and a second moment v (mean squared gradient, beta2 = 0.999).\n\nBecause m and v start at zero, step 1 reads only 0.1 * g without correction. Dividing by (1 - beta^t) fixes that startup bias. The ratio m_hat / sqrt(v_hat) stays near +/-1 for consistent slopes and shrinks on noisy ones, though storing m and v doubles optimizer state memory.",
+      "takeaway": "Adam combines momentum, per-parameter scaling, and startup bias correction at 2x weight memory.",
+      "captions": [
+        "Gradients update running mean m (direction) and mean square v (scale).",
+        "Bias correction rescales early estimates by 1 / (1 - beta^t).",
+        "The final step moves roughly +/- alpha per parameter across scales."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. First Moment m (b1=0.9)", "sub": "Smoothed gradient direction" },
+          { "label": "2. Second Moment v (b2=0.999)", "sub": "Smoothed squared scale" },
+          { "label": "3. Bias Correct m_hat, v_hat", "sub": "Fixes zero-start shrink" },
+          { "label": "4. Step lr*m_hat/sqrt(v_hat)", "sub": "Scale-invariant parameter step" }
+        ],
+        "packet": "g",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Worked race on two condition numbers",
+      "body": "Race SGD, Momentum (lr = 1.9/k), and Adam (lr = 0.1) from [10.0, 1.0] to ||p|| < 1e-3, capped at 2,000 steps. At curvature ratio k = 100, Momentum wins in 134 steps, beating Adam (310) and SGD (481).\n\nRaise k to 10,000 and the race flips: SGD stalls at |p| = 6.84 and Momentum stops at |p| = 0.21 after 2,000 steps, while scale-invariant Adam finishes in the exact same 310 steps (matching PyTorch to 6 decimals).",
+      "takeaway": "Momentum wins mild bowls (134 steps), but only Adam solves k = 10,000 ill-conditioning (310 steps).",
+      "captions": [
+        "At k = 100, Momentum (134) beats Adam (310) and SGD (481).",
+        "At k = 10,000, both SGD and Momentum hit the 2,000-step limit short.",
+        "Adam stays completely invariant to scale, converging in 310 steps again."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Steps to Reach ||p|| < 1e-3 (2k cap)",
+        "bars": [
+          { "label": "k=100 Mom", "value": 134, "highlight": true },
+          { "label": "k=100 Adam", "value": 310 },
+          { "label": "k=100 SGD", "value": 481 },
+          { "label": "k=10k Adam", "value": 310, "highlight": true },
+          { "label": "k=10k Mom", "value": 2000 },
+          { "label": "k=10k SGD", "value": 2000 }
+        ]
+      }
+    },
+    {
+      "title": "AdamW: fixing coupled weight decay",
+      "body": "Standard L2 regularization adds lambda * theta directly to the gradient. In plain SGD that shrinks weights uniformly by (1 - alpha * lambda), but inside Adam, lambda * theta enters m and gets divided by sqrt(v_hat).\n\nWeights with big gradients get barely decayed while tiny-gradient weights shrink hard. AdamW (2017) decouples decay outside the adaptive step: today's LLM default with beta1 = 0.9, beta2 = 0.95, and weight decay 0.1.",
+      "takeaway": "AdamW applies weight decay directly to weights instead of distorting it through Adam's moments.",
+      "captions": [
+        "Left: Adam pushes L2 decay through sqrt(v_hat), distorting regularization.",
+        "Right: AdamW shrinks weights directly after computing the Adam update.",
+        "Decoupled AdamW generalizes better and tunes lr and decay separately."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Adam + L2 Penalty",
+          "tone": "bad",
+          "items": [
+            "Adds lambda*theta into gradient",
+            "Divided by per-param sqrt(v_hat)",
+            "Uneven decay across parameters"
+          ]
+        },
+        "right": {
+          "title": "AdamW (Decoupled)",
+          "tone": "good",
+          "items": [
+            "Computes Adam step from loss",
+            "Shrinks weights uniformly outside",
+            "LLM default: b2=0.95, wd=0.1"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Newer optimizers: 8-bit, Lion, and Muon",
+      "body": "Since Adam (2014) and AdamW (2017), newer optimizers target memory and large-scale pretraining speed. LAMB (2019) normalized layer updates for huge BERT batches; 8-bit Adam (2021) compressed m and v to cut optimizer memory by ~75%.\n\nLion (2023) drops v completely and steps by sign(momentum), halving memory. Shampoo, SOAP, and Muon (2024, used on hidden matrices in Kimi K2) add matrix-level preconditioning or orthogonalization.",
+      "takeaway": "8-bit Adam and Lion cut memory, while Muon orthogonalizes 2D weight updates for faster LLM training.",
+      "captions": [
+        "2014-2017 established Adam and decoupled AdamW as the workhorse.",
+        "2021-2023 cut memory with 8-bit moments (75% less) and sign-based Lion.",
+        "2024's Muon orthogonalizes 2D hidden updates alongside AdamW."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "2014: Adam", "tone": "neutral" },
+          { "label": "2017: AdamW", "tone": "good" },
+          { "label": "2021: 8-bit (-75%)", "tone": "good" },
+          { "label": "2023: Lion (sign)", "tone": "neutral" },
+          { "label": "2024: Muon (orth)", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Choosing an optimizer and avoiding traps",
+      "body": "Start almost every deep network or transformer with AdamW, warmup, and learning-rate decay. Well-tuned SGD with momentum 0.9 stays competitive on image classifiers where layer scales are uniform, and 8-bit AdamW or Lion saves memory.\n\nAvoid three pitfalls: never use AdaGrad for long runs, never apply L2 regularization inside Adam instead of AdamW, and never crank up lr without warmup while Adam's moments are cold.",
+      "takeaway": "Default to AdamW with warmup, skip AdaGrad on long runs, and use 8-bit or Lion when RAM is tight.",
+      "captions": [
+        "AdamW with warmup is the safe starting point for modern networks.",
+        "Use 8-bit AdamW or Lion when optimizer states bottleneck GPU memory.",
+        "Never skip warmup at high lr or mix L2 regularization inside Adam."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Default: AdamW + Warmup",
+            "text": "Best across transformers and mismatched scales",
+            "tone": "good"
+          },
+          {
+            "title": "CNNs: SGD + Momentum",
+            "text": "Tuned momentum 0.9 competes on uniform vision",
+            "tone": "neutral"
+          },
+          {
+            "title": "Memory Tight: 8-bit / Lion",
+            "text": "Cuts optimizer state by 50% to 75%",
+            "tone": "good"
+          },
+          {
+            "title": "AdaGrad on Long Runs",
+            "text": "Summed g^2 stalls lr to zero; use RMSProp/Adam",
+            "tone": "bad"
+          },
+          {
+            "title": "High LR Without Warmup",
+            "text": "Empty initial moments trigger early divergence",
+            "tone": "warn"
+          }
+        ]
+      }
+    }
+  ]
+}
