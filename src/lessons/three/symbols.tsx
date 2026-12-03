@@ -328,7 +328,7 @@ const RULES: [RegExp, SymbolKind][] = [
   [/\b(user|customer|shopper|employee|human|reviewer|engineer|on-call|client)\b/, 'user'],
   [/\b(users|customers|team|teams|clients)\b/, 'users'],
   [/\b(browser|web app|website|frontend|ui|page|chat page|portal)\b/, 'browser'],
-  [/\b(phone|mobile|ios|android|app)\b/, 'phone'],
+  [/\b(phone|mobile|ios|android|app|tap|click|button)\b/, 'phone'],
   [/\b(gpu|gpus|cuda|accelerator|vram)\b/, 'gpu'],
   [/\b(server|vm|vms|host|node|nodes|instance|replica set|machine)\b/, 'server'],
   [/\b(container|docker|image|pod|pods|kubernetes|aks|k8s|cluster)\b/, 'container'],
@@ -337,14 +337,14 @@ const RULES: [RegExp, SymbolKind][] = [
   [/\b(secret|secrets|vault|key vault|token|tokens|key|keys|credential|password)\b/, 'key'],
   [/\b(lock|encrypt|encrypted|tls|https|private|auth|authn|authz|identity|entra|oauth|login)\b/, 'lock'],
   [/\b(firewall|guard|guardrail|shield|policy|security|defender|safety|filter)\b/, 'shield'],
-  [/\b(network|vnet|vpc|subnet|router|dns|nat|peering|vpn|internet)\b/, 'router'],
+  [/\b(slow network|network|vnet|vpc|subnet|router|dns|nat|peering|vpn|internet)\b/, 'router'],
   [/\b(cloud|azure|aws|gcp|region)\b/, 'cloud'],
   [/\b(search|retrieval|retriever|lookup|query|find)\b/, 'search'],
-  [/\b(doc|document|documents|pdf|file|page|policy doc|chunk|chunks|prompt)\b/, 'document'],
+  [/\b(doc|document|documents|pdf|file|page|policy doc|chunk|chunks|prompt|order|orders|purchase|payment|charge)\b/, 'document'],
   [/\b(metric|metrics|dashboard|monitor|monitoring|chart|alert|alerts|telemetry|trace|traces|logs)\b/, 'chart'],
   [/\b(cron|schedule|timer|timeout|ttl|clock|time)\b/, 'clock'],
-  [/\b(email|mail|notification|sms)\b/, 'mail'],
-  [/\b(code|script|commit|repo|git|pipeline|ci|build|test|tests)\b/, 'code'],
+  [/\b(email|mail|notification|sms|chat|slack|message)\b/, 'mail'],
+  [/\b(code|script|commit|repo|git|pipeline|ci|build|test|tests|config|deploy|release|rollback)\b/, 'code'],
 ];
 
 export function symbolFor(label: string, sub = ''): SymbolKind | undefined {

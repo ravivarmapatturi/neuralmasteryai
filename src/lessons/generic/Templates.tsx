@@ -5,6 +5,7 @@ import { Symbol3D, symbolFor } from '../three/symbols';
 
 const INK = '#1f2937';
 const PALETTE = ['#93c5fd', '#86efac', '#fcd34d', '#f9a8d4', '#c4b5fd', '#5eead4', '#fdba74', '#a5b4fc'];
+const COMPARE_SYM = ['#93c5fd', '#c4b5fd', '#5eead4', '#fdba74', '#a5b4fc'];
 const TONE: Record<Tone, string> = { good: '#86efac', bad: '#fca5a5', neutral: '#e2e8f0', warn: '#fde68a' };
 const TONE_INK: Record<Tone, string> = { good: '#15803d', bad: '#b91c1c', neutral: '#475569', warn: '#a16207' };
 export const SCENE_DURATION = 7;
@@ -41,28 +42,33 @@ function Box({ position, w, h, color, label, sub, glow = 0, opacity = 1, size = 
 }
 
 /** Node with a semantic 3D symbol when the label names a known thing (database, API, user...), else a plain box. */
-function SymBox(props: Parameters<typeof Box>[0] & { layout: 'above' | 'side'; plate?: number }) {
-  const { position, w, h, color, label, sub, glow = 0, opacity = 1, size = 0.22, layout } = props;
+function SymBox(props: Parameters<typeof Box>[0] & { layout: 'above' | 'side'; plate?: number; symbolColor?: string }) {
+  const { position, w, h, color, label, sub, glow = 0, opacity = 1, size = 0.22, layout, d = 0.5, symbolColor } = props;
   const kind = symbolFor(label, sub);
   if (!kind || opacity <= 0.01) {
     const ph = layout === 'above' && props.plate ? props.plate : h;
     return <Box {...props} h={ph} position={[position[0], position[1] - (h - ph) / 2, position[2]]} />;
   }
+  const symColor = symbolColor ?? color;
   if (layout === 'above') {
     const ph = props.plate ?? h * 0.5;
     const sc = Math.min(0.95, w * 0.5, h - ph - 0.05);
     return (
       <group position={position}>
-        <group position={[0, h / 2 - sc * 0.5, 0.1]} scale={opacity}><Symbol3D kind={kind} color={color} glow={glow} scale={sc} /></group>
-        <Box position={[0, -h / 2 + ph / 2 - 0.05, 0]} w={w} h={ph} d={0.3} color={color} label={label} sub={undefined} glow={glow} opacity={opacity} size={size} />
+        <group position={[0, h / 2 - sc * 0.5, 0.1]} scale={opacity}><Symbol3D kind={kind} color={symColor} glow={glow} scale={sc} /></group>
+        <Box position={[0, -h / 2 + ph / 2 - 0.05, 0]} w={w} h={ph} d={props.d ?? 0.3} color={color} label={label} sub={undefined} glow={glow} opacity={opacity} size={size} />
       </group>
     );
   }
-  const sc = Math.min(0.6, h * 0.7);
+  const wide = w >= 1.8;
+  const sc = wide ? Math.min(0.55, h * 0.68) : Math.min(0.6, h * 0.7);
+  const slot = wide ? sc * 1.22 + 0.06 : sc * 0.7;
+  const symX = -w / 2 + sc * (wide ? 0.58 : 0.45);
+  const symZ = wide ? Math.max(0.12, d / 2 - 0.05) : Math.max(0.35, d / 2 + 0.1);
   return (
     <group position={position}>
-      <Box position={[sc * 0.35, 0, 0]} w={w - sc * 0.7} h={h} color={color} label={label} sub={sub} glow={glow} opacity={opacity} size={size} />
-      <group position={[-w / 2 + sc * 0.45, 0, 0.35]} scale={opacity}><Symbol3D kind={kind} color={color} glow={glow} scale={sc} /></group>
+      <Box position={[slot / 2, 0, 0]} w={w - slot} h={h} d={d} color={color} label={label} sub={sub} glow={glow} opacity={opacity} size={size} />
+      <group position={[symX, 0, symZ]} scale={opacity}><Symbol3D kind={kind} color={symColor} glow={glow} scale={sc} /></group>
     </group>
   );
 }
@@ -170,11 +176,14 @@ function Stack({ s }: { s: Extract<Scene, { type: 'stack' }> }) {
   const first = Math.max(0, arrived - slots);
   const len = 8.2, gap = 0.06, w = (len - gap * (slots - 1)) / slots;
   const vert = s.vertical;
-  const vh = Math.min(0.62, 3.6 / slots);
-  const vBase = -1.9;
+  const vh = Math.min(0.6, 3.3 / slots);
+  const vBase = -1.7;
+  const hasSym = !vert && s.items.some((it) => Boolean(symbolFor(it.label)));
+  const outX = Math.max(-3.3, -4.55 + w / 2);
+  const outLabelX = vert ? -1.2 : Math.max(0, outX + w / 2 + 1.1);
   return (
-    <group position={[0, vert ? -0.4 : 0.2, 0]}>
-      <Label text={s.title} position={[0, vert ? vBase + slots * vh + 0.4 : 1.05, 0]} size={0.24} color="#334155" />
+    <group position={[0, vert ? -0.2 : 0.2, 0]}>
+      <Label text={s.title} position={[0, vert ? vBase + slots * vh + 0.52 : hasSym ? 1.75 : 1.05, 0]} size={0.24} color="#334155" />
       {vert ? (
         <mesh position={[0, (slots * vh) / 2 + vBase, -0.4]}><boxGeometry args={[2.8, slots * vh + 0.2, 0.08]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
       ) : (
@@ -187,12 +196,16 @@ function Stack({ s }: { s: Extract<Scene, { type: 'stack' }> }) {
         const color = it.color ?? PALETTE[k % PALETTE.length];
         if (vert) {
           const y = vBase + vh / 2 + i * vh;
-          return <Box key={k} position={out ? [-2.9, -1.9, 0.4] : [0, lerp(2.2, y, land), 0]} w={2.6} h={vh - 0.05} color={color} label={it.label} size={0.18} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.6} />;
+          const startY = Math.min(y + 0.32, vBase + slots * vh + 0.12);
+          return <SymBox key={k} layout="side" position={out ? [-2.9, -1.45, 0.4] : [0, lerp(startY, y, land), 0]} w={2.6} h={vh - 0.05} color={color} label={it.label} size={0.18} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.6} />;
         }
         const x = -len / 2 + w / 2 + i * (w + gap);
-        return <Box key={k} position={out ? [-3.3, -1.7, 0.5] : [x, lerp(2.2, 0, land), 0]} w={w} h={0.85} color={color} label={it.label} size={w < 1.2 ? 0.16 : 0.2} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.7} />;
+        const boxY = out ? -1.65 : lerp(hasSym ? 0.55 : 0.95, 0, land);
+        const has = Boolean(symbolFor(it.label));
+        const h = has ? 1.38 : 0.85;
+        return <SymBox key={k} layout="above" plate={0.85} position={[out ? outX : x, boxY + (h - 0.85) / 2, out ? 0.5 : 0]} w={w} h={h} color={color} label={it.label} size={w < 1.2 ? 0.16 : 0.2} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.7} />;
       })}
-      {first > 0 && <Label text="oldest pushed out" position={[-1.2, vert ? -2.1 : -1.7, 0.5]} size={0.2} color="#b91c1c" />}
+      {first > 0 && <Label text="oldest pushed out" position={[outLabelX, vert ? -1.98 : -1.65, 0.5]} size={0.2} color="#b91c1c" />}
     </group>
   );
 }
@@ -211,9 +224,24 @@ function Compare({ s }: { s: Extract<Scene, { type: 'compare' }> }) {
           <group key={i} position={[x, 0, 0]}>
             <RoundedBox args={[4.1, 4.2, 0.1]} radius={0.12} position={[0, -0.05, -0.2]}><meshStandardMaterial color={verdict > 0.5 ? TONE[tone] : '#f1f5f9'} /></RoundedBox>
             <Label text={side.title} position={[0, 1.75, 0.2]} size={0.27} color={verdict > 0.5 ? TONE_INK[tone] : '#334155'} />
-            {side.items.slice(0, 5).map((it, k) => (
-              <Box key={k} position={[0, 1.05 - k * 0.68, 0]} w={3.7} h={0.55} color="#ffffff" label={it} size={0.18} opacity={appear(t, k + i * 0.5, 0.45, 0.3)} d={0.14} />
-            ))}
+            {side.items.slice(0, 5).map((it, k) => {
+              const has = Boolean(symbolFor(it));
+              return (
+                <SymBox
+                  key={k}
+                  layout="side"
+                  position={[0, 1.05 - k * 0.68, 0]}
+                  w={3.7}
+                  h={0.55}
+                  color="#ffffff"
+                  symbolColor={COMPARE_SYM[(k + i * 2) % COMPARE_SYM.length]}
+                  label={it}
+                  size={has && it.length > 26 ? 0.165 : 0.18}
+                  opacity={appear(t, k + i * 0.5, 0.45, 0.3)}
+                  d={0.14}
+                />
+              );
+            })}
             {verdict > 0.5 && tone !== 'neutral' && <Label text={tone === 'good' ? '✓' : tone === 'bad' ? '✕' : '!'} position={[1.75, 1.75, 0.3]} size={0.5} color={TONE_INK[tone]} />}
           </group>
         );
@@ -257,6 +285,7 @@ function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
   const t = useSceneTime();
   const n = s.events.length;
   const step = 8.4 / Math.max(1, n);
+  const w = Math.min(2.18, step * 1.65);
   return (
     <group>
       <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, -0.1]}><cylinderGeometry args={[0.035, 0.035, 9, 12]} /><meshStandardMaterial color="#94a3b8" /></mesh>
@@ -265,10 +294,23 @@ function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
         const up = k % 2 === 0;
         const o = appear(t, k, 6 / Math.max(n, 1) * 0.8, 0.3);
         const tone = e.tone ?? 'neutral';
+        const color = TONE[tone] === '#e2e8f0' ? PALETTE[k % PALETTE.length] : TONE[tone];
+        const has = Boolean(symbolFor(e.label));
         return (
           <group key={k}>
             <mesh position={[x, 0, 0]}><sphereGeometry args={[0.13, 16, 16]} /><meshStandardMaterial color={TONE_INK[tone]} /></mesh>
-            <Box position={[x, up ? 1.05 : -1.05, 0]} w={Math.min(2.2, step * 1.7)} h={0.95} color={TONE[tone] === '#e2e8f0' ? PALETTE[k % PALETTE.length] : TONE[tone]} label={e.label} size={0.17} opacity={o} d={0.2} />
+            <SymBox
+              layout="above"
+              plate={has ? 0.78 : 0.95}
+              position={[x, has ? (up ? 1.24 : -1.24) : (up ? 1.05 : -1.05), 0]}
+              w={w}
+              h={has ? 1.58 : 0.95}
+              color={color}
+              label={e.label}
+              size={0.17}
+              opacity={o}
+              d={0.2}
+            />
           </group>
         );
       })}
@@ -280,8 +322,9 @@ function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
 function Layers({ s }: { s: Extract<Scene, { type: 'layers' }> }) {
   const t = useSceneTime();
   const n = s.layers.length;
-  const h = Math.min(0.85, 4.4 / n);
-  const ys = s.layers.map((_, k) => 2 - h / 2 - k * (h + 0.05));
+  const h = Math.min(0.85, (4.4 - (n - 1) * 0.05) / n);
+  const totalH = n * h + (n - 1) * 0.05;
+  const ys = s.layers.map((_, k) => totalH / 2 - h / 2 - k * (h + 0.05));
   const down = seg(t, 1.8, s.roundtrip ? 4.2 : 6) * (n - 1);
   const up = s.roundtrip ? seg(t, 4.6, 6.8) * (n - 1) : 0;
   const at = up > 0 ? n - 1 - up : down;
@@ -290,7 +333,7 @@ function Layers({ s }: { s: Extract<Scene, { type: 'layers' }> }) {
   return (
     <group position={[-0.6, 0, 0]}>
       {s.layers.map((l, k) => (
-        <Box key={k} position={[0, ys[k], 0]} w={5.6} h={h} color={l.color ?? PALETTE[k % PALETTE.length]} label={l.label} sub={h > 0.6 ? l.sub : undefined} size={0.21} glow={moving ? Math.max(0, 1 - Math.abs(at - k) * 1.6) : 0} opacity={appear(t, k, 0.2)} d={1.1} />
+        <SymBox key={k} layout="side" position={[0, ys[k], 0]} w={5.6} h={h} color={l.color ?? PALETTE[k % PALETTE.length]} label={l.label} sub={h > 0.6 ? l.sub : undefined} size={0.21} glow={moving ? Math.max(0, 1 - Math.abs(at - k) * 1.6) : 0} opacity={appear(t, k, 0.2)} d={1.1} />
       ))}
       {moving && <Packet position={[3.4, y, 0.4]} label={up > 0 ? (s.packet ? `${s.packet} ↑` : '↑') : (s.packet ? `${s.packet} ↓` : '↓')} />}
     </group>
@@ -405,11 +448,20 @@ function Cards({ s }: { s: Extract<Scene, { type: 'cards' }> }) {
         const y = rows > 1 ? (r === 0 ? 1.05 : -1.05) : 0;
         const o = appear(t, k, 0.7, 0.3);
         const tone = c.tone ?? 'neutral';
+        const color = tone === 'neutral' ? PALETTE[k % PALETTE.length] : TONE[tone];
+        const kind = symbolFor(c.title, c.text);
+        const side = Boolean(kind && rows > 1);
+        const titleY = side && !c.text ? 0 : h / 2 - (side ? 0.34 : 0.35);
         return (
-          <group key={k} position={[x, lerp(y + 1, y, o), 0]}>
-            <RoundedBox args={[w, h, 0.18]} radius={0.1}><meshStandardMaterial color={tone === 'neutral' ? PALETTE[k % PALETTE.length] : TONE[tone]} transparent opacity={o} /></RoundedBox>
-            <Text font={FONT} position={[0, h / 2 - 0.35, 0.1]} fontSize={0.22} color={INK} anchorX="center" anchorY="middle" maxWidth={w - 0.2} textAlign="center" fillOpacity={o}>{c.title}</Text>
-            {c.text && <Text font={FONT} position={[0, -0.18, 0.1]} fontSize={0.165} color="#334155" anchorX="center" anchorY="middle" maxWidth={w - 0.25} textAlign="center" fillOpacity={o}>{c.text}</Text>}
+          <group key={k} position={[x, lerp(y + 0.35, y, o), 0]}>
+            <RoundedBox args={[w, h, 0.18]} radius={0.1}><meshStandardMaterial color={color} transparent opacity={o} /></RoundedBox>
+            {kind && o > 0.01 && (
+              <group position={side ? [-w / 2 + 0.3, titleY, 0.22] : [0, h / 2 + 0.65 * 0.52, 0.1]} scale={o}>
+                <Symbol3D kind={kind} color={color} scale={side ? 0.42 : 0.65} />
+              </group>
+            )}
+            <Text font={FONT} position={[side ? 0.26 : 0, titleY, 0.1]} fontSize={side ? 0.195 : 0.22} color={INK} anchorX="center" anchorY="middle" maxWidth={side ? w - 0.76 : w - 0.2} textAlign="center" fillOpacity={o}>{c.title}</Text>
+            {c.text && <Text font={FONT} position={[0, side ? -0.28 : -0.18, 0.1]} fontSize={side ? 0.16 : 0.165} color="#334155" anchorX="center" anchorY="middle" maxWidth={w - 0.25} textAlign="center" fillOpacity={o}>{c.text}</Text>}
           </group>
         );
       })}
