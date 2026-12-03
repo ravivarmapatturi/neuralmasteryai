@@ -362,7 +362,6 @@ function EnqueueDequeueScene() {
           value="#105"
           color="#fde68a"
           border="#f59e0b"
-          sub="new rear"
           opacity={enter105}
         />
       )}
@@ -371,11 +370,11 @@ function EnqueueDequeueScene() {
         position={[0, -1.25, 0]}
         w={5.8}
         h={0.92}
-        color={enter105 > 0.8 ? '#dcfce7' : '#eff6ff'}
-        border={enter105 > 0.8 ? '#16a34a' : '#3b82f6'}
-        title={enter105 > 0.8 ? 'Queue: [#102, #103, #104, #105]' : 'Queue: [#101, #102, #103, #104]'}
+        color={enter105 > 0.5 ? '#dcfce7' : '#eff6ff'}
+        border={enter105 > 0.5 ? '#16a34a' : '#3b82f6'}
+        title={enter105 > 0.5 ? 'Queue: [#102, #103, #104, #105]' : 'Queue: [#101, #102, #103, #104]'}
         sub="0 memory shifts for #102, #103, or #104"
-        textColor={enter105 > 0.8 ? '#14532d' : '#1e3a8a'}
+        textColor={enter105 > 0.5 ? '#14532d' : '#1e3a8a'}
         titleSize={0.2}
         subSize={0.18}
       />
