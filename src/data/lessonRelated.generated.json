@@ -1,2231 +1,3200 @@
 {
- "how-an-llm-works": {
-  "read": [
-   {
-    "href": "/docs/visual-lab/inference-flow-visualizer",
-    "title": "LLM Inference Flow Visualizer"
-   },
-   {
-    "href": "/docs/llms-genai/llm-internals-hub",
-    "title": "LLM Internals Hub"
-   },
-   {
-    "href": "/docs/ml-system-design/llm-capacity-estimation",
-    "title": "Back-of-the-Envelope Estimation for LLM Systems"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/llm-internals-prob-12",
-    "title": "Compute LLM Generation Latency Metrics"
-   },
-   {
-    "href": "/docs/practice-problems/llm-internals-prob-36",
-    "title": "LLM Inference FLOPs: Prefill vs Decode"
-   }
-  ]
- },
- "the-context-window": {
-  "read": [
-   {
-    "href": "/docs/context-engineering/token-budgeting-and-compaction",
-    "title": "Token Budgeting, Sliding Windows & Compaction Strategies"
-   },
-   {
-    "href": "/docs/agents/mcp/overview",
-    "title": "Model Context Protocol (MCP)"
-   },
-   {
-    "href": "/docs/harness-engineering/context-and-instruction-design",
-    "title": "Context & Instruction Architecture"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mcp-adv-prob-6",
-    "title": "Tool Description Budget Fitting for Context Window"
-   },
-   {
-    "href": "/docs/practice-problems/rag-prod-prob-3",
-    "title": "Context Window Token Budget Fitting"
-   }
-  ]
- },
- "embeddings-and-rag": {
-  "read": [
-   {
-    "href": "/docs/nlp/word-embeddings",
-    "title": "Word Embeddings"
-   },
-   {
-    "href": "/docs/llms-genai/rag",
-    "title": "Retrieval-Augmented Generation (RAG)"
-   },
-   {
-    "href": "/docs/visual-lab/embedding-space-explorer",
-    "title": "Embedding Space Explorer"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/design-challenge-rag-system",
-    "title": "System Design: A RAG System Over 100M Enterprise Documents"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-1",
-    "title": "Sliding-Window Text Chunking for RAG"
-   }
-  ]
- },
- "agent-loop": {
-  "read": [
-   {
-    "href": "/docs/agents/loops-and-graphs",
-    "title": "Loops and Graphs"
-   },
-   {
-    "href": "/docs/agent-observability/failure-taxonomy-and-anomaly-detection",
-    "title": "Agent Failure Taxonomy, Loop Detection & Anomaly Alarms"
-   },
-   {
-    "href": "/docs/harness-engineering/autonomous-loops-and-supervisors",
-    "title": "Autonomous Loops & Supervisors"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-loop",
-    "title": "The Agent Loop"
-   },
-   {
-    "href": "/docs/practice-problems/react-agent-loop",
-    "title": "ReAct Agent Execution Loop"
-   }
-  ]
- },
- "tool-calling": {
-  "read": [
-   {
-    "href": "/docs/llms-genai/calling-the-llm-api",
-    "title": "Calling the LLM API in Practice"
-   },
-   {
-    "href": "/docs/context-engineering/dynamic-tool-discovery",
-    "title": "Dynamic Tool Discovery, Semantic Routing & Schema Pruning"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-58",
-    "title": "Generate Agent Function Calling Tool Schema"
-   },
-   {
-    "href": "/docs/practice-problems/llm-app-prob-27",
-    "title": "DAG Tool Call Dependency Dispatcher"
-   }
-  ]
- },
- "multi-agent": {
-  "read": [
-   {
-    "href": "/docs/agents/multi-agent-systems",
-    "title": "Multi-Agent Systems"
-   },
-   {
-    "href": "/docs/agents/single-vs-multi-agent",
-    "title": "Single-Agent vs Multi-Agent"
-   },
-   {
-    "href": "/docs/ml-system-design/case-studies",
-    "title": "ML System Design Case Studies"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/security-prob-25",
-    "title": "Multi-Tenant Resource Isolation Check"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-47",
-    "title": "MCP System Concept 47"
-   }
-  ]
- },
- "mcp-architecture": {
-  "read": [
-   {
-    "href": "/docs/agents/mcp/overview",
-    "title": "Model Context Protocol (MCP)"
-   },
-   {
-    "href": "/docs/harness-engineering/harness-architecture",
-    "title": "Harness Architecture & Sandboxing"
-   },
-   {
-    "href": "/docs/atlas/agent-architecture",
-    "title": "Agent Architecture Atlas"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mcp-protocol-router",
-    "title": "MCP Protocol JSON-RPC Tool Router"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-66",
-    "title": "Track MCP Asynchronous Request Progress"
-   }
-  ]
- },
- "mcp-lifecycle": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mcp-core-prob-11",
-    "title": "MCP Session Lifecycle State Transition"
-   }
-  ]
- },
- "mcp-primitives": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mcp-adv-prob-14",
-    "title": "Per-Resource Tool Execution Lock"
-   },
-   {
-    "href": "/docs/practice-problems/security-prob-1",
-    "title": "Detect Prompt Injection Markers in Tool Output"
-   }
-  ]
- },
- "memory-types": {
-  "read": [
-   {
-    "href": "/docs/context-engineering/external-memory-and-persistence",
-    "title": "External Memory, Hierarchical Recall & KV Cache Optimization"
-   },
-   {
-    "href": "/docs/harness-engineering/state-continuity-and-memory",
-    "title": "State, Continuity & Memory Compaction"
-   },
-   {
-    "href": "/docs/python-engineering/concurrency-memory-and-performance",
-    "title": "Concurrency, Memory & Performance"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/memory-prob-11",
-    "title": "Hierarchical memory (short/long-term split)"
-   },
-   {
-    "href": "/docs/practice-problems/agent-memory-recall",
-    "title": "Long-Term Memory Recall"
-   }
-  ]
- },
- "memory-pipeline": {
-  "read": [
-   {
-    "href": "/docs/visual-lab/rag-pipeline-simulator",
-    "title": "RAG Pipeline Simulator"
-   },
-   {
-    "href": "/docs/python-engineering/concurrency-memory-and-performance",
-    "title": "Concurrency, Memory & Performance"
-   },
-   {
-    "href": "/docs/harness-engineering/state-continuity-and-memory",
-    "title": "State, Continuity & Memory Compaction"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/memory-prob-10",
-    "title": "Memory deduplication"
-   },
-   {
-    "href": "/docs/practice-problems/memory-prob-12",
-    "title": "Memory indexing by entity"
-   }
-  ]
- },
- "react-planning": {
-  "read": [
-   {
-    "href": "/docs/agents/react-agent-production",
-    "title": "ReAct Agents in Production"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/planning-prob-15",
-    "title": "Planning horizon limit enforcement"
-   },
-   {
-    "href": "/docs/practice-problems/planning-prob-20",
-    "title": "Iterative deepening planning"
-   }
-  ]
- },
- "reflection-routing": {
-  "read": [],
-  "practice": []
- },
- "guardrails-hitl": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-guardrails",
-    "title": "Guardrails: Loop Detection and Token Budgets"
-   },
-   {
-    "href": "/docs/practice-problems/agent-loop-prob-21",
-    "title": "Human in the Loop Pause"
-   }
-  ]
- },
- "ds-hash-tables": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-16",
-    "title": "Hash map with chaining (collision handling)"
-   }
-  ]
- },
- "ds-binary-search": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-4",
-    "title": "Binary Search"
-   },
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-30",
-    "title": "Recover Binary Search Tree Swapped Values"
-   }
-  ]
- },
- "sd-caching": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/caching-and-invalidation",
-    "title": "Caching Strategies and Invalidation Races"
-   },
-   {
-    "href": "/docs/mlops/caching-strategies",
-    "title": "Caching Strategies & Redis Patterns"
-   },
-   {
-    "href": "/docs/software-system-design/deployment-strategies",
-    "title": "Deployment Strategies and Reversible Changes"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-loop-prob-20",
-    "title": "Tool Failure Fallback Strategy"
-   },
-   {
-    "href": "/docs/practice-problems/memory-prob-15",
-    "title": "Tool call result caching in memory"
-   }
-  ]
- },
- "aiops-anomaly": {
-  "read": [
-   {
-    "href": "/docs/agent-observability/failure-taxonomy-and-anomaly-detection",
-    "title": "Agent Failure Taxonomy, Loop Detection & Anomaly Alarms"
-   },
-   {
-    "href": "/docs/machine-learning/anomaly-detection",
-    "title": "Anomaly Detection: Isolation Forest, LOF & One-Class SVM"
-   }
-  ],
-  "practice": []
- },
- "aiops-correlation": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/rag-fund-prob-24",
-    "title": "RAG Noise Reduction Filter"
-   }
-  ]
- },
- "aiops-feedback": {
-  "read": [
-   {
-    "href": "/docs/search-ranking-recommendations/exploration-feedback-loops",
-    "title": "Exploration, Feedback Loops & Counterfactual Evaluation"
-   }
-  ],
-  "practice": []
- },
- "aiops-ingestion": {
-  "read": [],
-  "practice": []
- },
- "aiops-normalization": {
-  "read": [
-   {
-    "href": "/docs/search-ranking-recommendations/bm25",
-    "title": "BM25: Term Saturation & Length Normalization"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/numpy-pandas-prob-25",
-    "title": "Vectorized Matrix Column Normalization (L2 Norm)"
-   },
-   {
-    "href": "/docs/practice-problems/standardize-dataset",
-    "title": "Standardize a Dataset (Z-Score Normalization)"
-   }
-  ]
- },
- "aiops-overview": {
-  "read": [],
-  "practice": []
- },
- "aiops-prediction": {
-  "read": [],
-  "practice": []
- },
- "aiops-rca": {
-  "read": [],
-  "practice": []
- },
- "aiops-remediation": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-loop-prob-30",
-    "title": "Self Healing Agent Step"
-   }
-  ]
- },
- "ar-http-requests": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-10",
-    "title": "Correlate JSON-RPC Responses to Requests"
-   },
-   {
-    "href": "/docs/practice-problems/mcp-core-prob-8",
-    "title": "Correlate JSON-RPC Response to Pending Request"
-   }
-  ]
- },
- "ar-http-status-headers": {
-  "read": [],
-  "practice": []
- },
- "ar-http-versions": {
-  "read": [
-   {
-    "href": "/docs/cs-fundamentals/apis-http-and-protocols",
-    "title": "APIs, HTTP & Communication Patterns"
-   }
-  ],
-  "practice": []
- },
- "ar-https-tls": {
-  "read": [],
-  "practice": []
- },
- "ar-micro-communication": {
-  "read": [],
-  "practice": []
- },
- "ar-micro-foundations": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/microservices-vs-monolith",
-    "title": "Microservices and Modular Monolith Boundaries"
-   },
-   {
-    "href": "/docs/machine-learning/ml-workflow-fundamentals",
-    "title": "ML Workflow Fundamentals"
-   },
-   {
-    "href": "/docs/cs-fundamentals/overview",
-    "title": "CS Fundamentals for AI Engineers — Overview"
-   }
-  ],
-  "practice": []
- },
- "ar-micro-infrastructure": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/service-discovery",
-    "title": "Service Discovery and Endpoint Freshness"
-   }
-  ],
-  "practice": []
- },
- "ar-micro-observability": {
-  "read": [
-   {
-    "href": "/docs/mlops/observability",
-    "title": "Observability"
-   },
-   {
-    "href": "/docs/software-system-design/observability",
-    "title": "Observability From User Outcomes to Causal Evidence"
-   },
-   {
-    "href": "/docs/agent-observability/overview",
-    "title": "Agent Observability Architecture & Production Telemetry"
-   }
-  ],
-  "practice": []
- },
- "ar-pat-bff-strangler": {
-  "read": [],
-  "practice": []
- },
- "ar-pat-circuit-bulkhead": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/circuit-breakers",
-    "title": "Circuit Breakers and Controlled Recovery Probes"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-6",
-    "title": "Circuit Breaker State Transition"
-   }
-  ]
- },
- "ar-pat-cqrs-es": {
-  "read": [],
-  "practice": []
- },
- "ar-pat-eda-microkernel": {
-  "read": [],
-  "practice": []
- },
- "ar-pat-outbox": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/sagas-and-outbox",
-    "title": "Sagas, Compensation, and the Transactional Outbox"
-   }
-  ],
-  "practice": []
- },
- "ar-pat-retry-sidecar": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/retries-and-backoff",
-    "title": "Retries, Backoff, Jitter, and Attempt Budgets"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mlops-sys-prob-27",
-    "title": "Exponential Backoff With Capped Jitter"
-   },
-   {
-    "href": "/docs/practice-problems/coding-retry-backoff-jitter",
-    "title": "Exponential Backoff With Full Jitter"
-   }
-  ]
- },
- "ar-pat-saga": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/sagas-and-outbox",
-    "title": "Sagas, Compensation, and the Transactional Outbox"
-   },
-   {
-    "href": "/docs/mlops/llm-hosting-and-serving-patterns",
-    "title": "LLM Hosting, Serving Patterns & LLMOps Monitoring"
-   },
-   {
-    "href": "/docs/mlops/caching-strategies",
-    "title": "Caching Strategies & Redis Patterns"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-36",
-    "title": "Wildcard Pattern Matcher"
-   },
-   {
-    "href": "/docs/practice-problems/py-fund-prob-27",
-    "title": "Pub/Sub Topic Pattern Dispatcher"
-   }
-  ]
- },
- "ar-pat-structure": {
-  "read": [],
-  "practice": []
- },
- "ar-rest-constraints": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/rest",
-    "title": "REST and Conditional Resource Updates"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/planning-prob-14",
-    "title": "Constraint satisfaction backtracking"
-   },
-   {
-    "href": "/docs/practice-problems/numpy-pandas-prob-50",
-    "title": "Forward-Fill with Maximum Gap Constraint"
-   }
-  ]
- },
- "ar-rest-design": {
-  "read": [],
-  "practice": []
- },
- "ar-rest-security": {
-  "read": [
-   {
-    "href": "/docs/llms-genai/calling-the-llm-api",
-    "title": "Calling the LLM API in Practice"
-   },
-   {
-    "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
-    "title": "Reverse Proxies and API Gateways"
-   },
-   {
-    "href": "/docs/cs-fundamentals/apis-http-and-protocols",
-    "title": "APIs, HTTP & Communication Patterns"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/security-prob-6",
-    "title": "Scan Text for API-Key-Shaped Secrets"
-   },
-   {
-    "href": "/docs/practice-problems/production-prob-7",
-    "title": "Estimate Monthly Agent API Spend"
-   }
-  ]
- },
- "ar-tcp-congestion": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/rate-limiting",
-    "title": "Rate Limiting and Admission Control"
-   },
-   {
-    "href": "/docs/software-system-design/grpc",
-    "title": "gRPC Contracts, Deadlines, and Flow Control"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/security-prob-18",
-    "title": "Role-Based Access Control Check"
-   }
-  ]
- },
- "ar-tcp-handshake": {
-  "read": [],
-  "practice": []
- },
- "ar-tcp-ports-udp": {
-  "read": [],
-  "practice": []
- },
- "ar-tcp-reliability": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/grpc",
-    "title": "gRPC Contracts, Deadlines, and Flow Control"
-   }
-  ],
-  "practice": []
- },
- "az-ai-search": {
-  "read": [
-   {
-    "href": "/docs/search-ranking-recommendations/semantic-and-hybrid-search",
-    "title": "Semantic & Hybrid Search"
-   },
-   {
-    "href": "/docs/mlops/cloud-model-deployment",
-    "title": "Deploying Models on AWS & Azure"
-   },
-   {
-    "href": "/docs/cli-reference/cloud-cli-aws-azure-gcp",
-    "title": "Cloud CLIs: AWS, Azure, GCP"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/rag-normalize-terms",
-    "title": "Normalise Text Into Search Terms"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-13",
-    "title": "Hybrid Search Score Fusion"
-   }
-  ]
- },
- "az-aks": {
-  "read": [],
-  "practice": []
- },
- "az-app-gateway": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/llm-app-prob-30",
-    "title": "Production LLM Application Gateway"
-   }
-  ]
- },
- "az-app-service": {
-  "read": [],
-  "practice": []
- },
- "az-blob": {
-  "read": [],
-  "practice": []
- },
- "az-container-apps": {
-  "read": [],
-  "practice": []
- },
- "az-cosmos": {
-  "read": [
-   {
-    "href": "/docs/mlops/cloud-model-deployment",
-    "title": "Deploying Models on AWS & Azure"
-   },
-   {
-    "href": "/docs/cli-reference/cloud-cli-aws-azure-gcp",
-    "title": "Cloud CLIs: AWS, Azure, GCP"
-   }
-  ],
-  "practice": []
- },
- "az-data-factory": {
-  "read": [],
-  "practice": []
- },
- "az-data-lake": {
-  "read": [],
-  "practice": []
- },
- "az-databricks-fabric": {
-  "read": [],
-  "practice": []
- },
- "az-defender-sentinel": {
-  "read": [],
-  "practice": []
- },
- "az-disks": {
-  "read": [],
-  "practice": []
- },
- "az-entra": {
-  "read": [],
-  "practice": []
- },
- "az-event-hubs": {
-  "read": [],
-  "practice": []
- },
- "az-files": {
-  "read": [
-   {
-    "href": "/docs/cli-reference/cloud-cli-aws-azure-gcp",
-    "title": "Cloud CLIs: AWS, Azure, GCP"
-   },
-   {
-    "href": "/docs/software-system-design/distributed-file-storage",
-    "title": "Design Distributed File Storage"
-   },
-   {
-    "href": "/docs/mlops/cloud-model-deployment",
-    "title": "Deploying Models on AWS & Azure"
-   }
-  ],
-  "practice": []
- },
- "az-firewall-hybrid": {
-  "read": [],
-  "practice": []
- },
- "az-foundry": {
-  "read": [],
-  "practice": []
- },
- "az-front-door": {
-  "read": [],
-  "practice": []
- },
- "az-functions": {
-  "read": [
-   {
-    "href": "/docs/cli-reference/cloud-cli-aws-azure-gcp",
-    "title": "Cloud CLIs: AWS, Azure, GCP"
-   },
-   {
-    "href": "/docs/mlops/cloud-model-deployment",
-    "title": "Deploying Models on AWS & Azure"
-   },
-   {
-    "href": "/docs/deep-learning/activation-functions",
-    "title": "Activation Functions"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/planning-prob-22",
-    "title": "Utility function scoring for plans"
-   },
-   {
-    "href": "/docs/practice-problems/swish-activation",
-    "title": "Swish Activation Function"
-   }
-  ]
- },
- "az-key-vault": {
-  "read": [],
-  "practice": []
- },
- "az-load-balancer": {
-  "read": [],
-  "practice": []
- },
- "az-monitor-policy-backup": {
-  "read": [],
-  "practice": []
- },
- "az-postgres-mysql": {
-  "read": [
-   {
-    "href": "/docs/databases/relational/overview",
-    "title": "Relational Databases (MySQL, Postgres)"
-   }
-  ],
-  "practice": []
- },
- "az-redis": {
-  "read": [
-   {
-    "href": "/docs/mlops/caching-strategies",
-    "title": "Caching Strategies & Redis Patterns"
-   }
-  ],
-  "practice": []
- },
- "az-sql": {
-  "read": [],
-  "practice": []
- },
- "az-vm": {
-  "read": [
-   {
-    "href": "/docs/atlas/ml-models",
-    "title": "Machine Learning Models Atlas"
-   },
-   {
-    "href": "/docs/machine-learning/roadmap",
-    "title": "Machine Learning Roadmap"
-   },
-   {
-    "href": "/docs/machine-learning/overview",
-    "title": "Machine Learning: The Overview"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-68",
-    "title": "Weighted Consistent Hashing Virtual Node Ring"
-   },
-   {
-    "href": "/docs/practice-problems/classical-ml-prob-35",
-    "title": "Hinge Loss for Support Vector Machines"
-   }
-  ]
- },
- "az-vnet": {
-  "read": [],
-  "practice": []
- },
- "azure-ai-search": {
-  "read": [],
-  "practice": []
- },
- "azure-compute": {
-  "read": [],
-  "practice": []
- },
- "azure-data": {
-  "read": [],
-  "practice": []
- },
- "azure-messaging": {
-  "read": [],
-  "practice": []
- },
- "azure-observability": {
-  "read": [
-   {
-    "href": "/docs/mlops/observability",
-    "title": "Observability"
-   },
-   {
-    "href": "/docs/agent-observability/overview",
-    "title": "Agent Observability Architecture & Production Telemetry"
-   },
-   {
-    "href": "/docs/software-system-design/observability",
-    "title": "Observability From User Outcomes to Causal Evidence"
-   }
-  ],
-  "practice": []
- },
- "azure-openai": {
-  "read": [],
-  "practice": []
- },
- "azure-security": {
-  "read": [],
-  "practice": []
- },
- "ds-arrays": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/numpy-vec-prob-12",
-    "title": "Vectorized Tile and Repeat Array Broadcasting"
-   },
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-29",
-    "title": "Split Array Largest Sum"
-   }
-  ]
- },
- "ds-backtracking": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/planning-prob-14",
-    "title": "Constraint satisfaction backtracking"
-   },
-   {
-    "href": "/docs/practice-problems/math-num-prob-39",
-    "title": "Armijo Backtracking Line Search"
-   }
-  ]
- },
- "ds-balanced-trees": {
-  "read": [
-   {
-    "href": "/docs/agent-observability/opentelemetry-and-distributed-tracing",
-    "title": "OpenTelemetry Spans, Trace Trees & Agent Execution Graphs"
-   },
-   {
-    "href": "/docs/interview-prep/technology-comparisons",
-    "title": "Technology Comparisons & Decision Trees"
-   },
-   {
-    "href": "/docs/visual-lab/graph-tree-traversal",
-    "title": "Graph &amp; Tree Traversal, Step by Step"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-21",
-    "title": "Balanced Binary Tree"
-   },
-   {
-    "href": "/docs/practice-problems/planning-prob-8",
-    "title": "Monte Carlo Tree Search UCT score"
-   }
-  ]
- },
- "ds-big-o": {
-  "read": [],
-  "practice": []
- },
- "ds-binary-trees": {
-  "read": [
-   {
-    "href": "/docs/visual-lab/graph-tree-traversal",
-    "title": "Graph &amp; Tree Traversal, Step by Step"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-10",
-    "title": "Binary Tree Level Order Traversal"
-   },
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-27",
-    "title": "Binary Tree Cameras"
-   }
-  ]
- },
- "ds-bits": {
-  "read": [],
-  "practice": []
- },
- "ds-bst": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-28",
-    "title": "Vertical Order Traversal of Binary Tree"
-   },
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-18",
-    "title": "Binary Tree Zigzag Level Order Traversal"
-   }
-  ]
- },
- "ds-divide-conquer": {
-  "read": [],
-  "practice": []
- },
- "ds-dp-classics": {
-  "read": [],
-  "practice": []
- },
- "ds-dp-foundations": {
-  "read": [],
-  "practice": []
- },
- "ds-dp-patterns": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-26",
-    "title": "Interval tree overlap detection"
-   }
-  ]
- },
- "ds-fast-slow": {
-  "read": [],
-  "practice": []
- },
- "ds-graph-advanced": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/graph-algo-prob-2",
-    "title": "Find if Path Exists in Graph"
-   },
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-13",
-    "title": "BFS Shortest Path in Unweighted Graph"
-   }
-  ]
- },
- "ds-graph-basics": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-57",
-    "title": "Directed Graph Cycle Detection (3-Color DFS)"
-   },
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-13",
-    "title": "BFS Shortest Path in Unweighted Graph"
-   }
-  ]
- },
- "ds-greedy": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/load-balancing",
-    "title": "Load Balancing, Algorithms, and Health Checks"
-   },
-   {
-    "href": "/docs/visual-lab/algorithm-selector",
-    "title": "Algorithm Selector"
-   },
-   {
-    "href": "/docs/mathematics-for-ai/algorithms-data-structures",
-    "title": "Algorithms & Data Structures for AI"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/planning-prob-19",
-    "title": "Greedy best-first search for planning"
-   },
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-29",
-    "title": "HNSW greedy search layer traversal"
-   }
-  ]
- },
- "ds-hash-patterns": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-16",
-    "title": "Hash map with chaining (collision handling)"
-   }
-  ]
- },
- "ds-heaps": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-19",
-    "title": "Priority Message Queue Dequeue"
-   },
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-10",
-    "title": "Priority queue for beam search"
-   }
-  ]
- },
- "ds-linked-lists": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/ll-queue-prob-19",
-    "title": "Swap Nodes in Pairs in Singly Linked List"
-   },
-   {
-    "href": "/docs/practice-problems/ll-queue-prob-6",
-    "title": "Remove Linked List Elements by Value"
-   }
-  ]
- },
- "ds-number-toolkit": {
-  "read": [],
-  "practice": []
- },
- "ds-pattern-matching": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-47",
-    "title": "Rolling Hash Substring Search (Rabin-Karp)"
-   }
-  ]
- },
- "ds-prefix-sums": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-6",
-    "title": "Compute Cumulative Prefix Sum"
-   },
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-5",
-    "title": "Fenwick tree (BIT) prefix sum"
-   }
-  ]
- },
- "ds-queues": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-38",
-    "title": "Circular Ring Buffer Simulator"
-   }
-  ]
- },
- "ds-range-trees": {
-  "read": [
-   {
-    "href": "/docs/agent-observability/opentelemetry-and-distributed-tracing",
-    "title": "OpenTelemetry Spans, Trace Trees & Agent Execution Graphs"
-   },
-   {
-    "href": "/docs/visual-lab/graph-tree-traversal",
-    "title": "Graph &amp; Tree Traversal, Step by Step"
-   },
-   {
-    "href": "/docs/interview-prep/technology-comparisons",
-    "title": "Technology Comparisons & Decision Trees"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-4",
-    "title": "Segment tree point update"
-   },
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-6",
-    "title": "Fenwick tree update"
-   }
-  ]
- },
- "ds-recursion": {
-  "read": [],
-  "practice": []
- },
- "ds-shortest-paths": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/graph-algo-prob-15",
-    "title": "Dijkstra's Single-Source Shortest Paths"
-   },
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-48",
-    "title": "Cheapest Flights Within K Stops (Bellman-Ford)"
-   }
-  ]
- },
- "ds-sorting-comparison": {
-  "read": [],
-  "practice": []
- },
- "ds-sorting-linear": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-20",
-    "title": "Radix sort (integer keys)"
-   }
-  ]
- },
- "ds-stacks": {
-  "read": [
-   {
-    "href": "/docs/mlops/mlops-architecture-and-roadmap",
-    "title": "The Full MLOps Architecture, Priority Stack & Learning Path"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-20",
-    "title": "Implement Stack using Queues"
-   },
-   {
-    "href": "/docs/practice-problems/design-min-stack",
-    "title": "Design a Min Stack"
-   }
-  ]
- },
- "ds-strings": {
-  "read": [],
-  "practice": []
- },
- "ds-topo-sort": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mlops-sys-prob-19",
-    "title": "Pipeline DAG Topological Sort"
-   },
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-44",
-    "title": "Task Scheduling Topological Sort"
-   }
-  ]
- },
- "ds-tries": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/search-autocomplete",
-    "title": "Design Search Autocomplete"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-58",
-    "title": "Prefix Autocomplete Search Ranking"
-   }
-  ]
- },
- "ds-two-pointers": {
-  "read": [
-   {
-    "href": "/docs/visual-lab/two-pointers-sliding-window",
-    "title": "Two Pointers & Sliding Window, Step by Step"
-   },
-   {
-    "href": "/docs/context-engineering/token-budgeting-and-compaction",
-    "title": "Token Budgeting, Sliding Windows & Compaction Strategies"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-22",
-    "title": "Streaming Sliding Window Mean"
-   },
-   {
-    "href": "/docs/practice-problems/ll-queue-prob-30",
-    "title": "Sliding Window Maximum with Monotonic Deque"
-   }
-  ]
- },
- "ds-union-find-mst": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-43",
-    "title": "Minimum Spanning Tree (Kruskal)"
-   },
-   {
-    "href": "/docs/practice-problems/graph-algo-prob-10",
-    "title": "Kruskal's Minimum Spanning Tree Weight"
-   }
-  ]
- },
- "dv-ai-devops": {
-  "read": [],
-  "practice": []
- },
- "dv-ansible": {
-  "read": [],
-  "practice": []
- },
- "dv-artifacts": {
-  "read": [],
-  "practice": []
- },
- "dv-bluegreen-canary": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-12",
-    "title": "Blue-Green Deployment Traffic Cutover Check"
-   },
-   {
-    "href": "/docs/practice-problems/production-prob-20",
-    "title": "Canary Deployment Error Budget Burn Rate"
-   }
-  ]
- },
- "dv-ci-pipeline": {
-  "read": [],
-  "practice": []
- },
- "dv-cloud-iam": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/security-prob-27",
-    "title": "Least-Privilege Capability Set Check"
-   }
-  ]
- },
- "dv-cloud-network": {
-  "read": [],
-  "practice": []
- },
- "dv-deploy-strategies": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/deployment-strategies",
-    "title": "Deployment Strategies and Reversible Changes"
-   },
-   {
-    "href": "/docs/mlops/deployment-strategies",
-    "title": "Deployment Strategies"
-   },
-   {
-    "href": "/docs/mlops/caching-strategies",
-    "title": "Caching Strategies & Redis Patterns"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-20",
-    "title": "Canary Deployment Error Budget Burn Rate"
-   },
-   {
-    "href": "/docs/practice-problems/production-prob-12",
-    "title": "Blue-Green Deployment Traffic Cutover Check"
-   }
-  ]
- },
- "dv-docker": {
-  "read": [],
-  "practice": []
- },
- "dv-git-branching": {
-  "read": [],
-  "practice": []
- },
- "dv-gitops": {
-  "read": [],
-  "practice": []
- },
- "dv-iac-state": {
-  "read": [],
-  "practice": []
- },
- "dv-k8s-traffic": {
-  "read": [],
-  "practice": []
- },
- "dv-kubernetes": {
-  "read": [
-   {
-    "href": "/docs/mlops/kubernetes",
-    "title": "Kubernetes"
-   },
-   {
-    "href": "/docs/graph-ml/graph-ml-fundamentals",
-    "title": "Graph ML Fundamentals"
-   },
-   {
-    "href": "/docs/computer-vision/vision-fundamentals",
-    "title": "Vision Fundamentals"
-   }
-  ],
-  "practice": []
- },
- "dv-observability": {
-  "read": [],
-  "practice": []
- },
- "dv-platform-idp": {
-  "read": [],
-  "practice": []
- },
- "dv-pull-requests": {
-  "read": [],
-  "practice": []
- },
- "dv-repo-security": {
-  "read": [],
-  "practice": []
- },
- "dv-secrets": {
-  "read": [],
-  "practice": []
- },
- "dv-security-gates": {
-  "read": [],
-  "practice": []
- },
- "dv-slo-chaos": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/availability-and-slos",
-    "title": "Availability, SLOs, and Error Budgets"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-20",
-    "title": "Canary Deployment Error Budget Burn Rate"
-   }
-  ]
- },
- "dv-supply-chain": {
-  "read": [],
-  "practice": []
- },
- "dv-terraform": {
-  "read": [
-   {
-    "href": "/docs/mlops/infrastructure-as-code",
-    "title": "Infrastructure as Code"
-   }
-  ],
-  "practice": []
- },
- "enterprise-agent": {
-  "read": [
-   {
-    "href": "/docs/agent-observability/overview",
-    "title": "Agent Observability Architecture & Production Telemetry"
-   },
-   {
-    "href": "/docs/mlops/production-reliability",
-    "title": "Production Reliability"
-   },
-   {
-    "href": "/docs/mlops/cloud-model-deployment",
-    "title": "Deploying Models on AWS & Azure"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-capstone",
-    "title": "Capstone: A Production Agent Loop"
-   },
-   {
-    "href": "/docs/practice-problems/llm-app-prob-30",
-    "title": "Production LLM Application Gateway"
-   }
-  ]
- },
- "foundry-agent-service": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/ride-sharing",
-    "title": "Design a Ride-Sharing Service"
-   },
-   {
-    "href": "/docs/software-system-design/service-discovery",
-    "title": "Service Discovery and Endpoint Freshness"
-   },
-   {
-    "href": "/docs/software-system-design/stateless-services",
-    "title": "Stateless Services and State Ownership"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/security-prob-15",
-    "title": "Output-Length Denial-of-Service Guard"
-   }
-  ]
- },
- "mlops-cicd-ct": {
-  "read": [
-   {
-    "href": "/docs/machine-learning/overview",
-    "title": "Machine Learning: The Overview"
-   },
-   {
-    "href": "/docs/atlas/ml-models",
-    "title": "Machine Learning Models Atlas"
-   },
-   {
-    "href": "/docs/deep-learning/initialization-regularization-scheduling",
-    "title": "Initialization, Regularization and Learning-Rate Schedules"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/classical-ml-prob-29",
-    "title": "Perceptron Single Sample Learning Update"
-   },
-   {
-    "href": "/docs/practice-problems/classical-ml-prob-35",
-    "title": "Hinge Loss for Support Vector Machines"
-   }
-  ]
- },
- "mlops-drift": {
-  "read": [
-   {
-    "href": "/docs/mlops/monitoring-and-drift",
-    "title": "Monitoring & Drift Detection"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mlops-sys-prob-1",
-    "title": "Population Stability Index (PSI) for Drift Detection"
-   }
-  ]
- },
- "mlops-experiments": {
-  "read": [
-   {
-    "href": "/docs/mlops/experiment-tracking",
-    "title": "Experiment Tracking"
-   }
-  ],
-  "practice": []
- },
- "mlops-in-aiops": {
-  "read": [],
-  "practice": []
- },
- "mlops-overview": {
-  "read": [
-   {
-    "href": "/docs/mlops/roadmap",
-    "title": "MLOps — Roadmap"
-   },
-   {
-    "href": "/docs/frameworks/serving-mlops",
-    "title": "Serving & MLOps / LLMOps"
-   },
-   {
-    "href": "/docs/mlops/overview",
-    "title": "MLOps Overview"
-   }
-  ],
-  "practice": []
- },
- "mlops-registry": {
-  "read": [
-   {
-    "href": "/docs/mlops/feature-stores-and-model-registry",
-    "title": "Feature Stores & Model Registry"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mlops-sys-prob-11",
-    "title": "Semantic Version Comparison for Model Registry"
-   }
-  ]
- },
- "mlops-serving": {
-  "read": [
-   {
-    "href": "/docs/mlops/model-serving",
-    "title": "APIs & Model Serving"
-   },
-   {
-    "href": "/docs/inference-engineering/disaggregation-prefix-caching-and-production",
-    "title": "Disaggregated Serving, Prefix Caching & Distributed Inference"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-22",
-    "title": "Model Serving Cost Per Successful Request"
-   }
-  ]
- },
- "mlops-versioning": {
-  "read": [
-   {
-    "href": "/docs/mlops/data-engineering-and-versioning",
-    "title": "Data Engineering & Versioning"
-   }
-  ],
-  "practice": []
- },
- "sd-api-design": {
-  "read": [],
-  "practice": []
- },
- "sd-availability": {
-  "read": [],
-  "practice": []
- },
- "sd-batch-stream": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-33",
-    "title": "Batch Stream Pipeline Processor"
-   }
-  ]
- },
- "sd-cache-pitfalls": {
-  "read": [],
-  "practice": []
- },
- "sd-case-chat": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/chat-system",
-    "title": "Design a Chat System"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/design-challenge-fraud-detection",
-    "title": "System Design: Real-Time Fraud Detection at 100K Events/Sec"
-   }
-  ]
- },
- "sd-case-feed": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/news-feed",
-    "title": "Design a News Feed"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-45",
-    "title": "Design Twitter (Simplified Feed)"
-   }
-  ]
- },
- "sd-case-payments": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/payment-system",
-    "title": "Design a Payment System"
-   },
-   {
-    "href": "/docs/software-system-design/notification-system",
-    "title": "Design a Notification System"
-   },
-   {
-    "href": "/docs/ml-system-design/case-studies",
-    "title": "ML System Design Case Studies"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/design-challenge-support-agent",
-    "title": "System Design: A Support Agent That Can Actually Take Actions"
-   },
-   {
-    "href": "/docs/practice-problems/design-challenge-fraud-detection",
-    "title": "System Design: Real-Time Fraud Detection at 100K Events/Sec"
-   }
-  ]
- },
- "sd-case-rides": {
-  "read": [],
-  "practice": []
- },
- "sd-case-shortener": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/url-shortener",
-    "title": "Design a URL Shortener"
-   }
-  ],
-  "practice": []
- },
- "sd-case-video": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/video-streaming",
-    "title": "Design a Video Streaming Service"
-   }
-  ],
-  "practice": []
- },
- "sd-consensus": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/consensus-and-leader-election",
-    "title": "Consensus, Leader Election, and Committed History"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-4",
-    "title": "Bully Algorithm Leader Election"
-   }
-  ]
- },
- "sd-consistency": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/consistency-models",
-    "title": "Consistency Models and Allowed Histories"
-   },
-   {
-    "href": "/docs/software-system-design/data",
-    "title": "Data Ownership and Consistency"
-   },
-   {
-    "href": "/docs/llms-genai/multimodal-generative-models",
-    "title": "Multimodal & Generative Models"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-28",
-    "title": "Cost-Aware Model Tier Selection"
-   },
-   {
-    "href": "/docs/practice-problems/llm-app-prob-20",
-    "title": "Self-Consistency Majority Voting"
-   }
-  ]
- },
- "sd-disaster-recovery": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/disaster-recovery",
-    "title": "Disaster Recovery and Verified Restore Timelines"
-   },
-   {
-    "href": "/docs/software-system-design/multi-region-design",
-    "title": "Multi-Region Ownership, Latency, and Failover"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-25",
-    "title": "Multi-Region Failover Target Selection"
-   }
-  ]
- },
- "sd-dns-cdn": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/cdns",
-    "title": "CDNs, Cache Keys, and Edge Freshness"
-   }
-  ],
-  "practice": []
- },
- "sd-fault-tolerance": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/circuit-breakers",
-    "title": "Circuit Breakers and Controlled Recovery Probes"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-6",
-    "title": "Circuit Breaker State Transition"
-   }
-  ]
- },
- "sd-gateways": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
-    "title": "Reverse Proxies and API Gateways"
-   }
-  ],
-  "practice": []
- },
- "sd-indexing": {
-  "read": [
-   {
-    "href": "/docs/machine-learning/random-forest",
-    "title": "Random Forest & Extra Trees"
-   },
-   {
-    "href": "/docs/machine-learning/decision-tree",
-    "title": "Decision Trees"
-   },
-   {
-    "href": "/docs/agent-observability/opentelemetry-and-distributed-tracing",
-    "title": "OpenTelemetry Spans, Trace Trees & Agent Execution Graphs"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/ds-algo-prob-35",
-    "title": "Implement Trie (Prefix Tree)"
-   },
-   {
-    "href": "/docs/practice-problems/tree-bs-prob-6",
-    "title": "Merge Two Binary Trees"
-   }
-  ]
- },
- "sd-latency": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/mlops-sys-prob-21",
-    "title": "Latency Percentile Computation"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-18",
-    "title": "Compute a Latency Percentile (p95/p99)"
-   }
-  ]
- },
- "sd-load-balancing": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/load-balancing",
-    "title": "Load Balancing, Algorithms, and Health Checks"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/production-prob-14",
-    "title": "Model Endpoint Load-Balancing Weight"
-   },
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-7",
-    "title": "Greedy Load-Balanced Task Allocation"
-   }
-  ]
- },
- "sd-object-storage": {
-  "read": [],
-  "practice": []
- },
- "sd-queues": {
-  "read": [
-   {
-    "href": "/docs/mlops/message-queues-and-async-processing",
-    "title": "Message Queues & Async Processing"
-   },
-   {
-    "href": "/docs/software-system-design/message-queues",
-    "title": "Message Queues and Worker Acknowledgements"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-11",
-    "title": "ACK-Timeout Message Delivery State Machine"
-   },
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-19",
-    "title": "Priority Message Queue Dequeue"
-   }
-  ]
- },
- "sd-rate-limiting": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/rate-limiting",
-    "title": "Rate Limiting and Admission Control"
-   },
-   {
-    "href": "/docs/software-system-design/rate-limiter",
-    "title": "Design a Distributed Rate Limiter"
-   },
-   {
-    "href": "/docs/deep-learning/initialization-regularization-scheduling",
-    "title": "Initialization, Regularization and Learning-Rate Schedules"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-foundations-prob-27",
-    "title": "Token Bucket Rate Limiter Simulator"
-   },
-   {
-    "href": "/docs/practice-problems/llm-app-prob-25",
-    "title": "Sliding Window Multi-Tenant Rate Limiter"
-   }
-  ]
- },
- "sd-replication": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/replication",
-    "title": "Replication, Acknowledgement, and Failover"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-19",
-    "title": "Find When a Write Quorum Is Reached"
-   },
-   {
-    "href": "/docs/practice-problems/multi-agent-prob-28",
-    "title": "Quorum Check for Distributed Consensus"
-   }
-  ]
- },
- "sd-requirements": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/capacity-estimation",
-    "title": "Back-of-Envelope Capacity Estimation"
-   },
-   {
-    "href": "/docs/ml-system-design/llm-capacity-estimation",
-    "title": "Back-of-the-Envelope Estimation for LLM Systems"
-   }
-  ],
-  "practice": []
- },
- "sd-scaling": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/vertical-vs-horizontal-scaling",
-    "title": "Vertical vs Horizontal Scaling"
-   },
-   {
-    "href": "/docs/software-system-design/scaling",
-    "title": "Scaling and Traffic Management"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/numpy-pandas-prob-1",
-    "title": "NumPy Vectorized Min-Max Feature Scaling"
-   },
-   {
-    "href": "/docs/practice-problems/inference-prob-3",
-    "title": "Repetition Penalty Scaling"
-   }
-  ]
- },
- "sd-search": {
-  "read": [
-   {
-    "href": "/docs/search-ranking-recommendations/text-search-bm25",
-    "title": "Text Search & Inverted Indexes"
-   },
-   {
-    "href": "/docs/ml-system-design/roadmap",
-    "title": "ML System Design — Roadmap"
-   },
-   {
-    "href": "/docs/software-system-design/search-autocomplete",
-    "title": "Design Search Autocomplete"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/rag-fund-prob-23",
-    "title": "Hierarchical Index Search"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-69",
-    "title": "Inverted Multi-Index Quantization Coarse Search"
-   }
-  ]
- },
- "sd-security": {
-  "read": [],
-  "practice": []
- },
- "sd-sharding": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/consistent-hashing",
-    "title": "Consistent Hashing and Membership Changes"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-12",
-    "title": "Consistent Hashing Ring Lookup"
-   },
-   {
-    "href": "/docs/practice-problems/adv-ds-prob-18",
-    "title": "Consistent hashing ring"
-   }
-  ]
- },
- "sd-sql-nosql": {
-  "read": [
-   {
-    "href": "/docs/software-system-design/sql-vs-nosql",
-    "title": "SQL vs NoSQL: Choose the Update Boundary"
-   },
-   {
-    "href": "/docs/databases/nosql/overview",
-    "title": "NoSQL Databases"
-   }
-  ],
-  "practice": []
- },
- "sd-streams": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/py-fund-prob-27",
-    "title": "Pub/Sub Topic Pattern Dispatcher"
-   },
-   {
-    "href": "/docs/practice-problems/pandas-proc-prob-13",
-    "title": "Time-Window Event Stream Sessionization"
-   }
-  ]
- },
- "sd-time-ids": {
-  "read": [],
-  "practice": []
- },
- "sd-transactions": {
-  "read": [
-   {
-    "href": "/docs/cs-fundamentals/networking-and-distributed-systems",
-    "title": "Networking & Distributed Systems"
-   },
-   {
-    "href": "/docs/software-system-design/transactions-and-isolation",
-    "title": "Transactions, Isolation, and Write Skew"
-   },
-   {
-    "href": "/docs/mlops/gpu-and-distributed-training",
-    "title": "GPU/AI Infrastructure & Distributed Training"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/eval-obs-prob-8",
-    "title": "Compute Distributed Trace Span Duration"
-   },
-   {
-    "href": "/docs/practice-problems/dist-sys-prob-10",
-    "title": "Distributed Concept 10"
-   }
-  ]
- },
- "sp-agent-with-tools": {
-  "read": [
-   {
-    "href": "/docs/context-engineering/dynamic-tool-discovery",
-    "title": "Dynamic Tool Discovery, Semantic Routing & Schema Pruning"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/agent-context-trimming",
-    "title": "Trim Context Without Orphaning Tool Results"
-   },
-   {
-    "href": "/docs/practice-problems/agents-mcp-systems-prob-58",
-    "title": "Generate Agent Function Calling Tool Schema"
-   }
-  ]
- },
- "sp-attention-paper": {
-  "read": [
-   {
-    "href": "/docs/visual-lab/attention-step-through",
-    "title": "Attention Step-Through"
-   },
-   {
-    "href": "/docs/deep-learning/linear-attention-and-state-space-models",
-    "title": "Linear Attention & State-Space Models (Mamba)"
-   },
-   {
-    "href": "/docs/deep-learning/attention-transformers",
-    "title": "Attention and Transformers"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/transformer-prob-9",
-    "title": "Causal Attention Mask"
-   },
-   {
-    "href": "/docs/practice-problems/attn-scaled-dot-product",
-    "title": "Scaled Dot-Product Attention"
-   }
-  ]
- },
- "sp-batched-serving": {
-  "read": [],
-  "practice": []
- },
- "sp-dpo": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/dpo-loss",
-    "title": "Direct Preference Optimization (DPO) Loss"
-   }
-  ]
- },
- "sp-eval-harness": {
-  "read": [
-   {
-    "href": "/docs/llms-genai/evaluation-and-serving",
-    "title": "LLM Evaluation and Serving"
-   },
-   {
-    "href": "/docs/ai-evaluation/llm-rag-agent-evaluation",
-    "title": "LLM, RAG & Agent Evaluation"
-   },
-   {
-    "href": "/docs/mlops/llm-evaluation-and-ragops",
-    "title": "LLM Evaluation & RAGOps"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/coding-eval-regression-harness",
-    "title": "Evaluation Harness With Regression Gate"
-   }
-  ]
- },
- "sp-gpt2": {
-  "read": [],
-  "practice": []
- },
- "sp-lora-fine-tune": {
-  "read": [],
-  "practice": []
- },
- "sp-lora": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/numpy-vec-prob-26",
-    "title": "Vectorized Low-Rank SVD Reconstruction"
-   }
-  ]
- },
- "sp-micrograd": {
-  "read": [
-   {
-    "href": "/docs/build-from-scratch/overview",
-    "title": "Build From Scratch — Overview"
-   },
-   {
-    "href": "/docs/build-from-scratch/roadmap",
-    "title": "Build From Scratch — Roadmap"
-   }
-  ],
-  "practice": []
- },
- "sp-rag-app": {
-  "read": [],
-  "practice": []
- },
- "sp-resnet": {
-  "read": [
-   {
-    "href": "/docs/interpretability/deep-learning-and-llm-interpretability",
-    "title": "Deep Learning & LLM Interpretability"
-   },
-   {
-    "href": "/docs/deep-learning/roadmap",
-    "title": "Deep Learning Roadmap"
-   },
-   {
-    "href": "/docs/interview-prep/deep-learning-training-questions",
-    "title": "Deep Learning Training Interview Questions"
-   }
-  ],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/cv-cnn-prob-26",
-    "title": "ResNet Basic Residual Block Forward Pass"
-   }
-  ]
- },
- "sp-transformer": {
-  "read": [
-   {
-    "href": "/docs/build-from-scratch/overview",
-    "title": "Build From Scratch — Overview"
-   },
-   {
-    "href": "/docs/build-from-scratch/roadmap",
-    "title": "Build From Scratch — Roadmap"
-   }
-  ],
-  "practice": []
- },
- "sp-vit": {
-  "read": [],
-  "practice": [
-   {
-    "href": "/docs/practice-problems/deep-learning-prob-60",
-    "title": "Vision Transformer CLS Token Prepending"
-   },
-   {
-    "href": "/docs/practice-problems/deep-learning-prob-8",
-    "title": "Vision Transformer Patch Projection Dimension Calculator"
-   }
-  ]
- },
- "sp-voice-assistant": {
-  "read": [
-   {
-    "href": "/docs/agents/agentic-coding-assistants",
-    "title": "Agentic Coding Assistants"
-   }
-  ],
-  "practice": []
- },
- "sp-word2vec": {
-  "read": [
-   {
-    "href": "/docs/nlp/word-embeddings",
-    "title": "Word Embeddings"
-   }
-  ],
-  "practice": []
- }
+  "how-an-llm-works": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/foundation-model-internals",
+        "title": "Foundation Model & Transformer Internals"
+      },
+      {
+        "href": "/docs/deep-learning/attention-transformers",
+        "title": "Attention and Transformers"
+      },
+      {
+        "href": "/docs/visual-lab/inference-flow-visualizer",
+        "title": "LLM Inference Flow Visualizer"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/inference-prob-2",
+        "title": "Temperature Scaled Softmax"
+      },
+      {
+        "href": "/docs/practice-problems/tok-bpe-encode",
+        "title": "BPE: Encode a Word With Ranked Merges"
+      }
+    ]
+  },
+  "the-context-window": {
+    "read": [
+      {
+        "href": "/docs/context-engineering/token-budgeting-and-compaction",
+        "title": "Token Budgeting, Sliding Windows & Compaction Strategies"
+      },
+      {
+        "href": "/docs/context-engineering/overview",
+        "title": "Context Architecture & Token Economics"
+      },
+      {
+        "href": "/docs/agents/context-engineering",
+        "title": "Context Engineering"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/llm-app-prob-4",
+        "title": "Token Budget Context Truncation"
+      },
+      {
+        "href": "/docs/practice-problems/llm-app-prob-23",
+        "title": "Sliding Window Conversation Summarizer"
+      }
+    ]
+  },
+  "embeddings-and-rag": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/rag",
+        "title": "Retrieval-Augmented Generation (RAG)"
+      },
+      {
+        "href": "/docs/databases/vector/overview",
+        "title": "Vector Databases"
+      },
+      {
+        "href": "/docs/visual-lab/rag-pipeline-simulator",
+        "title": "RAG Pipeline Simulator"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/vec-search-prob-3",
+        "title": "Cosine Similarity Between Vectors"
+      },
+      {
+        "href": "/docs/practice-problems/rag-assemble-context",
+        "title": "Assemble Context From Retrieved Chunks"
+      }
+    ]
+  },
+  "agent-loop": {
+    "read": [
+      {
+        "href": "/docs/agents/agent-fundamentals",
+        "title": "Agent Fundamentals"
+      },
+      {
+        "href": "/docs/agents/react-agent-production",
+        "title": "ReAct Agents in Production"
+      },
+      {
+        "href": "/docs/visual-lab/agent-execution-graph",
+        "title": "Agent Execution Graph"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-loop",
+        "title": "The Agent Loop"
+      },
+      {
+        "href": "/docs/practice-problems/agent-guardrails",
+        "title": "Guardrails: Loop Detection and Token Budgets"
+      }
+    ]
+  },
+  "tool-calling": {
+    "read": [
+      {
+        "href": "/docs/agents/agent-fundamentals",
+        "title": "Agent Fundamentals"
+      },
+      {
+        "href": "/docs/context-engineering/dynamic-tool-discovery",
+        "title": "Dynamic Tool Discovery, Semantic Routing & Schema Pruning"
+      },
+      {
+        "href": "/docs/llms-genai/calling-the-llm-api",
+        "title": "Calling the LLM API in Practice"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-58",
+        "title": "Generate Agent Function Calling Tool Schema"
+      },
+      {
+        "href": "/docs/practice-problems/agent-parallel-tool-calls",
+        "title": "Parallel Tool Calls With IDs"
+      }
+    ]
+  },
+  "multi-agent": {
+    "read": [
+      {
+        "href": "/docs/agents/multi-agent-systems",
+        "title": "Multi-Agent Systems"
+      },
+      {
+        "href": "/docs/agents/single-vs-multi-agent",
+        "title": "Single-Agent vs Multi-Agent"
+      },
+      {
+        "href": "/docs/agents/a2a/overview",
+        "title": "A2A (Agent-to-Agent)"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-graph-prob-16",
+        "title": "Supervisor Worker Routing Decision"
+      },
+      {
+        "href": "/docs/practice-problems/agent-graph-prob-29",
+        "title": "Synthesize Final Answer From Worker Results"
+      }
+    ]
+  },
+  "mcp-architecture": {
+    "read": [
+      {
+        "href": "/docs/agents/mcp/overview",
+        "title": "Model Context Protocol (MCP)"
+      },
+      {
+        "href": "/docs/agents/mcp/protocol-deep-dive",
+        "title": "MCP Protocol Deep Dive"
+      },
+      {
+        "href": "/docs/atlas/agent-protocols",
+        "title": "Agent Protocols Atlas"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mcp-protocol-router",
+        "title": "MCP Protocol JSON-RPC Tool Router"
+      },
+      {
+        "href": "/docs/practice-problems/mcp-server-tool-handler",
+        "title": "MCP Server Tool Handler"
+      }
+    ]
+  },
+  "mcp-lifecycle": {
+    "read": [
+      {
+        "href": "/docs/agents/mcp/protocol-deep-dive",
+        "title": "MCP Protocol Deep Dive"
+      },
+      {
+        "href": "/docs/agents/mcp/overview",
+        "title": "Model Context Protocol (MCP)"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mcp-client-session",
+        "title": "MCP Client Handshake & Initialization"
+      },
+      {
+        "href": "/docs/practice-problems/mcp-core-prob-11",
+        "title": "MCP Session Lifecycle State Transition"
+      }
+    ]
+  },
+  "mcp-primitives": {
+    "read": [
+      {
+        "href": "/docs/agents/mcp/overview",
+        "title": "Model Context Protocol (MCP)"
+      },
+      {
+        "href": "/docs/agents/mcp/protocol-deep-dive",
+        "title": "MCP Protocol Deep Dive"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-17",
+        "title": "Parse an MCP Resource URI"
+      },
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-31",
+        "title": "Render an MCP Prompt Template"
+      }
+    ]
+  },
+  "memory-types": {
+    "read": [
+      {
+        "href": "/docs/context-engineering/external-memory-and-persistence",
+        "title": "External Memory, Hierarchical Recall & KV Cache Optimization"
+      },
+      {
+        "href": "/docs/harness-engineering/state-continuity-and-memory",
+        "title": "State, Continuity & Memory Compaction"
+      },
+      {
+        "href": "/docs/agents/context-engineering",
+        "title": "Context Engineering"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/memory-prob-11",
+        "title": "Hierarchical memory (short/long-term split)"
+      },
+      {
+        "href": "/docs/practice-problems/memory-prob-4",
+        "title": "Episodic memory store/retrieve (recency-weighted)"
+      }
+    ]
+  },
+  "memory-pipeline": {
+    "read": [
+      {
+        "href": "/docs/context-engineering/external-memory-and-persistence",
+        "title": "External Memory, Hierarchical Recall & KV Cache Optimization"
+      },
+      {
+        "href": "/docs/harness-engineering/state-continuity-and-memory",
+        "title": "State, Continuity & Memory Compaction"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/memory-prob-10",
+        "title": "Memory deduplication"
+      },
+      {
+        "href": "/docs/practice-problems/agent-memory-recall",
+        "title": "Long-Term Memory Recall"
+      }
+    ]
+  },
+  "react-planning": {
+    "read": [
+      {
+        "href": "/docs/agents/react-agent-production",
+        "title": "ReAct Agents in Production"
+      },
+      {
+        "href": "/docs/agents/plan-and-execute",
+        "title": "Plan-and-Execute"
+      },
+      {
+        "href": "/docs/agents/agent-architectures",
+        "title": "Agent Architectures"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/react-agent-loop",
+        "title": "ReAct Agent Execution Loop"
+      },
+      {
+        "href": "/docs/practice-problems/agent-plan-and-execute",
+        "title": "Plan-and-Execute With Dependencies"
+      }
+    ]
+  },
+  "reflection-routing": {
+    "read": [
+      {
+        "href": "/docs/agents/reflection-self-critique",
+        "title": "Reflection and Self-Critique"
+      },
+      {
+        "href": "/docs/agents/routing-and-supervisor",
+        "title": "Routing and the Supervisor Pattern"
+      },
+      {
+        "href": "/docs/agents/loops-and-graphs",
+        "title": "Loops and Graphs"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-graph-prob-20",
+        "title": "Fan-In Aggregation of Parallel Branch Results"
+      },
+      {
+        "href": "/docs/practice-problems/agent-graph-prob-16",
+        "title": "Supervisor Worker Routing Decision"
+      }
+    ]
+  },
+  "guardrails-hitl": {
+    "read": [
+      {
+        "href": "/docs/ai-security/owasp-llm-top-10-and-prompt-attacks",
+        "title": "OWASP LLM Top 10 & Prompt Attacks"
+      },
+      {
+        "href": "/docs/harness-engineering/harness-architecture",
+        "title": "Harness Architecture & Sandboxing"
+      },
+      {
+        "href": "/docs/harness-engineering/verification-loops",
+        "title": "The 3-Layer Verification Engine"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-guardrails",
+        "title": "Guardrails: Loop Detection and Token Budgets"
+      },
+      {
+        "href": "/docs/practice-problems/agent-loop-prob-22",
+        "title": "Human Approval Gate"
+      }
+    ]
+  },
+  "aiops-anomaly": {
+    "read": [
+      {
+        "href": "/docs/machine-learning/anomaly-detection",
+        "title": "Anomaly Detection: Isolation Forest, LOF & One-Class SVM"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-26",
+        "title": "Correlate Metric Anomaly With Deploy Event"
+      },
+      {
+        "href": "/docs/practice-problems/pandas-proc-prob-5",
+        "title": "Vectorized Outlier Clipping via Rolling Bands"
+      }
+    ]
+  },
+  "aiops-correlation": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-19",
+        "title": "Alert Deduplication by Fingerprint"
+      },
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-26",
+        "title": "Correlate Metric Anomaly With Deploy Event"
+      }
+    ]
+  },
+  "aiops-feedback": {
+    "read": [],
+    "practice": []
+  },
+  "aiops-ingestion": {
+    "read": [],
+    "practice": []
+  },
+  "aiops-normalization": {
+    "read": [],
+    "practice": []
+  },
+  "aiops-overview": {
+    "read": [],
+    "practice": []
+  },
+  "aiops-prediction": {
+    "read": [
+      {
+        "href": "/docs/machine-learning/time-series-forecasting",
+        "title": "Time Series Forecasting: ARIMA, SARIMA & Prophet"
+      },
+      {
+        "href": "/docs/software-system-design/capacity-estimation",
+        "title": "Back-of-Envelope Capacity Estimation"
+      }
+    ],
+    "practice": []
+  },
+  "aiops-rca": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-26",
+        "title": "Correlate Metric Anomaly With Deploy Event"
+      }
+    ]
+  },
+  "aiops-remediation": {
+    "read": [],
+    "practice": []
+  },
+  "ar-http-requests": {
+    "read": [
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/rest",
+        "title": "REST and Conditional Resource Updates"
+      },
+      {
+        "href": "/docs/software-system-design/idempotency",
+        "title": "Idempotency and Durable Operation Identity"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/idempotent-refunds",
+        "title": "Retries Refund Twice"
+      },
+      {
+        "href": "/docs/practice-problems/coding-idempotent-tool",
+        "title": "Idempotent Tool Call Wrapper"
+      }
+    ]
+  },
+  "ar-http-status-headers": {
+    "read": [
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/rest",
+        "title": "REST and Conditional Resource Updates"
+      },
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      }
+    ],
+    "practice": []
+  },
+  "ar-http-versions": {
+    "read": [],
+    "practice": []
+  },
+  "ar-https-tls": {
+    "read": [],
+    "practice": []
+  },
+  "ar-micro-communication": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/communication",
+        "title": "Communication and Delivery Guarantees"
+      },
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      },
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      }
+    ],
+    "practice": []
+  },
+  "ar-micro-foundations": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/microservices-vs-monolith",
+        "title": "Microservices and Modular Monolith Boundaries"
+      },
+      {
+        "href": "/docs/software-system-design/data",
+        "title": "Data Ownership and Consistency"
+      }
+    ],
+    "practice": []
+  },
+  "ar-micro-infrastructure": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      },
+      {
+        "href": "/docs/software-system-design/service-discovery",
+        "title": "Service Discovery and Endpoint Freshness"
+      }
+    ],
+    "practice": []
+  },
+  "ar-micro-observability": {
+    "read": [
+      {
+        "href": "/docs/mlops/observability",
+        "title": "Observability"
+      },
+      {
+        "href": "/docs/software-system-design/observability",
+        "title": "Observability From User Outcomes to Causal Evidence"
+      },
+      {
+        "href": "/docs/agent-observability/opentelemetry-and-distributed-tracing",
+        "title": "OpenTelemetry Spans, Trace Trees & Agent Execution Graphs"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-8",
+        "title": "Compute Distributed Trace Span Duration"
+      },
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-9",
+        "title": "Aggregate Trace Spans Into a Tree"
+      }
+    ]
+  },
+  "ar-pat-bff-strangler": {
+    "read": [],
+    "practice": []
+  },
+  "ar-pat-circuit-bulkhead": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/circuit-breakers",
+        "title": "Circuit Breakers and Controlled Recovery Probes"
+      },
+      {
+        "href": "/docs/mlops/production-reliability",
+        "title": "Production Reliability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-6",
+        "title": "Circuit Breaker State Transition"
+      }
+    ]
+  },
+  "ar-pat-cqrs-es": {
+    "read": [],
+    "practice": []
+  },
+  "ar-pat-eda-microkernel": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/publish-subscribe",
+        "title": "Publish/Subscribe and Independent Consumer Progress"
+      },
+      {
+        "href": "/docs/software-system-design/kafka-and-event-streaming",
+        "title": "Kafka Logs, Offsets, and Processing Boundaries"
+      }
+    ],
+    "practice": []
+  },
+  "ar-pat-outbox": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/sagas-and-outbox",
+        "title": "Sagas, Compensation, and the Transactional Outbox"
+      },
+      {
+        "href": "/docs/software-system-design/delivery-guarantees",
+        "title": "Delivery Guarantees and Exactly-Once Effects"
+      },
+      {
+        "href": "/docs/software-system-design/idempotency",
+        "title": "Idempotency and Durable Operation Identity"
+      }
+    ],
+    "practice": []
+  },
+  "ar-pat-retry-sidecar": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/retries-and-backoff",
+        "title": "Retries, Backoff, Jitter, and Attempt Budgets"
+      },
+      {
+        "href": "/docs/mlops/production-reliability",
+        "title": "Production Reliability"
+      },
+      {
+        "href": "/docs/llms-genai/calling-the-llm-api",
+        "title": "Calling the LLM API in Practice"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/coding-retry-backoff-jitter",
+        "title": "Exponential Backoff With Full Jitter"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-27",
+        "title": "Exponential Backoff With Capped Jitter"
+      }
+    ]
+  },
+  "ar-pat-saga": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/sagas-and-outbox",
+        "title": "Sagas, Compensation, and the Transactional Outbox"
+      }
+    ],
+    "practice": []
+  },
+  "ar-pat-structure": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/microservices-vs-monolith",
+        "title": "Microservices and Modular Monolith Boundaries"
+      }
+    ],
+    "practice": []
+  },
+  "ar-rest-constraints": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/rest",
+        "title": "REST and Conditional Resource Updates"
+      },
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      }
+    ],
+    "practice": []
+  },
+  "ar-rest-design": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/rest",
+        "title": "REST and Conditional Resource Updates"
+      },
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-38",
+        "title": "Cursor-Based Pagination for an MCP Tool List"
+      },
+      {
+        "href": "/docs/practice-problems/mcp-adv-prob-22",
+        "title": "Detect Breaking Changes Between Schema Versions"
+      }
+    ]
+  },
+  "ar-rest-security": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/security-and-authentication",
+        "title": "Security, Authentication, and Resource Authorization"
+      },
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/idempotency",
+        "title": "Idempotency and Durable Operation Identity"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/idempotent-refunds",
+        "title": "Retries Refund Twice"
+      },
+      {
+        "href": "/docs/practice-problems/security-prob-17",
+        "title": "Validate Session Token Not Expired"
+      }
+    ]
+  },
+  "ar-tcp-congestion": {
+    "read": [],
+    "practice": []
+  },
+  "ar-tcp-handshake": {
+    "read": [],
+    "practice": []
+  },
+  "ar-tcp-ports-udp": {
+    "read": [],
+    "practice": []
+  },
+  "ar-tcp-reliability": {
+    "read": [],
+    "practice": []
+  },
+  "az-ai-search": {
+    "read": [
+      {
+        "href": "/docs/search-ranking-recommendations/semantic-and-hybrid-search",
+        "title": "Semantic & Hybrid Search"
+      },
+      {
+        "href": "/docs/databases/vector/overview",
+        "title": "Vector Databases"
+      },
+      {
+        "href": "/docs/search-ranking-recommendations/bm25",
+        "title": "BM25: Term Saturation & Length Normalization"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-13",
+        "title": "Hybrid Search Score Fusion"
+      },
+      {
+        "href": "/docs/practice-problems/vec-search-prob-7",
+        "title": "Build an Inverted Index"
+      }
+    ]
+  },
+  "az-aks": {
+    "read": [
+      {
+        "href": "/docs/mlops/kubernetes",
+        "title": "Kubernetes"
+      },
+      {
+        "href": "/docs/cli-reference/kubectl-command-reference",
+        "title": "kubectl Command Reference"
+      },
+      {
+        "href": "/docs/mlops/cloud-model-deployment",
+        "title": "Deploying Models on AWS & Azure"
+      }
+    ],
+    "practice": []
+  },
+  "az-app-gateway": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      }
+    ],
+    "practice": []
+  },
+  "az-app-service": {
+    "read": [],
+    "practice": []
+  },
+  "az-blob": {
+    "read": [],
+    "practice": []
+  },
+  "az-container-apps": {
+    "read": [
+      {
+        "href": "/docs/mlops/cloud-model-deployment",
+        "title": "Deploying Models on AWS & Azure"
+      },
+      {
+        "href": "/docs/mlops/containers",
+        "title": "Containers"
+      }
+    ],
+    "practice": []
+  },
+  "az-cosmos": {
+    "read": [
+      {
+        "href": "/docs/databases/nosql/overview",
+        "title": "NoSQL Databases"
+      },
+      {
+        "href": "/docs/software-system-design/consistency-models",
+        "title": "Consistency Models and Allowed Histories"
+      },
+      {
+        "href": "/docs/software-system-design/sharding",
+        "title": "Sharding and Data Ownership"
+      }
+    ],
+    "practice": []
+  },
+  "az-data-factory": {
+    "read": [],
+    "practice": []
+  },
+  "az-data-lake": {
+    "read": [],
+    "practice": []
+  },
+  "az-databricks-fabric": {
+    "read": [
+      {
+        "href": "/docs/mlops/data-engineering-and-versioning",
+        "title": "Data Engineering & Versioning"
+      },
+      {
+        "href": "/docs/mlops/big-data-and-analytics",
+        "title": "Big Data & Analytics"
+      }
+    ],
+    "practice": []
+  },
+  "az-defender-sentinel": {
+    "read": [],
+    "practice": []
+  },
+  "az-disks": {
+    "read": [],
+    "practice": []
+  },
+  "az-entra": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/security-and-authentication",
+        "title": "Security, Authentication, and Resource Authorization"
+      },
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      }
+    ],
+    "practice": []
+  },
+  "az-event-hubs": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/kafka-and-event-streaming",
+        "title": "Kafka Logs, Offsets, and Processing Boundaries"
+      },
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      }
+    ],
+    "practice": []
+  },
+  "az-files": {
+    "read": [],
+    "practice": []
+  },
+  "az-firewall-hybrid": {
+    "read": [],
+    "practice": []
+  },
+  "az-foundry": {
+    "read": [],
+    "practice": []
+  },
+  "az-front-door": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      },
+      {
+        "href": "/docs/software-system-design/multi-region-design",
+        "title": "Multi-Region Ownership, Latency, and Failover"
+      }
+    ],
+    "practice": []
+  },
+  "az-functions": {
+    "read": [],
+    "practice": []
+  },
+  "az-key-vault": {
+    "read": [
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      }
+    ],
+    "practice": []
+  },
+  "az-load-balancer": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/load-balancing",
+        "title": "Load Balancing, Algorithms, and Health Checks"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-23",
+        "title": "Health Check Failure Debouncing"
+      }
+    ]
+  },
+  "az-monitor-policy-backup": {
+    "read": [],
+    "practice": []
+  },
+  "az-postgres-mysql": {
+    "read": [
+      {
+        "href": "/docs/databases/relational/postgresql",
+        "title": "PostgreSQL"
+      },
+      {
+        "href": "/docs/databases/relational/overview",
+        "title": "Relational Databases (MySQL, Postgres)"
+      },
+      {
+        "href": "/docs/software-system-design/replication",
+        "title": "Replication, Acknowledgement, and Failover"
+      }
+    ],
+    "practice": []
+  },
+  "az-redis": {
+    "read": [
+      {
+        "href": "/docs/mlops/caching-strategies",
+        "title": "Caching Strategies & Redis Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/caching-and-invalidation",
+        "title": "Caching Strategies and Invalidation Races"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-49",
+        "title": "Time-To-Live (TTL) Cache Simulator"
+      }
+    ]
+  },
+  "az-sql": {
+    "read": [
+      {
+        "href": "/docs/databases/relational/overview",
+        "title": "Relational Databases (MySQL, Postgres)"
+      },
+      {
+        "href": "/docs/software-system-design/transactions-and-isolation",
+        "title": "Transactions, Isolation, and Write Skew"
+      },
+      {
+        "href": "/docs/software-system-design/replication",
+        "title": "Replication, Acknowledgement, and Failover"
+      }
+    ],
+    "practice": []
+  },
+  "az-vm": {
+    "read": [],
+    "practice": []
+  },
+  "az-vnet": {
+    "read": [],
+    "practice": []
+  },
+  "azure-ai-search": {
+    "read": [
+      {
+        "href": "/docs/search-ranking-recommendations/semantic-and-hybrid-search",
+        "title": "Semantic & Hybrid Search"
+      },
+      {
+        "href": "/docs/llms-genai/rag",
+        "title": "Retrieval-Augmented Generation (RAG)"
+      },
+      {
+        "href": "/docs/visual-lab/rag-pipeline-simulator",
+        "title": "RAG Pipeline Simulator"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/rag-hybrid-fusion",
+        "title": "Hybrid Retrieval With Score Normalisation"
+      },
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-6",
+        "title": "Filtered Vector Search With a Metadata Tag"
+      }
+    ]
+  },
+  "azure-compute": {
+    "read": [
+      {
+        "href": "/docs/mlops/cloud-model-deployment",
+        "title": "Deploying Models on AWS & Azure"
+      },
+      {
+        "href": "/docs/mlops/cloud-computing",
+        "title": "Cloud Computing for ML"
+      },
+      {
+        "href": "/docs/mlops/kubernetes",
+        "title": "Kubernetes"
+      }
+    ],
+    "practice": []
+  },
+  "azure-data": {
+    "read": [
+      {
+        "href": "/docs/databases/overview",
+        "title": "Databases Overview"
+      },
+      {
+        "href": "/docs/databases/nosql/overview",
+        "title": "NoSQL Databases"
+      },
+      {
+        "href": "/docs/mlops/caching-strategies",
+        "title": "Caching Strategies & Redis Patterns"
+      }
+    ],
+    "practice": []
+  },
+  "azure-messaging": {
+    "read": [
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      },
+      {
+        "href": "/docs/software-system-design/message-queues",
+        "title": "Message Queues and Worker Acknowledgements"
+      },
+      {
+        "href": "/docs/software-system-design/publish-subscribe",
+        "title": "Publish/Subscribe and Independent Consumer Progress"
+      }
+    ],
+    "practice": []
+  },
+  "azure-observability": {
+    "read": [
+      {
+        "href": "/docs/agent-observability/overview",
+        "title": "Agent Observability Architecture & Production Telemetry"
+      },
+      {
+        "href": "/docs/agent-observability/opentelemetry-and-distributed-tracing",
+        "title": "OpenTelemetry Spans, Trace Trees & Agent Execution Graphs"
+      },
+      {
+        "href": "/docs/agent-observability/token-and-cost-attribution",
+        "title": "Token Accounting, Cost Attribution & Latency Profiling"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-9",
+        "title": "Aggregate Trace Spans Into a Tree"
+      },
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-13",
+        "title": "Compute Real Token Usage Cost Attribution by User"
+      }
+    ]
+  },
+  "azure-openai": {
+    "read": [
+      {
+        "href": "/docs/mlops/cloud-model-deployment",
+        "title": "Deploying Models on AWS & Azure"
+      },
+      {
+        "href": "/docs/llms-genai/calling-the-llm-api",
+        "title": "Calling the LLM API in Practice"
+      },
+      {
+        "href": "/docs/mlops/llm-hosting-and-serving-patterns",
+        "title": "LLM Hosting, Serving Patterns & LLMOps Monitoring"
+      }
+    ],
+    "practice": []
+  },
+  "azure-security": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/security-and-authentication",
+        "title": "Security, Authentication, and Resource Authorization"
+      },
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      },
+      {
+        "href": "/docs/ai-security/owasp-llm-top-10-and-prompt-attacks",
+        "title": "OWASP LLM Top 10 & Prompt Attacks"
+      }
+    ],
+    "practice": []
+  },
+  "ds-arrays": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-12",
+        "title": "Product of Array Except Self"
+      },
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-35",
+        "title": "Matrix Spiral Traversal"
+      }
+    ]
+  },
+  "ds-backtracking": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-40",
+        "title": "Word Search (Backtracking on Grid)"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-32",
+        "title": "Path Sum II (All Paths)"
+      }
+    ]
+  },
+  "ds-balanced-trees": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-21",
+        "title": "Balanced Binary Tree"
+      },
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-15",
+        "title": "B-tree node split concept"
+      }
+    ]
+  },
+  "ds-big-o": {
+    "read": [
+      {
+        "href": "/docs/mathematics-for-ai/algorithms-data-structures",
+        "title": "Algorithms & Data Structures for AI"
+      }
+    ],
+    "practice": []
+  },
+  "ds-binary-search": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-4",
+        "title": "Binary Search"
+      },
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-29",
+        "title": "Split Array Largest Sum"
+      }
+    ]
+  },
+  "ds-binary-trees": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-10",
+        "title": "Binary Tree Level Order Traversal"
+      },
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-5",
+        "title": "Binary Tree Inorder Traversal (Iterative)"
+      }
+    ]
+  },
+  "ds-bits": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/lone-number",
+        "title": "The Lone Number"
+      },
+      {
+        "href": "/docs/practice-problems/two-lone-numbers",
+        "title": "The Two Lone Numbers"
+      }
+    ]
+  },
+  "ds-bst": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/validate-bst",
+        "title": "Validate a Binary Search Tree"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-12",
+        "title": "Range Sum of BST"
+      }
+    ]
+  },
+  "ds-divide-conquer": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-24",
+        "title": "Median of Two Sorted Arrays"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-36",
+        "title": "Sort Linked List (Merge Sort)"
+      }
+    ]
+  },
+  "ds-dp-classics": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/dp-greedy-prob-14",
+        "title": "Longest Common Subsequence"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-34",
+        "title": "0/1 Knapsack"
+      }
+    ]
+  },
+  "ds-dp-foundations": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-4",
+        "title": "Climbing Stairs"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-9",
+        "title": "House Robber"
+      }
+    ]
+  },
+  "ds-dp-patterns": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/dp-greedy-prob-11",
+        "title": "Unique Paths II (Grid with Obstacles)"
+      },
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-30",
+        "title": "Travelling Salesperson Problem: Held-Karp DP"
+      }
+    ]
+  },
+  "ds-fast-slow": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-4",
+        "title": "Linked List Cycle Detection"
+      },
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-7",
+        "title": "Find Middle Node of Linked List"
+      }
+    ]
+  },
+  "ds-graph-advanced": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-24",
+        "title": "Critical Connections in a Network (Bridges)"
+      },
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-23",
+        "title": "Strongly Connected Components (Kosaraju)"
+      }
+    ]
+  },
+  "ds-graph-basics": {
+    "read": [
+      {
+        "href": "/docs/visual-lab/graph-tree-traversal",
+        "title": "Graph &amp; Tree Traversal, Step by Step"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/shortest-path-bfs",
+        "title": "Shortest Path in an Unweighted Graph"
+      },
+      {
+        "href": "/docs/practice-problems/count-islands",
+        "title": "Count Islands (Connected Components)"
+      }
+    ]
+  },
+  "ds-greedy": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/dp-greedy-prob-18",
+        "title": "Non-overlapping Intervals"
+      },
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-55",
+        "title": "Huffman Optimal Prefix Codebook Generator"
+      }
+    ]
+  },
+  "ds-hash-patterns": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-1",
+        "title": "Two Sum"
+      },
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-11",
+        "title": "Group Anagrams"
+      }
+    ]
+  },
+  "ds-hash-tables": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-16",
+        "title": "Hash map with chaining (collision handling)"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-30",
+        "title": "Design HashMap"
+      }
+    ]
+  },
+  "ds-heaps": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-9",
+        "title": "Min-heap push/pop"
+      },
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-28",
+        "title": "K-th Largest Element with Min-Heap"
+      }
+    ]
+  },
+  "ds-linked-lists": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-1",
+        "title": "Reverse a Singly Linked List"
+      },
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-19",
+        "title": "Swap Nodes in Pairs in Singly Linked List"
+      }
+    ]
+  },
+  "ds-number-toolkit": {
+    "read": [],
+    "practice": []
+  },
+  "ds-pattern-matching": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-47",
+        "title": "Rolling Hash Substring Search (Rabin-Karp)"
+      }
+    ]
+  },
+  "ds-prefix-sums": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-6",
+        "title": "Compute Cumulative Prefix Sum"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-14",
+        "title": "Maximum Subarray (Kadane's Algorithm)"
+      }
+    ]
+  },
+  "ds-queues": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-38",
+        "title": "Circular Ring Buffer Simulator"
+      },
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-30",
+        "title": "Sliding Window Maximum with Monotonic Deque"
+      }
+    ]
+  },
+  "ds-range-trees": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-3",
+        "title": "Segment tree range sum query"
+      },
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-5",
+        "title": "Fenwick tree (BIT) prefix sum"
+      }
+    ]
+  },
+  "ds-recursion": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-19",
+        "title": "Recursive Nested List Depth"
+      },
+      {
+        "href": "/docs/practice-problems/tree-bs-prob-1",
+        "title": "Maximum Depth of Binary Tree"
+      }
+    ]
+  },
+  "ds-shortest-paths": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-15",
+        "title": "Dijkstra's Single-Source Shortest Paths"
+      },
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-48",
+        "title": "Cheapest Flights Within K Stops (Bellman-Ford)"
+      }
+    ]
+  },
+  "ds-sorting-comparison": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-36",
+        "title": "Sort Linked List (Merge Sort)"
+      },
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-16",
+        "title": "Sort Colors (Dutch National Flag)"
+      }
+    ]
+  },
+  "ds-sorting-linear": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-20",
+        "title": "Radix sort (integer keys)"
+      }
+    ]
+  },
+  "ds-stacks": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ll-queue-prob-2",
+        "title": "Valid Parentheses"
+      },
+      {
+        "href": "/docs/practice-problems/daily-temperatures",
+        "title": "Daily Temperatures"
+      }
+    ]
+  },
+  "ds-strings": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-6",
+        "title": "Valid Palindrome"
+      },
+      {
+        "href": "/docs/practice-problems/arr-hash-prob-3",
+        "title": "Valid Anagram"
+      }
+    ]
+  },
+  "ds-topo-sort": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-12",
+        "title": "Course Schedule II: Topological Order Recovery"
+      },
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-11",
+        "title": "Course Schedule: Cycle Detection in Directed Graph"
+      }
+    ]
+  },
+  "ds-tries": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-1",
+        "title": "Trie insert and search"
+      },
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-2",
+        "title": "Trie prefix completion"
+      }
+    ]
+  },
+  "ds-two-pointers": {
+    "read": [
+      {
+        "href": "/docs/visual-lab/two-pointers-sliding-window",
+        "title": "Two Pointers & Sliding Window, Step by Step"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/pair-with-target-sum",
+        "title": "Pair With Target Sum"
+      },
+      {
+        "href": "/docs/practice-problems/longest-unique-run",
+        "title": "Longest Run of Unique Characters"
+      }
+    ]
+  },
+  "ds-union-find-mst": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-12",
+        "title": "Union-find with path compression"
+      },
+      {
+        "href": "/docs/practice-problems/graph-algo-prob-10",
+        "title": "Kruskal's Minimum Spanning Tree Weight"
+      }
+    ]
+  },
+  "dv-ai-devops": {
+    "read": [],
+    "practice": []
+  },
+  "dv-ansible": {
+    "read": [],
+    "practice": []
+  },
+  "dv-artifacts": {
+    "read": [
+      {
+        "href": "/docs/mlops/containers",
+        "title": "Containers"
+      },
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      },
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      }
+    ],
+    "practice": []
+  },
+  "dv-bluegreen-canary": {
+    "read": [
+      {
+        "href": "/docs/mlops/deployment-strategies",
+        "title": "Deployment Strategies"
+      },
+      {
+        "href": "/docs/software-system-design/deployment-strategies",
+        "title": "Deployment Strategies and Reversible Changes"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-12",
+        "title": "Blue-Green Deployment Traffic Cutover Check"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-3",
+        "title": "Canary Rollout Traffic Assignment"
+      }
+    ]
+  },
+  "dv-ci-pipeline": {
+    "read": [
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      },
+      {
+        "href": "/docs/mlops/engineering-foundations",
+        "title": "Engineering Foundations for ML"
+      },
+      {
+        "href": "/docs/mlops/ml-and-llm-testing",
+        "title": "ML & LLM Testing"
+      }
+    ],
+    "practice": []
+  },
+  "dv-cloud-iam": {
+    "read": [
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      },
+      {
+        "href": "/docs/cli-reference/cloud-cli-aws-azure-gcp",
+        "title": "Cloud CLIs: AWS, Azure, GCP"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-27",
+        "title": "Least-Privilege Capability Set Check"
+      },
+      {
+        "href": "/docs/practice-problems/security-prob-18",
+        "title": "Role-Based Access Control Check"
+      }
+    ]
+  },
+  "dv-cloud-network": {
+    "read": [],
+    "practice": []
+  },
+  "dv-deploy-strategies": {
+    "read": [
+      {
+        "href": "/docs/mlops/deployment-strategies",
+        "title": "Deployment Strategies"
+      },
+      {
+        "href": "/docs/software-system-design/deployment-strategies",
+        "title": "Deployment Strategies and Reversible Changes"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-3",
+        "title": "Canary Rollout Traffic Assignment"
+      },
+      {
+        "href": "/docs/practice-problems/production-prob-20",
+        "title": "Canary Deployment Error Budget Burn Rate"
+      }
+    ]
+  },
+  "dv-docker": {
+    "read": [
+      {
+        "href": "/docs/mlops/containers",
+        "title": "Containers"
+      },
+      {
+        "href": "/docs/cli-reference/docker-and-compose",
+        "title": "Docker & Compose"
+      }
+    ],
+    "practice": []
+  },
+  "dv-git-branching": {
+    "read": [],
+    "practice": []
+  },
+  "dv-gitops": {
+    "read": [
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      },
+      {
+        "href": "/docs/mlops/kubernetes",
+        "title": "Kubernetes"
+      }
+    ],
+    "practice": []
+  },
+  "dv-iac-state": {
+    "read": [
+      {
+        "href": "/docs/mlops/infrastructure-as-code",
+        "title": "Infrastructure as Code"
+      },
+      {
+        "href": "/docs/cli-reference/terraform-command-reference",
+        "title": "Terraform Command Reference"
+      }
+    ],
+    "practice": []
+  },
+  "dv-k8s-traffic": {
+    "read": [
+      {
+        "href": "/docs/mlops/kubernetes",
+        "title": "Kubernetes"
+      },
+      {
+        "href": "/docs/cli-reference/kubectl-command-reference",
+        "title": "kubectl Command Reference"
+      },
+      {
+        "href": "/docs/software-system-design/service-discovery",
+        "title": "Service Discovery and Endpoint Freshness"
+      }
+    ],
+    "practice": []
+  },
+  "dv-kubernetes": {
+    "read": [
+      {
+        "href": "/docs/mlops/kubernetes",
+        "title": "Kubernetes"
+      },
+      {
+        "href": "/docs/cli-reference/kubectl-command-reference",
+        "title": "kubectl Command Reference"
+      }
+    ],
+    "practice": []
+  },
+  "dv-observability": {
+    "read": [
+      {
+        "href": "/docs/mlops/observability",
+        "title": "Observability"
+      },
+      {
+        "href": "/docs/software-system-design/observability",
+        "title": "Observability From User Outcomes to Causal Evidence"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-4",
+        "title": "Structured Log Line Formatting"
+      },
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-8",
+        "title": "Compute Distributed Trace Span Duration"
+      }
+    ]
+  },
+  "dv-platform-idp": {
+    "read": [],
+    "practice": []
+  },
+  "dv-pull-requests": {
+    "read": [],
+    "practice": []
+  },
+  "dv-repo-security": {
+    "read": [
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-6",
+        "title": "Scan Text for API-Key-Shaped Secrets"
+      }
+    ]
+  },
+  "dv-secrets": {
+    "read": [
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      },
+      {
+        "href": "/docs/software-system-design/security-and-authentication",
+        "title": "Security, Authentication, and Resource Authorization"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-6",
+        "title": "Scan Text for API-Key-Shaped Secrets"
+      }
+    ]
+  },
+  "dv-security-gates": {
+    "read": [
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      },
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-26",
+        "title": "Detect Stale Security-Patched Dependency"
+      },
+      {
+        "href": "/docs/practice-problems/security-prob-12",
+        "title": "Check Dependency Version Is Pinned"
+      }
+    ]
+  },
+  "dv-slo-chaos": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/availability-and-slos",
+        "title": "Availability, SLOs, and Error Budgets"
+      },
+      {
+        "href": "/docs/mlops/observability",
+        "title": "Observability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-20",
+        "title": "Canary Deployment Error Budget Burn Rate"
+      },
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-28",
+        "title": "Compute Real Uptime SLA Percentage"
+      }
+    ]
+  },
+  "dv-supply-chain": {
+    "read": [
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      },
+      {
+        "href": "/docs/ai-security/model-and-data-attacks",
+        "title": "Model & Data Attacks"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-12",
+        "title": "Check Dependency Version Is Pinned"
+      },
+      {
+        "href": "/docs/practice-problems/security-prob-26",
+        "title": "Detect Stale Security-Patched Dependency"
+      }
+    ]
+  },
+  "dv-terraform": {
+    "read": [
+      {
+        "href": "/docs/mlops/infrastructure-as-code",
+        "title": "Infrastructure as Code"
+      },
+      {
+        "href": "/docs/cli-reference/terraform-command-reference",
+        "title": "Terraform Command Reference"
+      }
+    ],
+    "practice": []
+  },
+  "enterprise-agent": {
+    "read": [
+      {
+        "href": "/docs/agents/agent-architectures",
+        "title": "Agent Architectures"
+      },
+      {
+        "href": "/docs/agent-observability/overview",
+        "title": "Agent Observability Architecture & Production Telemetry"
+      },
+      {
+        "href": "/docs/mlops/production-reliability",
+        "title": "Production Reliability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/design-challenge-support-agent",
+        "title": "System Design: A Support Agent That Can Actually Take Actions"
+      },
+      {
+        "href": "/docs/practice-problems/agent-capstone",
+        "title": "Capstone: A Production Agent Loop"
+      }
+    ]
+  },
+  "foundry-agent-service": {
+    "read": [
+      {
+        "href": "/docs/agents/agent-fundamentals",
+        "title": "Agent Fundamentals"
+      },
+      {
+        "href": "/docs/agents/react-agent-production",
+        "title": "ReAct Agents in Production"
+      },
+      {
+        "href": "/docs/frameworks/llm-agent-frameworks",
+        "title": "LLM / Agent Frameworks"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-loop",
+        "title": "The Agent Loop"
+      },
+      {
+        "href": "/docs/practice-problems/react-agent-loop",
+        "title": "ReAct Agent Execution Loop"
+      }
+    ]
+  },
+  "mlops-cicd-ct": {
+    "read": [
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      },
+      {
+        "href": "/docs/mlops/deployment-strategies",
+        "title": "Deployment Strategies"
+      },
+      {
+        "href": "/docs/mlops/ml-and-llm-testing",
+        "title": "ML & LLM Testing"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-3",
+        "title": "Canary Rollout Traffic Assignment"
+      },
+      {
+        "href": "/docs/practice-problems/production-prob-29",
+        "title": "Shadow Traffic Comparison Divergence Rate"
+      }
+    ]
+  },
+  "mlops-drift": {
+    "read": [
+      {
+        "href": "/docs/mlops/monitoring-and-drift",
+        "title": "Monitoring & Drift Detection"
+      },
+      {
+        "href": "/docs/mlops/observability",
+        "title": "Observability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-1",
+        "title": "Population Stability Index (PSI) for Drift Detection"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-29",
+        "title": "Page-Hinkley Concept Drift Statistic Update"
+      }
+    ]
+  },
+  "mlops-experiments": {
+    "read": [
+      {
+        "href": "/docs/mlops/experiment-tracking",
+        "title": "Experiment Tracking"
+      },
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      }
+    ],
+    "practice": []
+  },
+  "mlops-in-aiops": {
+    "read": [
+      {
+        "href": "/docs/mlops/overview",
+        "title": "MLOps Overview"
+      },
+      {
+        "href": "/docs/mlops/monitoring-and-drift",
+        "title": "Monitoring & Drift Detection"
+      },
+      {
+        "href": "/docs/mlops/cicd-and-ml-cicd",
+        "title": "CI/CD & ML CI/CD"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-2",
+        "title": "Model Retraining Staleness Check"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-1",
+        "title": "Population Stability Index (PSI) for Drift Detection"
+      }
+    ]
+  },
+  "mlops-overview": {
+    "read": [
+      {
+        "href": "/docs/mlops/overview",
+        "title": "MLOps Overview"
+      },
+      {
+        "href": "/docs/mlops/mlops-architecture-and-roadmap",
+        "title": "The Full MLOps Architecture, Priority Stack & Learning Path"
+      },
+      {
+        "href": "/docs/mlops/engineering-foundations",
+        "title": "Engineering Foundations for ML"
+      }
+    ],
+    "practice": []
+  },
+  "mlops-registry": {
+    "read": [
+      {
+        "href": "/docs/mlops/feature-stores-and-model-registry",
+        "title": "Feature Stores & Model Registry"
+      },
+      {
+        "href": "/docs/mlops/legal-licensing-and-governance",
+        "title": "Legal, Licensing & Governance"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-11",
+        "title": "Semantic Version Comparison for Model Registry"
+      }
+    ]
+  },
+  "mlops-serving": {
+    "read": [
+      {
+        "href": "/docs/mlops/model-serving",
+        "title": "APIs & Model Serving"
+      },
+      {
+        "href": "/docs/mlops/llm-hosting-and-serving-patterns",
+        "title": "LLM Hosting, Serving Patterns & LLMOps Monitoring"
+      },
+      {
+        "href": "/docs/frameworks/serving-mlops",
+        "title": "Serving & MLOps / LLMOps"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-5",
+        "title": "Batch Inference Throughput vs Latency Tradeoff"
+      },
+      {
+        "href": "/docs/practice-problems/coding-request-batcher",
+        "title": "Dynamic Request Batcher"
+      }
+    ]
+  },
+  "mlops-versioning": {
+    "read": [
+      {
+        "href": "/docs/mlops/data-engineering-and-versioning",
+        "title": "Data Engineering & Versioning"
+      },
+      {
+        "href": "/docs/mlops/feature-stores-and-model-registry",
+        "title": "Feature Stores & Model Registry"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-25",
+        "title": "Content-Based Dataset Version Hash"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-30",
+        "title": "Feature Skew Detection Between Training and Serving"
+      }
+    ]
+  },
+  "sd-api-design": {
+    "read": [
+      {
+        "href": "/docs/cs-fundamentals/apis-http-and-protocols",
+        "title": "APIs, HTTP & Communication Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/rest",
+        "title": "REST and Conditional Resource Updates"
+      },
+      {
+        "href": "/docs/software-system-design/grpc",
+        "title": "gRPC Contracts, Deadlines, and Flow Control"
+      }
+    ],
+    "practice": []
+  },
+  "sd-availability": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/availability-and-slos",
+        "title": "Availability, SLOs, and Error Budgets"
+      },
+      {
+        "href": "/docs/software-system-design/cap-and-pacelc",
+        "title": "CAP and PACELC: Decisions Under Partition"
+      },
+      {
+        "href": "/docs/mlops/production-reliability",
+        "title": "Production Reliability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/eval-obs-prob-28",
+        "title": "Compute Real Uptime SLA Percentage"
+      },
+      {
+        "href": "/docs/practice-problems/production-prob-23",
+        "title": "Health Check Failure Debouncing"
+      }
+    ]
+  },
+  "sd-batch-stream": {
+    "read": [
+      {
+        "href": "/docs/mlops/big-data-and-analytics",
+        "title": "Big Data & Analytics"
+      },
+      {
+        "href": "/docs/mlops/data-engineering-and-versioning",
+        "title": "Data Engineering & Versioning"
+      },
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/pandas-proc-prob-29",
+        "title": "Stream Watermarking and Late-Arrival Filter"
+      },
+      {
+        "href": "/docs/practice-problems/numpy-pandas-prob-27",
+        "title": "Event-Time Watermark Tracker"
+      }
+    ]
+  },
+  "sd-cache-pitfalls": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/caching-and-invalidation",
+        "title": "Caching Strategies and Invalidation Races"
+      },
+      {
+        "href": "/docs/mlops/caching-strategies",
+        "title": "Caching Strategies & Redis Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/stale-rag-cache",
+        "title": "Stale Answers After a Policy Change"
+      }
+    ]
+  },
+  "sd-caching": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/caching-and-invalidation",
+        "title": "Caching Strategies and Invalidation Races"
+      },
+      {
+        "href": "/docs/mlops/caching-strategies",
+        "title": "Caching Strategies & Redis Patterns"
+      },
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/design-lru-cache",
+        "title": "Design an LRU Cache"
+      },
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-49",
+        "title": "Time-To-Live (TTL) Cache Simulator"
+      }
+    ]
+  },
+  "sd-case-chat": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/chat-system",
+        "title": "Design a Chat System"
+      },
+      {
+        "href": "/docs/software-system-design/websockets-and-sse",
+        "title": "WebSockets, SSE, and Reconnect Recovery"
+      }
+    ],
+    "practice": []
+  },
+  "sd-case-feed": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/news-feed",
+        "title": "Design a News Feed"
+      },
+      {
+        "href": "/docs/software-system-design/publish-subscribe",
+        "title": "Publish/Subscribe and Independent Consumer Progress"
+      },
+      {
+        "href": "/docs/mlops/caching-strategies",
+        "title": "Caching Strategies & Redis Patterns"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/ds-algo-prob-45",
+        "title": "Design Twitter (Simplified Feed)"
+      }
+    ]
+  },
+  "sd-case-payments": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/payment-system",
+        "title": "Design a Payment System"
+      },
+      {
+        "href": "/docs/software-system-design/idempotency",
+        "title": "Idempotency and Durable Operation Identity"
+      },
+      {
+        "href": "/docs/software-system-design/sagas-and-outbox",
+        "title": "Sagas, Compensation, and the Transactional Outbox"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/idempotent-refunds",
+        "title": "Retries Refund Twice"
+      }
+    ]
+  },
+  "sd-case-rides": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/ride-sharing",
+        "title": "Design a Ride-Sharing Service"
+      },
+      {
+        "href": "/docs/software-system-design/sharding",
+        "title": "Sharding and Data Ownership"
+      },
+      {
+        "href": "/docs/software-system-design/distributed-locks",
+        "title": "Distributed Locks, Leases, and Fencing Tokens"
+      }
+    ],
+    "practice": []
+  },
+  "sd-case-shortener": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/url-shortener",
+        "title": "Design a URL Shortener"
+      },
+      {
+        "href": "/docs/software-system-design/capacity-estimation",
+        "title": "Back-of-Envelope Capacity Estimation"
+      },
+      {
+        "href": "/docs/software-system-design/consistent-hashing",
+        "title": "Consistent Hashing and Membership Changes"
+      }
+    ],
+    "practice": []
+  },
+  "sd-case-video": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/video-streaming",
+        "title": "Design a Video Streaming Service"
+      },
+      {
+        "href": "/docs/software-system-design/distributed-file-storage",
+        "title": "Design Distributed File Storage"
+      },
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      }
+    ],
+    "practice": []
+  },
+  "sd-consensus": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/consensus-and-leader-election",
+        "title": "Consensus, Leader Election, and Committed History"
+      },
+      {
+        "href": "/docs/software-system-design/distributed-locks",
+        "title": "Distributed Locks, Leases, and Fencing Tokens"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/multi-agent-prob-28",
+        "title": "Quorum Check for Distributed Consensus"
+      },
+      {
+        "href": "/docs/practice-problems/multi-agent-prob-4",
+        "title": "Bully Algorithm Leader Election"
+      }
+    ]
+  },
+  "sd-consistency": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/consistency-models",
+        "title": "Consistency Models and Allowed Histories"
+      },
+      {
+        "href": "/docs/software-system-design/cap-and-pacelc",
+        "title": "CAP and PACELC: Decisions Under Partition"
+      },
+      {
+        "href": "/docs/software-system-design/replication",
+        "title": "Replication, Acknowledgement, and Failover"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-19",
+        "title": "Find When a Write Quorum Is Reached"
+      }
+    ]
+  },
+  "sd-disaster-recovery": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/disaster-recovery",
+        "title": "Disaster Recovery and Verified Restore Timelines"
+      },
+      {
+        "href": "/docs/software-system-design/multi-region-design",
+        "title": "Multi-Region Ownership, Latency, and Failover"
+      },
+      {
+        "href": "/docs/software-system-design/replication",
+        "title": "Replication, Acknowledgement, and Failover"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-25",
+        "title": "Multi-Region Failover Target Selection"
+      }
+    ]
+  },
+  "sd-dns-cdn": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      },
+      {
+        "href": "/docs/cs-fundamentals/networking-and-distributed-systems",
+        "title": "Networking & Distributed Systems"
+      }
+    ],
+    "practice": []
+  },
+  "sd-fault-tolerance": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/circuit-breakers",
+        "title": "Circuit Breakers and Controlled Recovery Probes"
+      },
+      {
+        "href": "/docs/software-system-design/retries-and-backoff",
+        "title": "Retries, Backoff, Jitter, and Attempt Budgets"
+      },
+      {
+        "href": "/docs/mlops/production-reliability",
+        "title": "Production Reliability"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-6",
+        "title": "Circuit Breaker State Transition"
+      },
+      {
+        "href": "/docs/practice-problems/coding-retry-backoff-jitter",
+        "title": "Exponential Backoff With Full Jitter"
+      }
+    ]
+  },
+  "sd-gateways": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      },
+      {
+        "href": "/docs/software-system-design/service-discovery",
+        "title": "Service Discovery and Endpoint Freshness"
+      },
+      {
+        "href": "/docs/software-system-design/rate-limiting",
+        "title": "Rate Limiting and Admission Control"
+      }
+    ],
+    "practice": []
+  },
+  "sd-indexing": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/indexing",
+        "title": "Indexing and Query Access Paths"
+      },
+      {
+        "href": "/docs/databases/relational/postgresql",
+        "title": "PostgreSQL"
+      },
+      {
+        "href": "/docs/databases/relational/overview",
+        "title": "Relational Databases (MySQL, Postgres)"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/adv-ds-prob-15",
+        "title": "B-tree node split concept"
+      }
+    ]
+  },
+  "sd-latency": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/latency",
+        "title": "Latency Budgets and Tail Behavior"
+      },
+      {
+        "href": "/docs/mlops/observability",
+        "title": "Observability"
+      },
+      {
+        "href": "/docs/software-system-design/capacity-estimation",
+        "title": "Back-of-Envelope Capacity Estimation"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-17",
+        "title": "Request Queue Wait-Time Estimate (Little's Law)"
+      },
+      {
+        "href": "/docs/practice-problems/mlops-sys-prob-21",
+        "title": "Latency Percentile Computation"
+      }
+    ]
+  },
+  "sd-load-balancing": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/load-balancing",
+        "title": "Load Balancing, Algorithms, and Health Checks"
+      },
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-23",
+        "title": "Health Check Failure Debouncing"
+      },
+      {
+        "href": "/docs/practice-problems/production-prob-14",
+        "title": "Model Endpoint Load-Balancing Weight"
+      }
+    ]
+  },
+  "sd-object-storage": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/distributed-file-storage",
+        "title": "Design Distributed File Storage"
+      },
+      {
+        "href": "/docs/software-system-design/video-streaming",
+        "title": "Design a Video Streaming Service"
+      },
+      {
+        "href": "/docs/software-system-design/cdns",
+        "title": "CDNs, Cache Keys, and Edge Freshness"
+      }
+    ],
+    "practice": []
+  },
+  "sd-queues": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/message-queues",
+        "title": "Message Queues and Worker Acknowledgements"
+      },
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      },
+      {
+        "href": "/docs/software-system-design/delivery-guarantees",
+        "title": "Delivery Guarantees and Exactly-Once Effects"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-foundations-prob-53",
+        "title": "Bounded Producer-Consumer Queue Simulator"
+      },
+      {
+        "href": "/docs/practice-problems/multi-agent-prob-11",
+        "title": "ACK-Timeout Message Delivery State Machine"
+      }
+    ]
+  },
+  "sd-rate-limiting": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/rate-limiting",
+        "title": "Rate Limiting and Admission Control"
+      },
+      {
+        "href": "/docs/software-system-design/rate-limiter",
+        "title": "Design a Distributed Rate Limiter"
+      },
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/coding-token-bucket",
+        "title": "Token Bucket Rate Limiter"
+      },
+      {
+        "href": "/docs/practice-problems/llm-app-prob-25",
+        "title": "Sliding Window Multi-Tenant Rate Limiter"
+      }
+    ]
+  },
+  "sd-replication": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/replication",
+        "title": "Replication, Acknowledgement, and Failover"
+      },
+      {
+        "href": "/docs/software-system-design/consistency-models",
+        "title": "Consistency Models and Allowed Histories"
+      },
+      {
+        "href": "/docs/software-system-design/multi-region-design",
+        "title": "Multi-Region Ownership, Latency, and Failover"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-19",
+        "title": "Find When a Write Quorum Is Reached"
+      },
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-40",
+        "title": "Find Replica Divergence for Anti-Entropy Repair"
+      }
+    ]
+  },
+  "sd-requirements": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/requirements",
+        "title": "Requirements and System Boundaries"
+      },
+      {
+        "href": "/docs/software-system-design/capacity-estimation",
+        "title": "Back-of-Envelope Capacity Estimation"
+      },
+      {
+        "href": "/docs/software-system-design/design-approach",
+        "title": "How to Approach a System Design"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/capacity-plan",
+        "title": "Will It Hold 50 Requests a Second?"
+      }
+    ]
+  },
+  "sd-scaling": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/vertical-vs-horizontal-scaling",
+        "title": "Vertical vs Horizontal Scaling"
+      },
+      {
+        "href": "/docs/software-system-design/stateless-services",
+        "title": "Stateless Services and State Ownership"
+      },
+      {
+        "href": "/docs/software-system-design/autoscaling",
+        "title": "Autoscaling and Delayed Capacity"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/production-prob-3",
+        "title": "Autoscaling Target Replica Count"
+      },
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-39",
+        "title": "Compute an Autoscaling Instance Target"
+      }
+    ]
+  },
+  "sd-search": {
+    "read": [
+      {
+        "href": "/docs/search-ranking-recommendations/text-search-bm25",
+        "title": "Text Search & Inverted Indexes"
+      },
+      {
+        "href": "/docs/search-ranking-recommendations/bm25",
+        "title": "BM25: Term Saturation & Length Normalization"
+      },
+      {
+        "href": "/docs/software-system-design/search-autocomplete",
+        "title": "Design Search Autocomplete"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/vec-search-prob-7",
+        "title": "Build an Inverted Index"
+      },
+      {
+        "href": "/docs/practice-problems/rag-bm25",
+        "title": "BM25 Scoring"
+      }
+    ]
+  },
+  "sd-security": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/security-and-authentication",
+        "title": "Security, Authentication, and Resource Authorization"
+      },
+      {
+        "href": "/docs/mlops/security-and-reproducibility",
+        "title": "Security & Reproducibility"
+      },
+      {
+        "href": "/docs/software-system-design/reverse-proxies-and-api-gateways",
+        "title": "Reverse Proxies and API Gateways"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/security-prob-17",
+        "title": "Validate Session Token Not Expired"
+      },
+      {
+        "href": "/docs/practice-problems/security-prob-18",
+        "title": "Role-Based Access Control Check"
+      }
+    ]
+  },
+  "sd-sharding": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/sharding",
+        "title": "Sharding and Data Ownership"
+      },
+      {
+        "href": "/docs/software-system-design/consistent-hashing",
+        "title": "Consistent Hashing and Membership Changes"
+      },
+      {
+        "href": "/docs/software-system-design/data",
+        "title": "Data Ownership and Consistency"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-12",
+        "title": "Consistent Hashing Ring Lookup"
+      },
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-68",
+        "title": "Weighted Consistent Hashing Virtual Node Ring"
+      }
+    ]
+  },
+  "sd-sql-nosql": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/sql-vs-nosql",
+        "title": "SQL vs NoSQL: Choose the Update Boundary"
+      },
+      {
+        "href": "/docs/databases/relational/overview",
+        "title": "Relational Databases (MySQL, Postgres)"
+      },
+      {
+        "href": "/docs/databases/nosql/overview",
+        "title": "NoSQL Databases"
+      }
+    ],
+    "practice": []
+  },
+  "sd-streams": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/kafka-and-event-streaming",
+        "title": "Kafka Logs, Offsets, and Processing Boundaries"
+      },
+      {
+        "href": "/docs/software-system-design/publish-subscribe",
+        "title": "Publish/Subscribe and Independent Consumer Progress"
+      },
+      {
+        "href": "/docs/mlops/message-queues-and-async-processing",
+        "title": "Message Queues & Async Processing"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/py-fund-prob-27",
+        "title": "Pub/Sub Topic Pattern Dispatcher"
+      }
+    ]
+  },
+  "sd-time-ids": {
+    "read": [],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-26",
+        "title": "Compare Two Vector Clocks"
+      }
+    ]
+  },
+  "sd-transactions": {
+    "read": [
+      {
+        "href": "/docs/software-system-design/sagas-and-outbox",
+        "title": "Sagas, Compensation, and the Transactional Outbox"
+      },
+      {
+        "href": "/docs/software-system-design/transactions-and-isolation",
+        "title": "Transactions, Isolation, and Write Skew"
+      },
+      {
+        "href": "/docs/software-system-design/idempotency",
+        "title": "Idempotency and Durable Operation Identity"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-33",
+        "title": "Determine a Two-Phase Commit Outcome"
+      },
+      {
+        "href": "/docs/practice-problems/idempotent-refunds",
+        "title": "Retries Refund Twice"
+      }
+    ]
+  },
+  "sp-agent-with-tools": {
+    "read": [
+      {
+        "href": "/docs/agents/agent-fundamentals",
+        "title": "Agent Fundamentals"
+      },
+      {
+        "href": "/docs/agents/react-agent-production",
+        "title": "ReAct Agents in Production"
+      },
+      {
+        "href": "/docs/harness-engineering/verification-loops",
+        "title": "The 3-Layer Verification Engine"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agent-capstone",
+        "title": "Capstone: A Production Agent Loop"
+      },
+      {
+        "href": "/docs/practice-problems/agent-validate-tool-arguments",
+        "title": "Validate Tool Arguments Against a Schema"
+      }
+    ]
+  },
+  "sp-attention-paper": {
+    "read": [
+      {
+        "href": "/docs/deep-learning/attention-transformers",
+        "title": "Attention and Transformers"
+      },
+      {
+        "href": "/docs/visual-lab/attention-step-through",
+        "title": "Attention Step-Through"
+      },
+      {
+        "href": "/docs/deep-learning/sequence-models",
+        "title": "Sequence Models"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/attn-scaled-dot-product",
+        "title": "Scaled Dot-Product Attention"
+      },
+      {
+        "href": "/docs/practice-problems/multi-head-attention",
+        "title": "Multi-Head Self-Attention From Scratch"
+      }
+    ]
+  },
+  "sp-batched-serving": {
+    "read": [
+      {
+        "href": "/docs/inference-engineering/continuous-batching-and-speculative-decoding",
+        "title": "Continuous Batching & Speculative Decoding"
+      },
+      {
+        "href": "/docs/mlops/model-serving",
+        "title": "APIs & Model Serving"
+      },
+      {
+        "href": "/docs/mlops/llm-inference-engines",
+        "title": "LLM Inference Engines"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/coding-request-batcher",
+        "title": "Dynamic Request Batcher"
+      },
+      {
+        "href": "/docs/practice-problems/inference-prob-21",
+        "title": "Continuous Batching Iteration Scheduler"
+      }
+    ]
+  },
+  "sp-dpo": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/training-pipeline",
+        "title": "Training Pipeline"
+      },
+      {
+        "href": "/docs/ai-safety/alignment-and-rlhf",
+        "title": "Alignment & RLHF"
+      },
+      {
+        "href": "/docs/atlas/training",
+        "title": "Training Technique Atlas"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/dpo-loss",
+        "title": "Direct Preference Optimization (DPO) Loss"
+      }
+    ]
+  },
+  "sp-eval-harness": {
+    "read": [
+      {
+        "href": "/docs/mlops/ml-and-llm-testing",
+        "title": "ML & LLM Testing"
+      },
+      {
+        "href": "/docs/ai-evaluation/llm-rag-agent-evaluation",
+        "title": "LLM, RAG & Agent Evaluation"
+      },
+      {
+        "href": "/docs/llms-genai/evaluation-and-serving",
+        "title": "LLM Evaluation and Serving"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/coding-eval-regression-harness",
+        "title": "Evaluation Harness With Regression Gate"
+      },
+      {
+        "href": "/docs/practice-problems/trust-the-judge",
+        "title": "A Judge You Can Trust"
+      }
+    ]
+  },
+  "sp-gpt2": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/foundation-model-internals",
+        "title": "Foundation Model & Transformer Internals"
+      },
+      {
+        "href": "/docs/deep-learning/attention-transformers",
+        "title": "Attention and Transformers"
+      },
+      {
+        "href": "/docs/visual-lab/inference-flow-visualizer",
+        "title": "LLM Inference Flow Visualizer"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/attn-kv-cache-decode",
+        "title": "Decode One Token With a KV Cache"
+      },
+      {
+        "href": "/docs/practice-problems/tok-bpe-encode",
+        "title": "BPE: Encode a Word With Ranked Merges"
+      }
+    ]
+  },
+  "sp-lora-fine-tune": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/training-pipeline",
+        "title": "Training Pipeline"
+      },
+      {
+        "href": "/docs/mlops/llm-hosting-and-serving-patterns",
+        "title": "LLM Hosting, Serving Patterns & LLMOps Monitoring"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/lora-linear-layer",
+        "title": "LoRA Linear Layer Forward Pass From Scratch"
+      },
+      {
+        "href": "/docs/practice-problems/llm-internals-prob-49",
+        "title": "Merge a LoRA Adapter Into the Base Weight"
+      }
+    ]
+  },
+  "sp-lora": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/training-pipeline",
+        "title": "Training Pipeline"
+      },
+      {
+        "href": "/docs/mlops/llm-hosting-and-serving-patterns",
+        "title": "LLM Hosting, Serving Patterns & LLMOps Monitoring"
+      },
+      {
+        "href": "/docs/atlas/training",
+        "title": "Training Technique Atlas"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/lora-linear-layer",
+        "title": "LoRA Linear Layer Forward Pass From Scratch"
+      },
+      {
+        "href": "/docs/practice-problems/llm-internals-prob-49",
+        "title": "Merge a LoRA Adapter Into the Base Weight"
+      }
+    ]
+  },
+  "sp-micrograd": {
+    "read": [
+      {
+        "href": "/docs/deep-learning/neural-network-fundamentals",
+        "title": "Neural Network Fundamentals"
+      },
+      {
+        "href": "/docs/mathematics-for-ai/calculus-optimization",
+        "title": "Calculus & Optimization for AI"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/micrograd-topological-backward",
+        "title": "Micrograd 3: backward() in Topological Order"
+      },
+      {
+        "href": "/docs/practice-problems/micrograd-train-step",
+        "title": "Micrograd 6: Train a Model With SGD"
+      }
+    ]
+  },
+  "sp-rag-app": {
+    "read": [
+      {
+        "href": "/docs/llms-genai/rag",
+        "title": "Retrieval-Augmented Generation (RAG)"
+      },
+      {
+        "href": "/docs/search-ranking-recommendations/semantic-and-hybrid-search",
+        "title": "Semantic & Hybrid Search"
+      },
+      {
+        "href": "/docs/visual-lab/rag-pipeline-simulator",
+        "title": "RAG Pipeline Simulator"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/rag-hybrid-fusion",
+        "title": "Hybrid Retrieval With Score Normalisation"
+      },
+      {
+        "href": "/docs/practice-problems/rag-check-citations",
+        "title": "Check an Answer's Citations"
+      }
+    ]
+  },
+  "sp-resnet": {
+    "read": [
+      {
+        "href": "/docs/deep-learning/training-deep-networks",
+        "title": "Training Deep Networks"
+      },
+      {
+        "href": "/docs/deep-learning/cnns",
+        "title": "Convolutional Neural Networks"
+      },
+      {
+        "href": "/docs/deep-learning/initialization-regularization-scheduling",
+        "title": "Initialization, Regularization and Learning-Rate Schedules"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/cv-cnn-prob-26",
+        "title": "ResNet Basic Residual Block Forward Pass"
+      },
+      {
+        "href": "/docs/practice-problems/dl-nn-prob-7",
+        "title": "Kaiming / He Initialization Variance"
+      }
+    ]
+  },
+  "sp-transformer": {
+    "read": [
+      {
+        "href": "/docs/deep-learning/attention-transformers",
+        "title": "Attention and Transformers"
+      },
+      {
+        "href": "/docs/llms-genai/foundation-model-internals",
+        "title": "Foundation Model & Transformer Internals"
+      },
+      {
+        "href": "/docs/visual-lab/attention-step-through",
+        "title": "Attention Step-Through"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/multi-head-attention",
+        "title": "Multi-Head Self-Attention From Scratch"
+      },
+      {
+        "href": "/docs/practice-problems/transformer-prob-9",
+        "title": "Causal Attention Mask"
+      }
+    ]
+  },
+  "sp-vit": {
+    "read": [
+      {
+        "href": "/docs/deep-learning/vision-architectures",
+        "title": "Vision Architectures"
+      },
+      {
+        "href": "/docs/computer-vision/modern-vision-and-multimodal",
+        "title": "Modern Vision & Multimodal"
+      },
+      {
+        "href": "/docs/deep-learning/attention-transformers",
+        "title": "Attention and Transformers"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/agents-mcp-systems-prob-7",
+        "title": "Patchify an Image for a Vision Transformer"
+      },
+      {
+        "href": "/docs/practice-problems/deep-learning-prob-60",
+        "title": "Vision Transformer CLS Token Prepending"
+      }
+    ]
+  },
+  "sp-voice-assistant": {
+    "read": [
+      {
+        "href": "/docs/speech-audio/speech-audio-tasks",
+        "title": "Speech & Audio Tasks"
+      },
+      {
+        "href": "/docs/speech-audio/audio-fundamentals",
+        "title": "Audio Fundamentals"
+      },
+      {
+        "href": "/docs/ml-system-design/case-studies",
+        "title": "ML System Design Case Studies"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/deep-learning-prob-21",
+        "title": "Word Error Rate (WER) for Speech and NLP"
+      },
+      {
+        "href": "/docs/practice-problems/production-prob-13",
+        "title": "Token Streaming Buffer Flush Timing"
+      }
+    ]
+  },
+  "sp-word2vec": {
+    "read": [
+      {
+        "href": "/docs/nlp/word-embeddings",
+        "title": "Word Embeddings"
+      },
+      {
+        "href": "/docs/visual-lab/embedding-space-explorer",
+        "title": "Embedding Space Explorer"
+      }
+    ],
+    "practice": [
+      {
+        "href": "/docs/practice-problems/deep-learning-prob-16",
+        "title": "Word2Vec Skip-Gram Negative Sampling Loss"
+      },
+      {
+        "href": "/docs/practice-problems/deep-learning-prob-17",
+        "title": "CBOW Context Vector Mean Aggregator"
+      }
+    ]
+  }
 }
