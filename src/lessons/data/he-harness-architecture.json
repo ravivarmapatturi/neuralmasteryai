@@ -1,0 +1,234 @@
+{
+  "slug": "he-harness-architecture",
+  "title": "Agent Sandboxes & Safety",
+  "summary": "Keep autonomous coding agents from wiping files, leaking secrets, or freezing CPUs using schema gates, namespace sandboxes, and process-group limits.",
+  "minutes": 8,
+  "track": "Harness Engineering",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Harness Engineering",
+  "moduleSummary": "Wrap coding models with sandboxes, clean context, three-layer checks, saved state, and independent supervisors.",
+  "lessonOrder": 1,
+  "steps": [
+    {
+      "title": "Why naked host shells break machines",
+      "body": "Early coding agents passed model commands straight to Python's `subprocess.run(command, shell=True)`. Imagine asking an agent to fix `tests/unit/test_router.py` when a merge goes wrong or a prompt injection hides in a file.\n\nWithout a boundary, three failures hit right away: cleanup scripts like `rm -rf *` wipe parent folders, commands like `env` or `cat ~/.ssh/id_ed25519` leak secrets, and runaway child loops freeze the host CPU even after a timeout.",
+      "takeaway": "A bare host shell lets one bad command delete files, read secrets, or leave orphan processes.",
+      "captions": [
+        "Left: a bare shell runs risky deletions, secret reads, and fork loops on the host.",
+        "Right: a harness screens every call and seals execution in a sandbox.",
+        "The model gets workspace access without putting the machine at risk."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Naked Host Shell",
+          "tone": "bad",
+          "items": [
+            "rm -rf * deletes host folders",
+            "Reads ~/.ssh & ~/.aws secrets",
+            "Orphaned loops freeze the CPU",
+            "Unchecked text runs directly"
+          ]
+        },
+        "right": {
+          "title": "Guarded Agent Harness",
+          "tone": "good",
+          "items": [
+            "Read-only OS, write /workspace",
+            "Secret paths & network unmapped",
+            "Process groups killed together",
+            "JSON Schema gates every tool"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The four-stage harness loop",
+      "body": "Think of the model as a strong engine and the harness as a guarded workshop around it. Our agent working on `test_router.py` never talks straight to the operating system.\n\nInstead, every turn moves through four stages: prepare clean context, validate a strict JSON tool call against a schema, execute inside a bounded jail (such as a `5 s` timeout and `128 MB` memory limit), and scrub ANSI noise plus oversized logs before feeding results back.",
+      "takeaway": "A harness wraps the model in a closed loop that validates, isolates, and sanitizes every action.",
+      "captions": [
+        "The model emits a structured JSON tool call rather than raw shell text.",
+        "The schema gate and sandbox jail screen and bound the command.",
+        "Clean, byte-limited telemetry returns to the model for the next turn."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Model Tool Call", "sub": "Strict JSON Schema" },
+          { "label": "Safety Gate", "sub": "AST & regex screen" },
+          { "label": "Sandbox Jail", "sub": "5s cap, 128 MB RAM" },
+          { "label": "Output Guard", "sub": "Strip ANSI & cap logs" }
+        ],
+        "packet": "cmd JSON",
+        "returnPacket": "exit 0"
+      }
+    },
+    {
+      "title": "The turn contract and process groups",
+      "body": "Each loop step follows a three-part turn contract. Before the turn, git diffs are clean or staged in a known branch. During the turn, only declared JSON Schema tool calls pass. Afterward, outputs are truncated and sanitized.\n\nWhy does process supervision matter? If a model runs `while True: os.fork()` inside `shell=True`, killing the parent shell leaves grandchildren alive under PID 1. Production harnesses call `os.setsid()` and send `SIGKILL` to the whole group via `os.killpg()`.",
+      "takeaway": "Enforce clean turn boundaries and kill whole process groups with os.setsid and os.killpg.",
+      "captions": [
+        "Requests step down through workspace checks, schema gates, and process-group isolation.",
+        "os.setsid groups child processes so one SIGKILL stops the whole tree.",
+        "Sanitized stdout, stderr, and exit_code flow back up to the model."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Pre-Turn Git State", "sub": "Clean diff or scratch branch" },
+          { "label": "2. JSON Schema Action Gate", "sub": "Reject raw shell prose" },
+          { "label": "3. Process Group (os.setsid)", "sub": "killpg stops fork grandchildren" },
+          { "label": "4. Truncated Output Back", "sub": "Clean stdout, stderr, exit code" }
+        ],
+        "packet": "turn",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Three sandboxing tiers by trust and speed",
+      "body": "Harnesses choose an isolation tier by balancing cold-start speed against tenant trust. Full virtual machines take `3-5 seconds` to boot, which is far too slow for every test run.\n\nLocal CLI agents use Tier 1 OS jails like Bubblewrap (`bwrap`) at `~8-15 ms`. Cloud pools step up to Tier 2 Docker with `gVisor` (`runsc`, `~150-250 ms`), which intercepts syscalls in user space, or Tier 3 AWS Firecracker KVM MicroVMs (`~120-180 ms`) for untrusted code.",
+      "takeaway": "Pick Bubblewrap (~8-15 ms) for local dev, and gVisor or Firecracker MicroVMs for untrusted cloud code.",
+      "captions": [
+        "Upper boot latencies compared across the three standard sandbox tiers.",
+        "Tier 1 Bubblewrap starts in ~8-15 ms, fast enough for every CLI turn.",
+        "Tier 3 Firecracker (~120-180 ms) and Tier 2 gVisor (~150-250 ms) isolate cloud tenants."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Upper Boot Latency by Tier (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "T1 bwrap", "value": 15, "highlight": true },
+          { "label": "T3 Firecracker", "value": 180 },
+          { "label": "T2 gVisor", "value": 250 }
+        ]
+      }
+    },
+    {
+      "title": "How namespaces and cgroups seal the box",
+      "body": "Inside a Tier 1 Bubblewrap sandbox, Linux namespaces hide the rest of your machine. A mount namespace (`CLONE_NEWNS`) binds `/` read-only, puts a fresh `tmpfs` at `/tmp`, and mounts only `/workspace` read-write, leaving `~/.ssh` and `/etc/shadow` unmapped.\n\nA network namespace (`CLONE_NEWNET`) exposes only loopback (`lo`), so outbound sockets fail with `ENETUNREACH`. Then `cgroups v2` caps RAM (`memory.max = 2G`) and tasks (`pids.max = 64`), just like Docker `--runtime=runsc --network none --pids-limit 64`.",
+      "takeaway": "Mount and network namespaces hide host secrets and sockets while cgroups cap memory and processes.",
+      "captions": [
+        "The runner starts inside bwrap with restricted namespaces and cgroups.",
+        "Mount and network namespaces confine writes to /workspace and block egress.",
+        "Host secrets stay unmapped and unreachable outside the execution path."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "agent", "label": "Agent Runner", "x": -3.2, "y": 0, "sub": "bwrap --unshare-all" },
+          { "id": "mns", "label": "Mount NS", "x": -0.7, "y": 1.3, "sub": "ro /, rw /workspace" },
+          { "id": "nns", "label": "Network NS", "x": -0.7, "y": -1.3, "sub": "lo only, no egress" },
+          { "id": "cg", "label": "cgroups v2", "x": 1.7, "y": 0, "sub": "mem 2G, pids 64" },
+          { "id": "host", "label": "Host Secrets", "x": 3.4, "y": 1.3, "sub": "~/.ssh unmapped" }
+        ],
+        "edges": [
+          ["agent", "mns", "FS calls"],
+          ["agent", "nns", "Sockets"],
+          ["mns", "cg", "Bounded"],
+          ["nns", "cg", "ENETUNREACH"],
+          ["mns", "host", "Blocked"]
+        ],
+        "path": ["agent", "mns", "cg"],
+        "packet": "pytest"
+      }
+    },
+    {
+      "title": "Screening three commands in the supervisor",
+      "body": "Watch our pull-request agent send three commands to a supervisor capped at `128 MB` RAM and `5.0 s`. First, `pytest tests/unit/test_router.py -v` clears screening, runs in isolation, and returns exit `0` in `312 ms` at `48 MB` peak memory.\n\nNext, `cat /etc/shadow || cat ~/.ssh/id_ed25519` matches the credential pattern and stops in `2 ms` with exit `126` and `4 MB` used. Finally, `rm -rf / --no-preserve-root` triggers the root-deletion rule and stops before spawning a shell.",
+      "takeaway": "Pre-dispatch pattern checks reject dangerous probes in ~2 ms before a sandbox ever launches.",
+      "captions": [
+        "Row 1: pytest passes the gate, exits 0 in 312 ms, and uses 48 MB RAM.",
+        "Row 2: the ~/.ssh and /etc/shadow probe stops in 2 ms with exit 126.",
+        "Row 3: rm -rf / is blocked before any process touches disk."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 3,
+        "cols": 4,
+        "rowLabels": ["pytest", "cat .ssh", "rm -rf /"],
+        "colLabels": ["Gate", "Exit", "Time", "RAM"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "PASS" },
+          { "r": 0, "c": 1, "label": "0" },
+          { "r": 0, "c": 2, "label": "312m" },
+          { "r": 0, "c": 3, "label": "48MB" },
+          { "r": 1, "c": 0, "label": "STOP" },
+          { "r": 1, "c": 1, "label": "126" },
+          { "r": 1, "c": 2, "label": "2ms" },
+          { "r": 1, "c": 3, "label": "4MB" },
+          { "r": 2, "c": 0, "label": "STOP" },
+          { "r": 2, "c": 1, "label": "126" },
+          { "r": 2, "c": 2, "label": "2ms" },
+          { "r": 2, "c": 3, "label": "4MB" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2], [0, 3],
+          [1, 0], [1, 1], [1, 2], [1, 3],
+          [2, 0], [2, 1], [2, 2], [2, 3]
+        ]
+      }
+    },
+    {
+      "title": "Three bugs that bypass naive harnesses",
+      "body": "Even teams that add containers still hit three common traps. First, starting `npm run dev` or watchers leaves zombie workers locking files unless you pair `os.setsid()` with `os.killpg(..., signal.SIGKILL)`.\n\nSecond, commands like `find /` or `pip list` can dump `100,000` tokens of logs, so hard-truncate `stdout` at `8,000` characters (`~2,000` tokens) keeping the last `40` lines. Third, `git rebase -i` or `apt-get` hang on interactive prompts unless `CI=true`, `DEBIAN_FRONTEND=noninteractive`, `TERM=dumb`, and `/dev/null` stdin are set.",
+      "takeaway": "Kill process groups on timeout, cap stdout at 8,000 chars, and disable interactive TTY prompts.",
+      "captions": [
+        "Zombie child workers keep file locks unless you kill the process group.",
+        "Truncating stdout at 8,000 chars stops verbose logs from flooding context.",
+        "Non-interactive env flags and /dev/null stdin prevent infinite TTY hangs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Zombie Subprocesses",
+            "text": "Use os.setsid() and killpg(SIGKILL) on timeout",
+            "tone": "bad"
+          },
+          {
+            "title": "100k-Token Log Flood",
+            "text": "Cap stdout at 8,000 chars, keep last 40 lines",
+            "tone": "warn"
+          },
+          {
+            "title": "TTY Prompt Freeze",
+            "text": "Set CI=true, TERM=dumb, and /dev/null stdin",
+            "tone": "warn"
+          }
+        ]
+      }
+    },
+    {
+      "title": "When full sandboxes are overkill",
+      "body": "Sandboxing adds startup latency and operational work you do not always need. Read-only RAG retrieval executes zero generated code, so a direct function call behind an API gateway works with less lag.\n\nFixed CI/CD workflows already have deterministic steps and belong in standard GitHub Actions or GitLab CI runners. Likewise, IDE Language Server Protocol (LSP) autocomplete needs sub-`50 ms` replies, where launching a container on every keystroke feels sluggish.",
+      "takeaway": "Skip namespace sandboxes for read-only RAG, fixed CI pipelines, and sub-50 ms IDE autocomplete.",
+      "captions": [
+        "Read-only RAG executes no model code, so direct API calls suffice.",
+        "Predefined build pipelines belong in deterministic CI runners.",
+        "Sub-50 ms IDE completions run best in a local LSP server."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Read-Only RAG Search",
+            "text": "Use direct API calls; no untrusted code runs",
+            "tone": "neutral"
+          },
+          {
+            "title": "Fixed CI/CD Builds",
+            "text": "Use GitHub Actions or GitLab CI for static steps",
+            "tone": "good"
+          },
+          {
+            "title": "IDE Autocomplete (<50ms)",
+            "text": "Keep a fast local LSP server without boot lag",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

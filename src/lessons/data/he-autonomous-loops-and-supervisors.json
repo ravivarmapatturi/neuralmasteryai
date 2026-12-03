@@ -1,0 +1,249 @@
+{
+  "slug": "he-autonomous-loops-and-supervisors",
+  "title": "Supervisors & Circuit Breakers",
+  "summary": "Control unattended coding loops using Planner-Generator-Evaluator separation, SHA-256 cycle detection, budget limits, and background cleanup agents.",
+  "minutes": 10,
+  "track": "Harness Engineering",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Harness Engineering",
+  "moduleSummary": "Wrap coding models with sandboxes, clean context, three-layer checks, saved state, and independent supervisors.",
+  "lessonOrder": 5,
+  "steps": [
+    {
+      "title": "Why unsupervised loops spin out of control",
+      "body": "When we take the human reviewer out of the inner loop so an agent can code unattended, three failure modes appear quickly. First is circular ping-pong: fixing `router.py` breaks `handler.py`, and fixing `handler.py` breaks `router.py` until turns run out.\n\nSecond is self-grading confirmation bias: asking the author model \"Did you check edge cases?\" yields a confident \"Yes\" even on broken patches. Third is cost velocity, burning hundreds of API calls in minutes without rate caps.",
+      "takeaway": "Unattended agents ping-pong on coupled bugs, grade their own patches leniently, and burn API budgets.",
+      "captions": [
+        "Left: unsupervised loops oscillate, rubber-stamp bugs, and spike API bills.",
+        "Right: a supervisor separates coding from judging and trips cycle breakers.",
+        "Deterministic guardrails keep unattended runs bounded and honest."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Unsupervised Agent Loop",
+          "tone": "bad",
+          "items": [
+            "Oscillates between A and B",
+            "Self-grades own buggy code",
+            "Burns API calls unchecked",
+            "Drifts from original spec"
+          ]
+        },
+        "right": {
+          "title": "Supervisor Control Plane",
+          "tone": "good",
+          "items": [
+            "SHA-256 breaker halts cycles",
+            "Fresh Checker audits diffs",
+            "Caps turns, dollars & tokens",
+            "Verifies exits before commit"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The supervised goal-loop state machine",
+      "body": "A supervised loop works like an outer referee managing every worker turn. Before each step, the supervisor verifies iteration limits and hourly token velocity caps so nothing runs wild.\n\nNext, the worker runs inside an isolated sandbox and submits its diff. An independent verifier audits the diff with three test layers: passing subtasks get checked off in `feature_list.json`, while failures inject crisp diagnostics and run a cycle check before retrying.",
+      "takeaway": "Wrap worker execution inside a state machine that gates budgets, audits diffs, and routes errors back.",
+      "captions": [
+        "A goal passes budget and velocity checks before entering the worker sandbox.",
+        "The independent verifier runs 3-layer checks on every proposed diff.",
+        "Passed tasks check off feature_list.json; failures return diagnostics."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Goal + Caps", "sub": "Check turns & velocity" },
+          { "label": "Worker Sandbox", "sub": "Writes scoped diff" },
+          { "label": "Verifier Audit", "sub": "3-layer gate + cycle" },
+          { "label": "feature_list.json", "sub": "Check off or retry" }
+        ],
+        "packet": "task",
+        "returnPacket": "diag / pass"
+      }
+    },
+    {
+      "title": "Anthropic's Planner, Generator, Evaluator triad",
+      "body": "When one model both writes and reviews a patch, its attention follows the reasoning that created the bug. Anthropic's Supervisor Triad splits duties across three separate roles so no agent grades its own work.\n\nThe Planner reads `AGENTS.md` and writes tasks to `feature_list.json` without coding. The Generator edits files inside the sandbox. The Evaluator boots in a fresh context with only the `git diff` and spec, commits if tests pass, or returns XML errors.",
+      "takeaway": "Split Planner, Generator, and fresh-context Evaluator so no model audits its own patch.",
+      "captions": [
+        "Planner decomposes the goal into feature_list.json without writing code.",
+        "Generator implements one task inside the sandbox and sends a git diff.",
+        "Fresh-context Evaluator runs tests, then commits or sends XML errors back."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "plan", "label": "1. Planner", "x": -3.2, "y": 1.0, "sub": "Writes task list" },
+          { "id": "state", "label": "feature_list", "x": -3.2, "y": -1.0, "sub": "Shared checklist" },
+          { "id": "gen", "label": "2. Generator", "x": 0.0, "y": 1.0, "sub": "Codes in sandbox" },
+          { "id": "eval", "label": "3. Evaluator", "x": 3.1, "y": 0.0, "sub": "Fresh ctx + 3 tests" }
+        ],
+        "edges": [
+          ["plan", "state", "tasks"],
+          ["state", "gen", "next item"],
+          ["gen", "eval", "git diff"],
+          ["eval", "state", "mark pass"],
+          ["eval", "gen", "XML err"]
+        ],
+        "path": ["plan", "state", "gen", "eval"],
+        "packet": "diff"
+      }
+    },
+    {
+      "title": "Production limits, velocity, and sandbox policy",
+      "body": "Production loops enforce four concrete policy layers from `supervisor_policy.yaml`. First come hard run ceilings: `15` iterations per task, `1,800` seconds (`30` minutes) global timeout, and `$2.50` max spend.\n\nSecond are leaky-bucket velocity governors (`500,000` input and `40,000` output tokens/hour with a `120 s` cooldown). Third is the SHA-256 cycle detector (`repetition_threshold: 2`), backed fourth by a sandbox capped at `2,048 MB` RAM, `64` subprocesses, and no network egress.",
+      "takeaway": "Combine hard turn/dollar ceilings, hourly token governors, SHA-256 cycle breakers, and sandbox caps.",
+      "captions": [
+        "Hard ceilings cap turns at 15, runtime at 30 minutes, and spend at $2.50.",
+        "Token velocity governors throttle bursts past 500k input or 40k output/hr.",
+        "Cycle detection and 2 GB / 64-process sandbox limits enforce physical bounds."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Run Ceilings", "sub": "15 iter, 30 min, $2.50 max" },
+          { "label": "2. Token Velocity", "sub": "500k in / 40k out per hr" },
+          { "label": "3. SHA-256 Cycle Guard", "sub": "Halt on repeat_threshold = 2" },
+          { "label": "4. Sandbox Limits", "sub": "2048 MB RAM, 64 proc, no net" }
+        ],
+        "packet": "policy",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Worked example: halt circular import ping-pong",
+      "body": "Watch our running example: an agent tries fixing a circular import between `router.py` and `handler.py`. Because compacted history drops older turns, the model has Markovian amnesia and reacts only to the latest traceback.\n\nOn Turn 1, editing `router.py` yields `ImportError` and state hash `[fc207e10]`. Turn 2 edits `handler.py`, giving `[bfd76fa9]`. Turn 3 reverts back to `router.py`, reproducing `[fc207e10]`. Seeing `[fc207e10]` twice trips `repeat_threshold = 2`, saving `12` wasted turns.",
+      "takeaway": "Hashing file, diff, and error into a SHA-256 fingerprint catches ping-pong loops on the second repeat.",
+      "captions": [
+        "Turn 1 edits router.py and hits ImportError with hash [fc207e10].",
+        "Turn 2 flips to handler.py ([bfd76fa9]), then Turn 3 repeats [fc207e10].",
+        "With repeat_threshold=2, the circuit breaker halts before Turn 4 runs."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "T1 router [fc207e]", "tone": "warn" },
+          { "label": "ImportError router", "tone": "bad" },
+          { "label": "T2 handler [bfd76f]", "tone": "warn" },
+          { "label": "T3 router [fc207e]", "tone": "bad" },
+          { "label": "Repeat 2 -> HALT", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Background entropy and garbage collection agents",
+      "body": "Even when every feature passes tests, rapid autonomous coding leaves small messes behind: orphaned helper functions, duplicate imports, stale docstrings, and slow test suites. In OpenAI's 1M-line study, background Entropy Collection Agents fight this drift.\n\nRunning asynchronously outside the hot user path, Dead Code Scavengers run `vulture` to drop unused helpers, Import Consolidators run `ruff check --select I --fix`, and Doc Syncers match docstrings against real AST signatures.",
+      "takeaway": "Run asynchronous background sweepers to prune dead code, sort imports, and sync docstrings.",
+      "captions": [
+        "Dead code scavengers use tools like vulture to prune unused exploratory helpers.",
+        "Import consolidators run ruff I --fix to keep module imports clean.",
+        "Docstring syncers compare parameter names against actual AST signatures."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Dead Code Scavenger",
+            "text": "Run vulture or deadcode to sweep unused functions",
+            "tone": "good"
+          },
+          {
+            "title": "Import Consolidator",
+            "text": "Run ruff check --select I --fix asynchronously",
+            "tone": "neutral"
+          },
+          {
+            "title": "Docstring Re-Syncer",
+            "text": "Compare docstring args against real AST nodes",
+            "tone": "good"
+          }
+        ]
+      }
+    },
+    {
+      "title": "How each harness part boosts ship readiness",
+      "body": "Why do verification, retries, state tracking, and sandboxes all matter together? Look at an illustrative probability model of a `6`-step coding task (`75%` base step accuracy, `85%` verifier catch rate, up to `3` tries, `12%` regression risk).\n\nPrompt-only sits at `15.7%` ready to ship (`82.2%` false victories). Adding a verifier alone cuts false victories to `20.5%`, adding repair retries lifts ready-to-ship to `62.0%`, and adding state tracking plus a sandbox reaches `71.7%`.",
+      "takeaway": "Verifiers cut false victories, while retries, saved state, and sandboxes lift multi-step completion.",
+      "captions": [
+        "Illustrative 6-step model: prompt-only achieves 15.7% ready-to-ship.",
+        "Adding a verifier stops false claims, then repair retries jump completion to 62%.",
+        "Full harness adds state tracking and sandboxing to reach 71.7% ready-to-ship."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Illustrative 6-Step Ship Readiness (%)",
+        "unit": "%",
+        "bars": [
+          { "label": "Prompt Only", "value": 15.7 },
+          { "label": "Add Verifier", "value": 15.7 },
+          { "label": "Verify + Retry", "value": 62 },
+          { "label": "Full Harness", "value": 71.7, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Three supervisor traps and how to fix them",
+      "body": "Three subtle bugs trip up supervisor loops. First, strict Evaluators can deadlock with Generators over tiny style nitpicks—add an Escalation Arbiter that runs `ruff format` after `3` style rejections and alerts a human.\n\nSecond, feeding full worker traces to the supervisor bloats context; keep the supervisor stateless with only the `git diff` and test status. Third, hashing only the filename triggers false cycle halts, so include `diff_text` in the SHA-256 payload.",
+      "takeaway": "Escalate style deadlocks after 3 tries, keep supervisors stateless, and hash diff_text in cycle checks.",
+      "captions": [
+        "Left: style deadlocks, bloated supervisor logs, and file-only hashes stall loops.",
+        "Right: 3-strike format escalation, diff-only checks, and diff hashes fix them.",
+        "Each fix keeps the supervisor fast, stateless, and accurate."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Supervisor Pitfalls",
+          "tone": "bad",
+          "items": [
+            "Infinite style-nitpick deadlocks",
+            "Supervisor stores all worker logs",
+            "Hash omits diff_text -> false halt"
+          ]
+        },
+        "right": {
+          "title": "Clean Supervisor Fixes",
+          "tone": "good",
+          "items": [
+            "Auto-format & escalate after 3x",
+            "Pass only git diff + test status",
+            "Hash file + diff_text + error msg"
+          ]
+        }
+      }
+    },
+    {
+      "title": "When autonomous multi-agent loops are wrong",
+      "body": "Do not spin up a Planner, Generator, and Evaluator for every job. Single-turn code translation or linting has no multi-step state, so one direct LLM call finishes faster at far lower token cost.\n\nTime-critical user requests needing answers in under `3` seconds require synchronous endpoints rather than multi-minute agent loops. And high-risk production hotfixes on mission-critical databases belong to human engineers with manual review, never unattended loops.",
+      "takeaway": "Skip multi-agent loops for single-pass edits, sub-3s endpoints, and critical production DB hotfixes.",
+      "captions": [
+        "Single-pass translations need one direct call, not multi-agent overhead.",
+        "Sub-3s live endpoints cannot wait for multi-turn verification loops.",
+        "Mission-critical database hotfixes require direct human review."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Single-Turn Translation",
+            "text": "Use one direct LLM call; no loop state needed",
+            "tone": "good"
+          },
+          {
+            "title": "Sub-3s Live Endpoints",
+            "text": "Keep requests synchronous instead of multi-turn",
+            "tone": "neutral"
+          },
+          {
+            "title": "Critical DB Hotfixes",
+            "text": "Require human engineers and manual review",
+            "tone": "bad"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "slug": "he-context-and-instruction-design",
+  "title": "Context & AGENTS.md",
+  "summary": "Keep coding agents focused across long sessions by pairing a concise root map with on-demand manuals, turn compaction, and static prompt prefixes.",
+  "minutes": 9,
+  "track": "Harness Engineering",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Harness Engineering",
+  "moduleSummary": "Wrap coding models with sandboxes, clean context, three-layer checks, saved state, and independent supervisors.",
+  "lessonOrder": 2,
+  "steps": [
+    {
+      "title": "Why dumping whole repos ruins focus",
+      "body": "When context windows grew from `8,000` to `200,000`+ tokens, teams started pasting entire repositories into the initial prompt. Imagine handing a technician a 600-page archive instead of a clean one-page schematic.\n\nIn our 60-file Python repo, dumping `80,000` tokens across `15` turns bills `1.2 million` input tokens while triggering Liu et al.'s (2023) Lost in the Middle decay. Buried safety rules fade, outdated docs conflict, and models start hallucinating APIs.",
+      "takeaway": "Stuffing huge raw files into prompts wastes millions of tokens and buries critical rules in the middle.",
+      "captions": [
+        "Left: giant uncurated prompts bury safety rules and cost 1.2M tokens over 15 turns.",
+        "Right: a clean workbench keeps core rules sharp and pulls files on demand.",
+        "Less noise restores attention to negative constraints."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Raw Repo Prompt Dump",
+          "tone": "bad",
+          "items": [
+            "80k x 15 turns = 1.2M tokens",
+            "Middle rules lose attention",
+            "Stale docs contradict rules",
+            "Triggers premature victory"
+          ]
+        },
+        "right": {
+          "title": "Clean Map + Manuals",
+          "tone": "good",
+          "items": [
+            "Root AGENTS.md under 2,500 tok",
+            "Manuals load only when needed",
+            "One current source of truth",
+            "Headroom stays above 30-40%"
+          ]
+        }
+      }
+    },
+    {
+      "title": "The Map vs Manual layout",
+      "body": "To keep the model's workbench clean, we split repository knowledge into two tiers sharing one finite token budget: the Map and the Manual.\n\nThe Map (`AGENTS.md`) lives at the repo root under `2,500` tokens and acts like a spatial directory: stack versions, build commands, test runners, and hard prohibitions. Detailed Manuals—API references, database migrations, or CSS tokens—stay in folders until the agent reaches that exact subsystem.",
+      "takeaway": "Load a compact root Map under 2,500 tokens at startup and pull detailed Manuals only on demand.",
+      "captions": [
+        "Instructions, tool schemas, and recent turns share one bounded context window.",
+        "The root Map directs the agent without inlining every reference guide.",
+        "Task-specific Manuals are fetched only when the agent touches that subsystem."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Root Map (AGENTS.md)", "sub": "Under 2,500 tokens at startup" },
+          { "label": "2. Tool JSON Schemas", "sub": "Declared actions & limits" },
+          { "label": "3. Active Working Window", "sub": "Recent edits & state checklist" },
+          { "label": "4. On-Demand Manuals", "sub": "Loaded only for target files" }
+        ],
+        "packet": "lookup",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Compacting logs before Context Anxiety hits",
+      "body": "Across multi-turn runs, crossing `60-70%` of the context window triggers Context Anxiety: models start truncating patches or claiming tests pass without running them. Consider `12` debugging turns on our 60-file repo in a `128k` window.\n\nKeeping raw logs adds `12 x 8,500 = 102,000` tokens on top of `3,500` system and `2,200` tool tokens (`107,700` total, `84%` full). Compacting old traces into a `2,400`-token `feature_list.json` plus `3` recent turns (`9,600`) drops total size to `17,700` tokens—an `83.6%` cut.",
+      "takeaway": "Compact old tool logs into external state files to cut 12-turn context from 107,700 to 17,700 tokens.",
+      "captions": [
+        "Base system prompt (3,500) plus tool schemas (2,200) start at 5,700 tokens.",
+        "Compacted state plus 3 recent turns holds 12-turn usage down at 17,700 tokens.",
+        "Naive raw logs hit 107,700 tokens (84% of 128k), driving attention blur."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "12-Turn Context Size (tokens)",
+        "unit": " tok",
+        "bars": [
+          { "label": "Base + Tools", "value": 5700 },
+          { "label": "Compacted 12t", "value": 17700, "highlight": true },
+          { "label": "Naive 12t", "value": 107700 },
+          { "label": "128k Window", "value": 128000 }
+        ]
+      }
+    },
+    {
+      "title": "Pin system environment and prefix cache order",
+      "body": "A real `AGENTS.md` starts with \"1. System Environment\" so the agent never guesses runtimes: `Python 3.12 (CPython x86_64)`, `uv`, `FastAPI 0.115`, `Pydantic 2.10`, `PyTorch 2.5`, and root `/workspace/repo`.\n\nPut static sections (`AGENTS.md`, tool schemas, repo map) at the very front so provider KV prefix caching hits. Caches activate only past `1,024` tokens, and changing even one timestamp early evicts every cached token behind it, so dynamic logs and clocks belong strictly at the tail.",
+      "takeaway": "Pin exact runtime versions in a static prefix past 1,024 tokens and place dynamic logs at the tail.",
+      "captions": [
+        "Static tokens from System through Map stay identical at the front of the prompt.",
+        "The cache pointer spans the static prefix (>= 1,024 tokens) for KV cache reuse.",
+        "Mutable recent logs and timestamps sit strictly at the tail so prefixes never bust."
+      ],
+      "scene": {
+        "type": "array",
+        "values": ["Sys", "Env", "Gate", "Rule", "Map", "Log", "Now"],
+        "highlight": [0, 1, 2, 3, 4],
+        "pointers": [
+          { "name": "cache", "path": [0, 1, 2, 3, 4], "color": "#2563eb" },
+          { "name": "tail", "path": [5, 6], "color": "#db2777" }
+        ]
+      }
+    },
+    {
+      "title": "2. Verification Gate in order",
+      "body": "Next in our `AGENTS.md` comes \"2. Verification Gate (Run in Order)\", listing the exact checks our Python service must clear before any commit. Listing commands in order keeps fast checks ahead of slow suites.\n\nFirst runs Layer 1 formatting (`ruff check .` and `ruff format --check .`), then Layer 2 strict typing (`mypy --strict src/`), then Layer 3 unit tests (`pytest tests/unit/ -v`), and finally Layer 4 integration tests (`pytest tests/integration/ -v`).",
+      "takeaway": "Put the ordered verification commands right in AGENTS.md so agents run cheap checks before slow suites.",
+      "captions": [
+        "A candidate edit enters Layer 1 for fast ruff lint and formatting checks.",
+        "Clean code advances to strict mypy type checking and unit tests.",
+        "Integration tests confirm the full contract before returning a pass."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "1. ruff check/fmt", "sub": "Format & lint" },
+          { "label": "2. mypy --strict", "sub": "Check src/ types" },
+          { "label": "3. pytest unit", "sub": "Fast unit suite" },
+          { "label": "4. pytest integ", "sub": "End-to-end check" }
+        ],
+        "packet": "patch",
+        "returnPacket": "pass"
+      }
+    },
+    {
+      "title": "3. Negative Invariants that never bend",
+      "body": "Section \"3. Negative Invariants (Hard Prohibitions)\" spells out five bright-line rules the agent must obey under every circumstance. Putting these `NEVER` lines in a concise root `AGENTS.md` keeps them out of noisy middle context.\n\nThe contract forbids committing if any gate layer fails, wildcard `import *`, bare `except Exception: pass` without structured logging, editing files outside the assigned feature folder, and deleting or weakening unit test assertions to force a pass.",
+      "takeaway": "State explicit NEVER rules for commits, imports, exceptions, scope, and test integrity.",
+      "captions": [
+        "Five hard prohibitions block shortcuts like bad commits or out-of-scope edits.",
+        "Wildcard imports and silent exception catches are barred before code review.",
+        "Weakening existing unit test assertions to fake a green build is strictly forbidden."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Never Ship Failing Gates",
+            "text": "Block commits if any verification layer fails",
+            "tone": "bad"
+          },
+          {
+            "title": "Never Use import *",
+            "text": "Keep all module imports explicit and traceable",
+            "tone": "bad"
+          },
+          {
+            "title": "Never Silent except: pass",
+            "text": "Require structured logging on caught errors",
+            "tone": "warn"
+          },
+          {
+            "title": "Never Leave Feature Dir",
+            "text": "Restrict edits strictly to the designated folder",
+            "tone": "warn"
+          },
+          {
+            "title": "Never Weaken Unit Tests",
+            "text": "Keep assertions intact instead of faking passes",
+            "tone": "bad"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Worked example: shrink code to an AST map",
+      "body": "Instead of pasting every line of our `60`-file repo into the prompt, a harness parses files with Python's `ast.parse` and strips loop bodies, keeping only class names, method parameters, and docstrings.\n\nIn our worked Python sample containing `MultiHeadAttention` and `TransformerBlock`, the raw source file measures `1,394` bytes. Extracting its AST skeleton produces `364` bytes—`73.9%` smaller—while still showing the agent every class and signature across the repository in under `3,000` tokens.",
+      "takeaway": "Parsing Python with ast.parse keeps classes and signatures while shrinking the worked sample 73.9%.",
+      "captions": [
+        "ast.parse walks the module tree from root down to classes and methods.",
+        "Only class names, method signatures, and docstrings are extracted.",
+        "The 1,394-byte file shrinks 73.9% into a 364-byte structural map."
+      ],
+      "scene": {
+        "type": "tree",
+        "nodes": [
+          { "id": "mod", "label": "Mod" },
+          { "id": "mha", "label": "MHA", "parent": "mod" },
+          { "id": "blk", "label": "Blk", "parent": "mod" },
+          { "id": "mi", "label": "init", "parent": "mha" },
+          { "id": "mf", "label": "fwd", "parent": "mha" },
+          { "id": "bi", "label": "init", "parent": "blk" },
+          { "id": "be", "label": "exec", "parent": "blk" }
+        ],
+        "path": ["mod", "mha", "mi", "mf", "blk", "bi", "be"]
+      }
+    },
+    {
+      "title": "Three context mistakes and their fixes",
+      "body": "Three mistakes quietly break instruction harnesses. First, splitting rules across multiple READMEs causes conflict drift, so declare root `AGENTS.md` the single override source.\n\nSecond, compacting turns erases early user decisions unless you log them in `DECISIONS.md` or `feature_list.json` inside the immutable prefix. Third, editing text inside the early system prompt breaks KV prefix caching, multiplying API cost and latency by `3x` to `5x` unless dynamic turn data stays at the tail.",
+      "takeaway": "Keep one root AGENTS.md, persist decisions outside chat logs, and never mutate the cached prefix.",
+      "captions": [
+        "Conflicting READMEs are resolved by making root AGENTS.md authoritative.",
+        "Compaction amnesia is solved by persisting decisions in feature_list.json.",
+        "Keeping the front prefix static avoids 3x-5x prompt cache invalidation spikes."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "Multi-README Drift", "tone": "warn" },
+          { "label": "Fix: Root AGENTS.md", "tone": "good" },
+          { "label": "Compaction Amnesia", "tone": "bad" },
+          { "label": "Fix: State Ledger", "tone": "good" },
+          { "label": "Cache Bust (3x-5x)", "tone": "bad" },
+          { "label": "Fix: Static Front", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "When repository maps add needless overhead",
+      "body": "You do not need AST maps and multi-tier manuals for every task. If a bug lives inside a single `50`-line file with a clear stack trace, sending that file directly in the prompt is simpler and faster.\n\nWhen searching an unfamiliar codebase by loose natural-language descriptions, semantic vector retrieval (RAG) finds concepts that structural signatures miss. And for prose or markdown synthesis, Python AST parsers do not apply—use hierarchical document chunking instead.",
+      "takeaway": "Skip AST repository maps for 50-line single-file fixes, open-ended RAG search, and prose docs.",
+      "captions": [
+        "Small 50-line single-file bugs go straight into a direct file prompt.",
+        "Colloquial concept searches work better with semantic vector retrieval.",
+        "Markdown and prose documents need semantic chunking instead of ASTs."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Single 50-Line Bug",
+            "text": "Prompt directly with that file; skip repo maps",
+            "tone": "good"
+          },
+          {
+            "title": "Exploratory Concept Search",
+            "text": "Use semantic vector RAG instead of signatures",
+            "tone": "neutral"
+          },
+          {
+            "title": "Non-Code Prose Synthesis",
+            "text": "Use document chunking; AST needs formal code",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

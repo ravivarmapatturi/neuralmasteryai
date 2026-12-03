@@ -1,0 +1,234 @@
+{
+  "slug": "he-state-continuity-and-memory",
+  "title": "State Files & Compaction",
+  "summary": "Keep long coding tasks running smoothly across crashes and context limits using on-disk checklists, atomic writes, git worktrees, and two-pass log compaction.",
+  "minutes": 8,
+  "track": "Harness Engineering",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Harness Engineering",
+  "moduleSummary": "Wrap coding models with sandboxes, clean context, three-layer checks, saved state, and independent supervisors.",
+  "lessonOrder": 4,
+  "steps": [
+    {
+      "title": "Why long tasks trigger agent amnesia",
+      "body": "Real engineering features take `15` to `40` tool calls across hours—like our `build-python-attention-kernel` project. If a worker process crashes or restarts from volatile chat memory, it wakes up with total amnesia and starts rewriting finished modules.\n\nAsking a secondary LLM to \"summarize past turns\" also fails: summaries suffer lossy compression, drop line numbers, confuse intent with completed fixes, and drift over `50` turns like a game of telephone. Disk state must be the ground truth.",
+      "takeaway": "Treat on-disk files as ground truth instead of volatile chat logs or lossy LLM summaries.",
+      "captions": [
+        "Left: volatile chat memory and LLM summaries lose line numbers and repeat done work.",
+        "Right: disk state checklists survive crashes and multi-turn compaction cleanly.",
+        "External files give restarted agents a reliable job-site clipboard."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Volatile Chat Memory",
+          "tone": "bad",
+          "items": [
+            "Crashes wipe all task progress",
+            "LLM summaries drop line numbers",
+            "Confuses intent with real fixes",
+            "Re-edits already passing modules"
+          ]
+        },
+        "right": {
+          "title": "On-Disk State + Pruning",
+          "tone": "good",
+          "items": [
+            "feature_list.json stays on disk",
+            "Stores exact test pass hashes",
+            "Survives restarts and evictions",
+            "Two-pass pruning trims bloat"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Separate durable state from active turns",
+      "body": "Think of a multi-day construction site: instead of relying on memory each morning, the foreman reads a waterproof clipboard on site. Our harness separates durable task state on the filesystem from volatile conversation turns.\n\nThe root system prompt and `feature_list.json` checklist stay pinned at the top, recent turns stay detailed so the agent sees immediate feedback, and older verbose tool traces get compressed cleanly out of the prompt.",
+      "takeaway": "Keep durable checklist state on disk while retaining detail only for the most recent turns.",
+      "captions": [
+        "Durable instructions and feature_list.json form the pinned top foundation.",
+        "The latest two or three turns retain full context for active debugging.",
+        "Older compiler and pytest traces compress into tiny status markers."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "1. Root System Prompt", "sub": "Task contract & rules" },
+          { "label": "2. feature_list.json", "sub": "Durable on-disk ground truth" },
+          { "label": "3. Recent Active Turns", "sub": "Detailed edits & current trace" },
+          { "label": "4. Pruned Older Logs", "sub": "Collapsed into compact markers" }
+        ],
+        "packet": "state",
+        "roundtrip": true
+      }
+    },
+    {
+      "title": "Track every step in feature_list.json",
+      "body": "Anthropic's State-Externalization Pattern puts progress into `feature_list.json` in the workspace root. In our `build-python-attention-kernel` example, the checklist tracks four concrete milestones along with their test commands and `active_working_files`.\n\nItems `qkv_projection` (`a1b2c3d4`) and `causal_masking` (`e5f6g7h8`) already show `passed` with verified hashes, `flash_attention_kernel` is `in_progress`, and `fastapi_serving_endpoint` waits as `pending` until its turn arrives.",
+      "takeaway": "Externalize task status and passing test hashes in feature_list.json so any worker knows what is done.",
+      "captions": [
+        "Each row represents one feature milestone in build-python-attention-kernel.",
+        "QKV and Mask are marked PASS with deterministic last_pass_hash values.",
+        "Flash stays WIP while API remains TODO until earlier steps verify."
+      ],
+      "scene": {
+        "type": "grid",
+        "rows": 4,
+        "cols": 3,
+        "rowLabels": ["QKV", "Mask", "Flash", "API"],
+        "colLabels": ["State", "Test", "Hash"],
+        "cells": [
+          { "r": 0, "c": 0, "label": "PASS" },
+          { "r": 0, "c": 1, "label": "OK" },
+          { "r": 0, "c": 2, "label": "a1b2" },
+          { "r": 1, "c": 0, "label": "PASS" },
+          { "r": 1, "c": 1, "label": "OK" },
+          { "r": 1, "c": 2, "label": "e5f6" },
+          { "r": 2, "c": 0, "label": "WIP" },
+          { "r": 2, "c": 1, "label": "Run" },
+          { "r": 2, "c": 2, "label": "null" },
+          { "r": 3, "c": 0, "label": "TODO" },
+          { "r": 3, "c": 1, "label": "Wait" },
+          { "r": 3, "c": 2, "label": "null" }
+        ],
+        "order": [
+          [0, 0], [0, 1], [0, 2],
+          [1, 0], [1, 1], [1, 2],
+          [2, 0], [2, 1], [2, 2],
+          [3, 0], [3, 1], [3, 2]
+        ]
+      }
+    },
+    {
+      "title": "Write state atomically to survive crashes",
+      "body": "Cloud containers can be preempted or hit with `SIGKILL` at any millisecond. If an agent opens `feature_list.json` with a normal write handle and dies halfway through writing bytes, the JSON file on disk is left truncated and unreadable.\n\nHarnesses prevent torn files with atomic writes: serialize JSON into a temporary file (`NamedTemporaryFile` with `.tmp`) in the same folder, flush buffers with `os.fsync()`, and swap it instantaneously using POSIX `os.replace()`.",
+      "takeaway": "Write JSON to a temp file, call os.fsync(), and swap with os.replace() so crashes never corrupt state.",
+      "captions": [
+        "Updated checklist data serializes into a same-directory .tmp file.",
+        "os.fsync() forces all bytes down to physical storage before swapping.",
+        "POSIX os.replace() swaps the complete file atomically in one step."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Serialize JSON", "sub": "Updated checklist" },
+          { "label": "Temp File (.tmp)", "sub": "Same directory" },
+          { "label": "os.fsync()", "sub": "Flush to disk" },
+          { "label": "os.replace()", "sub": "Atomic swap" }
+        ],
+        "packet": "json"
+      }
+    },
+    {
+      "title": "Isolate each task in a git worktree",
+      "body": "When our agent starts `flash_attention_kernel`, unfinished edits could break passing code in `main`. Rolling back messy half-built changes with interactive git commands often trips models up.\n\nInstead, the harness runs `git worktree add -b agent/task-flash-kernel ../worktrees/task-flash main`. The worker edits and tests inside that separate folder: if `test_flash.py` passes, we fast-forward merge to `main` and remove the worktree; if it stalls, `git worktree remove --force` erases every trace cleanly.",
+      "takeaway": "Run each checklist item in an isolated git worktree so failed attempts disappear with one unlink.",
+      "captions": [
+        "The main repo branches a clean git worktree for task-flash.",
+        "Edits and pytest runs execute inside the isolated task-flash directory.",
+        "Passing tests fast-forward merge to main; failed attempts get force-removed."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "main", "label": "Main Repo", "x": -3.2, "y": 0, "sub": "/workspace/repo" },
+          { "id": "wt", "label": "Git Worktree", "x": -0.5, "y": 0, "sub": "task-flash dir" },
+          { "id": "test", "label": "Run Pytest", "x": 1.7, "y": 1.2, "sub": "test_flash.py" },
+          { "id": "merge", "label": "FF Merge", "x": 3.5, "y": 1.2, "sub": "Clean commit" },
+          { "id": "prune", "label": "Force Remove", "x": 1.7, "y": -1.2, "sub": "Zero leftovers" }
+        ],
+        "edges": [
+          ["main", "wt", "branch"],
+          ["wt", "test", "edits"],
+          ["test", "merge", "pass"],
+          ["test", "prune", "fail"]
+        ],
+        "path": ["main", "wt", "test", "merge"],
+        "packet": "diff"
+      }
+    },
+    {
+      "title": "Worked example: compact 551 tokens in two passes",
+      "body": "Look at a `6`-turn debugging history estimated at `551` tokens, where `430` tokens (`78%`) come from verbose compiler and pytest logs while the target budget is `150` tokens.\n\nPass 1 collapses older tool traces (`> 2` turns old) into compact semantic markers, dropping total size to `184` tokens (`66.6%` cut). Because `184` still exceeds `150`, Pass 2 summarizes long recent tool logs (`> 100` chars) into one status line, bringing the prompt down to `76` tokens (`86.2%` saved).",
+      "takeaway": "Two-pass compaction prunes old logs first (551 to 184) and trims recent verbose logs if needed (to 76).",
+      "captions": [
+        "Raw 6-turn history starts at 551 tokens, 78% of it noisy tool logs.",
+        "Pass 1 prunes traces older than 2 turns down to 184 tokens.",
+        "Pass 2 trims remaining verbose logs to 76 tokens, well under the 150 budget."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "6-Turn History Compaction (Tokens)",
+        "unit": " tok",
+        "bars": [
+          { "label": "Raw 6 Turns", "value": 551 },
+          { "label": "Pass 1 Prune", "value": 184 },
+          { "label": "Target Budget", "value": 150 },
+          { "label": "Pass 2 Final", "value": 76, "highlight": true }
+        ]
+      }
+    },
+    {
+      "title": "Three state mistakes that break continuity",
+      "body": "Three common mistakes break external state persistence. First, updating `feature_list.json` to `passed` without committing the Python changes leaves state out of sync with git—require a clean git status and matching commit hash before marking `passed`.\n\nSecond, carrying Task A tool traces into Task B causes context bleed, so flush turns at every task boundary (keeping only system prompt, `feature_list.json`, and `progress.txt`). Third, direct file writes get torn on `SIGKILL` unless done atomically.",
+      "takeaway": "Tie passed status to clean git commits, flush turns between tasks, and write JSON atomically.",
+      "captions": [
+        "Never mark a checklist item passed without a clean git commit hash.",
+        "Flush old conversation turns when moving from one checklist item to the next.",
+        "Atomic temp-file swaps protect JSON state from mid-flight SIGKILL crashes."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Git & JSON Desync",
+            "text": "Require clean git status and commit hash for pass",
+            "tone": "warn"
+          },
+          {
+            "title": "Task Boundary Bleed",
+            "text": "Flush turns after Task A; reload state for Task B",
+            "tone": "warn"
+          },
+          {
+            "title": "Torn Files on SIGKILL",
+            "text": "Use NamedTemporaryFile + os.fsync + os.replace",
+            "tone": "bad"
+          }
+        ]
+      }
+    },
+    {
+      "title": "When on-disk state files add clutter",
+      "body": "Persisting checklists and spinning up worktrees is overkill for short, stateless work. A single-turn CLI question like \"explain this regex\" touches no tools or files, so a plain stateless completion is cleaner.\n\nA deterministic migration across `500` files should use a scripted AST codemod such as `LibCST`, running in seconds at zero token cost instead of a slow model loop. And read-only documentation Q&A belongs in an in-memory RAG pipeline since repository files never mutate.",
+      "takeaway": "Skip disk checklists for one-shot Q&A, deterministic 500-file AST codemods, and read-only RAG.",
+      "captions": [
+        "One-shot CLI questions need no disk checklists or worktrees.",
+        "Deterministic 500-file migrations run faster and cheaper with LibCST scripts.",
+        "Read-only doc Q&A never mutates repo state, so in-memory RAG fits best."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "One-Shot CLI Queries",
+            "text": "Use stateless completions; zero files mutate",
+            "tone": "neutral"
+          },
+          {
+            "title": "500-File Migrations",
+            "text": "Run scripted LibCST codemods in seconds for $0",
+            "tone": "good"
+          },
+          {
+            "title": "Read-Only Docs Q&A",
+            "text": "Keep an in-memory RAG pipeline without state files",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}

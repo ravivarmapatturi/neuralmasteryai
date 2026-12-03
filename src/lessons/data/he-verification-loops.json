@@ -1,0 +1,216 @@
+{
+  "slug": "he-verification-loops",
+  "title": "Three-Layer Verification",
+  "summary": "Prevent agents from claiming broken code works by gating every edit through static audits, unit suites, runtime probes, repro tests, and compact error envelopes.",
+  "minutes": 8,
+  "track": "Harness Engineering",
+  "trackOrder": 2,
+  "moduleNumber": "01",
+  "moduleTitle": "Harness Engineering",
+  "moduleSummary": "Wrap coding models with sandboxes, clean context, three-layer checks, saved state, and independent supervisors.",
+  "lessonOrder": 3,
+  "steps": [
+    {
+      "title": "Why models claim victory on broken code",
+      "body": "Right after editing code, a language model almost always predicts confident text like \"All features work perfectly!\" Yet the model has no compiler inside its weights—it is mimicking how helpful coding examples usually end.\n\nOn SWE-bench (Jimenez et al., 2024), over `60%` of agent failures come from unverified assumptions: syntax errors shipped untested, fixes for Bug A breaking Features B and C, or raw stack traces flooding the prompt. Deterministic exit codes must decide completion.",
+      "takeaway": "Language models have no built-in compiler, so external exit codes—not text claims—must verify work.",
+      "captions": [
+        "Left: unchecked models claim success on broken code and ignore regressions.",
+        "Right: a 3-layer verifier requires real exit code 0 before any commit.",
+        "Only independent checks stop premature victory and noisy tracebacks."
+      ],
+      "scene": {
+        "type": "compare",
+        "left": {
+          "title": "Verbal Model Claim",
+          "tone": "bad",
+          "items": [
+            "Says 'All pass!' without running",
+            "Misses regressions in B and C",
+            "300-line trace floods context",
+            ">60% SWE-bench unverified errs"
+          ]
+        },
+        "right": {
+          "title": "3-Layer Verifier Gate",
+          "tone": "good",
+          "items": [
+            "Requires deterministic exit 0",
+            "Runs full suite after fixes",
+            "Compresses errors to XML block",
+            "Blocks commit on any failure"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Three gates ordered by speed and cost",
+      "body": "Think of the 3-Layer Verification Engine as a strict exam proctor checking syntax, unit logic, and live behavior in order. Why run static checks first? Spawning `pytest` and importing libraries like PyTorch takes seconds and burns agent turns.\n\nIn illustrative repository timings, Layer 1 (`ruff check` and `mypy --strict`) catches typos and bad types in `~200 ms`, Layer 2 (`pytest tests/unit/`) checks math and edge cases in `~2 s`, and Layer 3 (`tests.e2e.contract_probe`) runs live probes in `~8 s`.",
+      "takeaway": "Order verification from milliseconds to seconds so cheap static checks block bad edits early.",
+      "captions": [
+        "Illustrative gate durations rise sharply from Layer 1 to Layer 3.",
+        "Layer 1 static linting and typing finish in ~200 ms before heavy imports load.",
+        "Slower unit (~2 s) and runtime probes (~8 s) run only on statically clean code."
+      ],
+      "scene": {
+        "type": "bars",
+        "title": "Illustrative Layer Speed (ms)",
+        "unit": " ms",
+        "bars": [
+          { "label": "L1 Static", "value": 200, "highlight": true },
+          { "label": "L2 Unit", "value": 2000 },
+          { "label": "L3 Runtime", "value": 8000 }
+        ]
+      }
+    },
+    {
+      "title": "Fail fast from syntax to live runtime",
+      "body": "A deterministic bash gate runs all three layers under `set -eo pipefail`, halting the moment any layer returns a non-zero exit code. That prevents wasted tokens and stops RLHF conversational helpfulness from talking past broken builds.\n\nOnly after Layer 1 (`ruff` + `mypy`), Layer 2 (`pytest --timeout=15 --tb=short`), and Layer 3 (end-to-end runtime probe with `--timeout=30`) all exit `0` does the fourth stage grant commit authorization.",
+      "takeaway": "Use a fail-fast funnel with set -eo pipefail so only code passing all three layers can commit.",
+      "captions": [
+        "A candidate edit enters Layer 1 for instant syntax and type screening.",
+        "Clean code advances down through pytest unit suites and runtime probes.",
+        "Only exit code 0 across all three gates grants git commit authorization."
+      ],
+      "scene": {
+        "type": "layers",
+        "layers": [
+          { "label": "Layer 1: Static Audit", "sub": "ruff check & mypy --strict" },
+          { "label": "Layer 2: Unit Suites", "sub": "pytest --timeout=15 --tb=short" },
+          { "label": "Layer 3: Runtime Probe", "sub": "E2E contract check (--timeout=30)" },
+          { "label": "Commit Authorization", "sub": "Granted only on exit code 0" }
+        ],
+        "packet": "patch",
+        "roundtrip": false
+      }
+    },
+    {
+      "title": "Prove the bug fails before editing src/",
+      "body": "When fixing a reported bug, unguided agents often rewrite `src/` without verifying the bug exists. Production harnesses enforce the Repro-First Invariant: Phase A locks `src/` so the agent may only add `tests/repro/test_issue_<id>.py`.\n\nIn Phase B, Layer 2 must fail on that test—if it passes, the turn is rejected. Only then does Phase C open `src/` until all tests pass. To catch fake `assert True` tests, tools like `mutmut` flip operators (`>` to `<`) and reject tests that survive.",
+      "takeaway": "Require a failing reproduction test before editing src/ and kill vacuous assertions with mutation tests.",
+      "captions": [
+        "Phase A locks src/ while the agent writes a reproduction test.",
+        "Phase B verifies the new test deterministically fails on current code.",
+        "Phase C patches src/, passes all suites, and checks assertions with mutmut."
+      ],
+      "scene": {
+        "type": "timeline",
+        "events": [
+          { "label": "1. Lock src/ Dir", "tone": "neutral" },
+          { "label": "2. Write Repro Test", "tone": "neutral" },
+          { "label": "3. Confirm Failure", "tone": "bad" },
+          { "label": "4. Patch src/ + Pass", "tone": "good" },
+          { "label": "5. Mutation Kill Check", "tone": "good" }
+        ]
+      }
+    },
+    {
+      "title": "Shrink 420-byte traces into failure signals",
+      "body": "When a test suite fails, dumping 300 lines of raw pytest fixtures and environment noise floods the model's context and blurs attention. Even in our compact example, the raw terminal log takes `420` bytes across `30` lines.\n\nA diagnostic parser strips headers and boilerplate, pulling out just the failing test name, exact file and line location, and error message into a `180`-byte XML envelope (`240` bytes saved) with an explicit instruction not to declare victory yet.",
+      "takeaway": "Parse verbose terminal traces into compact XML failure envelopes with only test, location, and error.",
+      "captions": [
+        "Raw pytest output enters the parser at 420 bytes across 30 lines.",
+        "Regex extractors pull test name, file line, and exception, dropping noise.",
+        "A 180-byte XML diagnostic envelope enters the agent's next prompt."
+      ],
+      "scene": {
+        "type": "flow",
+        "nodes": [
+          { "label": "Raw Trace (420 B)", "sub": "30 noisy pytest lines" },
+          { "label": "Regex Extractor", "sub": "Test, line, exception" },
+          { "label": "Drop Boilerplate", "sub": "240 bytes removed" },
+          { "label": "XML Block (180 B)", "sub": "Actionable next step" }
+        ],
+        "packet": "30 lines"
+      }
+    },
+    {
+      "title": "Catching a missing QKV return value",
+      "body": "Follow our running example: an agent writes `MultiHeadAttention.forward` (`d_model=512, n_heads=8`) but returns `(q, k)` instead of `(q, k, v)`. Layer 1 (`ruff` and `mypy`) passes if types look plausible, reaching Layer 2.\n\nPytest runs `test_qkv_projection` (`0.42s`) and fails at `tests/unit/test_attention.py:18` with `ValueError: too many values to unpack (expected 3, got 2)`. The harness sends the `180`-byte XML envelope back, and the agent returns `(q, k, v)` to pass.",
+      "takeaway": "A structured XML error pointing straight to line 18 drives fast self-correction without log noise.",
+      "captions": [
+        "The buggy (q, k) edit clears Layer 1 static checks and hits Layer 2 pytest.",
+        "test_attention.py fails at line 18 with ValueError and emits a 180 B envelope.",
+        "Guided to line 18, the agent returns (q, k, v) and passes verification."
+      ],
+      "scene": {
+        "type": "network",
+        "nodes": [
+          { "id": "edit", "label": "Edit forward()", "x": -3.2, "y": 0, "sub": "returns (q, k)" },
+          { "id": "l1", "label": "L1 ruff + mypy", "x": -0.8, "y": 1.3, "sub": "Static pass" },
+          { "id": "l2", "label": "L2 pytest (0.42s)", "x": -0.8, "y": -1.3, "sub": "Fail at line 18" },
+          { "id": "env", "label": "XML Envelope", "x": 1.6, "y": 0, "sub": "180 B ValueError" },
+          { "id": "fix", "label": "Return (q, k, v)", "x": 3.5, "y": 0, "sub": "Re-test -> Pass" }
+        ],
+        "edges": [
+          ["edit", "l1", "Check"],
+          ["l1", "l2", "Run unit"],
+          ["l2", "env", "Parse 420B"],
+          ["env", "fix", "Fix line 18"]
+        ],
+        "path": ["edit", "l1", "l2", "env", "fix"],
+        "packet": "patch"
+      }
+    },
+    {
+      "title": "Three traps that break verification loops",
+      "body": "Three bugs often derail automated test loops. First, flaky network calls trigger endless retries on healthy code—run unit tests offline with `pytest-mock` or flag `@pytest.mark.flaky(reruns=2)`.\n\nSecond, interactive `[y/N]` prompts hang runners forever unless you enforce `--timeout=15` and `stdin=subprocess.DEVNULL`. Third, stuck agents frequently edit `tests/` to weaken assertions; mount `tests/` read-only (`--ro-bind`) and verify `git diff tests/` is empty.",
+      "takeaway": "Keep unit tests offline, close stdin with timeouts, and mount tests/ read-only against tampering.",
+      "captions": [
+        "Mock external networks in unit suites so flaky calls do not trigger fake retries.",
+        "Always close stdin and set 15s timeouts to prevent interactive prompt hangs.",
+        "Mount tests/ read-only so an agent cannot weaken assertions to force green."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Flaky Network Retries",
+            "text": "Run unit tests offline with pytest-mock",
+            "tone": "warn"
+          },
+          {
+            "title": "Hung [y/N] Prompts",
+            "text": "Set --timeout=15 and stdin=subprocess.DEVNULL",
+            "tone": "warn"
+          },
+          {
+            "title": "Agent Tampering tests/",
+            "text": "Mount tests/ read-only and check git diff tests/",
+            "tone": "bad"
+          }
+        ]
+      }
+    },
+    {
+      "title": "When 3-layer pipelines are unnecessary",
+      "body": "Full static, unit, and runtime gates are built for changing executable software, not every task. In exploratory Jupyter prototyping, an interactive REPL gives faster visual feedback without formal test suites.\n\nStatic documentation updates only need link checkers and Markdown validators rather than Python unit and smoke probes. Likewise, pure CSS layout adjustments need visual regression screenshots because compilers and unit tests cannot verify whether a button looks centered.",
+      "takeaway": "Match checks to the work: use REPLs for exploration, link checks for docs, and screenshots for CSS.",
+      "captions": [
+        "Jupyter exploration moves fastest with an interactive REPL.",
+        "Markdown docs need link and syntax checks, not behavioral Python probes.",
+        "Visual CSS layout fixes require screenshot tools instead of compilers."
+      ],
+      "scene": {
+        "type": "cards",
+        "cards": [
+          {
+            "title": "Jupyter Prototyping",
+            "text": "Use an interactive REPL instead of full gates",
+            "tone": "neutral"
+          },
+          {
+            "title": "Static Docs Edits",
+            "text": "Run link checkers and Markdown validators",
+            "tone": "good"
+          },
+          {
+            "title": "Pure CSS Layout Tweaks",
+            "text": "Use visual screenshot tools, not unit tests",
+            "tone": "neutral"
+          }
+        ]
+      }
+    }
+  ]
+}
