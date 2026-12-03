@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import NotFoundPage from '../components/NotFoundPage';
 import Navbar from '../components/layout/Navbar';
-import { ALL_LESSONS, LESSON_TRACKS, getLazyLesson, getLesson } from '../data/lessonsCatalog';
+import { ALL_LESSONS, getLazyLesson, getLesson } from '../data/lessonsCatalog';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import '../lessons/lessons.css';
+import { lazy } from 'react';
+const TopicPicker = lazy(() => import('../lessons/topics/Topics').then((m) => ({ default: m.TopicPicker })));
 
 export function LessonsIndexPage() {
   useDocumentTitle("3D Lessons");
@@ -19,37 +21,8 @@ export function LessonsIndexPage() {
       <Navbar />
       <main className="lsn-shell lsn-index">
         <h1>3D Lessons</h1>
-        <p>Short lessons you click through one step at a time. Every step has a picture you can play with.</p>
-        {LESSON_TRACKS.map((track) => (
-          <section key={track.id} className="lsn-track" aria-label={track.title}>
-            <h2>{track.title}</h2>
-            {track.modules.map((m) => (
-              <div key={m.id} className="lsn-module">
-                <h3>Module {m.number} · {m.title}</h3>
-                <p>{m.summary}</p>
-                <ul className="lsn-lessons">
-                  {m.lessons.map((l) => (
-                    <li key={l.slug}>
-                      {l.load ? (
-                        <Link className="lsn-lesson" to={`/lessons/${l.slug}`}>
-                          <b>{l.title}</b>
-                          <span>{l.summary}</span>
-                          <small>{l.minutes} min</small>
-                        </Link>
-                      ) : (
-                        <div className="lsn-lesson" aria-disabled="true">
-                          <b>{l.title}</b>
-                          <span>{l.summary}</span>
-                          <small>Coming next</small>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </section>
-        ))}
+        <p>Pick a topic to see its 3D lessons. Every step is an animation you can play, pause and turn.</p>
+        <div><Suspense fallback={<p role="status">Loading topics…</p>}><TopicPicker /></Suspense></div>
       </main>
     </div>
   );
