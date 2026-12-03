@@ -2,6 +2,7 @@ import { Billboard, QuadraticBezierLine, RoundedBox, Text } from '@react-three/d
 import { FONT, ease, lerp, seg, useSceneTime } from '../three/Movie3D';
 import type { Scene, Tone } from './types';
 import { Symbol3D, symbolFor } from '../three/symbols';
+import { FlowArrow, Halo, PulseRing } from '../three/fx';
 
 const INK = '#1f2937';
 const PALETTE = ['#93c5fd', '#86efac', '#fcd34d', '#f9a8d4', '#c4b5fd', '#5eead4', '#fdba74', '#a5b4fc'];
@@ -26,8 +27,9 @@ function Box({ position, w, h, color, label, sub, glow = 0, opacity = 1, size = 
   if (opacity <= 0.01) return null;
   return (
     <group position={position}>
-      <RoundedBox args={[w, h, d]} radius={Math.min(0.08, h / 4)}>
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={glow * 0.6} transparent opacity={opacity} />
+      <Halo color={color} size={Math.max(w, h) * 2.1} strength={glow * opacity} position={[0, 0, -d / 2 - 0.05]} />
+      <RoundedBox args={[w, h, d]} radius={Math.min(0.08, h / 4)} smoothness={5}>
+        <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={glow * 0.45} roughness={0.32} metalness={0.05} clearcoat={0.8} clearcoatRoughness={0.18} envMapIntensity={0.9} transparent opacity={opacity} />
       </RoundedBox>
       <Text font={FONT} position={[0, sub ? h * 0.14 : 0, d / 2 + 0.01]} fontSize={size} color={INK} anchorX="center" anchorY="middle" maxWidth={w - 0.12} textAlign="center" fillOpacity={opacity}>
         {label}
@@ -76,9 +78,10 @@ function SymBox(props: Parameters<typeof Box>[0] & { layout: 'above' | 'side'; p
 function Packet({ position, label, color = '#f59e0b' }: { position: V3; label?: string; color?: string }) {
   return (
     <group position={position}>
+      <Halo color={color} size={1.1} strength={0.9} position={[0, 0, -0.1]} />
       <mesh>
-        <sphereGeometry args={[0.17, 20, 20]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.7} />
+        <sphereGeometry args={[0.17, 24, 24]} />
+        <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={0.9} roughness={0.15} clearcoat={1} toneMapped={false} />
       </mesh>
       {label && <Label text={label} position={[0, 0.42, 0]} size={0.19} color="#92400e" />}
     </group>
@@ -104,10 +107,9 @@ function Flow({ s }: { s: Extract<Scene, { type: 'flow' }> }) {
   return (
     <group>
       {xs.slice(1).map((x, k) => (
-        <mesh key={k} position={[(x + xs[k]) / 2, 0, -0.1]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.03, 0.03, step - w, 8]} />
-          <meshStandardMaterial color="#94a3b8" />
-        </mesh>
+        <FlowArrow key={k} start={[xs[k] + w / 2 + 0.04, -0.35, 0]} end={[x - w / 2 - 0.04, -0.35, 0]} bend={0} particles={2}
+          progress={appear(t, k + 1)} active={(go > 0 && back === 0 && Math.floor(at) === k) || (back > 0 && back < 1 && Math.floor(at) === k)}
+          glow={back > 0 ? '#22c55e' : '#f59e0b'} />
       ))}
       {s.nodes.map((nd, k) => (
         <group key={k} scale={0.4 + 0.6 * appear(t, k)}>
@@ -122,6 +124,14 @@ function Flow({ s }: { s: Extract<Scene, { type: 'flow' }> }) {
 }
 
 /* ---------- network ---------- */
+/** Distance from a box centre to its edge along direction (dx, dy), plus a small gap, so arrows stop at the border. */
+function edgeInset(dx: number, dy: number, w: number, h: number) {
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = Math.abs(dx / len), uy = Math.abs(dy / len);
+  const tx = ux > 1e-3 ? w / 2 / ux : Infinity, ty = uy > 1e-3 ? h / 2 / uy : Infinity;
+  return Math.min(tx, ty) + 0.1;
+}
+
 function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
   const t = useSceneTime();
   const byId = new Map(s.nodes.map((n) => [n.id, n]));
@@ -155,7 +165,8 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
         const mid: V3 = [(A.x + B.x) / 2, (A.y + B.y) / 2 + (dup ? -0.45 : 0.25), 0];
         return (
           <group key={k}>
-            <QuadraticBezierLine start={[A.x, A.y, 0]} end={[B.x, B.y, 0]} mid={mid} color="#94a3b8" lineWidth={2} transparent opacity={o} />
+            <FlowArrow start={[A.x, A.y, -0.05]} end={[B.x, B.y, -0.05]} bend={dup ? -0.9 : 0.5} progress={o}
+              inset={edgeInset(B.x - A.x, B.y - A.y, nw, nh)} active={Boolean(a && b && go > 0 && go < hops && a.id === from && b.id === to)} />
             {label && o > 0.8 && !(pkt && Math.hypot(pkt[0] - mid[0], pkt[1] - mid[1]) < 1.3) && <Label text={label} position={[mid[0], mid[1] + 0.05, 0.3]} size={0.16} color="#475569" />}
           </group>
         );
@@ -165,6 +176,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
           <SymBox layout={tall ? 'above' : 'side'} plate={nh} position={[n.x, n.y + (symH - nh) / 2, 0]} w={nw} h={symH} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={nh > 0.7 ? n.sub : undefined} size={Math.min(0.19, nw * 0.12)} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
         </group>
       ))}
+      {a && b && go > 0 && go < hops && f > 0.75 && <PulseRing position={[b.x, b.y, 0.3]} color="#f59e0b" radius={Math.min(nw, nh) * 0.6} />}
       {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + 0.62 + Math.sin(f * Math.PI) * 0.3, 0.6]} label={s.packet} />}
     </group>
   );

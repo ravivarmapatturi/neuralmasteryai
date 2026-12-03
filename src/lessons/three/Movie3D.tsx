@@ -3,6 +3,7 @@ import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePrefersReducedMotion } from '../../viz/primitives';
 import { NotesContext } from '../notesContext';
+import { StudioEnvironment } from './fx';
 
 /* ---------- time helpers ---------- */
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -127,6 +128,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           <directionalLight position={[4, 8, 6]} intensity={1.6} />
           <pointLight position={[-5, 4, 6]} intensity={18} color="#a5b4fc" distance={22} />
           <directionalLight position={[-6, 3, -4]} intensity={0.35} />
+          <StudioEnvironment />
           <ViewShift shift={shift} />
           <FitWidth base={camera} />
           <AuditHook />
