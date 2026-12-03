@@ -1,0 +1,217 @@
+{
+ "slug": "ml-decision-tree",
+ "title": "Decision Trees",
+ "summary": "Learn nested yes-no threshold splits greedily with Gini or entropy impurity, understand staircase boundaries, and prune overfitting while watching out for tree instability.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Core Models",
+ "moduleSummary": "Fit lines, probabilities, decision trees, and tree ensembles to turn features into accurate predictions.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Playing Twenty Questions with data",
+   "body": "Instead of multiplying every feature into one weighted sum, a decision tree plays Twenty Questions. Each internal node tests one feature against a cutoff ('hours <= 5?') and sends examples left or right.\n\nThis carves feature space into axis-aligned boxes, predicting one constant per leaf. A tree of depth `D` predicts in at most `D` fast steps—just follow the yes-or-no path from root down to a leaf.",
+   "takeaway": "Decision trees partition features into rectangular boxes with sequential single-feature threshold tests.",
+   "captions": [
+    "Start at the root test (hours <= 5?) and follow the matching branch.",
+    "Internal nodes narrow the group further using one feature at a time.",
+    "Reaching a leaf returns that box's predicted outcome in O(D) steps."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "H<=5" },
+     { "id": "c1", "label": "Att?", "parent": "r" },
+     { "id": "c2", "label": "HW?", "parent": "r" },
+     { "id": "l1", "label": "Fail", "parent": "c1" },
+     { "id": "l2", "label": "Pass", "parent": "c1" },
+     { "id": "l3", "label": "Fail", "parent": "c2" },
+     { "id": "l4", "label": "Pass", "parent": "c2" }
+    ],
+    "path": ["r", "c2", "l4"]
+   }
+  },
+  {
+   "title": "Why Gini and entropy beat misclassification rate",
+   "body": "A good split creates purer children. Take 80 examples split 40/40. Split A yields `(30, 10)` and `(10, 30)`; Split B yields `(20, 40)` and a pure `(20, 0)`. Both have misclassification rate `0.25`, so error rate cannot tell them apart!\n\nGini impurity (`1 - sum p_k^2`) and entropy (`-sum p_k log2 p_k`) are strictly concave: they reward creating pure leaves. Weighted Gini scores Split B at `0.333` vs `0.375` for A (on `[3, 1]`, parent Gini `0.375` drops to `0.250`). Regression trees minimize variance instead.",
+   "takeaway": "Gini and entropy are strictly concave, so they reward splits that produce purer leaves even when error ties.",
+   "captions": [
+    "Split A and Split B both leave 20 errors out of 80 (0.25 misclassification).",
+    "Split A leaves both children impure; Split B creates one pure (20, 0) leaf.",
+    "Concave Gini scores Split B lower (0.333 vs 0.375) and picks it."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Split A (30/10, 10/30)",
+     "tone": "warn",
+     "items": [
+      "Misclassification error: 0.25",
+      "Both children still mixed 75/25",
+      "Weighted Gini impurity: 0.375"
+     ]
+    },
+    "right": {
+     "title": "Split B (20/40, 20/0)",
+     "tone": "good",
+     "items": [
+      "Misclassification error: 0.25",
+      "Right child is 100% pure (20, 0)",
+      "Weighted Gini drops to 0.333"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Greedy CART growth and the sorted sweep",
+   "body": "Finding the globally smallest optimal tree is NP-complete, so CART grows trees greedily: pick the split with maximum impurity decrease, send rows left and right, and recurse until pure or stopped.\n\nTo avoid an `O(n^2)` loop checking every midpoint, sort each feature once (`O(n log n)`) and sweep left to right, moving one row's counts at each step in `O(1)` time. Growing depth `D` across `d` features costs `O(D * d * n log n)`. Blind spot: greedy single-feature splits can miss pure XOR pairs.",
+   "takeaway": "CART grows trees greedily by sorting each feature once and sweeping thresholds in O(D * d * n log n) time.",
+   "captions": [
+    "Sort feature values from lowest to highest once per node.",
+    "Sweep the threshold pointer across midpoints moving one row left per step.",
+    "Record the threshold (5.5 here) with the largest impurity reduction."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [2, 4, 5, 7, 8, 10],
+    "highlight": [2],
+    "pointers": [
+     { "name": "sweep", "path": [0, 1, 2, 3, 4] }
+    ]
+   }
+  },
+  {
+   "title": "What each leaf predicts",
+   "body": "Once rows land in a leaf, it predicts the single constant minimizing training loss inside that box. Under squared error, that constant is the mean target `y` in the leaf (or the median under absolute error).\n\nFor classification, `predict` picks the majority class and `predict_proba` returns the class fractions in that leaf. Watch out: a deep leaf holding just 3 rows of one class reports 100% confidence from tiny counts, giving noisy, overconfident probabilities.",
+   "takeaway": "Leaves predict the box mean (regression) or majority class (classification), but tiny leaves overstate confidence.",
+   "captions": [
+    "Regression leaves average training targets (or take median for MAE).",
+    "Classification leaves count majority class and class proportions.",
+    "Tiny pure leaves report 100% confidence from just a few examples."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Regression Leaf",
+     "tone": "neutral",
+     "items": [
+      "Minimizes squared error in box",
+      "Predicts mean of leaf targets",
+      "Or median if using MAE loss",
+      "Flat constant inside region"
+     ]
+    },
+    "right": {
+     "title": "Classification Leaf",
+     "tone": "warn",
+     "items": [
+      "Predicts majority class label",
+      "Probabilities = leaf counts / n",
+      "3 pure rows -> reports 100%!",
+      "Single trees need calibration"
+     ]
+    }
+   }
+  },
+  {
+   "title": "The axis-aligned staircase boundary",
+   "body": "Because every node tests one coordinate (`x_j <= t`), tree boundaries consist strictly of horizontal and vertical segments—a staircase, never a smooth diagonal or curve.\n\nOn two interleaved half-moons, logistic regression's straight line scores 85% on training points while a depth-4 tree's staircase hits 94%. Yet true diagonal patterns (`x1 = x2`) force many tiny stair steps unless you engineer `x1 - x2`, and unconstrained depth builds boxes around single noisy dots.",
+   "takeaway": "Single-feature tests create staircase boundaries that bend flexibly yet approximate diagonals clumsily.",
+   "captions": [
+    "A single straight line fits only 85% of interleaved half-moon points.",
+    "A depth-4 tree bends via staircase steps to capture 94% cleanly.",
+    "Unlimited depth memorizes every noisy dot up to 100% training score."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Half-Moons Training Accuracy",
+    "unit": "%",
+    "bars": [
+     { "label": "LogReg Line", "value": 85 },
+     { "label": "Depth-4 Tree", "value": 94, "highlight": true },
+     { "label": "Full Tree", "value": 100 }
+    ]
+   }
+  },
+  {
+   "title": "Stopping a tree from memorizing",
+   "body": "Left unconstrained on breast-cancer data, a full 16-leaf tree hits 100% training accuracy and drops to `90.6%` on test rows. Pre-pruning (`max_depth`, `min_samples_leaf`) is simple yet can miss valuable splits hiding behind a weak first step.\n\nCART post-pruning grows the full tree, then minimizes `R(T) + alpha * |T|`, collapsing weakest links along critical `alpha` thresholds. Cross-validation selects `alpha = 0.0088`, shrinking 16 leaves to 6 and raising test accuracy to `91.8%`.",
+   "takeaway": "Cost-complexity pruning cuts weak branches back from 16 leaves to 6, improving both readability and test score.",
+   "captions": [
+    "Depth 1 and depth 2 climb from 88.9% to 90.6% test accuracy.",
+    "Growing unconstrained to 16 leaves hits 100% train but stalls at 90.6%.",
+    "Pruning to 6 leaves at alpha=0.0088 simplifies the tree and hits 91.8%."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Depth 1: 88.9%", "tone": "neutral" },
+     { "label": "Depth 2: 90.6%", "tone": "neutral" },
+     { "label": "Full 16L: 90.6%", "tone": "warn" },
+     { "label": "Pruned 6L: 91.8%", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Strengths, biases, and why single trees wobble",
+   "body": "Shallow trees are human-readable, require zero scaling, handle mixed types, and capture interactions automatically. Yet they cannot extrapolate beyond edge leaves, and training-set feature importances favor high-cardinality noise features (check held-out permutation importance instead).\n\nWorse, trees suffer high variance: a tiny nudge to training rows can flip the root split and rewrite every branch underneath—the exact reason random forests and boosting exist.",
+   "takeaway": "Single trees are readable and scale-free, yet high variance makes their splits sensitive to small sample shifts.",
+   "captions": [
+    "Shallow trees need no feature scaling and learn interactions naturally.",
+    "Training impurity importance favors noisy many-valued columns over real ones.",
+    "High variance makes root splits flip when training rows shift slightly."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Readable & Scale-Free", "text": "Print rules directly; monotone scaling changes nothing", "tone": "good" },
+     { "title": "Flat Extrapolation", "text": "Edge leaves predict constants past training bounds", "tone": "warn" },
+     { "title": "Biased Importances", "text": "Split gain favors high-cardinality noise on train", "tone": "warn" },
+     { "title": "High Split Variance", "text": "Small data tweaks flip the root and whole tree", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: CART match and root instability",
+   "body": "A from-scratch NumPy CART classifier using the sorted Gini sweep matches scikit-learn identically at depth 1 (`88.9%` test) and depth 2 (`90.6%`), while pruning shrinks 16 leaves to 6 (`91.8%`).\n\nNow fit a single root split on 100 bootstrap resamples of the breast-cancer training set: `worst perimeter` wins 52 times, `worst concave points` 31 times, `worst radius` 8, `mean concave points` 5, and `worst area` 4. Five different roots in 100 tries!",
+   "takeaway": "Five different features win the root split across 100 resamples, proving why averaging many trees helps.",
+   "captions": [
+    "Across 100 resamples, worst perimeter takes the root split 52 times.",
+    "Worst concave points steals the root 31 times and changes the tree.",
+    "Radius, mean concave, and area split the remaining 17 draws."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Root Feature Winner in 100 Resamples",
+    "bars": [
+     { "label": "Perimeter", "value": 52, "highlight": true },
+     { "label": "Concave Pt", "value": 31 },
+     { "label": "Radius", "value": 8 },
+     { "label": "Mean Conc", "value": 5 },
+     { "label": "Area", "value": 4 }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use one tree",
+   "body": "Avoid choosing depth by training accuracy, comparing unweighted child Gini scores, or expecting smooth extrapolation.\n\nReach for Random Forests or gradient boosting when top tabular accuracy matters, linear or logistic models for smooth trends, forecasting, or calibrated probabilities, and neural networks for images, audio, or text. Use a single pruned tree when domain experts need clear rules to audit.",
+   "takeaway": "Use single trees for human-readable rules; use forests or boosting whenever accuracy and stability come first.",
+   "captions": [
+    "Never judge depth on training data where unconstrained trees hit 100%.",
+    "Always weight child impurity scores by the fraction of rows in each child.",
+    "Switch to forests or boosting for accuracy and linear models for smooth curves."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Train Score Trap", "text": "Deep trees memorize; validate depth or ccp_alpha", "tone": "bad" },
+     { "title": "Weight Child Gini", "text": "Multiply each child impurity by n_child / n_parent", "tone": "warn" },
+     { "title": "Tabular -> Ensembles", "text": "Use Random Forest or boosting for higher accuracy", "tone": "good" },
+     { "title": "Trends -> Linear", "text": "Linear models extrapolate trends trees keep flat", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

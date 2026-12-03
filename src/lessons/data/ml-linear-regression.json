@@ -1,0 +1,256 @@
+{
+ "slug": "ml-linear-regression",
+ "title": "Linear Regression",
+ "summary": "Fit a straight line through noisy data by minimizing mean squared error, solve with gradients or SVD, and inspect residual plots for broken assumptions.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Core Models",
+ "moduleSummary": "Fit lines, probabilities, decision trees, and tree ensembles to turn features into accurate predictions.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why draw a line through a noisy cloud",
+   "body": "Plot how many hours students studied against their exam scores and you see a cloud of dots, not an exact line. Two students who both study 5 hours still earn slightly different grades.\n\nLinear regression picks one line `y_hat = w * x + b` through that cloud. Here `y_hat` is the predicted score and `y_hat - y` is the residual gap. Watch out: a strong slope shows correlation, not causation—motivated students might study longer too.",
+   "takeaway": "Linear regression summarizes noisy (x, y) pairs with one best-fit line, though correlation never proves cause.",
+   "captions": [
+    "Measure input-output pairs like study hours and observed exam scores.",
+    "Fit slope w and intercept b to keep squared residuals as small as possible.",
+    "Predict y_hat on new inputs and inspect residuals for missed patterns."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pairs (x, y)", "sub": "Hours vs score" },
+     { "label": "Fit Line (w, b)", "sub": "Least squares" },
+     { "label": "Predict y_hat", "sub": "w * x + b" },
+     { "label": "Check Residuals", "sub": "Spot patterns" }
+    ],
+    "packet": "study hours",
+    "returnPacket": "residuals"
+   }
+  },
+  {
+   "title": "The hypothesis is linear in the weights",
+   "body": "With one input, the prediction is `y_hat = w * x + b`. With multiple inputs—like house size, location, and age—it becomes `y_hat = w^T x + b`.\n\nWhy is it called 'linear'? Not because inputs must stay degree one, but because the formula is linear in the parameters `w`. Fitting `w1 * x^2 + w2 * x + b` treats `x^2` as another feature column using identical math! Only expressions like `w1 * x^w2`, where weights multiply or exponentiate each other, break linearity.",
+   "takeaway": "Linear regression is linear in its weights w, so polynomial features like x^2 fit with the exact same math.",
+   "captions": [
+    "Inputs can include transformed features like study hours squared.",
+    "Each feature multiplies its own learned weight w_j plus one bias b.",
+    "Adding those weighted terms outputs the continuous prediction y_hat."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Features [x, x^2, age]", "sub": "Raw or polynomial columns" },
+     { "label": "Weights w1, w2, w3 + b", "sub": "Parameters stay linear" },
+     { "label": "Weighted Sum w^T x + b", "sub": "Single dot product" },
+     { "label": "Prediction y_hat", "sub": "Continuous estimate" }
+    ],
+    "packet": "x vector"
+   }
+  },
+  {
+   "title": "The cost function: mean squared error",
+   "body": "Score any candidate `(w, b)` over `n` examples using Mean Squared Error: `J(w, b) = (1/n) * sum((w * x_i + b - y_i)^2)`. Why square the errors?\n\nFirst, squaring is smooth and differentiable everywhere, unlike absolute error `|e|` which has a sharp corner at zero. Second, squaring punishes big misses far harder—an error of 10 hurts 100x more than an error of 1. Third, MSE equals exact maximum likelihood estimation under Gaussian noise, and `J` forms a single convex bowl with one global minimum.",
+   "takeaway": "Squaring residuals gives a smooth, convex bowl that matches Gaussian maximum likelihood and punishes huge misses.",
+   "captions": [
+    "Small errors of 1 or 2 contribute squared costs of 1 and 4.",
+    "An error of 5 jumps to 25, while missing by 10 explodes to 100.",
+    "MSE pulls the fitted line away from wild errors while staying smooth."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Squared Penalty by Error Size",
+    "bars": [
+     { "label": "Err = 1", "value": 1 },
+     { "label": "Err = 2", "value": 4 },
+     { "label": "Err = 5", "value": 25 },
+     { "label": "Err = 10", "value": 100, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Deriving the gradient, step by step",
+   "body": "To walk downhill on `J`, differentiate single-point loss `e^2` where `e = w * x + b - y`. By the chain rule, `d(e^2)/dw = 2 * e * x`, and `d(e^2)/db = 2 * e`.\n\nAveraging over `n` rows gives `dJ/dw = (2/n) * sum(e * x)` and `dJ/db = (2/n) * sum(e)`. Read the formula directly: the gradient is 'error times input.' If a guess is too high (`e > 0`), the gradient is positive, so subtracting it pulls `w` down; near zero error, updates naturally shrink.",
+   "takeaway": "The MSE gradient is proportional to error times input, pointing directly uphill so stepping opposite shrinks loss.",
+   "captions": [
+    "Weight w, input x, and bias b combine into prediction y_hat.",
+    "Subtracting target y gives the residual error e = y_hat - y.",
+    "Chain rule multiplies 2 * e by x to compute how w should change."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "x", "label": "Input x", "x": -3.2, "y": 1.2, "sub": "Feature value" },
+     { "id": "w", "label": "Weight w, b", "x": -3.2, "y": -1.2, "sub": "Parameters" },
+     { "id": "yh", "label": "Pred y_hat", "x": -1.0, "y": 0.0, "sub": "w*x + b" },
+     { "id": "err", "label": "Error e", "x": 1.2, "y": 0.0, "sub": "y_hat - y" },
+     { "id": "grad", "label": "Grad 2*e*x", "x": 3.4, "y": 0.0, "sub": "Updates w" }
+    ],
+    "edges": [
+     ["x", "yh", "* w"],
+     ["w", "yh", "+ b"],
+     ["yh", "err", "- y"],
+     ["err", "grad", "* 2x"]
+    ],
+    "path": ["x", "yh", "err", "grad"],
+    "packet": "dJ/dw"
+   }
+  },
+  {
+   "title": "Vectorized form across all n examples",
+   "body": "Writing Python loops over thousands of students is slow. Stack all `n` examples into matrix `X` (`n x d`) and targets into vector `y` (`n`). Then predictions for the entire dataset take one multiply: `y_hat = Xw + b`.\n\nThe gradient across all `n` examples collapses into `(2/n) * X^T (y_hat - y)`. Transpose `X^T` turns 'multiply each error by its matching input and sum' into one fast matrix operation that GPUs execute in parallel.",
+   "takeaway": "Matrix notation y_hat = Xw + b and (2/n) X^T (y_hat - y) computes every example's gradient in parallel.",
+   "captions": [
+    "Stack all examples as rows in X alongside observed targets y.",
+    "On points (0,1), (1,3), (2,5), y = 2x + 1 hits zero error.",
+    "One matrix multiply X^T(y_hat - y) computes gradients for every weight."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 4,
+    "rowLabels": ["Row A", "Row B", "Row C"],
+    "colLabels": ["x", "y", "y_hat", "err"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0" }, { "r": 0, "c": 1, "label": "1" }, { "r": 0, "c": 2, "label": "1" }, { "r": 0, "c": 3, "label": "0" },
+     { "r": 1, "c": 0, "label": "1" }, { "r": 1, "c": 1, "label": "3" }, { "r": 1, "c": 2, "label": "3" }, { "r": 1, "c": 3, "label": "0" },
+     { "r": 2, "c": 0, "label": "2" }, { "r": 2, "c": 1, "label": "5" }, { "r": 2, "c": 2, "label": "5" }, { "r": 2, "c": 3, "label": "0" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 0], [1, 1], [1, 2], [1, 3],
+     [2, 0], [2, 1], [2, 2], [2, 3]
+    ]
+   }
+  },
+  {
+   "title": "The closed-form normal equation and stability",
+   "body": "Since `J` is convex, setting `grad_w J = 0` gives the normal equation in one shot: `w = (X^T X)^(-1) X^T y`. On points `(0, 1), (1, 3), (2, 5)`, it jumps straight to slope `2` and intercept `1` with zero iterations.\n\nWhy not invert `X^T X` in code? Inverting costs `O(d^3)`, fails if columns are collinear, and squares the condition number `kappa` (`10^8` becomes `10^16`, wiping out 16-digit float precision). Real libraries run SVD or QR directly on `X` instead.",
+   "takeaway": "Know the normal equation conceptually, but compute least squares via SVD or QR so precision does not collapse.",
+   "captions": [
+    "Feed data matrix X and target vector y directly into a solver.",
+    "Skip forming X^T X, which squares the condition number from 10^8 to 10^16.",
+    "Run SVD or QR directly on X to return exact weights without float loss."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Matrix X & y", "sub": "Avoid X^T X" },
+     { "label": "SVD / QR Solve", "sub": "Keeps kappa safe" },
+     { "label": "Exact (w, b)", "sub": "w = 2, b = 1" }
+    ],
+    "packet": "solve once",
+    "returnPacket": "stable w, b"
+   }
+  },
+  {
+   "title": "Gradient descent and the learning rate",
+   "body": "For large `d`, take small repeated downhill steps: `w <- w - lr * dJ/dw` and `b <- b - lr * dJ/db`, where `lr` is the learning rate.\n\nBecause MSE is convex, any small enough `lr` converges to the single global minimum—no false local valleys. Push `lr` too high (past ~0.03 in the Linear Regression Lab) and each step overshoots further across the bowl than the last, making errors compound and explode.",
+   "takeaway": "Small learning rates guarantee convergence on convex MSE; oversized rates overshoot and diverge.",
+   "captions": [
+    "Start at w = 0, b = 0 with high initial squared error.",
+    "Repeated small gradient steps walk smoothly to the global minimum.",
+    "Set learning rate lr too high and steps overshoot until loss diverges."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Start w=0, b=0", "tone": "neutral" },
+     { "label": "Step 1: Err Big", "tone": "warn" },
+     { "label": "Descent Shrinks", "tone": "neutral" },
+     { "label": "Global Minimum", "tone": "good" },
+     { "label": "High lr: Explodes", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Closed-form vs gradient descent",
+   "body": "Pick between them by feature count `d` and data scale. The normal equation (or SVD/QR) gives the exact minimum in one step with zero learning-rate tuning, costing `O(d^3)`—fast when `d` is a few dozen or hundred, impractical past a few thousand features, and requiring invertible columns.\n\nGradient descent costs `O(n*d)` per step, scales cleanly to huge feature counts and mini-batches, needs no matrix inverse, and forms the training engine of deep learning where no closed form exists.",
+   "takeaway": "Use SVD/QR closed-form for modest feature counts and gradient descent when features or datasets grow huge.",
+   "captions": [
+    "Closed-form solvers give exact answers quickly for moderate feature counts.",
+    "Their O(d^3) cost explodes when datasets carry thousands of features.",
+    "Gradient descent scales at O(nd) per pass and requires tuning learning rate."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Closed-Form (SVD / NE)",
+     "tone": "neutral",
+     "items": [
+      "Exact answer in one step",
+      "Costs O(d^3) in features",
+      "No learning rate needed",
+      "Slow past thousands of cols"
+     ]
+    },
+    "right": {
+     "title": "Gradient Descent",
+     "tone": "good",
+     "items": [
+      "Approximate, improves per step",
+      "Costs O(nd) per iteration",
+      "Scales to huge feature sets",
+      "Needs a well-tuned lr"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Five assumptions and reading residual plots",
+   "body": "Linear regression rests on five assumptions: linearity between features and target, independent errors (broken by time autocorrelation), constant residual spread (homoscedasticity), normal residuals (needed for confidence intervals, not point guesses), and no severe multicollinearity.\n\nAlways plot residuals (`y - y_hat`) against `x` or `y_hat`. Healthy fits scatter randomly around zero. A curved U-shape warns of missed nonlinearity; a widening fan warns of unequal variance.",
+   "takeaway": "Inspect residuals vs predictions: random scatter around zero confirms linearity and constant spread.",
+   "captions": [
+    "Linearity and independent errors keep the line valid across inputs.",
+    "Constant spread and normal errors support clean confidence intervals.",
+    "Avoid severe collinearity so fitted weights do not swing wildly."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Linearity", "text": "Curved residual plots warn the relationship bends", "tone": "warn" },
+     { "title": "Independent Errors", "text": "Time series often violate this via autocorrelation", "tone": "warn" },
+     { "title": "Constant Spread", "text": "Widening error fans signal heteroscedasticity", "tone": "neutral" },
+     { "title": "Normal Residuals", "text": "Needed for valid intervals, not point estimates", "tone": "neutral" },
+     { "title": "Low Collinearity", "text": "Correlated features make weights unstable", "tone": "bad" }
+    ]
+   }
+  },
+  {
+   "title": "Worked fit, mistakes, and when to switch",
+   "body": "In plain NumPy, looping `dw = (2/n) * X.T @ error` and `w -= lr * dw` matches the exact closed-form solution on `(0,1), (1,3), (2,5)` (`w = 2, b = 1`).\n\nAvoid extrapolating far beyond observed hours, treating slopes as causation, or ignoring residual shapes. Switch to trees or boosting for strong curves and interactions, Ridge when correlated features destabilize weights, Lasso for sparse selection, and time-series methods when errors correlate over time.",
+   "takeaway": "Verify gradient descent against exact fits on simple points, and switch models when residuals show curves.",
+   "captions": [
+    "Avoid extrapolating straight slopes or treating association as cause.",
+    "Switch to trees or boosting when residuals reveal strong curvature.",
+    "Pick Ridge for collinear features and Lasso to drop irrelevant columns."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Common Mistakes",
+     "tone": "bad",
+     "items": [
+      "Extrapolate far beyond data",
+      "Claim slope proves causation",
+      "Ignore curved or fan residuals",
+      "Invert X^T X in production code"
+     ]
+    },
+    "right": {
+     "title": "Better Moves & Models",
+     "tone": "good",
+     "items": [
+      "Check GD against SVD/QR fit",
+      "Curved data -> trees or boosting",
+      "Collinear weights -> use Ridge",
+      "Many noise cols -> use Lasso"
+     ]
+    }
+   }
+  }
+ ]
+}

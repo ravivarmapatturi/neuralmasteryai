@@ -1,0 +1,241 @@
+{
+ "slug": "ml-kmeans-hierarchical-clustering",
+ "title": "K-Means & Clustering",
+ "summary": "Group unlabeled points by alternating nearest-centroid assignment and mean updates with k-means++ seeding, or build and cut a hierarchical merge tree.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "03",
+ "moduleTitle": "Unsupervised Learning",
+ "moduleSummary": "Discover hidden clusters and compress high-dimensional data when no target labels exist.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why cluster unlabeled points, and the loop",
+   "body": "Without class labels, teams still ask 'which customers behave alike?' Like placing `k` ice-cream stands on a beach so beachgoers walk as little as possible, clustering discovers natural groups directly from features.\n\nk-Means runs four steps: pick `k` starting centers (`k-means++` spreads them apart), assign every point to its nearest center, move each center to the mean of its assigned points, and repeat until assignments stop changing.",
+   "takeaway": "k-Means groups unlabeled points by alternating nearest-center assignment and cluster-mean updates.",
+   "captions": [
+    "Spread k starting centroids across the dataset using k-means++.",
+    "Assign every point to its closest centroid, then move centroids to means.",
+    "Repeat assign-and-move until clusters settle, then check k with silhouette."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Seed k Centers", "sub": "k-means++ spread" },
+     { "label": "Assign Points", "sub": "Nearest centroid" },
+     { "label": "Move to Mean", "sub": "Update centers" },
+     { "label": "Repeat & Check", "sub": "Score silhouette" }
+    ],
+    "packet": "1,500 points",
+    "returnPacket": "k clusters"
+   }
+  },
+  {
+   "title": "What k-means minimizes: inertia",
+   "body": "Given `n` points and `k` centroids `mu_1..mu_k`, k-means minimizes within-cluster sum of squares—called inertia: `J = sum ||x_i - mu_{c(i)}||^2`. That's squared Euclidean distance from each point to its assigned center.\n\nTwo built-in assumptions follow: k-means favors round clusters of similar spread (hard EM on spherical Gaussians), and raw feature units drive distances—so standardize features first! Solving `J` globally is NP-hard even for `k = 2`.",
+   "takeaway": "Inertia sums squared Euclidean distances to centroids, favoring round, equal-spread clusters on scaled features.",
+   "captions": [
+    "Points P1 and P2 sit closer to Centroid 1 and link to it.",
+    "Points P3 and P4 lie closer to Centroid 2 and minimize distance there.",
+    "Squared Euclidean distance depends on scale, so standardize features first."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "p1", "label": "Point P1", "x": -3.2, "y": 1.3 },
+     { "id": "p2", "label": "Point P2", "x": -3.2, "y": -1.3 },
+     { "id": "c1", "label": "Centroid 1", "x": -0.8, "y": 0, "sub": "Cluster mean 1" },
+     { "id": "c2", "label": "Centroid 2", "x": 1.5, "y": 0, "sub": "Cluster mean 2" },
+     { "id": "p3", "label": "Point P3", "x": 3.5, "y": 1.3 },
+     { "id": "p4", "label": "Point P4", "x": 3.5, "y": -1.3 }
+    ],
+    "edges": [
+     ["p1", "c1", "min d^2"],
+     ["p2", "c1", "min d^2"],
+     ["p3", "c2", "min d^2"],
+     ["p4", "c2", "min d^2"],
+     ["c1", "c2", "farther"]
+    ],
+    "path": ["p1", "c1", "p2"],
+    "packet": "assign"
+   }
+  },
+  {
+   "title": "Lloyd's algorithm and monotone convergence",
+   "body": "Lloyd's algorithm breaks hard optimization into two exact halves. First, fix centroids and assign each point to its nearest center. Second, fix assignments and move each centroid to its group's mean (where squared-distance gradient equals zero).\n\nBecause each half solves its subproblem exactly, inertia `J` can never increase, and finite partitions guarantee stopping. On our 1,500-point 8-blob dataset, inertia drops `7,295 -> 3,333 -> 3,164 -> 3,149` and settles at `3,145` in 13 iterations (`O(nkd)` per step; mini-batches scale to huge data).",
+   "takeaway": "Each assign or update step strictly solves its half, so inertia never rises and Lloyd's algorithm stops quickly.",
+   "captions": [
+    "Iteration 1 begins with high inertia at 7,295 across 1,500 points.",
+    "One assign-and-move step cuts inertia more than half to 3,333.",
+    "Inertia descends smoothly to 3,164, 3,149, and settles at 3,145 by step 13."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Inertia Drops Monotonically Across Steps",
+    "bars": [
+     { "label": "Iter 1", "value": 7295 },
+     { "label": "Iter 2", "value": 3333 },
+     { "label": "Iter 3", "value": 3164 },
+     { "label": "Iter 5", "value": 3149 },
+     { "label": "Iter 13", "value": 3145, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Local optima and k-means++ seeding",
+   "body": "Stopping when neither step helps finds a local optimum, not always the global one. If two random starts land in one blob and leave another blob empty, Lloyd's algorithm gets trapped (`3,145` vs true `2,160`). Across 200 random runs, worst inertia hits `10,037` (median `3,173`; only 9% within 1% of best).\n\n`k-means++` picks the first seed randomly, then draws each next seed proportional to squared distance `D(x)^2` to spread centers out (`O(log k)` bound), slashing median inertia to `2,279` (worst `5,486`), and best of 10 reaches `2,159.9`.",
+   "takeaway": "Use k-means++ seeding plus multiple restarts (n_init) and keep the lowest inertia to escape poor local optima.",
+   "captions": [
+    "Random starts trap runs in bad splits up to 10,037 inertia (median 3,173).",
+    "k-means++ picks distant points with probability proportional to D(x)^2.",
+    "k-means++ cuts median inertia to 2,279 and best-of-10 reaches 2,159.9."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Random Starts (200 runs)",
+     "tone": "bad",
+     "items": [
+      "Worst inertia hits 10,037",
+      "Median run stalls at 3,173",
+      "Only 9% land within 1% of best"
+     ]
+    },
+    "right": {
+     "title": "k-Means++ Seeding",
+     "tone": "good",
+     "items": [
+      "Spreads seeds by distance D(x)^2",
+      "Median inertia drops to 2,279",
+      "Best of 10 reaches 2,159.9"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Choosing k: elbow, silhouette, and judgment",
+   "body": "Inertia falls monotonically with `k` until reaching zero at `k = n`, so it cannot choose `k` alone. Plot the elbow curve: on our 8 blobs, inertia plunges to `k = 7` (`2,378`) and `k = 8` (`2,160`), then flattens (`1,953` at `k = 10`).\n\nCheck the silhouette score too—here it peaks at `k = 6` (`0.675` vs `0.574` at `k = 8`) because close blobs make tidier clusters merged. Gap statistic and BIC also help, yet domain usefulness comes first.",
+   "takeaway": "Combine elbow curves, silhouette scores, and domain needs—remember silhouette favors compact, well-separated groups.",
+   "captions": [
+    "Inertia always declines as k increases: 3,490 at k=6 down to 1,953 at k=10.",
+    "The elbow bends sharply around k = 7 (2,378) and k = 8 (2,160).",
+    "Silhouette peaks at k = 6 (0.675), favoring merged nearby blobs."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 2,
+    "rowLabels": ["k=6", "k=7", "k=8", "k=10"],
+    "colLabels": ["Iner", "Silh"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "3490" }, { "r": 0, "c": 1, "label": ".675" },
+     { "r": 1, "c": 0, "label": "2378" }, { "r": 1, "c": 1, "label": ".664" },
+     { "r": 2, "c": 0, "label": "2160" }, { "r": 2, "c": 1, "label": ".574" },
+     { "r": 3, "c": 0, "label": "1953" }, { "r": 3, "c": 1, "label": ".510" }
+    ],
+    "order": [
+     [0, 0], [0, 1],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1],
+     [3, 0], [3, 1]
+    ]
+   }
+  },
+  {
+   "title": "Hierarchical clustering and building a dendrogram",
+   "body": "Agglomerative clustering skips picking `k` upfront: start with every point alone, repeatedly merge the closest pair, and record merge heights in a binary tree (dendrogram). Cut horizontally at any height to choose `k`: cutting our 60-point tree at height 25 gives 3 clusters; height 5 gives 8.\n\nLinkage defines cluster distance: single (min pair, chains on noise), complete (max pair, compact), average, and Ward (min SSE jump `(n_A*n_B)/(n_A+n_B) * ||a - b||^2`, exact `16.436`), needing `O(n^2)` memory.",
+   "takeaway": "Agglomerative clustering merges closest groups bottom-up into a dendrogram you can cut at any k.",
+   "captions": [
+    "Every individual point starts as its own tiny cluster at the bottom.",
+    "Closest clusters merge step by step (G12, G34) up to one root All.",
+    "Cutting the tree at a chosen height yields any desired number of groups."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "all", "label": "All" },
+     { "id": "g12", "label": "G12", "parent": "all" },
+     { "id": "g34", "label": "G34", "parent": "all" },
+     { "id": "p1", "label": "P1", "parent": "g12" },
+     { "id": "p2", "label": "P2", "parent": "g12" },
+     { "id": "p3", "label": "P3", "parent": "g34" },
+     { "id": "p4", "label": "P4", "parent": "g34" }
+    ],
+    "path": ["p1", "p2", "g12", "p3", "p4", "g34", "all"]
+   }
+  },
+  {
+   "title": "k-Means vs hierarchical clustering",
+   "body": "k-Means requires `k` upfront, costs only `O(nkd)` per step, depends on random seeds, forces squared Euclidean round blobs, and assigns new points directly to the nearest centroid.\n\nAgglomerative clustering builds all nested partitions deterministically using any distance metric, yet uses `O(n^2)` memory and cannot directly label new points. On millions of rows, combine both: run k-means (`k = 100`) first, then build a dendrogram of the 100 centroids!",
+   "takeaway": "Use k-means for scale and speed; use hierarchical clustering when you want a deterministic tree and arbitrary distances.",
+   "captions": [
+    "k-Means scales linearly per step and directly assigns new points.",
+    "Agglomerative builds the full nested tree deterministically without k.",
+    "Combine both at scale: compress millions into 100 centroids, then tree them."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "k-Means Clustering",
+     "tone": "good",
+     "items": [
+      "Requires k upfront; flat groups",
+      "Fast O(n*k*d) per iteration",
+      "Round blobs, Euclidean distance",
+      "Assigns unseen points directly"
+     ]
+    },
+    "right": {
+     "title": "Agglomerative Tree",
+     "tone": "neutral",
+     "items": [
+      "No k needed; cut dendrogram",
+      "Heavy O(n^2) distance memory",
+      "Supports any distance or metric",
+      "Deterministic for fixed linkage"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Worked example: fidelity and cophenetic checks",
+   "body": "On 1,500 8-blob points, our from-scratch Lloyd + `k-means++` best-of-10 reaches `2,159.9` inertia—matching scikit-learn (`2,159.6`) to 0.02%. Ward's closed-form cost matches direct SSE jump (`16.436`).\n\nCophenetic correlation checks how faithfully a dendrogram preserves original pairwise distances: `0.775` for single linkage, `0.802` for Ward, `0.815` for complete, and `0.820` for average linkage.",
+   "takeaway": "From-scratch k-means++ matches scikit-learn, and average linkage best preserves pairwise distances (0.820).",
+   "captions": [
+    "Single linkage chains slightly and keeps 0.775 cophenetic correlation.",
+    "Ward (0.802) and complete (0.815) preserve compact structure better.",
+    "Average linkage best preserves pairwise distances on this data at 0.820."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Cophenetic Distance Correlation by Linkage",
+    "bars": [
+     { "label": "Single", "value": 0.775 },
+     { "label": "Ward", "value": 0.802 },
+     { "label": "Complete", "value": 0.815 },
+     { "label": "Average", "value": 0.820, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Avoid three traps: choosing `k` by lowest inertia (inertia always drops with `k`), running k-means once from one seed, or clustering unscaled features where wide units dominate.\n\nSwitch to DBSCAN or HDBSCAN for elongated, nested shapes or noisy outliers, Gaussian mixtures for elliptical clusters or soft probabilities, k-modes for categorical columns, and PCA before clustering high-dimensional features where Euclidean distances concentrate.",
+   "takeaway": "Standardize features first, never trust one seed or raw inertia, and switch to DBSCAN or GMM for non-round clusters.",
+   "captions": [
+    "Standardize features before clustering so large units do not dominate.",
+    "Always use multiple k-means++ restarts instead of a single seed.",
+    "Use DBSCAN for curved shapes or noise, and GMM for soft ellipses."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Scale Features First", "text": "Unscaled wide units hijack Euclidean distances", "tone": "bad" },
+     { "title": "Multiple k-Means++ Runs", "text": "Never judge k by inertia or run only one seed", "tone": "warn" },
+     { "title": "Shapes/Noise -> DBSCAN", "text": "Handles elongated shapes and labels outliers", "tone": "good" },
+     { "title": "Ellipses/Soft -> GMM", "text": "Full covariances and soft cluster probabilities", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,261 @@
+{
+ "slug": "ml-ml-workflow-fundamentals",
+ "title": "ML Workflow",
+ "summary": "Keep your test set untouched, split data honestly for its structure, and put every fitted step inside your pipeline so leakage never fakes high scores.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "01",
+ "moduleTitle": "ML Foundations",
+ "moduleSummary": "Prepare data safely, choose the right supervised task, and measure whether your model truly generalizes.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why workflow decides if a model works",
+   "body": "If a teacher hands out next week's algebra exam as homework, a student can memorize every answer and score 100% without learning algebra. Machine learning models are relentless memorizers too.\n\nOn a 1,000-row dataset, most production failures happen because evaluation leaked future answers, not because the algorithm was weak. Follow one path: lock away 200 test rows, fit everything inside training folds, tune hyperparameters on validation, and score the test set once.",
+   "takeaway": "A valid score comes from keeping test examples completely outside fitting and tuning.",
+   "captions": [
+    "First lock away 200 unseen test rows before touching the data.",
+    "Fit preprocessing inside training folds and pick settings on validation.",
+    "Touch the held-out test set only once at the end for the final score."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Lock Test (200)", "sub": "Keep unseen" },
+     { "label": "Fit Inside Folds", "sub": "600 train rows" },
+     { "label": "Tune Settings", "sub": "200 val rows" },
+     { "label": "Report Once", "sub": "Final test score" }
+    ],
+    "packet": "1,000 rows",
+    "returnPacket": "honest score"
+   }
+  },
+  {
+   "title": "The goal is generalization, not memory",
+   "body": "Nobody pays for predictions on training rows whose answers we already know. What matters is expected risk on fresh examples drawn from the same source. Empirical risk averages the loss over our `n` observed samples.\n\nOnce a model fits those samples, its training error drops artificially low because it learns their random noise too. A 1-nearest-neighbor model always gets 100% training accuracy. That gap between training error and fresh-data error is overfitting, or the generalization gap.",
+   "takeaway": "Training error is biased downward; honest evaluation requires examples never used to choose the model.",
+   "captions": [
+    "Fitting to training rows memorizes their random noise alongside signal.",
+    "Held-out examples give an unbiased read on true generalization error.",
+    "Always judge models by performance on data that played no role in fitting."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Training Error",
+     "tone": "bad",
+     "items": [
+      "Chosen to look small on sample",
+      "Memorizes row-specific noise",
+      "1-NN scores 100% by memory",
+      "Hides the generalization gap"
+     ]
+    },
+    "right": {
+     "title": "Unseen Data Error",
+     "tone": "good",
+     "items": [
+      "Measured on fresh test rows",
+      "Unbiased estimate of true risk",
+      "Exposes noise memorization",
+      "Predicts real deployment quality"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Four learning types and what splits protect",
+   "body": "Before splitting data, clarify what the labels look like. Supervised learning pairs inputs with known targets, either categories (spam) or numbers (prices). Unsupervised learning finds clusters or compression without labels.\n\nSemi-supervised learning mixes a few costly expert labels, such as medical scans, with many unlabeled rows. Self-supervised learning creates targets straight from raw input, like predicting the next word in text. Even unsupervised cluster counts still require held-out checks.",
+   "takeaway": "Whether labels come from humans, experts, or raw text itself, any choice tuned on data needs unseen checks.",
+   "captions": [
+    "Supervised tasks predict known category or numeric targets.",
+    "Unsupervised and semi-supervised tasks uncover structure without full labels.",
+    "Self-supervised models predict masked or next pieces directly from data."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Supervised", "text": "Every row has an answer: price or category", "tone": "good" },
+     { "title": "Unsupervised", "text": "No labels; group points or compress features", "tone": "neutral" },
+     { "title": "Semi-Supervised", "text": "Few expert labels plus many unlabeled rows", "tone": "neutral" },
+     { "title": "Self-Supervised", "text": "Targets built from data, like next-word text", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Train, validation, and one-time test sets",
+   "body": "Fitting weights and choosing hyperparameters (like tree depth or regularization) both peek at data, so you need three splits—for example 600 train, 200 validation, and 200 test rows. Picking the winner among 50 validation settings inflates its validation score by luck.\n\nUse the test set strictly once. Reusing public benchmarks wears them out: when Recht et al. (2019) built a fresh ImageNet test set, models dropped 11 to 14 accuracy points. And with `n = 114` test rows at 95% accuracy, standard error `sqrt(p(1-p)/n)` is 0.02, meaning a 95% range of 91% to 99%.",
+   "takeaway": "Keep train for weights, validation for tuning, and test for one single final measurement.",
+   "captions": [
+    "Split 1,000 examples into 600 training rows for learning model weights.",
+    "Use 200 validation rows to compare settings and pick the winning model.",
+    "Save 200 untouched test rows for one final unbiased evaluation."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "1,000-Row Three-Way Split",
+    "unit": " rows",
+    "bars": [
+     { "label": "Train (60%)", "value": 600 },
+     { "label": "Val (20%)", "value": 200 },
+     { "label": "Test (20%)", "value": 200, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Cross-validation and structure-aware splits",
+   "body": "A single 200-row validation set can be noisy. Five-fold cross-validation divides training data into 5 equal parts, trains on 4 parts and scores on the held-out part, rotating 5 times (`k = 5` or `10` is standard). You still keep the separate test set untouched.\n\nRandom folds assume independent rows. For imbalanced classes, use `StratifiedKFold` to keep class ratios. For 200 patients with 10 X-rays each (2,000 images), random folds leak the same patient across both sides—use `GroupKFold`. For time series, split chronologically with `TimeSeriesSplit`.",
+   "takeaway": "Rotate k folds for steadier validation scores, and respect groups, class balance, and time order.",
+   "captions": [
+    "Divide non-test data into five equal parts before tuning settings.",
+    "Each round holds out a different fold for validation while four train.",
+    "Averaging all five fold scores beats relying on one lucky split."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 5,
+    "cols": 5,
+    "rowLabels": ["Run 1", "Run 2", "Run 3", "Run 4", "Run 5"],
+    "colLabels": ["P1", "P2", "P3", "P4", "P5"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "VAL" }, { "r": 0, "c": 1, "label": "TRN" }, { "r": 0, "c": 2, "label": "TRN" }, { "r": 0, "c": 3, "label": "TRN" }, { "r": 0, "c": 4, "label": "TRN" },
+     { "r": 1, "c": 0, "label": "TRN" }, { "r": 1, "c": 1, "label": "VAL" }, { "r": 1, "c": 2, "label": "TRN" }, { "r": 1, "c": 3, "label": "TRN" }, { "r": 1, "c": 4, "label": "TRN" },
+     { "r": 2, "c": 0, "label": "TRN" }, { "r": 2, "c": 1, "label": "TRN" }, { "r": 2, "c": 2, "label": "VAL" }, { "r": 2, "c": 3, "label": "TRN" }, { "r": 2, "c": 4, "label": "TRN" },
+     { "r": 3, "c": 0, "label": "TRN" }, { "r": 3, "c": 1, "label": "TRN" }, { "r": 3, "c": 2, "label": "TRN" }, { "r": 3, "c": 3, "label": "VAL" }, { "r": 3, "c": 4, "label": "TRN" },
+     { "r": 4, "c": 0, "label": "TRN" }, { "r": 4, "c": 1, "label": "TRN" }, { "r": 4, "c": 2, "label": "TRN" }, { "r": 4, "c": 3, "label": "TRN" }, { "r": 4, "c": 4, "label": "VAL" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3], [0, 4],
+     [1, 0], [1, 1], [1, 2], [1, 3], [1, 4],
+     [2, 0], [2, 1], [2, 2], [2, 3], [2, 4],
+     [3, 0], [3, 1], [3, 2], [3, 3], [3, 4],
+     [4, 0], [4, 1], [4, 2], [4, 3], [4, 4]
+    ]
+   }
+  },
+  {
+   "title": "How data leakage fakes 87% on pure noise",
+   "body": "Data leakage lets prediction-time secrets slip into training. In 100 rows of pure random noise with 5,000 features, picking the 20 columns most correlated with the labels on ALL rows before 5-fold CV lets chance correlations span both train and validation—producing 87% accuracy where true chance is 50%.\n\nLeakage also strikes through future columns (like 'was this order refunded' for fraud detection) or split duplicates. Defend structurally: wrap every scaler, imputer, and selector inside the CV pipeline.",
+   "takeaway": "Put every step that learns from data inside each training fold, or leakage will inflate your scores.",
+   "captions": [
+    "Selecting top 20 features across all 100 rows looks at validation labels.",
+    "Chance correlations leak into validation folds across every split.",
+    "The leaky pipeline reports 87% accuracy on pure noise instead of 50%."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "all", "label": "All 100 Rows", "x": -3.1, "y": 0, "sub": "5,000 noise cols" },
+     { "id": "sel", "label": "Top 20 Select", "x": -0.8, "y": 1.3, "sub": "Uses ALL labels!" },
+     { "id": "trn", "label": "Train Folds", "x": -0.8, "y": -1.3, "sub": "Fits classifier" },
+     { "id": "val", "label": "Val Fold", "x": 1.4, "y": 0, "sub": "Target leaked" },
+     { "id": "res", "label": "Fake 87% Acc", "x": 3.4, "y": 0, "sub": "True rate: 50%" }
+    ],
+    "edges": [
+     ["all", "sel", "Pre-split"],
+     ["all", "trn", "Split"],
+     ["sel", "val", "Leaked!"],
+     ["trn", "val", "Predict"],
+     ["val", "res", "Score"]
+    ],
+    "path": ["all", "sel", "val", "res"],
+    "packet": "leak"
+   }
+  },
+  {
+   "title": "Feature engineering and fold-safe selection",
+   "body": "Once splits are clean, stronger features lift tabular performance more than algorithm tweaks. A linear model cannot spot weekends from a raw Unix timestamp, yet learns immediately from a `day_of_week` column, a debt-to-income ratio, or a log of skewed income.\n\nFeature selection trims irrelevant columns three ways: fast filter scores (correlation), expensive wrapper searches over subsets (easy to overfit validation), or embedded methods (lasso zeros, tree importances). Every selector reads labels, so fit it strictly inside CV folds.",
+   "takeaway": "Engineer domain ratios and logs, and keep filter, wrapper, or embedded selection inside training folds.",
+   "captions": [
+    "Raw timestamps and skewed amounts enter the pipeline layers.",
+    "Domain engineering adds ratios, logs, and day-of-week features.",
+    "Fold-only selection drops noise columns before training the model."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Raw Inputs (timestamp, debt)", "sub": "Hard for simple models" },
+     { "label": "Engineered (day, ratio, log)", "sub": "Domain signal exposed" },
+     { "label": "Fold-Only Selection", "sub": "Filter, wrapper, or embedded" },
+     { "label": "Trained Classifier", "sub": "Fitted per training fold" }
+    ],
+    "packet": "features",
+    "roundtrip": false
+   }
+  },
+  {
+   "title": "Missing values, outliers, and rare classes",
+   "body": "Ask why values are missing: MCAR (1% random sensor drops), MAR (older patients skip online forms), or MNAR (high earners hide income). Impute medians inside folds and add a missingness indicator when gaps carry signal; fix error outliers or use Huber loss or trees.\n\nWith 1% fraud, always predicting 'no' scores 99% accuracy. Prefer PR-AUC metrics, `class_weight=\"balanced\"`, and tuned thresholds. Resample or run SMOTE only inside training folds—otherwise copies leak and probabilities distort. Note: bootstrap draws keep ~63.2% distinct rows, leaving 36.8% out-of-bag.",
+   "takeaway": "Impute inside folds with missingness flags, and fix rare-class metrics and weights before resampling.",
+   "captions": [
+    "Pre-split SMOTE leaks synthetic neighbors and breaks probability calibration.",
+    "Fitting median imputation and balanced weights inside folds stays honest.",
+    "Pair PR-AUC and cost thresholds with fold-only preprocessing."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Leaky Imbalance Fix",
+     "tone": "bad",
+     "items": [
+      "SMOTE before train-test split",
+      "Copies sit on both sides",
+      "Judge rare fraud by accuracy",
+      "Calibrated risk ruined"
+     ]
+    },
+    "right": {
+     "title": "Pipeline Fix",
+     "tone": "good",
+     "items": [
+      "Fold-only median + flag",
+      "Use PR-AUC, not accuracy",
+      "Set class_weight='balanced'",
+      "Tune decision threshold"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Worked example: 569-row breast cancer pipeline",
+   "body": "On 569 breast-cancer cases with 5% random values removed, an honest workflow first locks away a stratified 20% test set (114 rows). Next, a pipeline wraps median imputation plus a missingness indicator, `StandardScaler`, and `LogisticRegression`.\n\nFive-fold CV on the training split picks `C = 0.1` at 95.8% CV accuracy. Scored once at the end, the untouched 114 test rows give 95.6% accuracy (SE ~ 0.02, roughly 92% to 99%), matching CV closely—unlike the 87% leaky noise fake.",
+   "takeaway": "When imputer, scaler, and tuning stay inside folds, CV (95.8%) and test (95.6%) scores match honestly.",
+   "captions": [
+    "Outside-CV selection fakes 87% on noise while inside-CV drops to 50%.",
+    "On real breast-cancer data, fold-safe CV reaches 95.8% accuracy.",
+    "One final score on 114 untouched test rows lands closely at 95.6%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Honest vs Leaky Pipeline Accuracy",
+    "unit": "%",
+    "bars": [
+     { "label": "Leaky Noise", "value": 87.0 },
+     { "label": "Honest Noise", "value": 50.0 },
+     { "label": "Cancer CV", "value": 95.8 },
+     { "label": "Cancer Test", "value": 95.6, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when random splits fail",
+   "body": "Three common mistakes ruin models: selecting features before splitting, tweaking settings after peeking at test scores, and randomly shuffling time-ordered rows. Treat any result that looks too good as a leakage bug to hunt down.\n\nRandom splits assume independent draws from one stationary source. Never use random splits on time series (`TimeSeriesSplit`), grouped patients or devices (`GroupKFold`), new deployment hospitals (hold out whole sites), near-duplicate web scrapes (deduplicate first), or shifting live traffic.",
+   "takeaway": "Use nested CV on tiny data, deduplicate before splitting, and match your splitter to real deployment.",
+   "captions": [
+    "Pre-split feature selection and repeated test peeks silently inflate scores.",
+    "Time-series rows demand chronological splits so future trends never leak.",
+    "Grouped records and new hospitals need whole-group or whole-site holdouts."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Pre-Split Peeks", "text": "Never select features or tune after reading test scores", "tone": "bad" },
+     { "title": "Time Series", "text": "Use chronological TimeSeriesSplit, never random", "tone": "warn" },
+     { "title": "Patients & Sites", "text": "Hold out whole groups or hospitals with GroupKFold", "tone": "warn" },
+     { "title": "Tiny Data & Drift", "text": "Use nested CV on tiny sets and monitor live drift", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

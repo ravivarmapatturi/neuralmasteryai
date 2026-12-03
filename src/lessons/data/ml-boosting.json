@@ -1,0 +1,187 @@
+{
+ "slug": "ml-boosting",
+ "title": "Boosting",
+ "summary": "Add weak trees sequentially to fix remaining mistakes: reweight misses in AdaBoost, chase negative gradients in Gradient Boosting, and prevent overfitting with small learning rates.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Core Models",
+ "moduleSummary": "Fit lines, probabilities, decision trees, and tree ensembles to turn features into accurate predictions.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "Additive tutors that fix remaining errors",
+   "body": "Random forests average deep independent trees to cut variance, yet cannot erase shared bias. Boosting works like sequential exam tutors: each new shallow tree ('weak learner') targets what prior trees missed, building `F_M(x) = F_0 + sum(beta_m * h_m(x))` forward stagewise.\n\nTake targets `[2.0, -1.0]`, start at `[0.0, 0.0]`, and apply `lr = 0.5`: residuals `[2, -1]` update predictions to `[1.0, -0.5]`, shrinking bias every step.",
+   "takeaway": "Boosting builds an additive sum of shallow trees stage by stage, attacking bias that averaging misses.",
+   "captions": [
+    "Start with a simple constant guess F0 and measure remaining errors.",
+    "Fit one weak shallow tree directly to those remaining mistakes.",
+    "Scale the correction by learning rate eta and add it to the ensemble."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Init Guess F0", "sub": "[0.0, 0.0]" },
+     { "label": "Measure Errors", "sub": "[2.0, -1.0]" },
+     { "label": "Fit Weak Tree", "sub": "Shallow depth" },
+     { "label": "Add lr * Tree", "sub": "New: [1.0, -0.5]" }
+    ],
+    "packet": "targets [2,-1]",
+    "returnPacket": "[1.0, -0.5]"
+   }
+  },
+  {
+   "title": "AdaBoost and exponential loss",
+   "body": "AdaBoost keeps a weight `w_i` per training point (`1/n` initially). Each round fits a stump `h_m` on weighted rows, scores weighted error `eps_m`, grants vote `alpha_m = 0.5 * ln((1 - eps_m) / eps_m)`, and multiplies mistakes by `exp(alpha_m)`.\n\nThose exact formulas minimize exponential loss `e^(-yF)` stagewise! On Hastie's 10-feature problem, one stump gets `45.7%` error, while 400 voted stumps plunge error to `11.8%`. Weakness: mislabelled outliers gain weight forever.",
+   "takeaway": "AdaBoost minimizes exponential loss by up-weighting mistakes, turning 45.7% stumps into 11.8% accuracy.",
+   "captions": [
+    "A single decision stump barely beats guessing at 45.7% test error.",
+    "Adding 10 to 100 reweighted stumps cuts error from 36.0% to 20.0%.",
+    "At 400 stumps, voted AdaBoost reaches 11.8%, matching scikit-learn."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "AdaBoost Error on Hastie 10-Feature Task",
+    "unit": "%",
+    "bars": [
+     { "label": "1 Stump", "value": 45.7 },
+     { "label": "10 Stumps", "value": 36.0 },
+     { "label": "100 Stumps", "value": 20.0 },
+     { "label": "400 Stumps", "value": 11.8, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Gradient boosting in function space",
+   "body": "Friedman's gradient boosting works with any smooth loss by doing gradient descent directly on the predictions `F(x_i)`! Each round computes pseudo-residuals `r_i = -dL/dF`, fits a small regression tree `h_m` to `(x_i, r_i)`, and adds `F_m = F_{m-1} + lr * h_m`.\n\nOnly the pseudo-residual target changes by loss: `y - F` for squared error, `sign(y - F)` for outlier-resistant MAE, clipped residuals for Huber, and `y - p` for log loss.",
+   "takeaway": "Gradient boosting fits each new tree to the negative loss gradient (pseudo-residual) at current predictions.",
+   "captions": [
+    "Squared error chases raw y - F; absolute error uses only error sign.",
+    "Huber loss follows y - F near zero and caps big outlier pulls.",
+    "Log loss sets targets to label minus sigmoid probability (y - p)."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Squared: y - F", "text": "Plain residuals; exact negative gradient of 0.5(y-F)^2", "tone": "neutral" },
+     { "title": "Absolute: sign(y - F)", "text": "Uses only direction so outliers never dominate", "tone": "good" },
+     { "title": "Huber: Capped y - F", "text": "Smooth near zero and clipped at +-delta for spikes", "tone": "good" },
+     { "title": "Log Loss: y - p", "text": "Gap between binary label and sigmoid probability", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "What each leaf should actually predict",
+   "body": "Fitting a regression tree to pseudo-residuals gets the region splits right, yet leaf averages aren't optimal step sizes for every loss. So gradient boosting re-solves each leaf `R_j` to minimize total leaf loss directly: find `gamma_j` minimizing `sum L(y_i, F_{m-1} + gamma_j)`.\n\nFor squared error, that's already the leaf mean; for MAE, take the leaf median; for log loss, take one Newton step `sum(y_i - p_i) / sum(p_i(1 - p_i))`—sum of gradients over curvature.",
+   "takeaway": "Trees find the leaf regions using pseudo-residuals, then re-solve each leaf value for the specific loss.",
+   "captions": [
+    "First, pseudo-residual splits group examples into clean leaf regions.",
+    "Squared error keeps the leaf mean; absolute error switches to the median.",
+    "Log loss computes a Newton step: sum of gradients divided by curvature."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Tree Splits Group Leaf R_j", "sub": "Built from pseudo-residuals" },
+     { "label": "Squared Error -> Leaf Mean", "sub": "Already optimal step size" },
+     { "label": "Absolute Error -> Leaf Median", "sub": "Resists extreme leaf outliers" },
+     { "label": "Log Loss -> Newton Leaf Step", "sub": "sum(y - p) / sum p(1 - p)" }
+    ],
+    "packet": "leaf step"
+   }
+  },
+  {
+   "title": "Shrinkage, depth, subsampling, and stopping",
+   "body": "Unlike forests, boosting can memorize noise if you keep adding trees. On Friedman #1, full-step learning rate `lr = 1.0` peaks early at 8 trees with `6.78` test MSE because noise gets locked in immediately.\n\nShrinking `lr` to `0.03` uses 951 trees and slashes test MSE to `2.03`! Combine small `lr` with early stopping on a validation split (`lr = 0.1` peaks at round 424 at `2.18` before creeping to `2.22` at 1,000), shallow trees (depth 3-8), and 50-80% row subsampling.",
+   "takeaway": "Small learning rates (<= 0.1), shallow trees, subsampling, and validation early stopping beat aggressive steps.",
+   "captions": [
+    "Learning rate 1.0 peaks after just 8 trees at a poor 6.78 test MSE.",
+    "Shrinking rate to 0.3 and 0.1 drops validation-chosen MSE to 2.75 and 2.18.",
+    "Taking 951 tiny steps at lr = 0.03 reaches the lowest test MSE of 2.03."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Friedman #1 Best Test MSE by Learning Rate",
+    "bars": [
+     { "label": "lr=1.0 (8t)", "value": 6.78 },
+     { "label": "lr=0.3 (425t)", "value": 2.75 },
+     { "label": "lr=0.1 (424t)", "value": 2.18 },
+     { "label": "lr=0.03 (951t)", "value": 2.03, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Bagging vs boosting side by side",
+   "body": "Bagging and random forests grow deep, low-bias trees independently in parallel to average away variance; extra trees never hurt and defaults work strongly out of the box.\n\nBoosting grows shallow, high-bias trees sequentially to eliminate bias; more trees eventually overfit without early stopping, and learning rate `eta`, depth, and round count need tuning—yet tuned gradient boosting usually delivers the highest accuracy on tabular benchmarks.",
+   "takeaway": "Bagging parallelizes deep trees to cut variance; boosting sequences shallow trees to cut bias.",
+   "captions": [
+    "Forests build deep independent trees in parallel and never overfit on B.",
+    "Boosting sequences shallow trees on prior errors and needs early stopping.",
+    "Tuned gradient boosting typically wins on structured tabular accuracy."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Bagging / Random Forest",
+     "tone": "neutral",
+     "items": [
+      "Parallel deep, low-bias trees",
+      "Averages out high variance",
+      "More trees never overfit",
+      "Low label-noise sensitivity"
+     ]
+    },
+    "right": {
+     "title": "Gradient Boosting",
+     "tone": "good",
+     "items": [
+      "Sequential shallow trees",
+      "Adds corrections to cut bias",
+      "Needs eta + early stopping",
+      "Usually best tabular accuracy"
+     ]
+    }
+  }
+  },
+  {
+   "title": "Worked example: from-scratch match & forest edge",
+   "body": "Our from-scratch NumPy AdaBoost matches scikit-learn identically at 10, 100, and 400 stumps (`0.360`, `0.200`, `0.118` test error). On Friedman #1, our 300 depth-3 boosted trees (`lr = 0.1`) hit `2.192` test MSE, matching scikit-learn (`2.185`).\n\nNotice how gradient boosting beats the random forest (`3.77` MSE) on the same benchmark even with fewer training rows (800 vs 1,000), because additive smooth terms reward bias reduction.",
+   "takeaway": "From-scratch boosting matches library scores and drops Friedman #1 MSE from 3.77 (RF) down to 2.03.",
+   "captions": [
+    "One stump starts at 45.7% error; 400 AdaBoost stumps fall to 11.8%.",
+    "On Friedman #1, Random Forest sits at 3.77 test MSE.",
+    "Gradient boosting cuts MSE to 2.19 (lr=0.1) and 2.03 (lr=0.03)."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "1 Stump: 45.7% err", "tone": "bad" },
+     { "label": "400 Ada: 11.8% err", "tone": "warn" },
+     { "label": "RF MSE: 3.77", "tone": "neutral" },
+     { "label": "GB (0.1): 2.19", "tone": "good" },
+     { "label": "GB (0.03): 2.03", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use boosting",
+   "body": "Avoid making boosted trees too deep, skipping validation early stopping, or using raw `y - F` residuals for log loss.\n\nSkip AdaBoost when labels are noisy (use random forests or Huber/log loss), skip boosting if you cannot tune settings or need trivial cross-machine tree parallelism, use linear models to extrapolate, neural nets for images or text, and use XGBoost, LightGBM, CatBoost, or HistGradientBoosting for production tabular speed.",
+   "takeaway": "Keep trees shallow with early stopping, avoid AdaBoost on noisy labels, and ship XGBoost/LightGBM/CatBoost.",
+   "captions": [
+    "Deep boosted trees memorize noise fast; cap depth around 3-8.",
+    "Without validation early stopping, later rounds drift back up in error.",
+    "Use forests on noisy labels and XGBoost/LightGBM/CatBoost in production."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Dont Grow Deep Trees", "text": "Shallow 4-8 leaf trees prevent rapid noise fitting", "tone": "bad" },
+     { "title": "Use Early Stopping", "text": "Monitor validation error to halt before overfitting", "tone": "warn" },
+     { "title": "Noisy Labels -> Forest", "text": "AdaBoost chases mislabelled points relentlessly", "tone": "warn" },
+     { "title": "Prod -> XGB/LGBM/Cat", "text": "Histogram splits and Newton steps run much faster", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+{
+ "slug": "ml-pca-svd",
+ "title": "PCA & SVD",
+ "summary": "Compress correlated features onto perpendicular maximum-variance axes via SVD, scale unlike units carefully, and apply Kernel PCA or Truncated SVD for curved or sparse data.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "03",
+ "moduleTitle": "Unsupervised Learning",
+ "moduleSummary": "Discover hidden clusters and compress high-dimensional data when no target labels exist.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Finding the main road through correlated features",
+   "body": "Imagine bees flying along a straight country road. Instead of giving three numbers (east, north, height), one number—distance along the road—captures almost everything!\n\nMany datasets repeat correlated signals, wasting memory. PCA centres dense features, standardizes unlike units, finds perpendicular axes via SVD, keeps top `k` coordinates, and checks whether high-variance directions actually serve your downstream task.",
+   "takeaway": "PCA compresses correlated dimensions onto fewer perpendicular axes while preserving as much variance as possible.",
+   "captions": [
+    "Centre dense features and standardize columns measured in unlike units.",
+    "Find orthogonal principal axes via SVD and keep only top k coordinates.",
+    "Check reconstruction error and verify components help your task."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Centre & Scale", "sub": "Zero mean, equal unit" },
+     { "label": "SVD Axes", "sub": "Orthogonal dirs" },
+     { "label": "Keep Top k", "sub": "64 -> 21 dims" },
+     { "label": "Check Goal", "sub": "90% var kept" }
+    ],
+    "packet": "64 pixels",
+    "returnPacket": "21 comps (90%)"
+   }
+  },
+  {
+   "title": "The direction of greatest variance",
+   "body": "Stack `n` points in `d` dimensions into `X` and subtract column means so the cloud sits at the origin, forming covariance `S = X^T X / (n - 1)`. Projecting onto unit vector `w` gives variance `w^T S w`.\n\nMaximizing `w^T S w` subject to `||w|| = 1` produces `S w = lambda w`: the principal directions are eigenvectors of `S`, and the variance along each equals its eigenvalue `lambda`! On 1,797 64-pixel digits, the top 3 eigenvalues carry `179.01`, `163.72`, and `141.79` variance.",
+   "takeaway": "Principal components are eigenvectors of the covariance matrix, and each eigenvalue equals the variance along that axis.",
+   "captions": [
+    "PC 1 points along the widest spread of digit pixels with variance 179.01.",
+    "PC 2 sits strictly perpendicular to PC 1 and captures 163.72 variance.",
+    "PC 3 sits perpendicular to both, holding 141.79 variance."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Top 3 Component Variances (Digits Data)",
+    "bars": [
+     { "label": "PC 1", "value": 179.01, "highlight": true },
+     { "label": "PC 2", "value": 163.72 },
+     { "label": "PC 3", "value": 141.79 }
+    ]
+   }
+  },
+  {
+   "title": "The exact same answer from reconstruction error",
+   "body": "Ask the problem backwards: which `k`-dimensional flat subspace sits closest to the data points? By Pythagoras, `||x - x_hat||^2 = ||x||^2 - ||W_k^T x||^2`—minimizing squared reconstruction error is identical to maximizing captured variance!\n\nBetter yet, average reconstruction error equals the exact sum of the discarded eigenvalues (`sum_{j > k} lambda_j`). On digits, error drops cleanly: `547.02` (`k=5`), `314.69` (`k=10`), `127.06` (`k=20`), and `14.18` (`k=40`).",
+   "takeaway": "Minimizing reconstruction error picks the exact same eigenvectors, leaving error equal to discarded eigenvalues.",
+   "captions": [
+    "With k=5 components (54.5% variance), reconstruction error is 547.02.",
+    "Doubling to k=10 and k=20 cuts error down to 314.69 and 127.06.",
+    "Keeping k=40 of 64 pixels keeps 98.8% variance with error just 14.18."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "k=5: Err 547.0", "tone": "bad" },
+     { "label": "k=10: Err 314.7", "tone": "warn" },
+     { "label": "k=20: Err 127.1", "tone": "neutral" },
+     { "label": "k=40: Err 14.2", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "PCA is the SVD of the centred data",
+   "body": "Factor centred matrix `X` via Singular Value Decomposition: `X = U * Sigma * V^T`. Substituting into `S = X^T X / (n - 1)` gives `V * (Sigma^2 / (n - 1)) * V^T`.\n\nImmediately, right singular vectors `V` are the principal directions, `sigma_j^2 / (n - 1)` are the variances, and `U * Sigma` are the projected coordinates! Libraries compute SVD instead of forming `X^T X` to avoid squaring the condition number, using randomized SVD (`O(ndk)`) for large inputs.",
+   "takeaway": "Libraries run SVD directly on centred X to get directions V and variances without losing numerical precision in X^T X.",
+   "captions": [
+    "Centre dense data X at the origin without explicitly squaring X^T X.",
+    "Decompose X = U * Sigma * V^T (or run fast O(ndk) randomized SVD).",
+    "Read principal axes from V, variances from Sigma^2/(n-1), and scores U*Sigma."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Centred Matrix X (1797 x 64)", "sub": "Avoids forming unstable X^T X" },
+     { "label": "SVD: X = U * Sigma * V^T", "sub": "Or O(ndk) randomized SVD" },
+     { "label": "Axes V & Vars sigma^2 / (n-1)", "sub": "Matches covariance eigenvectors" },
+     { "label": "Projected Coords: U * Sigma", "sub": "Ready for downstream models" }
+    ],
+    "packet": "64 -> k"
+   }
+  },
+  {
+   "title": "How many components, and whose variance?",
+   "body": "Pick `k` from a scree plot targeting 90-95% variance (21 of 64 components keep 90% on digits) or validate downstream accuracy. And check feature units carefully! Because PCA chases raw variance, income in rupees (`5,000,000`) crushes purchase counts (`50`).\n\nOn raw Wine data, proline's large numbers hijack `99.8%` of variance in PC 1 alone. Standardizing features shifts PC 1 to a balanced `36.2%`. Whitening (`whiten=True`) scales components by `1/sqrt(lambda)` to make outputs uncorrelated with unit variance.",
+   "takeaway": "Standardize features with different units before PCA, or the largest-unit column will hijack component 1.",
+   "captions": [
+    "On raw unscaled Wine features, proline's units grab 99.8% of PC 1.",
+    "Standardizing every feature puts all measurements on equal footing.",
+    "After scaling, PC 1 reflects real shared structure at 36.2% variance."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Raw Wine Units",
+     "tone": "bad",
+     "items": [
+      "Proline numbers dwarf others",
+      "PC 1 absorbs 99.8% variance",
+      "Reflects units, not structure"
+     ]
+    },
+    "right": {
+     "title": "Standardized Wine",
+     "tone": "good",
+     "items": [
+      "Every column scaled to std = 1",
+      "PC 1 carries balanced 36.2%",
+      "Captures true multi-feature mix"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Beyond linear: Kernel PCA and Truncated SVD",
+   "body": "Standard PCA finds flat axes. On two concentric rings, linear PC 1 separates classes at just `48.7%` (random chance). Kernel PCA applies the kernel trick via centered matrix `H K H`: a degree-2 polynomial kernel hits `100%`—yet on component 3, not 1! High variance does not guarantee usefulness.\n\nFor sparse text matrices (e.g., `20,000 x 5,000` with `100,000` nonzeros), centring turns every zero nonzero (`100,000,000` values!). Truncated SVD (LSA) skips centring so sparse matrices stay sparse.",
+   "takeaway": "Use Kernel PCA for curved structure and Truncated SVD (no centring) so sparse text stays memory-safe.",
+   "captions": [
+    "Linear PCA fails on curved rings (48.7%) and centring fills sparse text.",
+    "Kernel PCA separates rings 100% on component 3 using centered kernels.",
+    "Truncated SVD skips centring, keeping 100k sparse text entries compact."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "in", "label": "Input Matrix X", "x": -3.2, "y": 0, "sub": "Curved or sparse?" },
+     { "id": "ring", "label": "Curved Rings", "x": -0.6, "y": 1.3, "sub": "Linear PC1: 48.7%" },
+     { "id": "txt", "label": "Sparse Text", "x": -0.6, "y": -1.3, "sub": "100k of 100M cells" },
+     { "id": "kpca", "label": "Kernel PCA HKH", "x": 2.4, "y": 1.3, "sub": "Poly PC3: 100% acc" },
+     { "id": "tsvd", "label": "Truncated SVD", "x": 2.4, "y": -1.3, "sub": "No centring (LSA)" }
+    ],
+    "edges": [
+     ["in", "ring", "nonlinear"],
+     ["in", "txt", "99.9% zeros"],
+     ["ring", "kpca", "degree-2"],
+     ["txt", "tsvd", "skip mean"]
+    ],
+    "path": ["in", "ring", "kpca"],
+    "packet": "kernel"
+   }
+  },
+  {
+   "title": "Worked example: digits, wine, rings, and text",
+   "body": "Every derivation checks out numerically against scikit-learn. Covariance eigenvalues, `sigma^2/(n-1)`, and `PCA()` match `[179.01, 163.72, 141.79]` and identical directions up to sign.\n\nOn digits, keeping `k = 5, 10, 20, 40` matches discarded eigenvalues to two decimal places (`547.02, 314.69, 127.06, 14.18`) while kept variance climbs (`54.5% -> 98.8%`). Wine scaling shifts `99.8%` to `36.2%`, and Truncated SVD maps 5,000 sparse columns to 50 cleanly.",
+   "takeaway": "Experiments confirm reconstruction error equals discarded eigenvalues and verify scaling, kernel, and sparse rules.",
+   "captions": [
+    "At k = 5 components, digits keep 54.5% variance and lose 547.0 error.",
+    "At k = 10 and k = 20, kept variance jumps to 73.8% and 89.4%.",
+    "By k = 40 components, 98.8% variance remains with just 14.2 error."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 2,
+    "rowLabels": ["k=5", "k=10", "k=20", "k=40"],
+    "colLabels": ["Err", "Var%"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "547" }, { "r": 0, "c": 1, "label": "54.5" },
+     { "r": 1, "c": 0, "label": "315" }, { "r": 1, "c": 1, "label": "73.8" },
+     { "r": 2, "c": 0, "label": "127" }, { "r": 2, "c": 1, "label": "89.4" },
+     { "r": 3, "c": 0, "label": "14.2" }, { "r": 3, "c": 1, "label": "98.8" }
+    ],
+    "order": [
+     [0, 0], [0, 1],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1],
+     [3, 0], [3, 1]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use PCA",
+   "body": "Avoid skipping scaling on mixed units, assuming PC 1 predicts labels best (concentric rings needed kernel PC 3!), centring sparse text, or interpreting arbitrary eigenvector sign flips (`+v` vs `-v`).\n\nReach for t-SNE or UMAP to visualize curved manifolds, supervised LDA when class labels exist, ICA to unmix independent sources, L1 feature selection when original columns must stay readable, Robust PCA for heavy outliers, and NMF for additive nonnegative parts.",
+   "takeaway": "Watch scaling, never centre sparse data, and switch to UMAP, LDA, ICA, or NMF when variance axes miss your goal.",
+   "captions": [
+    "Visualize curved manifolds with t-SNE or UMAP rather than linear PCA.",
+    "Use supervised LDA for class separation and Truncated SVD for sparse text.",
+    "Switch to Robust PCA for outliers or L1/NMF for readable features."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Curved -> t-SNE / UMAP", "text": "Preserve local manifold structure in 2D plots", "tone": "neutral" },
+     { "title": "Labeled -> LDA", "text": "Maximize class separation, not raw variance", "tone": "good" },
+     { "title": "Sparse -> TruncSVD", "text": "Never centre sparse text matrices", "tone": "warn" },
+     { "title": "Outliers -> Robust PCA", "text": "Extreme points swing standard covariance axes", "tone": "warn" },
+     { "title": "Readable -> Select / NMF", "text": "PCA mixes every feature; signs flip freely", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

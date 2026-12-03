@@ -1,0 +1,235 @@
+{
+ "slug": "ml-model-evaluation-metrics",
+ "title": "Model Evaluation",
+ "summary": "Decompose error into bias and variance, pick regression and rare-class metrics, calibrate probabilities, set thresholds by mistake cost, and test if gains are real.",
+ "minutes": 10,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "01",
+ "moduleTitle": "ML Foundations",
+ "moduleSummary": "Prepare data safely, choose the right supervised task, and measure whether your model truly generalizes.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Why accuracy hides failure on rare events",
+   "body": "Measuring models is like comparing teachers: average scores hide easy exams, and small class samples swing by luck. On a dataset where only 5.5% of examples are positive, a model that always predicts 'no' scores 94.5% accuracy while catching zero positives!\n\nChoose your metric deliberately: weigh what false alarms vs misses cost, select metrics sensitive to rare positives, check probability calibration, and set your decision threshold by expected cost instead of defaulting to 0.5.",
+   "takeaway": "The metric and threshold are design choices driven by the real costs of false alarms and missed positives.",
+   "captions": [
+    "Start by pricing what a false alarm vs a missed positive actually costs.",
+    "Pick metrics like PR-AUC that expose performance on rare positives.",
+    "Check calibration, then choose the decision threshold from mistake costs."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Mistake Costs", "sub": "Miss vs alarm" },
+     { "label": "Metric Choice", "sub": "PR-AUC, recall" },
+     { "label": "Calibration", "sub": "Brier, log loss" },
+     { "label": "Cost Cutoff", "sub": "Not 0.5 default" }
+    ],
+    "packet": "5.5% positives"
+   }
+  },
+  {
+   "title": "Bias, variance, and regularization",
+   "body": "Expected squared error splits into three pieces: irreducible noise (`sigma^2`), squared bias `(f - E[f_hat])^2` from underfitting, and variance `E[(f_hat - E[f_hat])^2]` from overfitting noisy training samples.\n\nFitting polynomials to 300 samples of 30 points (`noise = 0.090`): degree 1 underfits with bias^2 `0.417` and variance `0.038` (`0.547` MSE). Degree 5 hits the sweet spot (`0.001 + 0.052 + 0.090 = 0.142` MSE). By degree 9, variance explodes to `548`! Regularization (L1, L2, depth limits, early stopping) cuts variance by trading a little bias.",
+   "takeaway": "Total error equals noise + bias^2 + variance; regularization trades tiny bias to prevent exploding variance.",
+   "captions": [
+    "Degree 1 has high bias (0.417) because a line cannot bend with sine waves.",
+    "Degree 5 balances bias (0.001) and variance (0.052) for lowest MSE 0.142.",
+    "Past degree 5, variance climbs rapidly (0.82 at deg 7, 548 by deg 9)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Measured Test MSE by Polynomial Degree",
+    "bars": [
+     { "label": "Deg 1 (Bias)", "value": 0.547 },
+     { "label": "Deg 3", "value": 0.154 },
+     { "label": "Deg 5 (Best)", "value": 0.142, "highlight": true },
+     { "label": "Deg 7 (Var)", "value": 0.923 }
+    ]
+   }
+  },
+  {
+   "title": "Regression metrics and what each rewards",
+   "body": "Different regression metrics quietly select different predictions. MSE (`mean (y - y_hat)^2`) rewards the conditional mean and heavily penalizes big outliers; RMSE takes its square root to stay in target units.\n\nMAE (`mean |y - y_hat|`) rewards the conditional median and resists outliers. MAPE divides error by `|y|`, breaks at zero, and favors under-forecasting. R^2 reports variance explained over predicting the mean—on test data it can turn negative if your model loses to the training mean.",
+   "takeaway": "Report R^2 alongside RMSE or MAE in target units, matching your metric to mean vs median goals.",
+   "captions": [
+    "MSE and RMSE penalize large misses hard and chase the conditional mean.",
+    "MAE targets the conditional median; MAPE blows up near y = 0.",
+    "Negative test R^2 warns your model predicts worse than a constant mean."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "MSE & RMSE", "text": "Punishes huge misses; targets mean; RMSE keeps units", "tone": "neutral" },
+     { "title": "MAE", "text": "Resists outliers; targets the conditional median", "tone": "good" },
+     { "title": "MAPE", "text": "Undefined at y = 0 and favors under-predicting", "tone": "warn" },
+     { "title": "R^2 Score", "text": "Variance explained; turns negative if worse than mean", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Confusion matrix, precision, recall, and F1",
+   "body": "A threshold sorts predictions into four counts: true positives (TP), false positives (FP), false negatives (FN), and true negatives (TN). Precision `TP / (TP + FP)` measures how often positive flags are real; recall `TP / (TP + FN)` measures how many true positives were caught.\n\nF1 is their harmonic mean, pulled down by whichever is lower. Watch base rates! For a 1-in-1,000 disease and a 99%-accurate test, out of 100,000 people it catches 99 of 100 cases yet flags 999 healthy ones—only 9% precision!",
+   "takeaway": "Precision measures alert trustworthiness, recall measures coverage, and rare base rates drag precision down.",
+   "captions": [
+    "True positives (TP) and false negatives (FN) cover actual positive cases.",
+    "False positives (FP) and true negatives (TN) track actual negatives.",
+    "Precision uses the predicted-positive column; recall uses the actual-positive row."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 2,
+    "rowLabels": ["Act +", "Act -"],
+    "colLabels": ["Pred +", "Pred -"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "TP" },
+     { "r": 0, "c": 1, "label": "FN" },
+     { "r": 1, "c": 0, "label": "FP" },
+     { "r": 1, "c": 1, "label": "TN" }
+    ],
+    "order": [[0, 0], [0, 1], [1, 0], [1, 1]]
+   }
+  },
+  {
+   "title": "ROC-AUC vs PR-AUC when positives are rare",
+   "body": "Sweeping the threshold from 1 to 0 traces two curves. ROC plots true-positive rate vs false-positive rate: ROC-AUC equals the exact chance a random positive outscores a random negative (`0.9431` by pairs on our data, `0.5` random) and ignores imbalance.\n\nThe Precision-Recall curve (PR-AUC) compares false alarms directly against real catches (random baseline equals prevalence `0.055`). On 5.5% positives, logistic regression and boosting look close in ROC-AUC (`0.920` vs `0.943`) yet separate sharply in PR-AUC (`0.564` vs `0.801`)!",
+   "takeaway": "ROC-AUC measures ranking across imbalance; report PR-AUC whenever positives are rare.",
+   "captions": [
+    "Logistic regression and gradient boosting look close in ROC-AUC (0.920 vs 0.943).",
+    "With 18 negatives per positive, small false-positive rate gaps multiply alerts.",
+    "PR-AUC exposes the real ranking gap: 0.564 vs 0.801 for gradient boosting."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "5.5% Positive Data: ROC-AUC vs PR-AUC",
+    "bars": [
+     { "label": "LR ROC-AUC", "value": 0.920 },
+     { "label": "GB ROC-AUC", "value": 0.943 },
+     { "label": "LR PR-AUC", "value": 0.564 },
+     { "label": "GB PR-AUC", "value": 0.801, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Judging probabilities and calibrating them",
+   "body": "When decisions use actual probabilities—pricing risk or setting thresholds—check proper scoring rules: log loss and Brier score, which only reward telling the true probability (saying 0.001 on a positive costs 6.9 in log loss).\n\nCalibration checks reliability: among rows scored 0.7, do 70% happen? Expected Calibration Error (ECE) averages bin gaps from the diagonal. Recalibrating boosting with held-out isotonic regression drops ECE from `0.0125` to `0.0053` and cuts log loss (`0.090` -> `0.080`) without altering rank order.",
+   "takeaway": "Use Brier score, log loss, and reliability diagrams to calibrate predicted probabilities on held-out data.",
+   "captions": [
+    "Raw model scores may rank well yet sit off the calibration diagonal.",
+    "Fit Platt scaling or isotonic regression on held-out calibration folds.",
+    "Isotonic recalibration halves ECE from 0.0125 to 0.0053 while keeping rank order."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Raw Model Scores (ECE 0.0125)", "sub": "Good ranking, drifted confidence" },
+     { "label": "Reliability Bin Check", "sub": "Compare predicted p vs actual rate" },
+     { "label": "Held-Out Isotonic Fit", "sub": "Monotone fit; ranking unchanged" },
+     { "label": "Calibrated Probs (ECE 0.0053)", "sub": "Log loss 0.090 -> 0.080" }
+    ],
+    "packet": "probs",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Choosing the threshold from real mistake costs",
+   "body": "A cutoff of `0.5` treats false alarms and misses as equal. With calibrated probabilities, false alarm cost `c_FP`, and miss cost `c_FN`, predicting positive is cheaper whenever `p > c_FP / (c_FP + c_FN)`.\n\nIf missing fraud costs 20 times a false alarm, the formula gives `1 / 21 = 0.048`. On our recalibrated boosting model, total cost plunges from `3,905` at threshold `0.5` to `1,764` at `0.048`—within 2% of the grid optimum `1,731` at `0.06`. When costs are unknown, cap by review capacity (e.g., top 200 alerts a day).",
+   "takeaway": "Set decision cutoffs using c_FP / (c_FP + c_FN) on validation data with calibrated probabilities.",
+   "captions": [
+    "Defaulting to threshold 0.5 misses costly rare positives and totals 3,905.",
+    "At 20:1 miss-to-alarm cost, theory sets the cutoff at 1/21 = 0.048.",
+    "Lowering the cutoff slashes total cost from 3,905 down to 1,764."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Default 0.5 Cutoff",
+     "tone": "bad",
+     "items": [
+      "Assumes misses equal false alarms",
+      "Misses high-cost rare positives",
+      "Total cost on test set: 3,905"
+     ]
+    },
+    "right": {
+     "title": "Cost Rule (0.048)",
+     "tone": "good",
+     "items": [
+      "Cutoff = c_FP / (c_FP + c_FN)",
+      "Requires calibrated probabilities",
+      "Total cost drops to 1,764"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Testing whether a model gain is real",
+   "body": "A `+0.023` ROC-AUC edge might be test-set luck. Because both models score the same test rows, run paired checks: resample the test set 1,000 times (paired bootstrap) and check the 95% confidence interval. Here, ROC-AUC diff is `0.0227` with CI `[0.0122, 0.0328]`, safely excluding 0.\n\nFor accuracy, McNemar's test counts disagreements: boosting is right where logistic is wrong 232 times vs 52 the other way (`p = 2.6e-28`). Remember: CV folds aren't independent, and tiny gains need an online A/B test to prove value.",
+   "takeaway": "Use paired bootstrap or McNemar's test on the same test rows, and confirm practical impact online.",
+   "captions": [
+    "Resample the shared test set 1,000 times to build a paired difference CI.",
+    "The 95% interval [0.012, 0.033] excludes zero; McNemar splits 232 vs 52.",
+    "Confirm statistically real offline gains with an online A/B test."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "1000x Bootstrap", "tone": "neutral" },
+     { "label": "Diff +0.0227", "tone": "neutral" },
+     { "label": "95% CI [.012,.033]", "tone": "good" },
+     { "label": "McNemar 232 vs 52", "tone": "good" },
+     { "label": "Online A/B Check", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Standard fixes, mistakes, and when to switch",
+   "body": "Diagnose failures directly: overfitting needs regularization, simpler models, or early stopping; underfitting needs richer features or flexible models; miscalibration needs Platt/isotonic fits; drift needs live retraining; high-dimensional distance failures need PCA or selection.\n\nAvoid three big mistakes: reporting accuracy on rare classes, comparing by ROC-AUC alone, and keeping 0.5 thresholds by habit. Watch subgroup metrics (overall gains can hurt one group) and guard against Goodhart proxy chasing.",
+   "takeaway": "Match fixes to the failure mode, slice metrics by subgroup, and never optimize proxies blindly.",
+   "captions": [
+    "Never judge rare classes by accuracy or ROC-AUC without PR-AUC.",
+    "Watch subgroup metrics so overall averages never hide regional drops.",
+    "Offline proxies diverge from business outcomes without online validation."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Rare Positives", "text": "Report PR-AUC and recall, never accuracy alone", "tone": "bad" },
+     { "title": "Cost Thresholds", "text": "Pick cutoffs from validation cost curves, not 0.5", "tone": "warn" },
+     { "title": "Subgroup Slices", "text": "Check metrics per region or group before shipping", "tone": "warn" },
+     { "title": "Offline vs Online", "text": "Watch proxy drift and confirm with A/B experiments", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: all numbers on 5.5% positives",
+   "body": "Put everything together on our 20,000-row imbalanced benchmark (10,000 train, 10,000 test, 5.5% positive). Always predicting negative scores `0.945` accuracy and `0` recall. Logistic regression lifts accuracy barely to `0.955`, catching only `0.326` recall (`0.699` precision, `0.445` F1, `0.564` PR-AUC).\n\nGradient boosting reaches `0.973` accuracy, `0.875` precision, `0.599` recall, `0.711` F1, and `0.801` PR-AUC. Only recall and PR-AUC reveal the huge real-world improvement.",
+   "takeaway": "On 5.5% positives, accuracy moves just 2.8 points while recall jumps 0 to 60% and PR-AUC hits 0.801.",
+   "captions": [
+    "All-negative baseline scores 0.945 accuracy while catching zero positives.",
+    "Logistic regression bumps accuracy to 0.955 yet catches only 32.6% recall.",
+    "Gradient boosting shines in recall (0.599) and PR-AUC (0.801)."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": ["AllNeg", "LogReg", "Boost"],
+    "colLabels": ["Acc", "Rec", "PR-AUC"],
+    "cells": [
+     { "r": 0, "c": 0, "label": ".945" }, { "r": 0, "c": 1, "label": "0" }, { "r": 0, "c": 2, "label": "--" },
+     { "r": 1, "c": 0, "label": ".955" }, { "r": 1, "c": 1, "label": ".326" }, { "r": 1, "c": 2, "label": ".564" },
+     { "r": 2, "c": 0, "label": ".973" }, { "r": 2, "c": 1, "label": ".599" }, { "r": 2, "c": 2, "label": ".801" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2]
+    ]
+   }
+  }
+ ]
+}

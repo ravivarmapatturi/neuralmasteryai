@@ -1,0 +1,245 @@
+{
+ "slug": "ml-logistic-regression",
+ "title": "Logistic Regression",
+ "summary": "Turn linear scores into probabilities using the sigmoid and log-odds, train with convex cross-entropy, and handle multi-class softmax and separable data safely.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "02",
+ "moduleTitle": "Core Models",
+ "moduleSummary": "Fit lines, probabilities, decision trees, and tree ensembles to turn features into accurate predictions.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "From an unbounded score to a probability",
+   "body": "Despite its name, logistic regression solves classification: will a student pass (`1`) or fail (`0`), or is an email spam? Fitting a straight line directly to `0/1` targets predicts impossible values like `-0.3` or `1.4` and tilts wildly on outliers.\n\nInstead, compute a linear score `z = w^T x + b`, squash `z` through the S-shaped sigmoid into `[0, 1]`, fit weights by likelihood, and pick a class at the end using a cost-based threshold.",
+   "takeaway": "Logistic regression keeps a linear score core and converts it into a probability between 0 and 1.",
+   "captions": [
+    "Features like study hours enter to produce one linear score z.",
+    "The sigmoid maps any real score z smoothly into probability [0, 1].",
+    "A separate threshold turns that probability into a pass or fail decision."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Features x", "sub": "Hours = 6" },
+     { "label": "Score z = wx+b", "sub": "Any real value" },
+     { "label": "Sigmoid (0..1)", "sub": "Prob = 0.754" },
+     { "label": "Threshold Cut", "sub": "Predict pass" }
+    ],
+    "packet": "hours = 6",
+    "returnPacket": "pass (0.75)"
+   }
+  },
+  {
+   "title": "The sigmoid curve and what weights mean",
+   "body": "The logistic sigmoid is `sigma(z) = 1 / (1 + e^(-z))`. Scores `-2, 0, 2` map to `0.119, 0.500, 0.881`, staying symmetric (`sigma(-z) = 1 - sigma(z)`) and steepest at `z = 0`.\n\nInverting it gives `log(p / (1 - p)) = w^T x + b`: logistic regression is linear regression on the log-odds! On our 400-student dataset (`true w = 1.2, b = -6`), the fitted slope `1.19` means each extra study hour multiplies passing odds by `e^1.19 = 3.29`—lifting pass probability from `0.221` at 4 hours to `0.754` at 6 hours.",
+   "takeaway": "Logistic regression models log-odds linearly; +1 unit in feature j multiplies class odds by exp(w_j).",
+   "captions": [
+    "Score z = -2 gives probability 0.119; 4 study hours sit at 0.221.",
+    "At z = 0 (5 study hours), predicted pass probability crosses 0.500.",
+    "By 6 study hours (0.754) and z = 2 (0.881), probability climbs steeply."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Sigmoid Pass Probability by Score / Hours",
+    "bars": [
+     { "label": "z=-2", "value": 0.119 },
+     { "label": "4 Hours", "value": 0.221 },
+     { "label": "z=0 (5h)", "value": 0.500 },
+     { "label": "6 Hours", "value": 0.754, "highlight": true },
+     { "label": "z=+2", "value": 0.881 }
+    ]
+   }
+  },
+  {
+   "title": "Why cross-entropy beats squared error",
+   "body": "Modeling each label `y in {0, 1}` as a Bernoulli coin flip yields binary cross-entropy (log loss): `-[y log(p_hat) + (1-y) log(1 - p_hat)]`. Saying `0.001` when `y = 1` costs `6.9`, punishing confident mistakes sharply.\n\nPlugging sigmoid outputs into squared error fails badly: its gradient gets multiplied by `p_hat(1 - p_hat)`, which is at most `0.25` and shrinks toward zero whenever the model is confidently wrong—so bad weights flatline! Squared error + sigmoid is also non-convex with local minima.",
+   "takeaway": "Cross-entropy comes from Bernoulli likelihood, stays convex, and keeps pushing hard on confident errors.",
+   "captions": [
+    "Squared error shrinks gradients by p(1-p), stalling confident misses.",
+    "Cross-entropy removes that vanishing factor and forms a single convex bowl.",
+    "Every descent step moves reliably toward the true Bernoulli likelihood."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Squared Error + Sigmoid",
+     "tone": "bad",
+     "items": [
+      "Multiplied by slope p(1 - p)",
+      "Stalls when confidently wrong",
+      "Non-convex flat plateaus",
+      "Can trap solvers in local mins"
+     ]
+    },
+    "right": {
+     "title": "Binary Cross-Entropy",
+     "tone": "good",
+     "items": [
+      "Bernoulli negative log-likelihood",
+      "Strong push on confident misses",
+      "Strictly convex loss surface",
+      "One unique minimum to find"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Clean gradients and convex curvature",
+   "body": "Watch the chain rule magic: differentiating `-y log(p_hat) - (1-y) log(1-p_hat)` gives `(p_hat - y) / (p_hat(1-p_hat))`, which cancels the sigmoid derivative `p_hat(1-p_hat)` cleanly! The gradient collapses to `(1/n) * X^T (p_hat - y)`—'prediction minus label, times input,' identical in shape to linear regression.\n\nDifferentiating again gives Hessian `H = (1/n) * X^T S X` with diagonal `S_ii = p_hat_i(1 - p_hat_i) >= 0`. Because `H` is positive semidefinite everywhere, cross-entropy is always convex.",
+   "takeaway": "The sigmoid slope cancels log-loss denominators, leaving gradient (1/n) X^T (p_hat - y) and a convex Hessian.",
+   "captions": [
+    "Start at binary cross-entropy loss with prediction p_hat = sigma(z).",
+    "Chain rule cancels p(1-p) against sigmoid derivative sigma'(z).",
+    "Result: clean gradient (1/n)X^T(p_hat - y) and convex curvature H >= 0."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Binary Cross-Entropy Loss", "sub": "Bernoulli log-likelihood" },
+     { "label": "Cancel p(1 - p) in Chain Rule", "sub": "dL/dz collapses to p_hat - y" },
+     { "label": "Grad: (1/n) X^T (p_hat - y)", "sub": "Same shape as linear reg" },
+     { "label": "Hessian: (1/n) X^T S X >= 0", "sub": "Proves global convexity" }
+    ],
+    "packet": "grad"
+   }
+  },
+  {
+   "title": "Solving it: GD, Newton IRLS, and L-BFGS",
+   "body": "Unlike linear regression, setting `X^T (p_hat - y) = 0` has no closed-form solution because `p_hat` passes through the nonlinear sigmoid. Gradient descent works at huge scale (stochastic SGD) yet needed 20,000 iterations on our 400 students.\n\nNewton's method (IRLS) uses curvature `w <- w - H^(-1) grad`: gradient norm drops quadratically from `1.4` to `1.0e-8` in just 7 steps, costing `O(nd^2 + d^3)` per step. Quasi-Newton L-BFGS approximates `H^(-1)` cheaply and is scikit-learn's default.",
+   "takeaway": "Use gradient descent or SGD for massive data, L-BFGS by default, and Newton IRLS when features are modest.",
+   "captions": [
+    "Newton IRLS starts at gradient norm 1.4 and halves digits rapidly.",
+    "By step 5 gradient drops to 2.8e-3, then 4.4e-5 at step 6.",
+    "Step 7 reaches 1.0e-8 precision where GD needed 20,000 iterations."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Step 1: grad 1.4", "tone": "warn" },
+     { "label": "Step 3: grad 0.1", "tone": "neutral" },
+     { "label": "Step 5: 2.8e-3", "tone": "neutral" },
+     { "label": "Step 6: 4.4e-5", "tone": "good" },
+     { "label": "Step 7: 1.0e-8", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Straight boundaries and separable data runaway",
+   "body": "Classifying at `p_hat >= 0.5` sets boundary `w^T x + b = 0`—a straight line, with parallel probability contours. Circular or curved classes need nonlinear features (`x1^2`, `x2^2`) or another model.\n\nConversely, if a straight line separates classes perfectly, unpenalized loss has no finite minimum: scaling `w` larger shrinks loss toward zero forever (`2.18 -> 3.55 -> 5.04` as steps grow 10x!). Adding L2 penalty (`C = 1.0` default in scikit-learn, inverse strength) keeps weights finite (`w = 1.04`).",
+   "takeaway": "Plain logistic boundaries are straight lines, and separable data drives unpenalized weights to infinity without L2.",
+   "captions": [
+    "On separable toy points, unpenalized weight climbs to 2.18 at 1k steps.",
+    "Tenfold more iterations push w to 3.55 and 5.04 without settling.",
+    "Default L2 penalty (C = 1) anchors the solution cleanly at w = 1.04."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Separable Toy Data: Weight w Growth",
+    "bars": [
+     { "label": "1k steps", "value": 2.18 },
+     { "label": "10k steps", "value": 3.55 },
+     { "label": "100k steps", "value": 5.04 },
+     { "label": "L2 (C=1)", "value": 1.04, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "More than two classes: softmax regression",
+   "body": "For `K` classes, give each class its score `z_k = w_k^T x + b_k` and convert scores to probabilities with softmax: `exp(z_k) / sum(exp(z_m))`. Subtract the maximum `z` first so exponentials never overflow! Probabilities stay positive and sum to 1.\n\nCategorical cross-entropy `-log(p_hat_y)` keeps the exact same gradient `p_hat_k - 1[k = y]`. This softmax layer caps most neural classifiers and LLMs. Unlike one-vs-rest binary fits, softmax probabilities automatically sum to 1.",
+   "takeaway": "Softmax extends logistic regression to K classes with probabilities summing to 1 and gradient p_hat_k - 1[k = y].",
+   "captions": [
+    "Input x computes K separate linear scores z_0, z_1, z_2.",
+    "Softmax shifts by max(z) and normalizes exponentials to sum to 1.",
+    "Categorical cross-entropy drives gradients straight back from true class y."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "x", "label": "Input x", "x": -3.2, "y": 0, "sub": "Feature vector" },
+     { "id": "z0", "label": "Score z0", "x": -0.7, "y": 1.3 },
+     { "id": "z1", "label": "Score z1", "x": -0.7, "y": 0.0, "sub": "w1^T x + b1" },
+     { "id": "z2", "label": "Score z2", "x": -0.7, "y": -1.3 },
+     { "id": "sm", "label": "Softmax", "x": 1.6, "y": 0, "sub": "Sums to 1.0" },
+     { "id": "y", "label": "Class Pred", "x": 3.5, "y": 0 }
+    ],
+    "edges": [
+     ["x", "z0"],
+     ["x", "z1"],
+     ["x", "z2"],
+     ["z0", "sm"],
+     ["z1", "sm"],
+     ["z2", "sm"],
+     ["sm", "y"]
+    ],
+    "path": ["x", "z1", "sm", "y"],
+    "packet": "logits"
+   }
+  },
+  {
+   "title": "Are the probabilities well calibrated?",
+   "body": "Because cross-entropy is a proper scoring rule, logistic regression is among the best-calibrated classifiers out of the box when log-odds are linear.\n\nThree mistakes break calibration: overly strong regularization pulls probabilities toward the base rate, resampling (oversampling or SMOTE) alters the class prior so probabilities lie for real populations, and nonlinear true log-odds mis-specify the curve. Check reliability plots and pick thresholds by mistake costs (e.g., `1/11 = 0.09` at 10:1 cost).",
+   "takeaway": "Logistic probabilities are naturally calibrated unless broken by strong L2, resampling, or nonlinear log-odds.",
+   "captions": [
+    "Heavy regularization shrinks predictions artificially toward the base rate.",
+    "Oversampling or SMOTE shifts the class balance and warps probabilities.",
+    "Curved true log-odds mis-specify probabilities in extreme regions."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Strong Regularization", "text": "Pulls probabilities toward base rate, under-confident", "tone": "warn" },
+     { "title": "Resampling / SMOTE", "text": "Alters class prior so probabilities stop matching reality", "tone": "bad" },
+     { "title": "Misspecified Curve", "text": "Nonlinear log-odds distort probabilities in regions", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Worked check: 400 students across three solvers",
+   "body": "Generate 400 students with true pass probability `sigma(1.2 * (hours - 5))` (`w = 1.2, b = -6`, 50% pass at 5 hours). Gradient descent (20,000 steps) recovers `w = 1.189, b = -6.018`.\n\nNewton's method finishes in 7 steps at `w = 1.190, b = -6.024`, matching unpenalized scikit-learn (`w = 1.191, b = -6.024`). Fitted odds multiply by `3.29` per study hour, lifting 4-hour chance (`0.221`) to `0.754` at 6 hours.",
+   "takeaway": "GD (20k steps), Newton (7 steps), and sklearn converge to the exact same logistic curve and odds ratio.",
+   "captions": [
+    "Gradient descent recovers w = 1.19 and b = -6.02 after 20k iterations.",
+    "Newton IRLS reaches the exact same fit in only 7 curvature steps.",
+    "All three solvers agree with scikit-learn and predict 0.754 at 6 hours."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": ["GD 20k", "Newton", "Sklearn"],
+    "colLabels": ["w", "b", "P(6h)"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.19" }, { "r": 0, "c": 1, "label": "-6.0" }, { "r": 0, "c": 2, "label": ".753" },
+     { "r": 1, "c": 0, "label": "1.19" }, { "r": 1, "c": 1, "label": "-6.0" }, { "r": 1, "c": 2, "label": ".754" },
+     { "r": 2, "c": 0, "label": "1.19" }, { "r": 2, "c": 1, "label": "-6.0" }, { "r": 2, "c": 2, "label": ".754" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use it",
+   "body": "Avoid calling raw `z` scores probabilities, locking thresholds at 0.5 regardless of costs, or trusting accuracy on rare positives.\n\nSwitch to gradient-boosted trees or RBF SVMs for curved boundaries and complex interactions, neural networks for raw images or text, Firth's penalty if unpenalized data is separable, and ordinal logistic regression for ordered categories. Still, as a fast, convex, well-calibrated baseline, fit logistic regression first.",
+   "takeaway": "Fit logistic regression as your fast, calibrated baseline, and switch only when complex curves demand it.",
+   "captions": [
+    "Never read raw logits z as probabilities before applying sigmoid or softmax.",
+    "Switch to boosting or kernel SVMs when boundaries bend or interact.",
+    "Keep logistic regression as a fast, well-calibrated baseline everywhere."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Score != Probability", "text": "Apply sigmoid or softmax; check cost thresholds", "tone": "bad" },
+     { "title": "Curved -> Trees/SVM", "text": "Use boosting or RBF SVMs for non-linear boundaries", "tone": "warn" },
+     { "title": "Raw Media -> Nets", "text": "Use neural nets for images, audio, and raw text", "tone": "neutral" },
+     { "title": "Strong First Baseline", "text": "Fast, convex, interpretable via odds ratios", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}
