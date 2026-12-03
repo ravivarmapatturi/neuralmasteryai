@@ -82,4 +82,8 @@ export const LESSON_WIDGETS: Record<string, string> = {
   'ml-logistic-regression': 'logistic-regression-studio',
   'ml-decision-tree': 'decision-boundary-playground',
   'ml-random-forest': 'decision-boundary-playground',
+  'dl-neural-network-fundamentals': 'neural-network-playground',
+  'dl-optimizers': 'gradient-descent-explorer',
+  'dl-attention-transformers': 'attention-step-through',
+  'dl-generative-models': 'diffusion-forward-process',
 };
