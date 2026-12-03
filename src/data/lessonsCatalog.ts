@@ -173,6 +173,63 @@ export const LESSON_TRACKS: LessonTrack[] = [
       },
     ],
   },
+  {
+    id: 'data-structures-and-algorithms',
+    title: 'Data Structures & Algorithms',
+    modules: [
+      {
+        id: 'data-structures-and-algorithms-hashing-and-fast-lookup',
+        number: '04',
+        title: 'Hashing & Fast Lookup',
+        summary: 'Map keys straight to buckets, resolve collisions, and solve counting and pairing problems in one pass.',
+        lessons: [
+          {
+            slug: 'ds-hash-tables',
+            title: 'Hash Tables: Hashing, Collisions & Load Factor',
+            summary: 'Turn arbitrary keys into bucket indices for O(1) average lookup, resolve bucket collisions cleanly, and rehash before tables crowd.',
+            minutes: 9,
+            load: () => import('../lessons/HashTables'),
+          },
+        ],
+      },
+      {
+        id: 'data-structures-and-algorithms-searching-and-ordering',
+        number: '08',
+        title: 'Searching & Ordering',
+        summary: 'Compare sorting bounds, sort small keys in linear time, halve sorted ranges, and sweep with two pointers.',
+        lessons: [
+          {
+            slug: 'ds-binary-search',
+            title: 'Binary Search & Searching the Answer Space',
+            summary: 'Cut sorted ranges in half on every check to search a million items in 20 steps, and apply the exact same halving to monotonic answer spaces.',
+            minutes: 7,
+            load: () => import('../lessons/BinarySearch'),
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'system-design',
+    title: 'System Design',
+    modules: [
+      {
+        id: 'system-design-caching-everywhere',
+        number: '04',
+        title: 'Caching Everywhere',
+        summary: 'Keep hot data in fast memory close to callers while guarding your database from stale reads and stampedes.',
+        lessons: [
+          {
+            slug: 'sd-caching',
+            title: 'Caching Strategies',
+            summary: 'Keep hot data in memory close to callers, follow miss-fill-hit lifecycles, choose among five read/write strategies, and size TTLs and eviction.',
+            minutes: 8,
+            load: () => import('../lessons/CachingStrategies'),
+          },
+        ],
+      },
+    ],
+  },
 ];
 
 /* ---------- data-driven lessons (src/lessons/data/*.json, see scripts/build-lessons-manifest.mjs) ---------- */
@@ -180,12 +237,22 @@ const DATA_FILES = import.meta.glob('../lessons/data/*.json');
 interface ManifestEntry { slug: string; title: string; summary: string; minutes: number; track: string; trackOrder: number; moduleNumber: string; moduleTitle: string; moduleSummary: string; lessonOrder: number }
 const kebab = (x: string) => x.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const handBuilt = new Set(LESSON_TRACKS.flatMap((t) => t.modules.flatMap((m) => m.lessons.map((l) => l.slug))));
-const trackOrder = new Map<string, number>([['LLMs & AI Agents', 1]]);
+const trackOrder = new Map<string, number>([
+  ['LLMs & AI Agents', 1],
+  ['Data Structures & Algorithms', 5],
+  ['System Design', 6],
+]);
+const lessonOrder = new Map<string, number>([
+  ['ds-hash-tables', 1],
+  ['ds-binary-search', 3],
+  ['sd-caching', 1],
+]);
 for (const e of manifest as ManifestEntry[]) {
   if (handBuilt.has(e.slug)) continue;
   const file = DATA_FILES[`../lessons/data/${e.slug}.json`];
   if (!file) continue;
   trackOrder.set(e.track, Math.min(trackOrder.get(e.track) ?? e.trackOrder, e.trackOrder));
+  lessonOrder.set(e.slug, e.lessonOrder);
   let track = LESSON_TRACKS.find((t) => t.title === e.track);
   if (!track) { track = { id: kebab(e.track), title: e.track, modules: [] }; LESSON_TRACKS.push(track); }
   let mod = track.modules.find((m) => m.number === e.moduleNumber);
@@ -202,7 +269,14 @@ for (const e of manifest as ManifestEntry[]) {
   });
 }
 LESSON_TRACKS.sort((a, b) => (trackOrder.get(a.title) ?? 99) - (trackOrder.get(b.title) ?? 99));
-for (const t of LESSON_TRACKS) t.modules.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+for (const t of LESSON_TRACKS) {
+  t.modules.sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true }));
+  for (const m of t.modules) {
+    if (m.lessons.some((l) => lessonOrder.has(l.slug))) {
+      m.lessons.sort((a, b) => (lessonOrder.get(a.slug) ?? 99) - (lessonOrder.get(b.slug) ?? 99));
+    }
+  }
+}
 
 export const ALL_LESSONS = LESSON_TRACKS.flatMap((t) =>
   t.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, module: m, track: t }))),

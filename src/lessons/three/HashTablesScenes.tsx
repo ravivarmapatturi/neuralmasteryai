@@ -1,0 +1,1019 @@
+import { Line, RoundedBox, Text } from '@react-three/drei';
+import { useState } from 'react';
+import Movie3D, { FONT, ease, lerp, seg, useSceneTime } from './Movie3D';
+import { ArrowHead, Card, CheckMark, INK, Label, MeterBar, Packet, ToolPod, lerp3, type Vec3 } from './parts';
+
+function BucketCell({
+  x,
+  y,
+  idx,
+  value,
+  color = '#f1f5f9',
+  border,
+  textColor = INK,
+  w = 0.86,
+  h = 0.68,
+  opacity = 1,
+  glow = 0,
+}: {
+  x: number;
+  y: number;
+  idx: number;
+  value?: string;
+  color?: string;
+  border?: string;
+  textColor?: string;
+  w?: number;
+  h?: number;
+  opacity?: number;
+  glow?: number;
+}) {
+  return (
+    <group position={[x, y, 0]}>
+      {border && (
+        <RoundedBox args={[w + 0.06, h + 0.06, 0.24]} radius={0.07} position={[0, 0, -0.02]}>
+          <meshStandardMaterial color={border} transparent opacity={opacity} />
+        </RoundedBox>
+      )}
+      <RoundedBox args={[w, h, 0.3]} radius={0.07}>
+        <meshStandardMaterial color={color} transparent opacity={opacity} emissive={color} emissiveIntensity={glow} roughness={0.45} />
+      </RoundedBox>
+      <Text font={FONT} position={[0, 0, 0.17]} fontSize={Math.min(0.24, w * 0.29)} color={textColor} anchorX="center" anchorY="middle" fillOpacity={opacity}>
+        {value ?? '—'}
+      </Text>
+      <Label position={[0, -h / 2 - 0.22, 0.08]} size={0.18} color="#64748b">
+        {String(idx)}
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 1. Every page view scans two million sessions ---------- */
+const UNSORTED_SESSIONS = ['s91', 's04', 's77', 's12', 's55', 's83', 's18'];
+
+function LinearSessionScanScene() {
+  const t = useSceneTime();
+  const scan = seg(t, 0.5, 5.0) * 6;
+  const checked = Math.floor(scan) + (t > 0.5 ? 1 : 0);
+  const hit = scan >= 5.95;
+  const xAt = (k: number) => -1.7 + k * 0.96;
+
+  return (
+    <group>
+      <Card
+        position={[-3.3, 0.8, 0]}
+        w={1.75}
+        h={1.0}
+        color="#eff6ff"
+        border="#3b82f6"
+        title="Page click"
+        sub="find s18"
+        textColor="#1e3a8a"
+        titleSize={0.21}
+        subSize={0.18}
+      />
+
+      <Label position={[1.18, 1.72, 0]} size={0.2} color="#991b1b">
+        Unsorted session table (2,000,000 rows)
+      </Label>
+
+      {UNSORTED_SESSIONS.map((s, k) => {
+        const seen = k < checked;
+        const isHit = hit && k === 6;
+        return (
+          <BucketCell
+            key={s}
+            x={xAt(k)}
+            y={0.8}
+            idx={k}
+            value={s}
+            w={0.82}
+            h={0.68}
+            color={isHit ? '#86efac' : seen ? '#fee2e2' : '#e2e8f0'}
+            border={isHit ? '#16a34a' : seen ? '#ef4444' : undefined}
+            textColor={isHit ? '#14532d' : seen ? '#991b1b' : INK}
+          />
+        );
+      })}
+
+      <group position={[lerp(xAt(0), xAt(6), seg(t, 0.5, 5.0)), 1.32, 0.25]}>
+        <mesh rotation={[0, 0, Math.PI]}>
+          <coneGeometry args={[0.12, 0.24, 12]} />
+          <meshStandardMaterial color={hit ? '#16a34a' : '#dc2626'} />
+        </mesh>
+      </group>
+
+      <MeterBar
+        position={[0, -0.75, 0]}
+        w={6.4}
+        h={0.32}
+        fill={seg(t, 0.5, 5.0)}
+        color="#ef4444"
+        label={
+          hit
+            ? '~1,000,000 checks on avg -> 45 ms per click!'
+            : `Scanning row ${Math.min(7, checked)} ... O(n) linear scan`
+        }
+        labelColor="#991b1b"
+        labelSize={0.2}
+      />
+
+      <Label position={[0, -1.78, 0]} size={0.19} color="#475569">
+        Every HTTP request walks token after token until a match
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 2. Compute where the data lives (INTERACTIVE) ---------- */
+const HASH_KEY_CHOICES = [
+  { key: 's42', num: 42 },
+  { key: 's21', num: 21 },
+  { key: 's18', num: 18 },
+  { key: 's35', num: 35 },
+] as const;
+
+function HashJumpScene({ keyChoice }: { keyChoice: (typeof HASH_KEY_CHOICES)[number] }) {
+  const t = useSceneTime();
+  const bucket = keyChoice.num % 8;
+  const toHash = ease(seg(t, 0.3, 1.8));
+  const spin = seg(t, 1.8, 3.0);
+  const toSlot = ease(seg(t, 3.0, 4.7));
+  const xAt = (k: number) => -3.5 + k * 1.0;
+
+  const arcPos: Vec3 =
+    toSlot > 0
+      ? [lerp(0, xAt(bucket), toSlot), lerp(1.0, -0.75, toSlot) + Math.sin(toSlot * Math.PI) * 0.75, 0.4]
+      : [lerp(-3.1, -0.3, toHash), 1.0 + Math.sin(toHash * Math.PI) * 0.35, 0.4];
+
+  return (
+    <group>
+      <Card
+        position={[-3.15, 1.0, 0]}
+        w={1.9}
+        h={0.96}
+        color="#eff6ff"
+        border="#3b82f6"
+        title={`Key "${keyChoice.key}"`}
+        sub={`int = ${keyChoice.num}`}
+        textColor="#1e3a8a"
+        titleSize={0.22}
+        subSize={0.18}
+      />
+
+      <ToolPod
+        position={[0, 1.0, 0]}
+        label="hash % 8"
+        sub={`${keyChoice.num} % 8 = ${bucket}`}
+        color="#fef3c7"
+        border="#f59e0b"
+        textColor="#92400e"
+        w={2.2}
+        h={0.96}
+        spin={spin * 10}
+        glow={spin > 0 && spin < 1 ? 0.5 : 0}
+      />
+
+      <Card
+        position={[3.15, 1.0, 0]}
+        w={1.9}
+        h={0.96}
+        color={toSlot > 0.85 ? '#dcfce7' : '#f1f5f9'}
+        border={toSlot > 0.85 ? '#16a34a' : '#94a3b8'}
+        title={`Bucket ${bucket}`}
+        sub="O(1) direct jump"
+        textColor={toSlot > 0.85 ? '#14532d' : '#475569'}
+        titleSize={0.22}
+        subSize={0.18}
+      />
+
+      {(toHash > 0.02 || toSlot > 0.02) && toSlot < 0.98 && (
+        <Packet position={arcPos} color="#f59e0b" radius={0.15} glow={0.6} />
+      )}
+
+      {Array.from({ length: 8 }, (_, k) => {
+        const hit = k === bucket && toSlot > 0.85;
+        return (
+          <BucketCell
+            key={k}
+            x={xAt(k)}
+            y={-0.78}
+            idx={k}
+            value={hit ? keyChoice.key : '—'}
+            color={hit ? '#86efac' : '#e2e8f0'}
+            border={hit ? '#16a34a' : undefined}
+            glow={hit ? 0.25 : 0}
+          />
+        );
+      })}
+
+      <Label position={[0, -1.78, 0]} size={0.2} color="#1e3a8a">
+        {`Deterministic math maps "${keyChoice.key}" straight to bucket ${bucket} without scanning`}
+      </Label>
+    </group>
+  );
+}
+
+export function HashJumpMovie() {
+  const [choiceIdx, setChoiceIdx] = useState(0);
+  const cur = HASH_KEY_CHOICES[choiceIdx];
+  return (
+    <Movie3D
+      duration={5.4}
+      camera={[0, 0.7, 10.2]}
+      caption={() => `"${cur.key}" -> ${cur.num} % 8 = ${cur.num % 8} -> direct O(1) jump to bucket ${cur.num % 8}`}
+      controls={
+        <>
+          <div className="lsn-pills" role="group" aria-label="Choose a session key to hash">
+            {HASH_KEY_CHOICES.map((c, idx) => (
+              <button key={c.key} type="button" aria-pressed={choiceIdx === idx} onClick={() => setChoiceIdx(idx)}>
+                {c.key} ({c.num})
+              </button>
+            ))}
+          </div>
+          <p className="m3d-controls__note">
+            Pick different session keys to watch the hash modulo jump straight to each bucket index.
+          </p>
+        </>
+      }
+    >
+      <HashJumpScene keyChoice={cur} />
+    </Movie3D>
+  );
+}
+
+/* ---------- 3. Step 1: hash two session ids into buckets ---------- */
+function TwoKeysBucketScene() {
+  const t = useSceneTime();
+  const fly1 = ease(seg(t, 0.5, 2.0));
+  const fly2 = ease(seg(t, 2.3, 3.8));
+  const lookup = ease(seg(t, 4.1, 5.4));
+  const xAt = (k: number) => -3.5 + k * 1.0;
+
+  return (
+    <group>
+      <Card
+        position={[lerp(-3.2, xAt(2), fly1), lerp(1.35, -0.5, fly1), 0.3]}
+        w={1.4}
+        h={0.58}
+        color="#dbeafe"
+        border="#2563eb"
+        title="s42 -> 42%8=2"
+        titleSize={0.18}
+        opacity={fly1 > 0 && fly1 < 0.96 ? 1 : 0}
+      />
+
+      <Card
+        position={[lerp(3.2, xAt(5), fly2), lerp(1.35, -0.5, fly2), 0.3]}
+        w={1.4}
+        h={0.58}
+        color="#dcfce7"
+        border="#16a34a"
+        title="s21 -> 21%8=5"
+        titleSize={0.18}
+        opacity={fly2 > 0 && fly2 < 0.96 ? 1 : 0}
+      />
+
+      <Label position={[-2.1, 1.65, 0]} size={0.21} color="#1e3a8a">
+        {'42 % 8 = 2 -> Bucket 2'}
+      </Label>
+      <Label position={[2.1, 1.65, 0]} size={0.21} color="#15803d">
+        {'21 % 8 = 5 -> Bucket 5'}
+      </Label>
+
+      {Array.from({ length: 8 }, (_, k) => {
+        const has42 = k === 2 && fly1 >= 0.9;
+        const has21 = k === 5 && fly2 >= 0.9;
+        const val = has42 ? 's42' : has21 ? 's21' : '—';
+        return (
+          <BucketCell
+            key={k}
+            x={xAt(k)}
+            y={-0.62}
+            idx={k}
+            value={val}
+            color={has42 ? '#bfdbfe' : has21 ? '#86efac' : '#f1f5f9'}
+            border={has42 ? '#2563eb' : has21 ? '#16a34a' : undefined}
+            glow={has21 && lookup > 0.7 ? 0.3 : 0}
+          />
+        );
+      })}
+
+      {lookup > 0.1 && (
+        <group position={[xAt(5), 0.55, 0.25]}>
+          <Label position={[0, 0.3, 0]} size={0.19} color="#15803d">
+            {'lookup(s21) -> idx 5'}
+          </Label>
+          <CheckMark position={[0, -0.2, 0]} scale={0.65 * lookup} />
+        </group>
+      )}
+
+      <Label position={[0, -1.68, 0]} size={0.19} color="#475569">
+        Six empty slots stay untouched; reads jump straight to index 2 or 5
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 4. Step 2: a collision, resolved by chaining ---------- */
+function ChainingScene() {
+  const t = useSceneTime();
+  const s18In = ease(seg(t, 0.5, 2.2));
+  const s26In = ease(seg(t, 2.5, 4.0));
+  const find18 = ease(seg(t, 4.3, 5.8));
+  const bucketYs = Array.from({ length: 8 }, (_, k) => 1.68 - k * 0.48);
+
+  const probePos: Vec3 =
+    find18 < 0.4
+      ? lerp3([-3.8, 0.72, 0.4], [-3.2, 0.72, 0.4], find18 / 0.4)
+      : find18 < 0.7
+        ? lerp3([-3.2, 0.72, 0.4], [-1.3, 0.72, 0.4], (find18 - 0.4) / 0.3)
+        : lerp3([-1.3, 0.72, 0.4], [0.6, 0.72, 0.4], (find18 - 0.7) / 0.3);
+
+  return (
+    <group>
+      {/* 8 buckets vertically on left */}
+      {bucketYs.map((y, k) => (
+        <Card
+          key={k}
+          position={[-3.35, y, 0]}
+          w={1.45}
+          h={0.39}
+          color={k === 2 ? '#fde68a' : k === 5 ? '#dcfce7' : '#f1f5f9'}
+          border={k === 2 ? '#f59e0b' : k === 5 ? '#16a34a' : undefined}
+          title={`Bucket ${k}`}
+          titleSize={0.18}
+        />
+      ))}
+
+      {/* Bucket 5 chain -> s21 */}
+      <Line points={[[-2.6, bucketYs[5], 0], [-2.05, bucketYs[5], 0]]} color="#16a34a" lineWidth={2.5} />
+      <ArrowHead position={[-2.08, bucketYs[5], 0]} angle={0} color="#16a34a" scale={0.6} />
+      <Card position={[-1.3, bucketYs[5], 0]} w={1.28} h={0.44} color="#dcfce7" border="#16a34a" title="s21" titleSize={0.2} />
+
+      {/* Bucket 2 chain: s42 -> s18 -> s26 */}
+      <Line points={[[-2.6, bucketYs[2], 0], [-2.05, bucketYs[2], 0]]} color="#2563eb" lineWidth={2.5} />
+      <ArrowHead position={[-2.08, bucketYs[2], 0]} angle={0} color="#2563eb" scale={0.6} />
+      <Card position={[-1.3, bucketYs[2], 0]} w={1.28} h={0.48} color="#dbeafe" border="#2563eb" title="s42" titleSize={0.2} />
+
+      {s18In > 0.05 && (
+        <group>
+          <Line points={[[-0.62, bucketYs[2], 0], [-0.05, bucketYs[2], 0]]} color="#d97706" lineWidth={2.5} />
+          <ArrowHead position={[-0.08, bucketYs[2], 0]} angle={0} color="#d97706" scale={0.6} />
+          <Card
+            position={[lerp(1.5, 0.65, s18In), lerp(1.55, bucketYs[2], s18In), 0]}
+            w={1.28}
+            h={0.48}
+            color="#fef3c7"
+            border={find18 > 0.9 ? '#16a34a' : '#f59e0b'}
+            title="s18"
+            titleSize={0.2}
+            glow={find18 > 0.9 ? 0.35 : 0}
+          />
+        </group>
+      )}
+
+      {s26In > 0.05 && (
+        <group>
+          <Line points={[[1.32, bucketYs[2], 0], [1.9, bucketYs[2], 0]]} color="#d97706" lineWidth={2.5} />
+          <ArrowHead position={[1.87, bucketYs[2], 0]} angle={0} color="#d97706" scale={0.6} />
+          <Card
+            position={[lerp(3.2, 2.6, s26In), lerp(1.55, bucketYs[2], s26In), 0]}
+            w={1.28}
+            h={0.48}
+            color="#fef3c7"
+            border="#f59e0b"
+            title="s26"
+            titleSize={0.2}
+          />
+        </group>
+      )}
+
+      {find18 > 0.05 && find18 < 0.98 && <Packet position={probePos} color="#16a34a" radius={0.14} glow={0.6} />}
+      {find18 > 0.9 && <CheckMark position={[0.65, bucketYs[2] + 0.45, 0.3]} scale={0.6} />}
+
+      <Label position={[1.1, 1.72, 0]} size={0.2} color="#b45309">
+        {find18 > 0.3 ? 'find s18: jump to b2, walk s42 -> s18' : '18 % 8 = 2 and 26 % 8 = 2 collide with s42'}
+      </Label>
+      <Label position={[1.1, -1.65, 0]} size={0.19} color="#475569">
+        Separate chaining appends colliding keys in a short per-bucket list
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 5. Step 3: the same collision with linear probing ---------- */
+function LinearProbingScene() {
+  const t = useSceneTime();
+  const arrive18 = ease(seg(t, 0.4, 1.8));
+  const probeStep = ease(seg(t, 2.1, 3.6));
+  const lookup18 = ease(seg(t, 4.0, 5.6));
+  const xAt = (k: number) => -3.5 + k * 1.0;
+
+  const s18X = probeStep > 0 ? lerp(xAt(2), xAt(3), probeStep) : lerp(-3.2, xAt(2), arrive18);
+  const s18Y = probeStep > 0 ? lerp(0.95, 0.0, probeStep) : lerp(1.5, 0.95, arrive18);
+  const probeX = lerp(xAt(2), xAt(3), seg(lookup18, 0.35, 0.85));
+
+  return (
+    <group>
+      <Label position={[0, 1.85, 0]} size={0.21} color="#1e293b">
+        {lookup18 > 0.1
+          ? 'Lookup(s18): checks slot 2 (s42 != s18) -> steps +1 to slot 3!'
+          : probeStep > 0.2
+            ? 'Slot 2 occupied! Probe (2 + 1) % 8 = 3 -> open!'
+            : '18 % 8 = 2 collides with s42 in flat array'}
+      </Label>
+
+      {Array.from({ length: 8 }, (_, k) => {
+        const is42 = k === 2;
+        const is21 = k === 5;
+        const has18 = k === 3 && probeStep >= 0.9;
+        return (
+          <BucketCell
+            key={k}
+            x={xAt(k)}
+            y={0.0}
+            idx={k}
+            value={is42 ? 's42' : has18 ? 's18' : is21 ? 's21' : '—'}
+            color={has18 ? '#fde68a' : is42 ? '#dbeafe' : is21 ? '#dcfce7' : '#f1f5f9'}
+            border={has18 && lookup18 > 0.9 ? '#16a34a' : k === 2 && probeStep > 0 && probeStep < 0.7 ? '#ef4444' : undefined}
+          />
+        );
+      })}
+
+      {probeStep < 0.9 && arrive18 > 0.1 && (
+        <Card position={[s18X, s18Y, 0.25]} w={1.1} h={0.55} color="#fef3c7" border="#f59e0b" title="s18" titleSize={0.21} />
+      )}
+
+      {lookup18 > 0.05 && (
+        <group position={[probeX, -1.08, 0.25]}>
+          <mesh position={[0, 0.22, 0]}>
+            <coneGeometry args={[0.13, 0.26, 12]} />
+            <meshStandardMaterial color={lookup18 > 0.85 ? '#16a34a' : '#db2777'} />
+          </mesh>
+          <Label position={[0, -0.08, 0]} size={0.19} color={lookup18 > 0.85 ? '#15803d' : '#be185d'}>
+            {lookup18 > 0.85 ? 'found at 3!' : 'probe'}
+          </Label>
+        </group>
+      )}
+
+      <Label position={[0, -1.78, 0]} size={0.19} color="#475569">
+        Open addressing packs entries in one flat cache-friendly array (tombstones on delete)
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 6. Step 4: the load factor crosses 0.75, so grow (INTERACTIVE) ---------- */
+const INSERT_BATCH = [
+  { key: 's42', n: 42 },
+  { key: 's21', n: 21 },
+  { key: 's18', n: 18 },
+  { key: 's26', n: 26 },
+  { key: 's35', n: 35 },
+  { key: 's12', n: 12 },
+  { key: 's50', n: 50 },
+  { key: 's66', n: 66 },
+];
+
+function placeLinear(items: { key: string; n: number }[], cap: number): (string | null)[] {
+  const slots: (string | null)[] = Array(cap).fill(null);
+  for (const it of items) {
+    let idx = it.n % cap;
+    while (slots[idx] !== null) idx = (idx + 1) % cap;
+    slots[idx] = it.key;
+  }
+  return slots;
+}
+
+function RehashLoadFactorScene({ autoRehash }: { autoRehash: boolean }) {
+  const t = useSceneTime();
+  const count = autoRehash
+    ? Math.min(6, 2 + Math.floor(seg(t, 0.4, 3.0) * 5))
+    : Math.min(8, 2 + Math.floor(seg(t, 0.4, 5.2) * 7));
+  const rehash = autoRehash ? ease(seg(t, 3.3, 5.2)) : 0;
+
+  const activeItems = INSERT_BATCH.slice(0, count);
+  const oldSlots = placeLinear(activeItems, 8);
+  const newSlots = placeLinear(activeItems, 16);
+
+  const load = rehash > 0.6 ? count / 16 : count / 8;
+  const xAt8 = (k: number) => -3.15 + k * 0.9;
+
+  return (
+    <group>
+      <Label position={[0, 1.88, 0]} size={0.2} color={load >= 0.75 ? '#b91c1c' : '#15803d'}>
+        {rehash > 0.6
+          ? `Resized to 16 buckets: ${count} / 16 = ${Math.round(load * 100)}% load (O(1) restored)`
+          : `8-bucket table: ${count} / 8 items (load alpha = ${load.toFixed(2)})`}
+      </Label>
+
+      {/* Top: 8-bucket array */}
+      {oldSlots.map((val, k) => (
+        <BucketCell
+          key={`old-${k}`}
+          x={xAt8(k)}
+          y={1.15}
+          idx={k}
+          value={val ?? '—'}
+          w={0.8}
+          h={0.56}
+          color={val ? (load >= 0.75 && rehash < 0.6 ? '#fca5a5' : '#dbeafe') : '#f1f5f9'}
+          opacity={rehash > 0.6 ? 0.3 : 1}
+        />
+      ))}
+
+      <MeterBar
+        position={[0, 0.32, 0]}
+        w={5.6}
+        h={0.22}
+        fill={load}
+        color={load >= 0.75 ? '#ef4444' : load >= 0.5 ? '#f59e0b' : '#22c55e'}
+        label={`Load factor alpha = ${Math.round(load * 100)}% (threshold 75%)`}
+        labelColor={load >= 0.75 ? '#b91c1c' : '#334155'}
+        labelSize={0.18}
+      />
+
+      {/* Bottom: 16-bucket resized table (two neat rows of 8: 0..7 and 8..15) */}
+      {autoRehash && rehash > 0.1 && (
+        <group>
+          {newSlots.map((val, k) => {
+            const row = Math.floor(k / 8);
+            const col = k % 8;
+            return (
+              <BucketCell
+                key={`new-${k}`}
+                x={xAt8(col)}
+                y={row === 0 ? -0.65 : -1.66}
+                idx={k}
+                value={rehash > 0.55 && val ? val : '—'}
+                w={0.8}
+                h={0.44}
+                color={rehash > 0.55 && val ? '#86efac' : '#f1f5f9'}
+                border={rehash > 0.55 && val ? '#16a34a' : undefined}
+                opacity={rehash}
+              />
+            );
+          })}
+        </group>
+      )}
+
+      {!autoRehash && load >= 0.75 && (
+        <Card
+          position={[0, -1.15, 0]}
+          w={6.4}
+          h={0.95}
+          color="#fee2e2"
+          border="#ef4444"
+          title="Without resizing: table crowds to 100%!"
+          sub="Every new insert collides and walks long probe chains across slots 2..7"
+          textColor="#991b1b"
+          titleSize={0.22}
+          subSize={0.18}
+        />
+      )}
+    </group>
+  );
+}
+
+export function RehashLoadFactorMovie() {
+  const [autoRehash, setAutoRehash] = useState(true);
+  return (
+    <Movie3D
+      duration={5.8}
+      camera={[0, 0.7, 10.2]}
+      caption={(t) =>
+        autoRehash
+          ? t < 3.3
+            ? 'Load reaches 6 / 8 = 0.75 (75%): collisions begin piling up'
+            : 'Table doubles to 16 buckets and rehashes with % 16 -> load drops to 38%'
+          : 'Without rehashing, 8 slots fill to 100% and lookups degrade into linear scans'
+      }
+      controls={
+        <>
+          <div className="lsn-pills" role="group" aria-label="Choose resize policy">
+            <button type="button" aria-pressed={autoRehash} onClick={() => setAutoRehash(true)}>
+              Auto-rehash at 0.75 (2x to 16)
+            </button>
+            <button type="button" aria-pressed={!autoRehash} onClick={() => setAutoRehash(false)}>
+              No rehash (stay at 8 slots)
+            </button>
+          </div>
+          <p className="m3d-controls__note">
+            Compare doubling capacity at 0.75 load factor vs letting an 8-bucket table crowd.
+          </p>
+        </>
+      }
+    >
+      <RehashLoadFactorScene autoRehash={autoRehash} />
+    </Movie3D>
+  );
+}
+
+/* ---------- 7. The session store becomes a hash map ---------- */
+const MAP_NODES = [
+  { x: -3.2, title: "Req 's18'", sub: '2M active sessions', color: '#dbeafe', border: '#3b82f6' },
+  { x: -1.05, title: 'Hash % cap', sub: '1 computation', color: '#fef3c7', border: '#f59e0b' },
+  { x: 1.05, title: '1 Bucket', sub: '~1 compare avg', color: '#e0e7ff', border: '#6366f1' },
+  { x: 3.2, title: 'User Data', sub: '< 1 microsec', color: '#dcfce7', border: '#16a34a' },
+];
+
+function SessionMapSpeedScene() {
+  const t = useSceneTime();
+  const fly = seg(t, 0.4, 4.8);
+  const active = Math.min(3, Math.floor(fly * 4));
+
+  return (
+    <group>
+      <Label position={[0, 1.85, 0]} size={0.21} color="#15803d">
+        Hash map lookup on 2,000,000 live sessions
+      </Label>
+
+      {MAP_NODES.slice(1).map((n, k) => (
+        <group key={n.title}>
+          <Line points={[[MAP_NODES[k].x + 0.85, 0.72, 0], [n.x - 0.85, 0.72, 0]]} color="#94a3b8" lineWidth={2.5} />
+          <ArrowHead position={[n.x - 0.88, 0.72, 0]} angle={0} color="#64748b" scale={0.7} />
+        </group>
+      ))}
+
+      {MAP_NODES.map((n, k) => (
+        <Card
+          key={n.title}
+          position={[n.x, 0.72, 0]}
+          w={1.75}
+          h={1.15}
+          color={n.color}
+          border={n.border}
+          title={n.title}
+          sub={n.sub}
+          titleSize={0.21}
+          subSize={0.18}
+          glow={k === active ? 0.28 : 0}
+        />
+      ))}
+
+      {fly > 0 && fly < 1 && (
+        <Packet position={[lerp(-3.2, 3.2, fly), 1.48, 0.3]} color="#16a34a" radius={0.15} glow={0.6} />
+      )}
+
+      {/* Latency comparison bars */}
+      <MeterBar
+        position={[-2.15, -0.78, 0]}
+        w={3.6}
+        h={0.26}
+        fill={1.0}
+        color="#ef4444"
+        label="Before (array scan): 45 ms"
+        labelColor="#991b1b"
+        labelSize={0.19}
+      />
+      <MeterBar
+        position={[2.15, -0.78, 0]}
+        w={3.6}
+        h={0.26}
+        fill={0.04}
+        color="#22c55e"
+        label="After (hash map): < 0.001 ms"
+        labelColor="#15803d"
+        labelSize={0.19}
+      />
+
+      <Label position={[0, -1.78, 0]} size={0.19} color="#475569">
+        1,000,000 comparisons replaced by a single bucket jump
+      </Label>
+    </group>
+  );
+}
+
+/* ---------- 8. Chaining or open addressing (INTERACTIVE) ---------- */
+function ChainingVsOpenScene({ op }: { op: 'insert' | 'delete' }) {
+  const t = useSceneTime();
+  const phase = ease(seg(t, 0.6, 4.4));
+
+  return (
+    <group>
+      {/* Left: Separate Chaining */}
+      <group position={[-2.2, 0, 0]}>
+        <RoundedBox args={[4.15, 3.7, 0.08]} radius={0.12} position={[0, 0, -0.18]}>
+          <meshStandardMaterial color="#f8fafc" />
+        </RoundedBox>
+        <Label position={[0, 1.55, 0.1]} size={0.21} color="#1e3a8a">
+          Separate Chaining
+        </Label>
+
+        <Card position={[-1.25, 0.52, 0]} w={1.15} h={0.58} color="#fde68a" title="Bucket 2" titleSize={0.19} />
+        <Line points={[[-0.65, 0.52, 0], [-0.2, 0.52, 0]]} color="#64748b" lineWidth={2} />
+
+        {op === 'insert' ? (
+          <>
+            <Card position={[0.32, 0.52, 0]} w={0.95} h={0.58} color="#dbeafe" title="s42" titleSize={0.2} />
+            {phase > 0.2 && (
+              <>
+                <Line points={[[0.82, 0.52, 0], [1.15, 0.52, 0]]} color="#d97706" lineWidth={2} />
+                <Card position={[1.55, lerp(1.3, 0.52, phase), 0]} w={0.85} h={0.58} color="#fef3c7" border="#f59e0b" title="s18" titleSize={0.2} />
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <Card
+              position={[0.32, lerp(0.52, -0.2, phase), 0]}
+              w={0.95}
+              h={0.58}
+              color="#fee2e2"
+              title="s42"
+              opacity={1 - phase * 0.85}
+              titleSize={0.2}
+            />
+            <Card position={[lerp(1.5, 0.45, phase), 0.52, 0]} w={0.95} h={0.58} color="#dcfce7" border="#16a34a" title="s18" titleSize={0.2} />
+          </>
+        )}
+
+        <Label position={[0, -0.78, 0.1]} size={0.18} color="#334155">
+          {op === 'insert' ? 'Extra pointer nodes, tolerates load > 0.75' : 'Delete unlinks node directly'}
+        </Label>
+        <Label position={[0, -1.25, 0.1]} size={0.18} color="#64748b">
+          Uses heap pointers per node
+        </Label>
+      </group>
+
+      {/* Right: Open Addressing */}
+      <group position={[2.2, 0, 0]}>
+        <RoundedBox args={[4.15, 3.7, 0.08]} radius={0.12} position={[0, 0, -0.18]}>
+          <meshStandardMaterial color="#f0fdf4" />
+        </RoundedBox>
+        <Label position={[0, 1.55, 0.1]} size={0.21} color="#15803d">
+          Open Addressing (Python dict)
+        </Label>
+
+        {['—', 's42', op === 'insert' && phase < 0.7 ? '—' : 's18', '—'].map((val, k) => {
+          const isDel = op === 'delete' && k === 1 && phase > 0.5;
+          const display = isDel ? 'TOMB' : val;
+          const x = -1.35 + k * 0.9;
+          return (
+            <BucketCell
+              key={k}
+              x={x}
+              y={0.52}
+              idx={k + 1}
+              value={display}
+              w={0.82}
+              h={0.58}
+              color={isDel ? '#e2e8f0' : display === 's18' ? '#dcfce7' : display === 's42' ? '#dbeafe' : '#ffffff'}
+              border={display === 's18' ? '#16a34a' : undefined}
+            />
+          );
+        })}
+
+        <Label position={[0, -0.78, 0.1]} size={0.18} color="#166534">
+          {op === 'insert' ? 'Probes +1 into flat CPU cache line' : 'Delete leaves TOMB so s18 probe works'}
+        </Label>
+        <Label position={[0, -1.25, 0.1]} size={0.18} color="#64748b">
+          Keep load below ~0.75
+        </Label>
+      </group>
+    </group>
+  );
+}
+
+export function ChainingVsOpenMovie() {
+  const [op, setOp] = useState<'insert' | 'delete'>('insert');
+  return (
+    <Movie3D
+      duration={5}
+      camera={[0, 0.7, 10.2]}
+      caption={() =>
+        op === 'insert'
+          ? 'Chaining allocates a linked node; open addressing probes adjacent flat array slots'
+          : 'Chaining unlinks cleanly; open addressing leaves tombstones so probe chains do not break'
+      }
+      controls={
+        <>
+          <div className="lsn-pills" role="group" aria-label="Operation to compare">
+            <button type="button" aria-pressed={op === 'insert'} onClick={() => setOp('insert')}>
+              Insert collision (s18)
+            </button>
+            <button type="button" aria-pressed={op === 'delete'} onClick={() => setOp('delete')}>
+              Delete key (s42)
+            </button>
+          </div>
+          <p className="m3d-controls__note">
+            Switch between inserting a colliding key and deleting s42 to compare pointers vs tombstones.
+          </p>
+        </>
+      }
+    >
+      <ChainingVsOpenScene op={op} />
+    </Movie3D>
+  );
+}
+
+/* ---------- 9. O(n) worst case and hash flooding ---------- */
+function HashFloodingScene() {
+  const t = useSceneTime();
+  const spreadXPhase = ease(seg(t, 2.6, 3.35));
+  const dropYPhase = ease(seg(t, 3.2, 4.1));
+  const drop = ease(seg(t, 0.3, 2.1));
+  const xAt = (k: number) => -3.5 + k * 1.0;
+
+  return (
+    <group>
+      <Label position={[0, 1.88, 0]} size={0.21} color={spreadXPhase > 0.5 ? '#15803d' : '#b91c1c'}>
+        {spreadXPhase > 0.5
+          ? 'Random seed (SipHash): same 8 keys spread across all 8 buckets -> O(1)'
+          : 'Hash flooding attack: 8 crafted keys all pile into bucket 0 -> O(n)!'}
+      </Label>
+
+      {Array.from({ length: 8 }, (_, k) => {
+        const pileX = xAt(0);
+        const pileY = -1.15 + k * 0.34;
+        const spreadX = xAt(k);
+        const spreadY = -1.15;
+        const kShow = ease(seg(drop, k * 0.08, k * 0.08 + 0.3));
+        const x = lerp(pileX, spreadX, spreadXPhase);
+        const y = lerp(pileY + (1 - kShow) * 1.2, spreadY, dropYPhase);
+        return (
+          <Card
+            key={k}
+            position={[x, y, 0]}
+            w={0.82}
+            h={0.31}
+            color={spreadXPhase > 0.5 ? '#86efac' : '#fca5a5'}
+            border={spreadXPhase > 0.5 ? '#16a34a' : '#dc2626'}
+            title={`k${k + 1}`}
+            titleSize={0.18}
+            opacity={kShow}
+          />
+        );
+      })}
+
+      {Array.from({ length: 8 }, (_, k) => (
+        <Label key={`b-${k}`} position={[xAt(k), -1.62, 0]} size={0.19} color="#475569">
+          {`b${k}`}
+        </Label>
+      ))}
+
+      <Card
+        position={[2.1, 0.85, 0]}
+        w={3.5}
+        h={1.05}
+        color={spreadXPhase > 0.5 ? '#dcfce7' : '#fee2e2'}
+        border={spreadXPhase > 0.5 ? '#16a34a' : '#ef4444'}
+        title={spreadXPhase > 0.5 ? 'SipHash Seed: 0x9f3a' : 'Predictable Hash'}
+        sub={spreadXPhase > 0.5 ? 'Attackers cannot force collisions' : 'b1..b7 empty; 8-deep chain in b0'}
+        textColor={spreadXPhase > 0.5 ? '#14532d' : '#991b1b'}
+        titleSize={0.21}
+        subSize={0.18}
+      />
+    </group>
+  );
+}
+
+/* ---------- 10. Hash, pick a bucket, handle collisions ---------- */
+const HASH_RECAP = [
+  { x: -3.2, title: '1. Immutable Key', sub: 'hash stays stable', color: '#dbeafe', border: '#3b82f6' },
+  { x: -1.05, title: '2. Hash % cap', sub: 'direct bucket index', color: '#fef3c7', border: '#f59e0b' },
+  { x: 1.05, title: '3. Resolve Hit', sub: 'chain or linear probe', color: '#e0e7ff', border: '#6366f1' },
+  { x: 3.2, title: '4. Rehash @ 0.75', sub: 'double capacity', color: '#dcfce7', border: '#16a34a' },
+];
+
+function HashRecapScene() {
+  const t = useSceneTime();
+  const fly = seg(t, 0.3, 4.8);
+  const active = Math.min(3, Math.floor(fly * 4));
+  const xAt = (k: number) => -3.5 + k * 1.0;
+
+  return (
+    <group>
+      {HASH_RECAP.slice(1).map((n, k) => (
+        <group key={n.title}>
+          <Line points={[[HASH_RECAP[k].x + 0.85, 0.85, 0], [n.x - 0.85, 0.85, 0]]} color="#94a3b8" lineWidth={2.5} />
+          <ArrowHead position={[n.x - 0.88, 0.85, 0]} angle={0} color="#64748b" scale={0.7} />
+        </group>
+      ))}
+
+      {HASH_RECAP.map((n, k) => (
+        <Card
+          key={n.title}
+          position={[n.x, 0.85, 0]}
+          w={1.75}
+          h={1.15}
+          color={n.color}
+          border={n.border}
+          title={n.title}
+          sub={n.sub}
+          titleSize={0.2}
+          subSize={0.18}
+          glow={k === active ? 0.25 : 0}
+        />
+      ))}
+
+      {fly > 0 && fly < 1 && <Packet position={[lerp(-3.2, 3.2, fly), 1.62, 0.3]} color="#2563eb" radius={0.15} glow={0.6} />}
+
+      {['—', '—', 's42', 's18', '—', 's21', '—', '—'].map((v, k) => (
+        <BucketCell
+          key={k}
+          x={xAt(k)}
+          y={-0.9}
+          idx={k}
+          value={v}
+          w={0.84}
+          h={0.62}
+          color={v === '—' ? '#f1f5f9' : '#dcfce7'}
+          border={v === '—' ? undefined : '#16a34a'}
+        />
+      ))}
+    </group>
+  );
+}
+
+/* ---------- exported movies ---------- */
+export const LinearSessionScanMovie = () => (
+  <Movie3D
+    duration={5.6}
+    camera={[0, 0.7, 10.2]}
+    caption={() => 'Linear scan inspects ~1,000,000 session rows on every click (45 ms)'}
+  >
+    <LinearSessionScanScene />
+  </Movie3D>
+);
+
+export const TwoKeysBucketMovie = () => (
+  <Movie3D
+    duration={5.8}
+    camera={[0, 0.7, 10.2]}
+    caption={(t) =>
+      t < 2.2
+        ? 's42 hashes 42 % 8 = 2 and drops straight into bucket 2'
+        : t < 4.0
+          ? 's21 hashes 21 % 8 = 5 and drops into bucket 5'
+          : 'Lookup jumps straight to index 5 in O(1)'
+    }
+  >
+    <TwoKeysBucketScene />
+  </Movie3D>
+);
+
+export const ChainingMovie = () => (
+  <Movie3D
+    duration={6}
+    camera={[0, 0.7, 10.2]}
+    caption={(t) =>
+      t < 2.4
+        ? 's18 hashes to 2, colliding with s42'
+        : 'Bucket 2 chains s42 -> s18 -> s26; lookup walks only that tiny list'
+    }
+  >
+    <ChainingScene />
+  </Movie3D>
+);
+
+export const LinearProbingMovie = () => (
+  <Movie3D
+    duration={6}
+    camera={[0, 0.7, 10.2]}
+    caption={(t) =>
+      t < 2.2
+        ? 's18 hashes to occupied slot 2 (s42)'
+        : t < 4.0
+          ? 'Linear probing steps +1 to slot 3 and places s18'
+          : 'Lookup checks slot 2, steps +1 to slot 3, and matches s18'
+    }
+  >
+    <LinearProbingScene />
+  </Movie3D>
+);
+
+export const SessionMapSpeedMovie = () => (
+  <Movie3D
+    duration={5.2}
+    camera={[0, 0.7, 10.2]}
+    caption={() => 'Swapping to a hash map cuts session lookup from 45 ms to < 1 microsecond'}
+  >
+    <SessionMapSpeedScene />
+  </Movie3D>
+);
+
+export const HashFloodingMovie = () => (
+  <Movie3D
+    duration={5.8}
+    camera={[0, 0.7, 10.2]}
+    caption={(t) =>
+      t < 2.8
+        ? 'Crafted keys pile into bucket 0, degrading lookup to O(n)'
+        : 'Mixing a random SipHash seed scatters keys evenly across buckets again'
+    }
+  >
+    <HashFloodingScene />
+  </Movie3D>
+);
+
+export const HashRecapMovie = () => (
+  <Movie3D
+    duration={5.2}
+    camera={[0, 0.7, 10.2]}
+    caption={() => 'Immutable key -> hash % cap -> resolve collisions -> double & rehash at 0.75'}
+  >
+    <HashRecapScene />
+  </Movie3D>
+);
