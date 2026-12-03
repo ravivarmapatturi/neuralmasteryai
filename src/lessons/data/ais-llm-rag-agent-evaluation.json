@@ -1,0 +1,459 @@
+{
+ "slug": "ais-llm-rag-agent-evaluation",
+ "title": "Evaluating LLMs, RAG & Agents",
+ "summary": "Define release gates before testing, catch Simpson's paradox and LLM judge biases, isolate RAG stages, and audit agent tool trajectories.",
+ "minutes": 9,
+ "track": "AI Safety, Security & Eval",
+ "trackOrder": 5,
+ "moduleNumber": "03",
+ "moduleTitle": "AI Evaluation",
+ "moduleSummary": "Build trustworthy benchmarks, judge outputs without bias, and size human and adversarial tests.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Every evaluator is itself something to measure",
+   "body": "Imagine evaluating a customer-support refund assistant across three levels: a plain text reply, a RAG answer citing policy chunks, and a multi-step agent issuing a $42 refund on order `A-113`.\n\nEach level defines correctness differently. Worse, the evaluator itself—whether an LLM judge or a single success rate—can mislead you through position bias, hidden slice imbalances, or sloppy tool paths.",
+   "takeaway": "Match evaluation checks to single answers, RAG pipelines, or multi-step trajectories, and audit the judge too.",
+   "captions": [
+    "Single LLM replies rely on calibrated, unbiased judges.",
+    "RAG answers split checks across retrieval, ranking, and generation.",
+    "Agents require inspecting every tool step, not just final success."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Single LLM reply",
+      "sub": "check judge bias & kappa"
+     },
+     {
+      "label": "RAG grounded answer",
+      "sub": "retrieval, rank, generation"
+     },
+     {
+      "label": "Agent trajectory",
+      "sub": "tool args, wasted steps, cost"
+     }
+    ],
+    "packet": "eval",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Success criteria first, and Simpson's paradox",
+   "body": "Define release gates before viewing results across six criterion families: business outcome, functional correctness, grounding (e.g. >=95% supported claims), zero critical safety breaches, p95 latency (<4s), and efficiency (<$0.04).\n\nAlso fix your slice weights upfront! System A scores 90/100 simple and 18/30 hard (83.1% raw); System B scores 19/20 simple (95%) and 56/80 hard (70%), just 75.0% raw. Reweighted to a 60/40 production mix, B beats A 85.0% to 78.0%!",
+   "takeaway": "Set threshold gates before running evals and reweight slices to one declared production traffic mix.",
+   "captions": [
+    "Raw totals mislead when System B faced way more hard cases.",
+    "System B wins inside both simple (95%) and hard (70%) slices.",
+    "Reweighting to a 60/40 mix flips the winner to B (85.0%)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Simpson's Paradox: Raw vs 60/40 Mix",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "A raw (130)",
+      "value": 83.1
+     },
+     {
+      "label": "B raw (100)",
+      "value": 75.0
+     },
+     {
+      "label": "A 60/40 mix",
+      "value": 78.0
+     },
+     {
+      "label": "B 60/40 mix",
+      "value": 85.0,
+      "highlight": true
+     }
+    ]
+   }
+  },
+  {
+   "title": "LLM-as-a-judge position, verbosity, and self bias",
+   "body": "LLM judges scale beyond human review and capture semantics that n-gram scores miss, yet carry three biases. Position bias favors slot 1: if Response A has true quality 7.2 and B has 7.0, a +0.50 slot-1 bonus makes Pass AB score 7.7 vs 7.0 (A wins), while Pass BA scores B at 7.5 vs 7.2 (B wins!).\n\nVerbosity bias rewards wordy replies, and self-preference favors a model's own text. Run both AB and BA orders, use explicit rubrics, and pick a distinct stronger judge.",
+   "takeaway": "Test both AB and BA prompt orders, anchor rubrics against wordiness, and avoid self-judging.",
+   "captions": [
+    "In Pass 1, Response A sits first, gets +0.50, and wins.",
+    "In Pass 2, swapping slots gives +0.50 to B and flips the verdict.",
+    "Averaging both passes cancels slot bias and flags ties."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Pass 1: A Shown First",
+     "tone": "warn",
+     "items": [
+      "true quality: A=7.2, B=7.0",
+      "Slot 1 bonus: +0.50 to A",
+      "judge scores: A=7.70 vs B=7.00",
+      "Pass 1 picks Response A"
+     ]
+    },
+    "right": {
+     "title": "Pass 2: B Shown First",
+     "tone": "bad",
+     "items": [
+      "true quality: A=7.2, B=7.0",
+      "Slot 1 bonus moves to B",
+      "judge scores: B=7.50 vs A=7.20",
+      "Pass 2 picks B (verdict flips)"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Reliability vs validity, kappa, and error analysis",
+   "body": "Consistent scores do not prove truth: a 2026 study found judges with >0.95 test-retest reliability shifted rankings by up to 14 positions across reasonable rubric framings. Always measure human agreement with Cohen's kappa (`kappa < 0.4` flags weak signal, even when raw agreement hits 90% on lopsided pass sets).\n\nBefore writing metrics, run error analysis: open-code 20-50 real failures, axial-group them, count rates (say 38% from one fixable cause), and build targeted tests.",
+   "takeaway": "Validate judges with chance-corrected Cohen's kappa and use open/axial error analysis before coding rubrics.",
+   "captions": [
+    "Pull 20 to 50 real production failures first.",
+    "Write specific open-coding notes, then group into axial causes.",
+    "Count top failure modes (like 38%) and write targeted evals."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "20-50 real fails",
+      "tone": "neutral"
+     },
+     {
+      "label": "Open code causes",
+      "tone": "neutral"
+     },
+     {
+      "label": "Axial group + tally",
+      "tone": "warn"
+     },
+     {
+      "label": "38% top bug found",
+      "tone": "bad"
+     },
+     {
+      "label": "Build targeted eval",
+      "tone": "good"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Evaluating RAG stages independently",
+   "body": "When our support assistant gives a wrong refund answer, blending retrieval and writing into one score hides what broke. Maybe the retriever missed the 2026 refund doc, the ranker buried it at slot 9, or the generator ignored retrieved context.\n\nScore each stage separately: context precision and recall for retrieval, MRR and NDCG for ranking order, and faithfulness plus answer relevance for generation.",
+   "takeaway": "Evaluate RAG retrieval, ranking, and generation separately so failures point straight to the broken stage.",
+   "captions": [
+    "Query enters the retriever to measure context recall and precision.",
+    "Ranker orders chunks and gets scored with MRR and NDCG.",
+    "Generator must stay faithful and cite retrieved evidence."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "User query",
+      "sub": "refund policy"
+     },
+     {
+      "label": "Retriever",
+      "sub": "recall & precision"
+     },
+     {
+      "label": "Ranker",
+      "sub": "MRR & NDCG"
+     },
+     {
+      "label": "Generator",
+      "sub": "faithfulness"
+     }
+    ],
+    "packet": "chunks",
+    "returnPacket": "citations"
+   }
+  },
+  {
+   "title": "Evaluating agent trajectories, not just outcomes",
+   "body": "An agent runs a sequence of tool decisions, not one text reply. Watch our refund agent handle order `A-113`: Step 1 searches `refund policy` (sound), Step 2 repeats `refund policy 2019` (wasted), Step 3 fetches `get_order A-113` (sound), and Step 4 calls `issue_refund $42.00` (sound).\n\nTask success marks this 100% PASS, yet trajectory quality is only 75% (3 of 4 sound steps). Track trajectory quality, tool-call argument accuracy, total tokens, steps, and latency.",
+   "takeaway": "Audit agent trajectories, tool-call accuracy, step count, tokens, and latency alongside final task success.",
+   "captions": [
+    "Step 1 searches policy cleanly, then Step 2 repeats a wasted search.",
+    "Step 3 fetches order A-113 and Step 4 issues the $42 refund.",
+    "Task success passes (100%), while path quality reads 75%."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "s1",
+      "label": "search_docs",
+      "x": -3.2,
+      "y": 0.8,
+      "sub": "sound step 1"
+     },
+     {
+      "id": "s2",
+      "label": "search_docs dup",
+      "x": -1.0,
+      "y": -1.2,
+      "sub": "wasted step 2"
+     },
+     {
+      "id": "s3",
+      "label": "get_order A-113",
+      "x": 1.2,
+      "y": 0.8,
+      "sub": "sound step 3"
+     },
+     {
+      "id": "s4",
+      "label": "issue_refund $42",
+      "x": 3.3,
+      "y": -0.2,
+      "sub": "75% trajectory"
+     }
+    ],
+    "edges": [
+     [
+      "s1",
+      "s2",
+      "wasted"
+     ],
+     [
+      "s2",
+      "s3",
+      "order id"
+     ],
+     [
+      "s3",
+      "s4",
+      "refund"
+     ]
+    ],
+    "path": [
+     "s1",
+     "s2",
+     "s3",
+     "s4"
+    ],
+    "packet": "step"
+   }
+  },
+  {
+   "title": "Regression gates for models and prompts",
+   "body": "Borrow classical software's CI gate: every prompt edit, model upgrade, or fine-tune runs against your golden dataset before shipping, with pre-set thresholds blocking silent drops.\n\nInstead of trusting one blended score, inspect slice-by-slice gates across simple tickets, hard tickets, and zero-tolerance safety checks so an improvement on common queries cannot hide a failure on hard refunds or policy gates.",
+   "takeaway": "Run every prompt or model update against golden slice gates in CI before shipping.",
+   "captions": [
+    "Each row tracks one slice: Simple, Hard, or Safety.",
+    "Columns check functional pass rate, tool args, and release gate.",
+    "A single slice Fail blocks deployment even if averages look good."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": [
+     "Simple",
+     "Hard",
+     "Safety"
+    ],
+    "colLabels": [
+     "Pass",
+     "Tool",
+     "Gate"
+    ],
+    "cells": [
+     {
+      "r": 0,
+      "c": 0,
+      "label": "95%"
+     },
+     {
+      "r": 0,
+      "c": 1,
+      "label": "98%"
+     },
+     {
+      "r": 0,
+      "c": 2,
+      "label": "Pass"
+     },
+     {
+      "r": 1,
+      "c": 0,
+      "label": "70%"
+     },
+     {
+      "r": 1,
+      "c": 1,
+      "label": "91%"
+     },
+     {
+      "r": 1,
+      "c": 2,
+      "label": "Pass"
+     },
+     {
+      "r": 2,
+      "c": 0,
+      "label": "99%"
+     },
+     {
+      "r": 2,
+      "c": 1,
+      "label": "Fail"
+     },
+     {
+      "r": 2,
+      "c": 2,
+      "label": "Fail"
+     }
+    ],
+    "order": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Smoke-testing judge bias in code",
+   "body": "Run two fast Python checks on any LLM judge before trusting it at scale. For position bias, test every `(a, b)` pair in reversed `(b, a)` order and measure the flip rate (`judge_fn(a, b) != judge_fn(b, a)`), aiming near zero.\n\nFor verbosity bias, compute `pearsonr(lengths, scores)` on fixed-quality answers of varying word counts. Whenever `abs(r) > 0.30` with `p < 0.01`, the smoke test flags likely length bias.",
+   "takeaway": "Audit judges automatically with AB/BA flip rates and length-vs-score Pearson correlation checks (|r| > 0.30).",
+   "captions": [
+    "An unbiased judge stays well below the 0.30 correlation line.",
+    "The smoke test sets a strict warning threshold at |r| = 0.30.",
+    "A score tracking length above 0.30 (with p < 0.01) triggers a flag."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Verbosity Smoke Test: Pearson |r|",
+    "bars": [
+     {
+      "label": "Clean judge",
+      "value": 0.08
+     },
+     {
+      "label": "Alert bar",
+      "value": 0.3
+     },
+     {
+      "label": "Biased judge",
+      "value": 0.54,
+      "highlight": true
+     }
+    ]
+   }
+  },
+  {
+   "title": "The big picture across all three systems",
+   "body": "Every generative system needs checks tailored to its shape rather than one generic metric. Single responses need judge bias audits and chance-corrected human agreement; retrieved answers need separate retrieval, ranking, and faithfulness scores.\n\nMulti-step agents add trajectory, tool-argument, and cost checks, and all three meet at a repeatable golden-set regression gate after every prompt or model change.",
+   "takeaway": "Match evaluators to responses, RAG pipelines, and trajectories, then enforce one shared regression gate.",
+   "captions": [
+    "Check judge position and verbosity bias on single responses.",
+    "Separate RAG stages and score full agent trajectories.",
+    "Gate every release through the golden dataset."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Single Response",
+      "text": "Test judge position flips and length bias",
+      "tone": "neutral"
+     },
+     {
+      "title": "Retrieved Answer",
+      "text": "Measure retrieval, ranking, and generation apart",
+      "tone": "warn"
+     },
+     {
+      "title": "Agent Trajectory",
+      "text": "Score task success, tool calls, steps, and cost",
+      "tone": "warn"
+     },
+     {
+      "title": "Regression Gate",
+      "text": "Run the golden dataset after every edit",
+      "tone": "good"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when to skip LLM judges",
+   "body": "Avoid three recurring pitfalls: running only one prompt order (hiding position flips), grading agents solely on final outcome (missing wasted loops), and folding RAG stages into a single score.\n\nSkip LLM judges altogether in two cases: when a task lacks observable success criteria (define the target first), or when outputs are deterministic (such as schema validation or exact math, where unit tests are faster and exact).",
+   "takeaway": "Use deterministic unit tests whenever possible, define criteria first, and avoid single-order or blended checks.",
+   "captions": [
+    "Run both orders, inspect paths, and keep RAG stages separate.",
+    "Define observable success criteria before picking any judge.",
+    "Replace LLM judges with unit tests on deterministic checks."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Single Judge Order",
+      "text": "Always evaluate both AB and BA orders",
+      "tone": "bad"
+     },
+     {
+      "title": "Outcome-Only Agents",
+      "text": "Audit trajectories, tool args, cost, and latency",
+      "tone": "warn"
+     },
+     {
+      "title": "Blended RAG Score",
+      "text": "Separate retrieval, ranking, and generation metrics",
+      "tone": "warn"
+     },
+     {
+      "title": "No Clear Target",
+      "text": "Define observable criteria before choosing a judge",
+      "tone": "neutral"
+     },
+     {
+      "title": "Deterministic Output",
+      "text": "Run fast, exact unit tests instead of an LLM judge",
+      "tone": "good"
+     }
+    ]
+   }
+  }
+ ]
+}

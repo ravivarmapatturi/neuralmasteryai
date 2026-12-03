@@ -1,0 +1,351 @@
+{
+ "slug": "ais-scalable-oversight-and-frontier-safe",
+ "title": "Oversight & Frontier Safety",
+ "summary": "Learn how debate, process checks, weak-to-strong training, interpretability, and staged rollouts help oversee models stronger than the evaluator.",
+ "minutes": 8,
+ "track": "AI Safety, Security & Eval",
+ "trackOrder": 5,
+ "moduleNumber": "01",
+ "moduleTitle": "AI Safety",
+ "moduleSummary": "Align model behavior with human intent and supervise systems as capability grows.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "What do you do when the model knows more than you?",
+   "body": "RLHF assumes a human rater can tell good answers from bad ones. That breaks when a model helps a non-expert debug unfamiliar code or check a hard math claim like whether 91 is prime.\n\nEach method in this lesson puts trust somewhere else. Debate leans on cross-examination, process oversight checks each step, weak-to-strong training bets on generalisation, and staged rollouts limit harm when checks fall short.",
+   "takeaway": "When evaluators cannot check the final answer directly, oversight protocols test arguments, steps, or rollouts.",
+   "captions": [
+    "Direct review stalls when tasks exceed evaluator skill.",
+    "Oversight methods shift what the human actually checks.",
+    "No single technique solves supervision on its own."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Direct Expert Review",
+     "tone": "warn",
+     "items": [
+      "needs full domain expertise",
+      "misses clever hidden flaws",
+      "breaks on unfamiliar tasks"
+     ]
+    },
+    "right": {
+     "title": "Scalable Oversight",
+     "tone": "good",
+     "items": [
+      "debate compares two sides",
+      "process checks step logic",
+      "staged releases bound risk"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Debate: two models argue before a judge",
+   "body": "In AI debate, two models argue opposite sides while a non-expert judge compares argument strength round by round. In a 6-round simulation where the honest side holds a +0.5 evidence edge, judge accuracy climbs from 69% after round 1 to 89% after round 6.\n\nWait: debate only helps if truth is actually easier to defend. When a dishonest debater argues better (edge -0.2), six rounds push accuracy down from 42% to 31%—and cleaner arguments make it wrong 95% of the time.",
+   "takeaway": "Debate amplifies whichever side argues more convincingly, so it relies on truth being easier to defend.",
+   "captions": [
+    "Honest and bluffing debaters clash across 6 rounds.",
+    "The judge updates log-odds from argument strength alone.",
+    "With a +0.5 honest edge, accuracy reaches 89% by round 6."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "hon",
+      "label": "Honest debater",
+      "x": -3.1,
+      "y": 1.2,
+      "sub": "edge +0.5"
+     },
+     {
+      "id": "dis",
+      "label": "Bluffing debater",
+      "x": -3.1,
+      "y": -1.2,
+      "sub": "counter claim"
+     },
+     {
+      "id": "jdg",
+      "label": "Human judge",
+      "x": 0.2,
+      "y": 0.0,
+      "sub": "no fact check"
+     },
+     {
+      "id": "ver",
+      "label": "6-round verdict",
+      "x": 3.2,
+      "y": 0.0,
+      "sub": "89% accurate"
+     }
+    ],
+    "edges": [
+     [
+      "hon",
+      "jdg",
+      "claim"
+     ],
+     [
+      "dis",
+      "jdg",
+      "rebut"
+     ],
+     [
+      "jdg",
+      "ver",
+      "log-odds"
+     ]
+    ],
+    "path": [
+     "hon",
+     "jdg",
+     "dis",
+     "jdg",
+     "ver"
+    ],
+    "packet": "argument"
+   }
+  },
+  {
+   "title": "Process oversight grades the steps, not just the answer",
+   "body": "Suppose we ask two models: is 91 prime? Trace A says 91 is odd and odd numbers are not prime, concluding Not prime. Outcome grading marks Trace A correct even though its rule fails on 97. Trace B tests small primes and finds 91 = 7 * 13—sound reasoning even if the final line errs.\n\nLightman et al. (2023) trained on 800,000 human step labels (PRM800K). Process supervision beat outcome grading on MATH, 78% against 72%.",
+   "takeaway": "Grading individual reasoning steps catches lucky guesses built on broken logic.",
+   "captions": [
+    "Both traces answer whether 91 is prime.",
+    "Trace A gets lucky via a broken odd-number rule.",
+    "Process checks approve Trace B's valid 7 x 13 step."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Trace A: Outcome PASS",
+     "tone": "bad",
+     "items": [
+      "91 is an odd number",
+      "rule: odd = not prime (BAD)",
+      "final: Not prime (right)",
+      "fails badly on prime 97"
+     ]
+    },
+    "right": {
+     "title": "Trace B: Process PASS",
+     "tone": "good",
+     "items": [
+      "test small prime factors",
+      "91 / 7 = 13 exactly (VALID)",
+      "sound step-by-step math",
+      "78% vs 72% on MATH"
+     ]
+    }
+   }
+  },
+  {
+   "title": "AI helpers, sandwiching, and weak-to-strong training",
+   "body": "Recursive reward modelling uses AI assistants to help humans grade hard work, such as summarising long files or flagging shaky steps. Sandwiching tests those helpers by asking if AI-assisted non-experts can match true domain experts.\n\nBurns et al. (2023) also tested weak-to-strong generalisation: training GPT-4 with noisy labels from a GPT-2-level teacher. The strong student beat its weak teacher and closed part of the gap, though less on chat preferences.",
+   "takeaway": "Strong models can learn past noisy weak labels, but whether they grasp intent or mimic flaws remains open.",
+   "captions": [
+    "A weaker GPT-2 teacher generates imperfect training labels.",
+    "A strong GPT-4 student fine-tunes on those weak labels.",
+    "Student accuracy beats the teacher but leaves a gap."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Weak teacher",
+      "sub": "GPT-2 labels"
+     },
+     {
+      "label": "Noisy dataset",
+      "sub": "imperfect pairs"
+     },
+     {
+      "label": "Strong student",
+      "sub": "GPT-4 model"
+     },
+     {
+      "label": "Partial recovery",
+      "sub": "beats teacher"
+     }
+    ],
+    "packet": "labels"
+   }
+  },
+  {
+   "title": "Interpretability inspects beneath the output",
+   "body": "Debate, process grading, and AI helpers all still rely on what the model writes out loud. A model could write a tidy, convincing reasoning trace that does not reflect the computation that actually picked its answer.\n\nInterpretability looks directly inside model weights and activations rather than reading only text outputs. That makes it a true complement to oversight methods rather than another surface check.",
+   "takeaway": "Interpretability checks internal computation when outward reasoning traces might not be faithful.",
+   "captions": [
+    "Probes travel past the final reply and stated trace.",
+    "Internal activations reveal what actually drove the answer.",
+    "Readings return to confirm whether stated logic is faithful."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Final model response",
+      "sub": "plausible surface text"
+     },
+     {
+      "label": "Stated reasoning trace",
+      "sub": "may hide true driver"
+     },
+     {
+      "label": "Internal activations",
+      "sub": "circuits & features"
+     }
+    ],
+    "packet": "probe",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Safety behavior evals probe edge risks",
+   "body": "Safety behaviour evaluations turn alignment fears like reward hacking and deception into repeatable test suites. They probe whether a model obeys harmful requests under clever framing, behaves differently when it spots a test, or reports honest uncertainty.\n\nJust like deception checks, fixed test suites face hard sample-size limits: a rare flaw at rate `p` can slip past hundreds of test prompts undetected.",
+   "takeaway": "Safety evals test refusal framing, test-awareness, and calibration, bounded by suite size.",
+   "captions": [
+    "Suites probe adversarial framing and harmful compliance.",
+    "Evaluators check eval-awareness and honest uncertainty.",
+    "Fixed suites still miss rare failures below their sample limit."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Adversarial Framing",
+      "text": "Tests refusal under disguised harmful requests",
+      "tone": "warn"
+     },
+     {
+      "title": "Eval Awareness",
+      "text": "Checks if behaviour shifts during test runs",
+      "tone": "bad"
+     },
+     {
+      "title": "Calibration",
+      "text": "Tests whether stated confidence matches accuracy",
+      "tone": "good"
+     },
+     {
+      "title": "Rare-Bug Limit",
+      "text": "Small test suites miss rare triggers by chance",
+      "tone": "neutral"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Frontier capability gates and external audits",
+   "body": "For frontier models, labs tie dangerous capability tests to release gates. Anthropic's Responsible Scaling Policy (2023), OpenAI's Preparedness Framework (2023), and Google DeepMind's Frontier Safety Framework (2024) all follow one if-then rule.\n\nBefore and during deployment, teams evaluate bio, cyber, chemical, and autonomous-replication thresholds alongside independent external red teams. Crossing a bar blocks launch until stronger safeguards exist.",
+   "takeaway": "Frontier safety frameworks commit labs to pause deployment if capability tests cross risk thresholds.",
+   "captions": [
+    "Models run dangerous-capability tests before launch.",
+    "Crossing a threshold triggers mandatory extra safeguards.",
+    "Independent external red teams audit claims before rollout."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "Test cyber/bio risk",
+      "tone": "neutral"
+     },
+     {
+      "label": "Cross threshold?",
+      "tone": "warn"
+     },
+     {
+      "label": "External red team",
+      "tone": "neutral"
+     },
+     {
+      "label": "Add security gates",
+      "tone": "good"
+     },
+     {
+      "label": "Approve staged ship",
+      "tone": "good"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Staged deployment catches common bugs early, not rare ones",
+   "body": "Suppose an issue happens once in 2,000 chats (`p = 0.0005`). Across 50 internal chats, odds of seeing it are 2.5%. Across 2,000 trusted testers, odds rise to 63.2%, and a 50,000-chat limited release almost certainly sees it.\n\nNow shrink `p` to 1 in 200,000 (`0.000005`). Even a 50,000-chat limited release has only a 22.1% chance of spotting it! Staged rollouts shrink blast radius for common bugs, so live monitoring after launch remains vital.",
+   "takeaway": "Gradual rollouts limit early harm, while rare 1-in-200k failures still need live post-release monitoring.",
+   "captions": [
+    "50 internal tests see a 1-in-2,000 bug only 2.5% of the time.",
+    "2,000 testers reach 63.2%, and 50,000 chats virtually guarantee it.",
+    "A 1-in-200,000 flaw only hits 22.1% even in a 50k release."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Chance to Catch Bug Across Rollout Stages",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "Internal (50)",
+      "value": 2.5
+     },
+     {
+      "label": "Testers (2k)",
+      "value": 63.2
+     },
+     {
+      "label": "Limit (50k)",
+      "value": 100.0,
+      "highlight": true
+     },
+     {
+      "label": "200k-rare@50k",
+      "value": 22.1
+     }
+    ]
+   }
+  },
+  {
+   "title": "Common oversight traps and when to skip protocols",
+   "body": "Every oversight trick can fail in practice: non-experts approve confident bluffs, stated reasoning misleads, models spot synthetic tests, or weak prompting hides true capability during risk audits.\n\nWhen answers can be verified directly with unit tests or proof checkers, skip debate and verify automatically. Use direct domain experts whenever available, and rely on standard monitoring for low-stakes, reversible outputs.",
+   "takeaway": "Elicit full model skill in audits, monitor live traffic, and skip heavy oversight when verification is direct.",
+   "captions": [
+    "Test reasoning faithfulness and elicit full tool skill in audits.",
+    "Match evaluation prompts to real traffic to defeat test awareness.",
+    "Prefer automatic checkers or direct experts whenever available."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Unfaithful Reasoning",
+      "text": "Run faithfulness probes and interpretability checks",
+      "tone": "warn"
+     },
+     {
+      "title": "Weak Elicitation",
+      "text": "Audit with top prompting and full tool access",
+      "tone": "bad"
+     },
+     {
+      "title": "Rare Post-Launch Bugs",
+      "text": "Keep abuse alerts and fast rollback ready",
+      "tone": "warn"
+     },
+     {
+      "title": "Auto-Checkable Tasks",
+      "text": "Run unit tests or proof checkers directly instead",
+      "tone": "good"
+     },
+     {
+      "title": "Domain Expert Ready",
+      "text": "Use direct expert review on low-stakes tasks",
+      "tone": "good"
+     }
+    ]
+   }
+  }
+ ]
+}

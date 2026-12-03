@@ -1,0 +1,461 @@
+{
+ "slug": "ais-evaluation-fundamentals",
+ "title": "Trustworthy Evaluation Basics",
+ "summary": "Verify construct validity, check training-set contamination, spot benchmark saturation, and keep golden datasets fresh across production tails.",
+ "minutes": 8,
+ "track": "AI Safety, Security & Eval",
+ "trackOrder": 5,
+ "moduleNumber": "03",
+ "moduleTitle": "AI Evaluation",
+ "moduleSummary": "Build trustworthy benchmarks, judge outputs without bias, and size human and adversarial tests.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why a benchmark number is not a measurement",
+   "body": "Suppose your team tests a reading assistant and sees an exciting 67.7% score. A raw number is not yet a real measurement until you verify what produced it.\n\nA benchmark score only earns trust if four checks hold: the task tests genuine skill (construct validity), questions did not leak into training (contamination), top models still separate cleanly (saturation), and examples cover live production traffic including rare tail cases.",
+   "takeaway": "Trust an evaluation score only after verifying construct validity, leakage, spread, and tail coverage.",
+   "captions": [
+    "First check whether shortcuts could beat the test.",
+    "Next scan training corpora for leaked test items.",
+    "Finally verify score spread and rare production tail coverage."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Check construct",
+      "sub": "skill vs shortcut"
+     },
+     {
+      "label": "Check leakage",
+      "sub": "no memorization"
+     },
+     {
+      "label": "Check spread",
+      "sub": "not saturated"
+     },
+     {
+      "label": "Check tail",
+      "sub": "prod coverage"
+     }
+    ],
+    "packet": "score"
+   }
+  },
+  {
+   "title": "Traditional ML metrics set the discipline",
+   "body": "Modern AI evaluation builds directly on classical machine learning metrics: precision, recall, F1, ROC-AUC, and PR-AUC for classification, plus MSE, MAE, and R-squared for regression.\n\nCalibration, threshold tuning, uncertainty estimates, and hyperparameter checks all enforce one rule: measure the right target on the right slice reliably. Evaluating free text and multi-step agents simply applies that same discipline to harder outputs.",
+   "takeaway": "LLM and agent metrics extend classical ML evaluation rules to open-ended text and tool trajectories.",
+   "captions": [
+    "Classification and regression supply crisp score definitions.",
+    "Calibration checks whether confidence matches real accuracy.",
+    "Generative systems carry those rules to open-ended text."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Classification",
+      "text": "Precision, recall, F1, ROC-AUC, and PR-AUC",
+      "tone": "neutral"
+     },
+     {
+      "title": "Regression",
+      "text": "MSE, MAE, and R-squared for numeric predictions",
+      "tone": "neutral"
+     },
+     {
+      "title": "Calibration",
+      "text": "Check if stated confidence tracks true error rate",
+      "tone": "good"
+     },
+     {
+      "title": "Generative Extension",
+      "text": "Apply the same rigor to text, retrieval, and agents",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Construct validity: when shortcuts beat real skill",
+   "body": "Construct validity asks whether a benchmark measures the skill it claims to measure. Suppose a reading test contains surface wording clues that correlate 85% with the answer.\n\nIn a 200-item benchmark test, a shortcut model with zero true comprehension scores 88.5% simply by riding those surface clues, beating a genuinely reasoning model at 77.5%! Always ask what a model actually needs to do to earn points on your test.",
+   "takeaway": "A benchmark with surface artifacts lets shortcut learners outscore genuinely capable models.",
+   "captions": [
+    "Surface clues correlate 0.85 with test answers.",
+    "A zero-understanding shortcut model reaches 88.5%.",
+    "The real-capability model scores 77.5% and ranks second."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Shortcut Model (88.5%)",
+     "tone": "bad",
+     "items": [
+      "0% real passage understanding",
+      "exploits surface cue (r=0.85)",
+      "wins flawed benchmark rank",
+      "breaks on natural wording"
+     ]
+    },
+    "right": {
+     "title": "Capable Model (77.5%)",
+     "tone": "good",
+     "items": [
+      "75% genuine reasoning skill",
+      "ignores surface cue artifacts",
+      "underrated on flawed suite",
+      "holds steady in real traffic"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Contamination and saturation hide real differences",
+   "body": "Web-scale pretraining makes contamination easy: if benchmark items leak into training data, scores reflect memorization instead of skill. Even worse, once models climb toward a benchmark's ceiling, saturation kills its usefulness.\n\nAcross five simulated model generations clustering toward the top, score spread (standard deviation) shrinks nearly 8x from 0.063 in Gen 1 down to 0.008 in Gen 5—too tight to tell stronger models apart.",
+   "takeaway": "Contamination inflates scores via memory, while saturation squeezes spread until top models look identical.",
+   "captions": [
+    "Gen 1 models spread widely at 0.063 standard deviation.",
+    "By Gen 3, spread tightens to 0.017 as scores cluster up.",
+    "By Gen 5, spread hits 0.008—the test stops discriminating."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Score Spread (Stddev) Across 5 Generations",
+    "bars": [
+     {
+      "label": "Gen 1",
+      "value": 0.063
+     },
+     {
+      "label": "Gen 2",
+      "value": 0.017
+     },
+     {
+      "label": "Gen 3",
+      "value": 0.017
+     },
+     {
+      "label": "Gen 4",
+      "value": 0.012
+     },
+     {
+      "label": "Gen 5",
+      "value": 0.008,
+      "highlight": true
+     }
+    ]
+   }
+  },
+  {
+   "title": "Golden datasets must cover the sparse tail",
+   "body": "A golden dataset holds curated inputs and trusted expected answers as your release anchor. On a 120-point synthetic production cloud, picking 4 examples covers 57% of traffic, and 16 reach 92%—yet the uncovered points sit disproportionately in the sparse outer tail.\n\nIf your golden set only tests easy, common requests, every model passes while edge bugs ship. Add real production fixes continuously and audit for stale facts or drifting traffic.",
+   "takeaway": "Include hard edge cases from the sparse tail and add every fixed production bug to your golden set.",
+   "captions": [
+    "Common requests in the top rows fill cleanly with Hit.",
+    "Edge cases pick up partial coverage across columns.",
+    "Rare tail cases stay Miss unless intentionally added."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 4,
+    "rowLabels": [
+     "Common",
+     "Edge",
+     "Tail"
+    ],
+    "colLabels": [
+     "Q1",
+     "Q2",
+     "Q3",
+     "Q4"
+    ],
+    "cells": [
+     {
+      "r": 0,
+      "c": 0,
+      "label": "Hit"
+     },
+     {
+      "r": 0,
+      "c": 1,
+      "label": "Hit"
+     },
+     {
+      "r": 0,
+      "c": 2,
+      "label": "Hit"
+     },
+     {
+      "r": 0,
+      "c": 3,
+      "label": "Hit"
+     },
+     {
+      "r": 1,
+      "c": 0,
+      "label": "Hit"
+     },
+     {
+      "r": 1,
+      "c": 1,
+      "label": "Miss"
+     },
+     {
+      "r": 1,
+      "c": 2,
+      "label": "Hit"
+     },
+     {
+      "r": 1,
+      "c": 3,
+      "label": "Miss"
+     },
+     {
+      "r": 2,
+      "c": 0,
+      "label": "Miss"
+     },
+     {
+      "r": 2,
+      "c": 1,
+      "label": "Miss"
+     },
+     {
+      "r": 2,
+      "c": 2,
+      "label": "Hit"
+     },
+     {
+      "r": 2,
+      "c": 3,
+      "label": "Miss"
+     }
+    ],
+    "order": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      1,
+      3
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ],
+     [
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Continuous evaluation on live traffic",
+   "body": "Evaluation cannot stop at launch because real inputs and rules drift over time. Shadow evaluation runs checks asynchronously on live requests without slowing or changing what users see.\n\nSince running human reviewers or large LLM judges on 100% of traffic costs too much, evaluate a baseline sample while oversampling high-risk slices and new features—and wire drops directly into real regression alerts, not ignored dashboards.",
+   "takeaway": "Run shadow evals on sampled traffic plus high-risk slices, and trigger real alerts on drops.",
+   "captions": [
+    "Live traffic forks quietly into a shadow evaluator.",
+    "High-risk tail slices get oversampled alongside base traffic.",
+    "Quality drops trigger immediate engineering alerts."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "usr",
+      "label": "Live traffic",
+      "x": -3.2,
+      "y": 0.0,
+      "sub": "user requests"
+     },
+     {
+      "id": "shd",
+      "label": "Shadow eval",
+      "x": -0.4,
+      "y": 1.2,
+      "sub": "0 user impact"
+     },
+     {
+      "id": "smp",
+      "label": "Tail sampler",
+      "x": -0.4,
+      "y": -1.2,
+      "sub": "oversamples risk"
+     },
+     {
+      "id": "alr",
+      "label": "Alert monitor",
+      "x": 2.9,
+      "y": 0.0,
+      "sub": "flags drops"
+     }
+    ],
+    "edges": [
+     [
+      "usr",
+      "shd",
+      "copy"
+     ],
+     [
+      "usr",
+      "smp",
+      "sample"
+     ],
+     [
+      "shd",
+      "alr",
+      "score"
+     ],
+     [
+      "smp",
+      "alr",
+      "tail risk"
+     ]
+    ],
+    "path": [
+     "usr",
+     "smp",
+     "alr"
+    ],
+    "packet": "trace"
+   }
+  },
+  {
+   "title": "Checking corpus shards for leakage in code",
+   "body": "Before trusting a public benchmark score, scan your training shards for exact or near-duplicate overlap. Using `MinHash` signatures (`num_perm = 128`) and Locality-Sensitive Hashing (`MinHashLSH` with `threshold = 0.8`), you index token sets from every corpus shard.\n\nNext, query each benchmark question against the LSH index. Dividing matching items by total items yields your measured contamination fraction—even for slightly reworded items.",
+   "takeaway": "Use MinHash and LSH over corpus shards to detect near-duplicate benchmark leakage before trusting scores.",
+   "captions": [
+    "Tokenize corpus shards into 128-permutation MinHash signatures.",
+    "Insert shard signatures into an LSH index at 0.8 threshold.",
+    "Query benchmark items to measure the leaked fraction."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Corpus shards",
+      "sub": "pretraining text"
+     },
+     {
+      "label": "MinHash (128)",
+      "sub": "token signatures"
+     },
+     {
+      "label": "LSH index",
+      "sub": "threshold 0.8"
+     },
+     {
+      "label": "Contamination %",
+      "sub": "flagged overlap"
+     }
+    ],
+    "packet": "item"
+   }
+  },
+  {
+   "title": "Worked example: how 15% leakage inflates a score",
+   "body": "Let us plug real numbers into the contamination equation: `reported = (1 - c) * true + c`, where `c` is the memorized fraction. Suppose your assistant's true capability is 62.0%, and 15% of test items leaked into training.\n\nComputing `(1 - 0.15) * 0.62 + 0.15` gives `0.677`, or 67.7%—an artificial jump of 5.7 percentage points! At 30% leakage, reported score climbs to 73.4%, and at 50% it hits 81.0% with zero real improvement.",
+   "takeaway": "Fifteen percent leaked items lift a 62.0% model to 67.7% (+5.7 points) without adding real ability.",
+   "captions": [
+    "At 0% leakage, reported score equals true skill (62.0%).",
+    "At 15% leakage, reported score jumps 5.7 points to 67.7%.",
+    "At 50% leakage, memorization inflates the score to 81.0%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Reported Score With 62% True Skill",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "0% leaked",
+      "value": 62.0
+     },
+     {
+      "label": "15% leaked",
+      "value": 67.7,
+      "highlight": true
+     },
+     {
+      "label": "30% leaked",
+      "value": 73.4
+     },
+     {
+      "label": "50% leaked",
+      "value": 81.0
+     }
+    ]
+   }
+  },
+  {
+   "title": "Common benchmark mistakes and score limits",
+   "body": "Three mistakes keep teams flying blind: treating a raw test score as broad capability without testing construct validity or leakage, keeping a saturated benchmark after models cluster near 100%, and sampling only common requests while rare tail failures hide.\n\nRemember too that even a clean benchmark measures only what it covers. Never extrapolate one narrow score to general readiness without fresh checks on real traffic.",
+   "takeaway": "Replace saturated tests, track tail coverage, and never mistake a clean narrow score for broad capability.",
+   "captions": [
+    "Audit construct validity and leakage before trusting high scores.",
+    "Retire saturated benchmarks once spread disappears.",
+    "Track rare production tails and build targeted fresh suites."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Score = Capability?",
+      "text": "Audit shortcuts and MinHash leakage before trusting",
+      "tone": "bad"
+     },
+     {
+      "title": "Saturated Tests",
+      "text": "Retire near-ceiling sets and introduce harder cases",
+      "tone": "warn"
+     },
+     {
+      "title": "Common-Only Samples",
+      "text": "Oversample sparse tail failures in golden sets",
+      "tone": "warn"
+     },
+     {
+      "title": "Broad Generalization",
+      "text": "Verify new domains directly; never assume transfer",
+      "tone": "good"
+     }
+    ]
+   }
+  }
+ ]
+}

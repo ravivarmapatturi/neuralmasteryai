@@ -1,0 +1,367 @@
+{
+ "slug": "ais-model-and-data-attacks",
+ "title": "Attacks on Models and Data",
+ "summary": "Understand attacks that target weights, training records, decision boundaries, and dependencies without prompt injection, plus watermark provenance limits.",
+ "minutes": 9,
+ "track": "AI Safety, Security & Eval",
+ "trackOrder": 5,
+ "moduleNumber": "02",
+ "moduleTitle": "AI Security",
+ "moduleSummary": "Defend prompts, models, data, and agents against attacks before and after launch.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Attacking what the model is, not what it is told",
+   "body": "Prompt attacks target runtime chat inputs. A second family targets what a model contains, how it was trained, or where its files came from—often needing zero adversarial prompts.\n\nSuppose we ship a hosted medical text classifier and a 200-token watermarked generator. Attackers can clone API behaviour, infer training members, poison corpora, slip in triggers, nudge inputs across boundaries, or hijack Python packages.",
+   "takeaway": "Model and data attacks target weights, training data, decision boundaries, and supply chains.",
+   "captions": [
+    "Supply-chain and backdoor threats sit inside weights and libs.",
+    "Poisoning and privacy leaks live in the training corpus.",
+    "Adversarial inputs, extraction, and watermarks act at the API."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Weights & ML packages",
+      "sub": "supply-chain & backdoors"
+     },
+     {
+      "label": "Training corpus",
+      "sub": "poisoning & privacy leaks"
+     },
+     {
+      "label": "Decision boundary",
+      "sub": "tiny input perturbations"
+     },
+     {
+      "label": "API predictions",
+      "sub": "extraction & watermarks"
+     }
+    ],
+    "packet": "audit"
+   }
+  },
+  {
+   "title": "Model extraction through repeated API queries",
+   "body": "An attacker does not need your model weights to steal your service's capability. By sending thousands of API queries and training a surrogate model on the input-output pairs, they clone your classifier at low cost.\n\nFollowing `1 - exp(-queries / 4000)` at $0.002 per call, 2,000 queries ($4) hit 39.3% agreement, 8,000 ($16) hit 86.5%, and 15,000 ($30) reach 97.6%. Rate limits, output randomization, and query-pattern alerts push attacker cost upward.",
+   "takeaway": "High-volume API querying trains a cheap surrogate clone unless rate limits and monitoring raise cost.",
+   "captions": [
+    "2,000 queries ($4) already mimic 39.3% of outputs.",
+    "At 8,000 queries ($16), surrogate fidelity hits 86.5%.",
+    "15,000 queries ($30) climb to 97.6% agreement."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Surrogate Agreement vs Query Budget",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "500 ($1)",
+      "value": 11.8
+     },
+     {
+      "label": "2k ($4)",
+      "value": 39.3
+     },
+     {
+      "label": "8k ($16)",
+      "value": 86.5
+     },
+     {
+      "label": "15k ($30)",
+      "value": 97.6,
+      "highlight": true
+     }
+    ]
+   }
+  },
+  {
+   "title": "Membership inference and differential privacy",
+   "body": "Models often score higher confidence `probs[y_true]` on rows they memorized during training than on unseen records. If an attacker knows a medical classifier was trained on clinic records, checking `confidence >= 0.70` can leak whether a specific person was in the set.\n\nAudit this by comparing mean confidence on training vs. held-out samples. Adding differential-privacy noise `sigma = 0.35` widens both curves until attacker advantage drops into the ~15% near-coin-flip range.",
+   "takeaway": "Compare train vs. held-out confidence gaps and train with differential privacy to mask member rows.",
+   "captions": [
+    "Without DP noise, memorized training rows score higher.",
+    "An attacker cutoff cleanly separates members from non-members.",
+    "Differential privacy noise sigma = 0.35 blurs the two groups."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "No DP Noise (sigma=0)",
+     "tone": "bad",
+     "items": [
+      "overfit gap = 0.35",
+      "train confidence >= 0.70",
+      "attacker spots clinic rows",
+      "high TPR - FPR advantage"
+     ]
+    },
+    "right": {
+     "title": "DP Training (sigma=0.35)",
+     "tone": "good",
+     "items": [
+      "noise widens both curves",
+      "curves overlap heavily",
+      "advantage drops near ~15%",
+      "close to random guessing"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Data poisoning and hidden backdoor triggers",
+   "body": "Data poisoning corrupts training sets—such as scraped web pages or crowdsourced labels—so the model learns flawed behavior. Verify data provenance and inspect cluster anomalies before training.\n\nBackdoors go further: the model acts normal on 99.9% of inputs and outputs an attacker payload only on a secret trigger. With `N = 10,000` possible trigger patterns, `1,000` random black-box tests give just `1 - (1 - 1/10000)^1000 = 9.5%` detection odds.",
+   "takeaway": "Trojaned models pass normal tests and fire only on rare triggers, making source provenance critical.",
+   "captions": [
+    "Poisoned rows and a rare trigger enter fine-tuning.",
+    "Normal inputs produce accurate, unsuspicious behavior.",
+    "Only the hidden trigger wakes the attacker payload."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     {
+      "id": "src",
+      "label": "Scraped corpus",
+      "x": -3.1,
+      "y": 1.2,
+      "sub": "poisoned data"
+     },
+     {
+      "id": "trg",
+      "label": "Hidden trigger",
+      "x": -3.1,
+      "y": -1.2,
+      "sub": "1 in 10k"
+     },
+     {
+      "id": "trn",
+      "label": "Model weights",
+      "x": 0.0,
+      "y": 0.0,
+      "sub": "fine-tuned"
+     },
+     {
+      "id": "nrm",
+      "label": "Normal inputs",
+      "x": 3.1,
+      "y": 1.2,
+      "sub": "looks clean"
+     },
+     {
+      "id": "bad",
+      "label": "Trojan output",
+      "x": 3.1,
+      "y": -1.2,
+      "sub": "trigger fires"
+     }
+    ],
+    "edges": [
+     [
+      "src",
+      "trn",
+      "data"
+     ],
+     [
+      "trg",
+      "trn",
+      "embeds"
+     ],
+     [
+      "trn",
+      "nrm",
+      "normal"
+     ],
+     [
+      "trn",
+      "bad",
+      "on trigger"
+     ]
+    ],
+    "path": [
+     "trg",
+     "trn",
+     "bad"
+    ],
+    "packet": "trigger"
+   }
+  },
+  {
+   "title": "Adversarial examples cross decision boundaries",
+   "body": "Adversarial examples add tiny perturbations humans barely notice that flip a model's prediction. Take a 2D classifier with circular boundary `x1^2 + x2^2 = 1.60` (radius 1.265) and start point `(1.30, 0.40)` at radius 1.360, scoring +0.25 in Class 1.\n\nStepping along the gradient with an L2 nudge of `eps = 0.10` drops the score to -0.012 and flips it to Class 0—while a random nudge of `eps = 0.15` stays Class 1. Adversarial training improves robustness.",
+   "takeaway": "Small gradient-aligned nudges cross learned boundaries where human perception sees no change.",
+   "captions": [
+    "Input (1.30, 0.40) starts in Class 1 with score +0.25.",
+    "An L2 gradient nudge of 0.10 steps straight toward radius 1.265.",
+    "Score crosses below zero to -0.012, flipping to Class 0."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "(1.30, 0.40)",
+      "sub": "Class 1 (+0.25)"
+     },
+     {
+      "label": "L2 gradient step",
+      "sub": "eps = 0.10"
+     },
+     {
+      "label": "Boundary 1.265",
+      "sub": "score = -0.012"
+     },
+     {
+      "label": "Flipped Class 0",
+      "sub": "looks unchanged"
+     }
+    ],
+    "packet": "nudge"
+   }
+  },
+  {
+   "title": "AI supply-chain attacks on weights, data, and code",
+   "body": "AI systems rely on artifacts built outside your team, creating three supply-chain vectors. Public pretrained checkpoints can carry hidden backdoors or unsafe serialization formats that execute arbitrary code the moment weights load.\n\nPublic fine-tuning datasets can be poisoned upstream, and deep, fast-moving Python ML dependency trees can introduce compromised packages on `import`. Verify signatures, prefer safe weight formats, and scan dependencies.",
+   "takeaway": "Vet downloaded weights, external datasets, and Python ML libraries before loading them.",
+   "captions": [
+    "Untrusted weight files can hold backdoors or code exploits.",
+    "Public datasets may include poisoned training examples.",
+    "Deep ML Python dependency trees expand package risk."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Malicious Weights",
+      "text": "Verify checkpoint provenance and safe file formats",
+      "tone": "bad"
+     },
+     {
+      "title": "Poisoned Datasets",
+      "text": "Audit public corpora before fine-tuning models",
+      "tone": "warn"
+     },
+     {
+      "title": "Dependency Trees",
+      "text": "Scan fast-moving ML packages against tampering",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "title": "How text watermarks and provenance work",
+   "body": "Watermarking runs defense in reverse: proving later that output came from a specific model. In Kirchenbauer et al. (2023), before sampling each token, a secret key and the previous token hash split the vocabulary into a green list (`gamma = 0.25`) and a red list.\n\nNudging green-list logits up (`delta = 2.0`) makes green tokens far more common without hurting fluency, while anyone with the key computes a z-score. SynthID-Text (2024) uses a similar goal for text; C2PA signs media metadata.",
+   "takeaway": "Keyed green-red token biasing creates a statistical signal that holders of the secret key can detect.",
+   "captions": [
+    "Key plus previous token select the green quarter of tokens.",
+    "Watermarked sampling picks green tokens (G) far above 25%.",
+    "The detector walks token by token with the key to count hits."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [
+     "G",
+     "G",
+     "R",
+     "G",
+     "G",
+     "G",
+     "R",
+     "G"
+    ],
+    "highlight": [
+     0,
+     1,
+     3,
+     4,
+     5,
+     7
+    ],
+    "pointers": [
+     {
+      "name": "key",
+      "path": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: editing quickly erases watermarks",
+   "body": "In a 200-token toy experiment (`gamma = 0.25`, threshold `z = 4.0`), plain unwatermarked runs score near zero (`-0.3, -0.2, -0.3, 0.3`). Watermarked runs average `15.4` (`15.7, 17.5, 13.9, 14.4`), cleanly above `4.0`.\n\nWait: replacing 25% of tokens cuts scores to `7.2, 10.3, 7.0, 8.3` (mean `8.2`), and editing 50% drops them to `3.8, 4.4, 4.4, 1.6` (mean `3.6`), since each edit breaks two green checks. Paraphrasing, short answers, and stripped C2PA headers limit provenance.",
+   "takeaway": "Watermarks weaken fast under paraphrasing or 50% edits, so treat them as partial clues, not absolute proof.",
+   "captions": [
+    "Plain unwatermarked text hovers near z = 0.",
+    "Clean watermarked 200-token outputs average z = 15.4.",
+    "Editing 50% of tokens drops mean z to 3.6, below threshold 4.0."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Mean Watermark z-score After Token Edits",
+    "bars": [
+     {
+      "label": "Plain text",
+      "value": 0.3
+     },
+     {
+      "label": "Watermarked",
+      "value": 15.4,
+      "highlight": true
+     },
+     {
+      "label": "25% edited",
+      "value": 8.2
+     },
+     {
+      "label": "50% edited",
+      "value": 3.6
+     }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes with watermarks and data provenance",
+   "body": "Never treat a watermark or missing C2PA tag as solo proof of authorship—paraphrasing weakens watermarks, and stripping metadata proves nothing. Detectors that claim to spot AI prose without a watermark suffer high false-positive rates and should never accuse anyone.\n\nFor membership inference, compare held-out vs. training sets instead of staring at one score. For training data, never skip source tracking and anomaly checks.",
+   "takeaway": "Combine watermarks with other provenance clues, compare held-out baselines, and vet every training source.",
+   "captions": [
+    "Treat watermarks as supporting evidence, never standalone proof.",
+    "Avoid accusing writers with unwatermarked AI-text detectors.",
+    "Compare held-out baselines and track training data provenance."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Watermark as Proof",
+      "text": "Edits erase signal; pair with other provenance logs",
+      "tone": "warn"
+     },
+     {
+      "title": "Blind AI Detectors",
+      "text": "High false positives without keys; avoid accusations",
+      "tone": "bad"
+     },
+     {
+      "title": "Single Confidence Score",
+      "text": "Compare held-out vs known training confidence gaps",
+      "tone": "warn"
+     },
+     {
+      "title": "Unvetted Training Data",
+      "text": "Track dataset origins and scan anomalous clusters",
+      "tone": "good"
+     }
+    ]
+   }
+  }
+ ]
+}

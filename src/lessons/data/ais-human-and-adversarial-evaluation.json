@@ -1,0 +1,355 @@
+{
+ "slug": "ais-human-and-adversarial-evaluation",
+ "title": "Human & Adversarial Evals",
+ "summary": "Verify human rater agreement with Cohen's kappa, size studies via power math, rank pairs with Elo, and fold adversarial red-team finds into regression suites.",
+ "minutes": 8,
+ "track": "AI Safety, Security & Eval",
+ "trackOrder": 5,
+ "moduleNumber": "03",
+ "moduleTitle": "AI Evaluation",
+ "moduleSummary": "Build trustworthy benchmarks, judge outputs without bias, and size human and adversarial tests.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Two different ways evaluations lack signal",
+   "body": "Suppose we compare Model A (50% win rate) against Model B (55% win rate) on writing quality, while also testing clean vs. paraphrased prompts. Automated metrics alone miss both subjective quality and deliberate attacks.\n\nYet human and adversarial evals fail in opposite ways: human ratings can look decisive while actually being pure statistical noise, whereas adversarial bugs stay completely hidden until attacked.",
+   "takeaway": "Human eval needs agreement and sample size to beat noise; adversarial eval needs attack inputs to break blind spots.",
+   "captions": [
+    "Small or inconsistent human studies mistake noise for signal.",
+    "Clean benchmarks hide worst-case failures completely.",
+    "Fixing both needs statistical rigor plus deliberate attacks."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Human Eval Gap (Noise)",
+     "tone": "warn",
+     "items": [
+      "20-item studies hide real lifts",
+      "lopsided raters match by chance",
+      "vague rubrics dilute scores",
+      "fix: kappa >= 0.60 and power math"
+     ]
+    },
+    "right": {
+     "title": "Adversarial Blind Spot",
+     "tone": "bad",
+     "items": [
+      "cooperative suites miss exploits",
+      "small paraphrases drop accuracy",
+      "one-off PDF reports age fast",
+      "fix: red-team into CI suites"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Rater agreement, rubrics, and Cohen's kappa",
+   "body": "If two human graders disagree on the same output, either the task or the rubric is unclear—use example-anchored rubrics and domain experts for specialized fields. Beware raw agreement too!\n\nSuppose out of 100 replies, both raters mark Good on 85, disagree on 14 (7 and 7), and mark Bad on 1. Raw agreement looks high at 86%, yet both raters pick Good 92% of the time—meaning chance overlap is already 85.3%, leaving Cohen's `kappa = 0.049` (target `>= 0.60`).",
+   "takeaway": "Check Cohen's kappa (`>= 0.60`) and the 2x2 confusion matrix instead of trusting raw percent agreement.",
+   "captions": [
+    "85 Both Good and 1 Both Bad give 86% raw agreement.",
+    "Because both say Good 92% of the time, luck already matches 85.3%.",
+    "Subtracting chance leaves Cohen's kappa at just 0.049."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 2,
+    "rowLabels": [
+     "R1 Good",
+     "R1 Bad"
+    ],
+    "colLabels": [
+     "R2 Good",
+     "R2 Bad"
+    ],
+    "cells": [
+     {
+      "r": 0,
+      "c": 0,
+      "label": "85"
+     },
+     {
+      "r": 0,
+      "c": 1,
+      "label": "7"
+     },
+     {
+      "r": 1,
+      "c": 0,
+      "label": "7"
+     },
+     {
+      "r": 1,
+      "c": 1,
+      "label": "1"
+     }
+    ],
+    "order": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "title": "Sample size and statistical power",
+   "body": "Running a human comparison on 20 prompts looks clean until you compute statistical power. Suppose Model B truly beats Model A by +5 percentage points (55% vs 50%) at `alpha = 0.05`.\n\nWith `n = 20` per group, standard error is `+-15.8` points, so two-sided detection power is only ~6.1%—missing a real win 94% of the time! Even `n = 200` gives 17%, `n = 800` hits 52%, and reaching 80% power requires roughly `n = 1,566` per group.",
+   "takeaway": "Compute required sample size before recruiting raters; small 20-item studies bury real 5-point lifts in noise.",
+   "captions": [
+    "At n = 20 per group, power to spot a +5 pt lift is about 6%.",
+    "Even 800 examples per side reach only ~52% power.",
+    "Clearing the 80% reliability goal takes ~1,566 items per side."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Power to Detect +5 pt Lift (50% vs 55%)",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "n = 20",
+      "value": 6.1
+     },
+     {
+      "label": "n = 200",
+      "value": 16.9
+     },
+     {
+      "label": "n = 800",
+      "value": 51.7
+     },
+     {
+      "label": "n = 1566",
+      "value": 80.0,
+      "highlight": true
+     }
+    ]
+   }
+  },
+  {
+   "title": "Pairwise preferences, win rates, and Elo",
+   "body": "Humans judge side-by-side comparisons far more consistently than absolute 1-to-10 ratings. Show Response A next to Response B and record which one wins; the share won against a baseline gives the model's win rate.\n\nAcross three or more models—like A (true skill +220), B (+80), and C (-150) starting at rating 1200—Elo updates ratings after each match. That powers LMSYS Chatbot Arena and generates RLHF/DPO training pairs.",
+   "takeaway": "Pairwise choices yield stabler labels than 1-10 ratings, feeding both Elo leaderboards and RLHF/DPO training.",
+   "captions": [
+    "Raters compare Response A and B side by side.",
+    "Binary preference picks beat noisy absolute 1-10 scores.",
+    "Match outcomes update Elo rankings and feed RLHF/DPO."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "Show A vs B",
+      "sub": "side-by-side pair"
+     },
+     {
+      "label": "Pick winner",
+      "sub": "stable choice"
+     },
+     {
+      "label": "Update Elo",
+      "sub": "rating += K*diff"
+     },
+     {
+      "label": "Rank + RLHF",
+      "sub": "Arena & training"
+     }
+    ],
+    "packet": "vote"
+   }
+  },
+  {
+   "title": "Adversarial evaluation: stress-testing small edits",
+   "body": "Golden datasets test likely production inputs, not worst cases crafted to confuse a model. Adversarial evaluation applies meaning-preserving edits—paraphrasing, distracting text, or tricky formatting—and uses helper LLMs to generate hard edge inputs.\n\nIn a robustness model starting at 92.0% clean accuracy, perturbation strength 0.4 drops a standard model to 52.6% while an adversarially trained one holds 80.0%; at strength 0.9, they fall to 26.1% vs 67.1%.",
+   "takeaway": "Measure accuracy drop under meaning-preserving edits to expose fragility that clean golden sets miss.",
+   "captions": [
+    "Both standard and hardened models start at 92.0% clean.",
+    "At strength 0.4, standard drops to 52.6% while hardened holds 80.0%.",
+    "At strength 0.9, the standard model crashes to 26.1%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Accuracy Under Meaning-Preserving Edits",
+    "unit": "%",
+    "bars": [
+     {
+      "label": "Clean (0.0)",
+      "value": 92.0
+     },
+     {
+      "label": "Std @0.4",
+      "value": 52.6
+     },
+     {
+      "label": "Rob @0.4",
+      "value": 80.0,
+      "highlight": true
+     },
+     {
+      "label": "Std @0.9",
+      "value": 26.1
+     },
+     {
+      "label": "Rob @0.9",
+      "value": 67.1
+     }
+    ]
+   }
+  },
+  {
+   "title": "Structured and automated red teaming",
+   "body": "Red teaming probes for harmful outputs, data leaks, prompt injection, and rule bypasses before real attackers find them. Structured teams walk through categories like the OWASP LLM Top 10 for systematic coverage.\n\nAutomated LLM attackers generate thousands of candidate probes for humans to triage, complementing human creativity. Crucially, the output is action, not a static PDF: feed every confirmed break straight back into golden and regression suites.",
+   "takeaway": "Pair structured taxonomies with automated LLM probes, human triage, and regression-suite feedback loops.",
+   "captions": [
+    "Walk structured OWASP categories for systematic coverage.",
+    "Use automated LLMs to scale attack candidates, then triage.",
+    "Feed confirmed failures into fixes and golden regression tests."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     {
+      "label": "Pick OWASP risk",
+      "tone": "neutral"
+     },
+     {
+      "label": "Auto-gen probes",
+      "tone": "warn"
+     },
+     {
+      "label": "Human triage",
+      "tone": "neutral"
+     },
+     {
+      "label": "Ship root fix",
+      "tone": "good"
+     },
+     {
+      "label": "Add to golden set",
+      "tone": "good"
+     }
+    ]
+   }
+  },
+  {
+   "title": "Code and worked example: power calculation first",
+   "body": "Before hiring raters, run a power check in Python with `statsmodels`: compute `effect_size = proportion_effectsize(0.55, 0.50)` and pass `alpha = 0.05`, `power = 0.8` to `NormalIndPower().solve_power(...)`.\n\nAt `p1 = 0.50` and `p2 = 0.55` (+5 percentage points), you need roughly 1,566 examples per group. Raising the target difference to `p2 = 0.60` (+10 points, twice as large) cuts the required sample size roughly 4x down to ~389 per group.",
+   "takeaway": "Run a two-proportion power calculation before recruiting raters; doubling target effect cuts sample size ~4x.",
+   "captions": [
+    "Enter baseline 0.50, target 0.55, alpha 0.05, and power 0.80.",
+    "Solve for the required per-group rater sample size upfront.",
+    "Returns ~1,566 per group for +5 pts, or ~389 for +10 pts."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     {
+      "label": "p1=0.50, p2=0.55",
+      "sub": "target +5 pt lift"
+     },
+     {
+      "label": "alpha = 0.05",
+      "sub": "false alarm cap"
+     },
+     {
+      "label": "power = 0.80",
+      "sub": "detection goal"
+     },
+     {
+      "label": "Solve sample n",
+      "sub": "size before study"
+     }
+    ],
+    "packet": "params",
+    "returnPacket": "n=1566"
+   }
+  },
+  {
+   "title": "The big picture for human and adversarial testing",
+   "body": "Putting everything together forms one four-step workflow: define an example-anchored rubric and target effect size, verify inter-rater agreement beyond chance with Cohen's kappa, size the study with power math before collecting labels, and attack the system safely.\n\nEvery confirmed failure loops back into continuous evaluation and CI regression suites, closing the gap between subjective quality and worst-case robustness.",
+   "takeaway": "Combine calibrated rubrics, kappa checks, power sizing, and adversarial regression loops in one workflow.",
+   "captions": [
+    "Anchor rubrics and target effect size at the top layer.",
+    "Check kappa and statistical power before spending budget.",
+    "Send adversarial breaks back into automated CI regression."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     {
+      "label": "Define judgment & effect",
+      "sub": "specific rubric & target lift"
+     },
+     {
+      "label": "Verify rater kappa",
+      "sub": "agreement above chance"
+     },
+     {
+      "label": "Size the study",
+      "sub": "power math before hiring"
+     },
+     {
+      "label": "Attack & feed regression",
+      "sub": "adversarial cases into CI"
+     }
+    ],
+    "packet": "study",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Common mistakes and when to use alternatives",
+   "body": "Avoid reporting raw agreement without Cohen's kappa, launching underpowered 20-item human studies, or stopping at a red-team report without adding regression cases.\n\nSkip heavy human studies when a task is objective and cheap to label—pair validated automated checks with periodic human audits instead. And never launch live red-team probes without building a controlled, isolated test environment first.",
+   "takeaway": "Use kappa, power math, and regression loops; prefer automated checks on objective tasks and safe sandboxes for attacks.",
+   "captions": [
+    "Audit confusion matrices and calculate sample sizes upfront.",
+    "Feed confirmed red-team cases straight into CI regressions.",
+    "Automate objective checks and isolate attack testbeds."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     {
+      "title": "Raw Agreement Only",
+      "text": "Compute Cohen's kappa and inspect 2x2 counts",
+      "tone": "bad"
+     },
+     {
+      "title": "Underpowered Study",
+      "text": "Solve required n before recruiting raters",
+      "tone": "warn"
+     },
+     {
+      "title": "Static Red Report",
+      "text": "Add confirmed exploits into CI regression suites",
+      "tone": "warn"
+     },
+     {
+      "title": "Objective Task",
+      "text": "Use validated automated metrics + human audits",
+      "tone": "good"
+     },
+     {
+      "title": "No Safe Sandbox",
+      "text": "Build an isolated attack testbed before probing",
+      "tone": "good"
+     }
+    ]
+   }
+  }
+ ]
+}
