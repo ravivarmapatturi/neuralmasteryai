@@ -9,6 +9,7 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const meta = JSON.parse(fs.readFileSync(path.join(root, 'src/data/pageMeta.generated.json'), 'utf8'));
+const playground = JSON.parse(fs.readFileSync(path.join(root, 'src/data/playgroundCatalog.json'), 'utf8'));
 
 const CATEGORIES = [
   { id: 'foundations', title: 'CS & DSA Foundations', symbol: 'code', color: '#ef4444', learn: ['cs-fundamentals', 'mathematics-for-ai', 'python-engineering'], tracks: ['Data Structures & Algorithms'] },
@@ -28,7 +29,9 @@ const out = CATEGORIES.map((c) => {
   const sec = c.learn[0];
   const first = Object.values(meta.pages).filter((pg) => pg.section === sec)
     .sort((a, b) => (a.sidebarPosition ?? 99) - (b.sidebarPosition ?? 99))[0]?.slug;
-  return { ...c, learnPages: pages.length, learnHref: first ? `/docs/${first.replace(/\/index$/, '')}` : '/docs' };
+  const tools = playground.tools.filter((t) => c.learn.includes(t.learnPath.split('/')[2]))
+    .map((t) => ({ slug: t.slug, title: t.title, idea: t.ideaTaught }));
+  return { ...c, learnPages: pages.length, learnHref: first ? `/docs/${first.replace(/\/index$/, '')}` : '/docs', tools };
 });
 fs.writeFileSync(path.join(root, 'src/data/lessonCategories.generated.json'), `${JSON.stringify(out, null, 1)}\n`);
-for (const c of out) console.log(`${c.title}: ${c.learnPages} Learn pages, ${c.tracks.length} 3D tracks -> ${c.learnHref}`);
+for (const c of out) console.log(`${c.title}: ${c.learnPages} Learn pages, ${c.tracks.length} 3D tracks, ${c.tools.length} tools -> ${c.learnHref}`);

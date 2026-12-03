@@ -44,7 +44,7 @@ const urls = [
   { loc: `${SITE_URL}/playground`, lastmod: null },
   ...playgroundSlugs.map((slug) => ({ loc: `${SITE_URL}/playground/${slug}`, lastmod: null })),
   { loc: `${SITE_URL}/lessons`, lastmod: null },
-  ...JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonCategories.generated.json'), 'utf8')).filter((c) => c.tracks.length).map((c) => ({ loc: `${SITE_URL}/lessons/topic/${c.id}`, lastmod: null })),
+  ...JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonCategories.generated.json'), 'utf8')).map((c) => ({ loc: `${SITE_URL}/lessons/topic/${c.id}`, lastmod: null })),
   ...lessonSlugs.map((slug) => ({ loc: `${SITE_URL}/lessons/${slug}`, lastmod: null })),
   { loc: `${SITE_URL}/atlas`, lastmod: null },
   ...studyRoutes().map((route) => ({ loc: `${SITE_URL}${route}`, lastmod: null })),

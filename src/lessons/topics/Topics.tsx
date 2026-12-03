@@ -16,7 +16,8 @@ import { Symbol3D, type SymbolKind } from '../three/symbols';
 import '../lessons.css';
 import './topics.css';
 
-interface Category { id: string; title: string; symbol: SymbolKind; color: string; tracks: string[]; learnPages: number; learnHref: string }
+interface Tool { slug: string; title: string; idea: string }
+interface Category { id: string; title: string; symbol: SymbolKind; color: string; tracks: string[]; learnPages: number; learnHref: string; tools: Tool[] }
 export const CATEGORIES = categoriesJson as Category[];
 
 /** A category's 3D lesson modules, in track order. */
@@ -52,14 +53,13 @@ export function TopicPicker() {
         const count = categoryModules(c).reduce((a, m) => a + m.lessons.length, 0);
         const open = () => navigate(`/lessons/topic/${c.id}`);
         return (
-          <div key={c.id} className={`tp-card${count ? '' : ' is-locked'}`} style={{ ['--c' as string]: c.color }}
-            role={count ? 'link' : undefined} tabIndex={count ? 0 : undefined}
-            onClick={() => count && open()}
-            onKeyDown={(e) => { if (count && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } }}>
+          <div key={c.id} className="tp-card" style={{ ['--c' as string]: c.color }} role="link" tabIndex={0}
+            onClick={open}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}>
             <div className="tp-card-3d"><SymbolCanvas kind={c.symbol} color={c.color} /></div>
             <b>{c.title}</b>
-            <span className="tp-card-meta">{c.learnPages} Learn pages · {count ? `${count} 3D lessons` : '3D coming soon'}</span>
-            {count > 0 && <span className="tp-card-go">Open lessons ▶</span>}
+            <span className="tp-card-meta">{count ? `${count} 3D lessons` : '3D lessons coming soon'} · {c.tools.length} playground tools</span>
+            <span className="tp-card-go">Open topic ▶</span>
             <Link className="tp-card-read" to={c.learnHref} onClick={(e) => e.stopPropagation()}>Read on Learn →</Link>
           </div>
         );
@@ -78,7 +78,8 @@ export default function TopicLessonsPage() {
     { label: cat.title, href: `/lessons/topic/${cat.id}` },
   ] : undefined);
   const modules = cat ? categoryModules(cat) : [];
-  if (!cat || !modules.length) return <NotFoundPage />;
+  if (!cat) return <NotFoundPage />;
+  const lessonCount = modules.reduce((a, m) => a + m.lessons.length, 0);
   return (
     <div className="lsn-page">
       <Navbar />
@@ -88,9 +89,23 @@ export default function TopicLessonsPage() {
           <div className="tp-head-3d"><SymbolCanvas kind={cat.symbol} color={cat.color} /></div>
           <div>
             <h1>{cat.title}</h1>
-            <p>{modules.reduce((a, m) => a + m.lessons.length, 0)} 3D lessons in {modules.length} modules. <Link to={cat.learnHref}>Read the full {cat.title} pages on Learn →</Link></p>
+            <p>{lessonCount ? `${lessonCount} 3D lessons in ${modules.length} modules` : '3D lessons for this topic are being built'} · {cat.tools.length} playground tools. <Link to={cat.learnHref}>Read the full {cat.title} pages on Learn →</Link></p>
           </div>
         </header>
+        {cat.tools.length > 0 && (
+          <section className="tp-tools" aria-label="Playground tools">
+            <h2>✎ Try it in the Playground</h2>
+            <div className="tp-tool-grid">
+              {cat.tools.map((t) => (
+                <Link key={t.slug} className="tp-tool" to={`/playground/${t.slug}`}>
+                  <b>{t.title}</b>
+                  <span>{t.idea}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {modules.length > 0 && <h2 className="tp-sub">3D lessons</h2>}
         {modules.map((m) => (
           <section key={m.id} className="lsn-module">
             <h3>Module {m.number} · {m.title}</h3>

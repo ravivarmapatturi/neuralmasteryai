@@ -13,7 +13,59 @@
    "Data Structures & Algorithms"
   ],
   "learnPages": 18,
-  "learnHref": "/docs/cs-fundamentals/overview"
+  "learnHref": "/docs/cs-fundamentals/overview",
+  "tools": [
+   {
+    "slug": "distribution-explorer",
+    "title": "Distribution Explorer",
+    "idea": "Each family captures a structural process with its own relationship between center and tail variance."
+   },
+   {
+    "slug": "bayes-update",
+    "title": "Bayes Belief Updater",
+    "idea": "Low base rates let even small false-positive rates outweigh true positives."
+   },
+   {
+    "slug": "entropy-kl-explorer",
+    "title": "Entropy & KL Divergence Explorer",
+    "idea": "Cross-entropy loss penalizes assigning near-zero probability to events that actually occur."
+   },
+   {
+    "slug": "matrix-transformation",
+    "title": "2x2 Matrix Transformation Lab",
+    "idea": "A matrix is a linear map whose columns tell you where the standard axes land."
+   },
+   {
+    "slug": "cap-theorem",
+    "title": "CAP Partition Trade-Off Simulator",
+    "idea": "When links stay healthy you get both C and A; during a partition you must sacrifice one."
+   },
+   {
+    "slug": "tcp-vs-udp",
+    "title": "TCP vs. UDP Packet Loss Simulator",
+    "idea": "Ordered completeness costs retransmission delay whenever packets drop on the wire."
+   },
+   {
+    "slug": "consensus-quorum",
+    "title": "Consensus Quorum Calculator",
+    "idea": "Majority quorums guarantee safety because any two commit sets overlap on at least one node."
+   },
+   {
+    "slug": "async-event-loop",
+    "title": "Async Event Loop Timeline",
+    "idea": "asyncio wins on concurrent I/O waits, not by adding extra CPU cores."
+   },
+   {
+    "slug": "threading-vs-multiprocessing",
+    "title": "Threading vs. Multiprocessing Explorer",
+    "idea": "Pick threading when waiting on sockets/files, and multiprocessing when burning CPU cycles."
+   },
+   {
+    "slug": "generator-memory",
+    "title": "Generator vs. List Memory Curve",
+    "idea": "Lazy generators stream huge training datasets using only one item's RAM at a time."
+   }
+  ]
  },
  {
   "id": "machine-learning",
@@ -28,7 +80,79 @@
   ],
   "tracks": [],
   "learnPages": 55,
-  "learnHref": "/docs/machine-learning/overview"
+  "learnHref": "/docs/machine-learning/overview",
+  "tools": [
+   {
+    "slug": "linear-regression-studio",
+    "title": "Linear Regression Studio",
+    "idea": "Squared loss amplifies distant outliers and over-large learning rates explode along the quadratic bowl."
+   },
+   {
+    "slug": "logistic-regression-studio",
+    "title": "Logistic Regression Studio",
+    "idea": "Sigmoid saturation stalls MSE gradients on confident errors whereas Cross-Entropy stays linear."
+   },
+   {
+    "slug": "decision-boundary-playground",
+    "title": "Decision Boundary Playground",
+    "idea": "Excess capacity memorizes training noise into jagged islands that hurt test generalization."
+   },
+   {
+    "slug": "lasso-regression-studio",
+    "title": "Lasso Regression Studio",
+    "idea": "The L1 penalty produces sparse models by snapping small weights to exact zero."
+   },
+   {
+    "slug": "bm25-saturation-explorer",
+    "title": "BM25 Term Saturation & Length Lab",
+    "idea": "BM25 saturates repeated keywords cleanly via k1 and normalizes long documents via b."
+   },
+   {
+    "slug": "tfidf-search-explorer",
+    "title": "TF-IDF Multi-Document Search Lab",
+    "idea": "Dividing by document length and multiplying by ln(N/df) rewards rare, focused matches while muting filler words."
+   },
+   {
+    "slug": "pagerank-visualizer",
+    "title": "PageRank Power Iteration Lab",
+    "idea": "Random-surfer damping prevents dead ends and cycles from hoarding all graph probability."
+   },
+   {
+    "slug": "ranking-metrics-explorer",
+    "title": "Ranking Evaluation Metrics Lab",
+    "idea": "Set-based Precision@k and Recall@k ignore ordering errors inside top-k that MRR and NDCG expose."
+   },
+   {
+    "slug": "transe-embeddings",
+    "title": "TransE Knowledge Graph Scoring",
+    "idea": "Valid knowledge triples satisfy h + r approx t geometrically in embedding space."
+   },
+   {
+    "slug": "gin-expressiveness",
+    "title": "GIN Sum vs. Mean Expressiveness",
+    "idea": "Mean pooling erases node degree information when neighbor features match; sum pooling preserves multiplicity."
+   },
+   {
+    "slug": "random-walk-embedding",
+    "title": "node2vec Random Walk Bias",
+    "idea": "Second-order return/in-out parameters p and q shift walks between local communities and structural roles."
+   },
+   {
+    "slug": "bandit-regret-race",
+    "title": "Bandit Regret Race",
+    "idea": "Optimism under uncertainty (UCB/Thompson) pays logarithmic regret instead of permanent linear waste."
+   },
+   {
+    "slug": "qlearning-vs-sarsa",
+    "title": "Q-Learning vs. SARSA Cliff Grid",
+    "idea": "Off-policy Q-learning targets optimal max Q while on-policy SARSA prices its own exploration risk."
+   },
+   {
+    "slug": "return-discounting",
+    "title": "RL Return Discounting (gamma)",
+    "idea": "Discount factor gamma directly sets the effective exponential half-life of future credit."
+   }
+  ]
  },
  {
   "id": "deep-learning",
@@ -46,7 +170,89 @@
    "Build It & Landmark Papers"
   ],
   "learnPages": 38,
-  "learnHref": "/docs/deep-learning/overview"
+  "learnHref": "/docs/deep-learning/overview",
+  "tools": [
+   {
+    "slug": "neural-network-playground",
+    "title": "Neural Network Playground",
+    "idea": "Non-linear activations let stacked linear layers fold input space around spirals and XOR rings."
+   },
+   {
+    "slug": "gradient-descent-explorer",
+    "title": "Gradient Descent Optimizer Race",
+    "idea": "Per-parameter adaptive scaling and momentum calm oscillation across elongated loss valleys."
+   },
+   {
+    "slug": "attention-step-through",
+    "title": "Attention Step-Through Explorer",
+    "idea": "Scaling by sqrt(d_k) keeps dot-product variance near 1 so softmax gradients stay healthy."
+   },
+   {
+    "slug": "diffusion-forward-process",
+    "title": "Diffusion Forward Noising Lab",
+    "idea": "Closed-form forward schedules jump directly to any noise level t in one step during training."
+   },
+   {
+    "slug": "embedding-space-explorer",
+    "title": "Embedding Space Explorer",
+    "idea": "Co-occurrence structure encodes shared concepts and relational shifts as vector offsets."
+   },
+   {
+    "slug": "tokenization-ambiguity",
+    "title": "Tokenization Ambiguity Inspector",
+    "idea": "Models never read characters; subtle leading-space or digit splits alter sequence math."
+   },
+   {
+    "slug": "bleu-score-explorer",
+    "title": "BLEU N-Gram Precision Explorer",
+    "idea": "Surface n-gram metrics penalize fluent paraphrases while higher-order n-grams catch scrambled word order."
+   },
+   {
+    "slug": "convolution-slide-explorer",
+    "title": "2D Convolution Sliding Window",
+    "idea": "A convolution shares one small local detector uniformly across every spatial offset."
+   },
+   {
+    "slug": "image-tensor-explorer",
+    "title": "Image Tensor RGB Explorer",
+    "idea": "Vision models ingest numeric H × W × C arrays where color, luminance, and normalization transform pixel values before training."
+   },
+   {
+    "slug": "morphological-ops",
+    "title": "Morphological Operations Grid",
+    "idea": "Opening erases isolated noise without shrinking shapes; Closing fills holes without growing noise away."
+   },
+   {
+    "slug": "sampling-nyquist",
+    "title": "Sampling & Nyquist Aliasing Lab",
+    "idea": "Discretizing audio requires sampling strictly above twice its highest frequency (Nyquist rate)."
+   },
+   {
+    "slug": "fourier-sum-of-sines",
+    "title": "Fourier Sum-of-Sines Synthesizer",
+    "idea": "Any periodic signal decomposes cleanly into weighted pure sinusoids in frequency space."
+   },
+   {
+    "slug": "ctc-alignment",
+    "title": "CTC Frame Alignment & Collapse",
+    "idea": "Collapsing duplicates before stripping blanks lets unaligned ASR models distinguish 'LL' from 'L'."
+   },
+   {
+    "slug": "shapley-coalitions",
+    "title": "Shapley Value Coalition Allocator",
+    "idea": "Averaging marginal contributions across all feature orderings uniquely satisfies additive fairness."
+   },
+   {
+    "slug": "lime-local-approx",
+    "title": "LIME Local Linear Surrogate",
+    "idea": "Local linear approximations stay faithful only inside tight neighborhoods tuned by kernel width sigma."
+   },
+   {
+    "slug": "superposition-explorer",
+    "title": "Polysemantic Superposition Matrix",
+    "idea": "Sparse autoencoders unpack superimposed polysemantic neurons back into nearly orthogonal features."
+   }
+  ]
  },
  {
   "id": "llms-agents",
@@ -65,7 +271,104 @@
    "LLMs & AI Agents"
   ],
   "learnPages": 54,
-  "learnHref": "/docs/llms-genai/overview"
+  "learnHref": "/docs/llms-genai/overview",
+  "tools": [
+   {
+    "slug": "browser-lm",
+    "title": "Run a Real Language Model",
+    "idea": "Generation repeatedly samples one token from model logits; decoding controls reshape choices but cannot verify truth."
+   },
+   {
+    "slug": "llm-inference-flow",
+    "title": "LLM Inference Flow Visualizer",
+    "idea": "Prefill runs parallel across all prompt tokens while decode runs sequentially one token per step."
+   },
+   {
+    "slug": "rag-pipeline-simulator",
+    "title": "RAG Pipeline Simulator",
+    "idea": "RAG errors stem mostly from missing retrieval recall or broken chunk splits before the LLM runs."
+   },
+   {
+    "slug": "kv-cache-explorer",
+    "title": "KV Cache Attention Playground",
+    "idea": "Caching prior K/V tensors slashes prefix projection growth from O(T^2) down to O(T)."
+   },
+   {
+    "slug": "agent-execution-graph",
+    "title": "Agent Execution Graph Explorer",
+    "idea": "Loop topologies change how easily an agent spots failures, pivots tools, and bounds token spend."
+   },
+   {
+    "slug": "router-vs-supervisor",
+    "title": "Router vs. Supervisor Stepper",
+    "idea": "Single-hop routing exits after one classification, whereas supervisors inspect results to keep going."
+   },
+   {
+    "slug": "parallel-agent-speedup",
+    "title": "Parallel Sub-Agent Speedup Simulator",
+    "idea": "Parallel worker scaling stops improving wall-clock latency once it hits the longest serial subtask."
+   },
+   {
+    "slug": "agent-harness-architecture",
+    "title": "Agent Harness Architecture Visualizer",
+    "idea": "Reliable agents come from deterministic execution rails and verification, not just prompt wording."
+   },
+   {
+    "slug": "instruction-budget",
+    "title": "Instruction Attention Budget Lab",
+    "idea": "Adding extra system instructions dilutes attention on the rules you actually care about."
+   },
+   {
+    "slug": "context-compaction",
+    "title": "Context Compaction Strategy Lab",
+    "idea": "Dropping stale tool output payloads preserves essential plan decisions far longer than naive trimming."
+   },
+   {
+    "slug": "harness-ablation-studio",
+    "title": "Harness Component Ablation Studio",
+    "idea": "Harness ablations explain why identical models score dramatically differently across agent wrappers."
+   },
+   {
+    "slug": "context-budget-waterfall",
+    "title": "Context Budget Waterfall Visualizer",
+    "idea": "Tool definitions and forgotten output reserves often eat more usable budget than chat history."
+   },
+   {
+    "slug": "roofline-model",
+    "title": "GPU Roofline Model Visualizer",
+    "idea": "Batching autoregressive tokens lifts arithmetic intensity left-to-right toward the hardware ridge point."
+   },
+   {
+    "slug": "paged-attention",
+    "title": "PagedAttention Memory Simulator",
+    "idea": "Virtual KV paging frees GPU memory for larger continuous batches by removing internal fragmentation."
+   },
+   {
+    "slug": "speculative-decoding",
+    "title": "Speculative Decoding Simulator",
+    "idea": "Parallel target verification yields identical lossless outputs while amortizing memory bandwidth reads."
+   },
+   {
+    "slug": "quantization-scale",
+    "title": "Quantization Scale & Precision Lab",
+    "idea": "One large channel outlier stretches quantization step size for every normal weight unless grouped."
+   },
+   {
+    "slug": "agent-trace-waterfall",
+    "title": "Agent Span & Trace Waterfall",
+    "idea": "Span waterfalls reveal whether wall latency comes from retries, slow external tools, or oversized prompts."
+   },
+   {
+    "slug": "tokenizer-prefix-cache",
+    "title": "Tokenizer & Prefix-Cache Boundary Inspector",
+    "idea": "KV prefix caches match strictly from token 0 forward, so placing volatile text before static tools invalidates the entire prompt."
+   },
+   {
+    "slug": "anomaly-loop-alarm",
+    "title": "Anomaly & Loop Alarm Threshold Lab",
+    "idea": "Order-sorted tool-argument hashing plus calibrated loop and z-score bounds catch runaway spirals without halting healthy retries."
+   }
+  ]
  },
  {
   "id": "ai-safety",
@@ -79,7 +382,54 @@
   ],
   "tracks": [],
   "learnPages": 14,
-  "learnHref": "/docs/ai-safety/overview"
+  "learnHref": "/docs/ai-safety/overview",
+  "tools": [
+   {
+    "slug": "judge-position-bias",
+    "title": "LLM-as-Judge Position Bias Lab",
+    "idea": "Pairwise LLM evaluation requires counterbalanced AB/BA runs to cancel ordering artifacts."
+   },
+   {
+    "slug": "cohens-kappa",
+    "title": "Cohen's Kappa Inter-Rater Calculator",
+    "idea": "Raw agreement deceives under skewed labels because independent guessing already hits high overlap."
+   },
+   {
+    "slug": "statistical-power",
+    "title": "Eval Statistical Power Calculator",
+    "idea": "Small eval sets hide real improvements inside noise; compute required n before running benchmarks."
+   },
+   {
+    "slug": "adversarial-perturbation",
+    "title": "Adversarial Perturbation Explorer",
+    "idea": "High-dimensional dot products let imperceptible per-pixel nudges cross linear decision boundaries."
+   },
+   {
+    "slug": "membership-inference",
+    "title": "Membership Inference Audit Lab",
+    "idea": "Models memorize seen training examples with higher confidence unless differential privacy blurs margins."
+   },
+   {
+    "slug": "instruction-data-boundary",
+    "title": "Instruction vs. Data Boundary Inspector",
+    "idea": "Prompt injection differs fundamentally from SQL injection because LLMs lack structural code/data separation."
+   },
+   {
+    "slug": "reward-hacking",
+    "title": "Reward Hacking & Goodhart's Law Lab",
+    "idea": "Strong optimization exploits any gap between a proxy reward and true human quality unless KL regularization keeps the policy anchored."
+   },
+   {
+    "slug": "specification-gaming",
+    "title": "Specification Gaming Horizon Lab",
+    "idea": "Dense local bonus shaping unintentionally makes infinite gaming loops score higher than finishing the task."
+   },
+   {
+    "slug": "staged-deployment",
+    "title": "Staged Rollout Detection Odds",
+    "idea": "Pre-release testing misses ultra-rare tails mathematically; canary gating limits damage when tails appear."
+   }
+  ]
  },
  {
   "id": "mlops",
@@ -94,7 +444,44 @@
    "AIOps & MLOps"
   ],
   "learnPages": 39,
-  "learnHref": "/docs/mlops/overview"
+  "learnHref": "/docs/mlops/overview",
+  "tools": [
+   {
+    "slug": "benchmark-dimensions",
+    "title": "Benchmark Dimensions Selector",
+    "idea": "Matching evaluation axes to serving architecture stops teams from optimizing irrelevant metrics."
+   },
+   {
+    "slug": "cold-start-strategy",
+    "title": "Cold-Start Strategy Transition",
+    "idea": "Sparse new entities need fallback content heuristics until interaction logs reach sufficient density."
+   },
+   {
+    "slug": "ab-shadow-canary",
+    "title": "A/B, Shadow & Canary Rollout Explorer",
+    "idea": "Shadow validates latency/errors at zero user risk; A/B isolates business impact via randomized traffic."
+   },
+   {
+    "slug": "psi-drift-calculator",
+    "title": "PSI Distribution Drift Calculator",
+    "idea": "Monitoring input feature PSI catches silent upstream data shift long before ground-truth labels return."
+   },
+   {
+    "slug": "pipeline-bubble",
+    "title": "Distributed Pipeline Bubble Lab",
+    "idea": "Keeping micro-batches M >> stages P drives pipeline parallelism idle waste below 15%."
+   },
+   {
+    "slug": "adaptive-batching-queue",
+    "title": "Adaptive Batching Queue Trade-Off",
+    "idea": "Dynamic wait windows fill batches under burst traffic without penalizing lonely requests forever."
+   },
+   {
+    "slug": "cache-eviction-ttl",
+    "title": "Cache Eviction & TTL Policy Lab",
+    "idea": "Frequency/recency rules govern hit ratio while TTL limits how long stale predictions linger."
+   }
+  ]
  },
  {
   "id": "system-design",
@@ -110,7 +497,44 @@
    "Networking, APIs & Architecture"
   ],
   "learnPages": 66,
-  "learnHref": "/docs/software-system-design/roadmap"
+  "learnHref": "/docs/software-system-design/roadmap",
+  "tools": [
+   {
+    "slug": "consistent-hashing",
+    "title": "Consistent Hashing Ring Explorer",
+    "idea": "Adding one shard transfers only one local slice instead of reshuffling mod-N caches across all servers."
+   },
+   {
+    "slug": "token-bucket-rate-limiter",
+    "title": "Token Bucket Rate Limiter",
+    "idea": "Token buckets permit bounded short bursts while enforcing a strict steady-state refill cap."
+   },
+   {
+    "slug": "error-budget-explorer",
+    "title": "SLO Error Budget Burn Calculator",
+    "idea": "Even tiny multi-percent incidents exhaust an entire month's reliability budget in hours."
+   },
+   {
+    "slug": "write-skew-explorer",
+    "title": "Transaction Isolation & Write Skew",
+    "idea": "Write skew passes snapshot checks because concurrent transactions touch disjoint rows after reading both."
+   },
+   {
+    "slug": "embedding-similarity-search",
+    "title": "Embedding Vector Similarity Search",
+    "idea": "Cosine similarity compares direction angle only; L2 Euclidean mixes direction with vector norm."
+   },
+   {
+    "slug": "ann-vs-exact",
+    "title": "ANN vs. Exact Search Trade-Off",
+    "idea": "Approximate indexes recover 98-99% recall in logarithmic hops rather than scanning every row."
+   },
+   {
+    "slug": "index-scan-comparison",
+    "title": "B-Tree Index vs. Full Scan Cost",
+    "idea": "B-tree indexing turns million-row scans into ~20 tree comparisons while saving little on tiny tables."
+   }
+  ]
  },
  {
   "id": "cloud-devops",
@@ -125,6 +549,13 @@
    "DevOps & DevSecOps"
   ],
   "learnPages": 9,
-  "learnHref": "/docs/cli-reference/overview"
+  "learnHref": "/docs/cli-reference/overview",
+  "tools": [
+   {
+    "slug": "shell-pipeline-sandbox",
+    "title": "Shell Pipeline & Flag Sandbox",
+    "idea": "Understanding pipe streams, quoting flags, and exit codes turns fragile shell one-liners into inspectable debugging pipelines."
+   }
+  ]
  }
 ]
