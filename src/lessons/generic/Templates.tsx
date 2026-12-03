@@ -301,9 +301,23 @@ function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
   const n = s.events.length;
   const step = 8.4 / Math.max(1, n);
   const w = Math.min(2.18, step * 1.65);
+  const xs = s.events.map((_, k) => -4.2 + step / 2 + k * step);
+  const shown = s.events.map((_, k) => appear(t, k, 6 / Math.max(n, 1) * 0.8, 0.3));
+  const lastIdx = shown.reduce((m, o, k) => (o > 0.5 ? k : m), -1);
+  // the glowing "time so far" line runs from the left edge to the newest event
+  const headX = lastIdx < 0 ? -4.5 : lerp(lastIdx > 0 ? xs[lastIdx - 1] : -4.5, xs[lastIdx], Math.min(1, shown[lastIdx] * 1.2));
+  const fillLen = Math.max(0.001, headX + 4.5);
+  const lastTone = lastIdx >= 0 ? (s.events[lastIdx].tone ?? 'neutral') : 'neutral';
+  const headColor = lastTone === 'bad' ? '#ef4444' : lastTone === 'good' ? '#22c55e' : '#f59e0b';
   return (
     <group>
-      <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, -0.1]}><cylinderGeometry args={[0.035, 0.035, 9, 12]} /><meshStandardMaterial color="#94a3b8" /></mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, -0.1]}><cylinderGeometry args={[0.03, 0.03, 9, 12]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]} position={[-4.5 + fillLen / 2, 0, -0.05]}>
+        <cylinderGeometry args={[0.055, 0.055, fillLen, 12]} />
+        <meshStandardMaterial color={headColor} emissive={headColor} emissiveIntensity={0.7} toneMapped={false} />
+      </mesh>
+      {lastIdx >= 0 && <Halo position={[headX, 0, 0.05]} color={headColor} size={1.1} strength={0.9} />}
+      {lastIdx >= 0 && <PulseRing position={[xs[lastIdx], 0, 0.12]} color={headColor} radius={0.2} />}
       {s.events.map((e, k) => {
         const x = -4.2 + step / 2 + k * step;
         const up = k % 2 === 0;
@@ -313,7 +327,11 @@ function Timeline({ s }: { s: Extract<Scene, { type: 'timeline' }> }) {
         const has = Boolean(symbolFor(e.label));
         return (
           <group key={k}>
-            <mesh position={[x, 0, 0]}><sphereGeometry args={[0.13, 16, 16]} /><meshStandardMaterial color={TONE_INK[tone]} /></mesh>
+            <mesh position={[x, 0, 0]}>
+              <sphereGeometry args={[0.13, 20, 20]} />
+              <meshPhysicalMaterial color={o > 0.5 ? TONE_INK[tone] : '#cbd5e1'} emissive={TONE_INK[tone]} emissiveIntensity={o > 0.5 ? 0.35 : 0} clearcoat={1} roughness={0.2} />
+            </mesh>
+            {o > 0.05 && <mesh position={[x, up ? 0.3 : -0.3, -0.08]}><cylinderGeometry args={[0.018, 0.018, 0.4, 8]} /><meshStandardMaterial color={TONE_INK[tone]} transparent opacity={o * 0.8} /></mesh>}
             <SymBox
               layout="above"
               plate={has ? 0.78 : 0.95}

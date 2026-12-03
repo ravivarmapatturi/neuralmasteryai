@@ -323,7 +323,7 @@ const RULES: [RegExp, SymbolKind][] = [
   [/\b(agent|orchestrator|planner|worker agent|bot|assistant|copilot|specialist)\b/, 'agent'],
   [/\b(tool|tools|mcp server|runbook|plugin|function call|tool call)\b/, 'tool'],
   [/\b(gateway|api gateway|front door|ingress|load balancer|apim|proxy|waf)\b/, 'gateway'],
-  [/\b(api|rest|grpc|endpoint|webhook|service|microservice|backend)\b/, 'api'],
+  [/\b(api|rest api|restful|grpc|endpoint|webhook|service|microservice|backend)\b/, 'api'],
   [/\b(queue|service bus|kafka|topic|event hub|event hubs|stream|broker|rabbitmq|sqs|outbox|inbox)\b/, 'queue'],
   [/\b(user|customer|shopper|employee|human|reviewer|engineer|on-call|client)\b/, 'user'],
   [/\b(users|customers|team|teams|clients)\b/, 'users'],
