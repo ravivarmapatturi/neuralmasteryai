@@ -171,10 +171,10 @@ function OverflowScene() {
         const x = -TRAY / 2 + W / 2 + pos * (W + 0.05);
         const text = k === 0 ? 'My name is Asha' : `turn ${k + 1}`;
         return (
-          <Block key={k} x={out ? -3.2 + (k % 3) * 0.25 : x} y={out ? -1.75 - (k % 3) * 0.12 : 0} z={out ? 0.6 + k * 0.05 : 0} w={W} color={k === 0 ? '#fca5a5' : k === arrived - 1 ? '#86efac' : '#f9a8d4'} text={text} opacity={out ? 0.5 : 1} textSize={0.19} />
+          <Block key={k} x={out ? -3.7 + k * 1.55 : x} y={out ? -1.75 : 0} z={out ? 0.6 : 0} w={W} color={k === 0 ? '#fca5a5' : k === arrived - 1 ? '#86efac' : '#f9a8d4'} text={text} opacity={out ? 0.5 : 1} textSize={0.19} />
         );
       })}
-      {first > 0 && <Label position={[1.2, -1.75, 0.6]} size={0.24} color="#b91c1c">← oldest turns fall out: the model can no longer see them</Label>}
+      {first > 0 && <Label position={[2.4, -1.75, 0.6]} size={0.22} color="#b91c1c">← fell out: the model cannot see these</Label>}
     </group>
   );
 }

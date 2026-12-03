@@ -433,7 +433,7 @@ function OneClientPerServerScene() {
       {/* Rogue cross-server probe blocked */}
       {attack > 0.02 && (
         <group>
-          <Card position={[2.65, bounce, 0.35]} w={1.5} h={0.38} color="#ef4444" title="peek Orders?" textColor="#ffffff" titleSize={0.18} />
+          <Card position={[1.05, bounce, 0.35]} w={1.5} h={0.38} color="#ef4444" title="peek Orders?" textColor="#ffffff" titleSize={0.18} />
           {attack > 0.45 && <CrossMark3D position={[3.65, -0.5, 0.4]} scale={0.7} />}
         </group>
       )}

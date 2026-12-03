@@ -44,7 +44,7 @@ function ChatbotOnceScene() {
         <Packet position={[lerp(-2.1, -0.95, flyIn), 0.55 + Math.sin(flyIn * Math.PI) * 0.55, 0.35]} color="#3b82f6" />
       )}
 
-      <ModelCore position={[0, 0.55, 0]} label="Chatbot LLM" sub="frozen weights" glow={think} />
+      <ModelCore position={[0, 0.55, 0]} label="Chatbot" sub="frozen weights" glow={think} />
 
       <Card
         position={[3.15, 0.55, 0]}

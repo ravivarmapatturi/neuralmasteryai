@@ -24,6 +24,15 @@ function Ticker({ playing, duration, onTick }: { playing: boolean; duration: num
   return null;
 }
 
+/** Exposes the scene for the automated layout checker (scripts/_audit-lessons.cjs). */
+function AuditHook() {
+  const { scene, camera, size } = useThree();
+  useEffect(() => {
+    (window as unknown as { __m3d?: unknown }).__m3d = { scene, camera, size };
+  }, [scene, camera, size]);
+  return null;
+}
+
 /** Moves the picture right so the notes panel on the left does not cover it. */
 function ViewShift({ shift }: { shift: number }) {
   const { camera, size } = useThree();
@@ -69,34 +78,34 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
   };
 
   const notes = useContext(NotesContext);
-  const shift = notes?.open ? 0.17 : 0;
+  const shift = 0;
   const done = t >= duration;
   return (
     <div className="m3d">
-      <div className="m3d-canvas" style={height ? { height } : undefined}>
+      <div className="m3d-frame" style={height ? { height } : undefined}>
+        {notes && (
+          <aside className="m3d-notes" aria-label="Step notes">
+            <p className="lsn-count">{notes.count}</p>
+            <h2>{notes.title}</h2>
+            <div className="lsn-body">{notes.body}</div>
+            {notes.takeaway && <p className="lsn-takeaway">{notes.takeaway}</p>}
+          </aside>
+        )}
+        <div className="m3d-canvas">
         <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true }} flat>
           <color attach="background" args={['#f8fafc']} />
           <ambientLight intensity={1.15} />
           <directionalLight position={[4, 8, 6]} intensity={1.5} />
           <directionalLight position={[-6, 3, -4]} intensity={0.35} />
           <ViewShift shift={shift} />
+          <AuditHook />
           <Ticker playing={playing} duration={duration} onTick={onTick} />
           <TimeCtx.Provider value={t}>{children}</TimeCtx.Provider>
           <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
         </Canvas>
-        {caption && <p className="m3d-caption" style={shift ? { left: `${50 + shift * 100}%` } : undefined}>{caption(t)}</p>}
-        {notes && (notes.open ? (
-          <aside className="m3d-notes" aria-label="Step notes">
-            <button type="button" className="m3d-notes__close" aria-label="Hide notes" onClick={() => notes.setOpen(false)}>‹ Hide</button>
-            <p className="lsn-count">{notes.count}</p>
-            <h2>{notes.title}</h2>
-            <div className="lsn-body">{notes.body}</div>
-            {notes.takeaway && <p className="lsn-takeaway">{notes.takeaway}</p>}
-          </aside>
-        ) : (
-          <button type="button" className="m3d-notes__open" onClick={() => notes.setOpen(true)}>☰ Notes: {notes.title}</button>
-        ))}
-        <span className="m3d-hint">drag to turn</span>
+          {caption && <p className="m3d-caption">{caption(t)}</p>}
+          <span className="m3d-hint">drag to turn</span>
+        </div>
       </div>
       <div className="m3d-bar">
         <button

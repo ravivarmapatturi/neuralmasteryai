@@ -133,8 +133,8 @@ function ClientHelloScene() {
             title={f.text}
             textColor={f.ink}
             titleSize={0.18}
+            opacity={Math.min(show, Math.max(0, (spread - 0.25) / 0.75))}
             scale={show}
-            opacity={lerp(1, 0.25, pack * (1 - unpack))}
           />
         );
       })}
