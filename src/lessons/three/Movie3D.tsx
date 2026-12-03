@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePrefersReducedMotion } from '../../viz/primitives';
 import { NotesContext } from '../notesContext';
@@ -33,6 +33,19 @@ function AuditHook() {
   return null;
 }
 
+/** A slow, small sway so every scene feels alive (disabled for reduced motion). */
+function IdleDrift({ children }: { children: ReactNode }) {
+  const ref = useRef<import('three').Group>(null);
+  const reduced = usePrefersReducedMotion();
+  useFrame(({ clock }) => {
+    if (!ref.current || reduced) return;
+    const k = clock.getElapsedTime();
+    ref.current.rotation.y = Math.sin(k * 0.25) * 0.045;
+    ref.current.rotation.x = Math.sin(k * 0.18) * 0.015;
+  });
+  return <group ref={ref}>{children}</group>;
+}
+
 /** Moves the camera back on narrow or tall canvases so the full scene width (about 10.6 units) always fits. */
 function FitWidth({ base }: { base: [number, number, number] }) {
   const { camera, size } = useThree();
@@ -41,7 +54,7 @@ function FitWidth({ base }: { base: [number, number, number] }) {
     const aspect = size.width / Math.max(1, size.height);
     const vfov = (cam.fov * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const needed = 5.3 / Math.tan(hfov / 2);
+    const needed = 4.95 / Math.tan(hfov / 2);
     const len = Math.hypot(base[0], base[1], base[2]);
     cam.position.set(base[0], base[1], base[2]).setLength(Math.max(len, needed));
     cam.updateProjectionMatrix();
@@ -108,16 +121,20 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           </aside>
         )}
         <div className="m3d-canvas">
-        <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true }} flat>
-          <color attach="background" args={['#f8fafc']} />
-          <ambientLight intensity={1.15} />
-          <directionalLight position={[4, 8, 6]} intensity={1.5} />
+        <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true }} flat>
+          <hemisphereLight args={['#ffffff', '#c7d2fe', 0.9]} />
+          <ambientLight intensity={0.55} />
+          <directionalLight position={[4, 8, 6]} intensity={1.6} />
+          <pointLight position={[-5, 4, 6]} intensity={18} color="#a5b4fc" distance={22} />
           <directionalLight position={[-6, 3, -4]} intensity={0.35} />
           <ViewShift shift={shift} />
           <FitWidth base={camera} />
           <AuditHook />
           <Ticker playing={playing} duration={duration} onTick={onTick} />
-          <TimeCtx.Provider value={t}>{children}</TimeCtx.Provider>
+          <TimeCtx.Provider value={t}>
+            <IdleDrift>{children}</IdleDrift>
+          </TimeCtx.Provider>
+          <ContactShadows position={[0, -2.55, 0]} opacity={0.32} scale={14} blur={2.6} far={6} resolution={512} color="#312e81" />
           <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
         </Canvas>
           {caption && <p className="m3d-caption">{caption(t)}</p>}

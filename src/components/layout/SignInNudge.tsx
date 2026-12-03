@@ -46,6 +46,7 @@ export function isPathEligible(pathname: string): boolean {
   if (clean === '/interview') return false;
   if (clean === '/interview/q' || clean.startsWith('/interview/q/')) return false;
   if (clean === '/blog/write' || clean.startsWith('/blog/write/')) return false;
+  if (clean.startsWith('/lessons/')) return false;
   if (clean === '/signin' || clean.startsWith('/signin/')) return false;
   if (clean === '/sign-in' || clean.startsWith('/sign-in/')) return false;
   if (clean === '/login' || clean.startsWith('/login/')) return false;

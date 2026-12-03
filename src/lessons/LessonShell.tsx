@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PlaygroundWidget, { widgetTitle } from './generic/PlaygroundWidget';
 import { LESSON_WIDGETS } from './widgets';
+import GoDeeper, { hasGoDeeper } from './GoDeeper';
 import { NotesContext } from './notesContext';
 import './lessons.css';
 
@@ -20,7 +21,7 @@ export interface LessonStep {
 }
 
 export default function LessonShell({ steps, next }: { steps: LessonStep[]; next?: { href?: string; label: string } }) {
-  const [tab, setTab] = useState<'watch' | 'extra'>('watch');
+  const [tab, setTab] = useState<string>('watch');
   const [notesOpen, setNotesOpen] = useState(true);
   const read = () => {
     const n = Number(new URLSearchParams(window.location.search).get('step'));
@@ -53,9 +54,13 @@ export default function LessonShell({ steps, next }: { steps: LessonStep[]; next
 
   const { slug = '' } = useParams<{ slug: string }>();
   const widget = LESSON_WIDGETS[slug];
-  const raw = steps[i];
-  const step = raw.extra || !widget || !widgetTitle(widget) ? raw : { ...raw, extra: { label: '✎ Try it', node: <PlaygroundWidget slug={widget} /> } };
-  const showExtra = Boolean(step.extra && tab === 'extra');
+  const step = steps[i];
+  const tabs: { id: string; label: string; node: ReactNode }[] = [];
+  if (step.extra) tabs.push({ id: 'extra', label: step.extra.label, node: step.extra.node });
+  if (widget && widgetTitle(widget)) tabs.push({ id: 'try', label: step.extra ? '🎮 Playground' : '✎ Try it', node: <PlaygroundWidget slug={widget} /> });
+  if (hasGoDeeper(slug, widget)) tabs.push({ id: 'deeper', label: '📚 Go deeper', node: <GoDeeper slug={slug} widget={widget} next={next} /> });
+  const active = tabs.find((x) => x.id === tab);
+  const showExtra = Boolean(active);
   /** Movies carry the notes inside their own frame; other stages keep the text column. */
   const inMovie = !showExtra && step.inMovie !== false;
   return (
@@ -88,14 +93,16 @@ export default function LessonShell({ steps, next }: { steps: LessonStep[]; next
           </div>
         )}
         <div className="lsn-stage">
-          {step.extra && (
+          {tabs.length > 0 && (
             <div className="lsn-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={tab === 'watch'} onClick={() => setTab('watch')}>▶ Watch</button>
-              <button type="button" role="tab" aria-selected={tab === 'extra'} onClick={() => setTab('extra')}>{step.extra.label}</button>
+              <button type="button" role="tab" aria-selected={!active} onClick={() => setTab('watch')}>▶ Watch</button>
+              {tabs.map((x) => (
+                <button key={x.id} type="button" role="tab" aria-selected={active?.id === x.id} onClick={() => setTab(x.id)}>{x.label}</button>
+              ))}
             </div>
           )}
           <NotesContext.Provider value={inMovie ? { count: `Step ${i + 1} of ${steps.length}`, title: step.title, body: step.body, takeaway: step.takeaway, open: notesOpen, setOpen: setNotesOpen } : null}>
-            <div className="lsn-stage__body">{showExtra ? step.extra!.node : step.stage}</div>
+            <div className="lsn-stage__body">{active ? active.node : step.stage}</div>
           </NotesContext.Provider>
         </div>
       </section>

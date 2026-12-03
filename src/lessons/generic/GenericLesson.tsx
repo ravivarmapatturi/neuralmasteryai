@@ -2,8 +2,6 @@ import LessonShell, { type LessonStep } from '../LessonShell';
 import Movie3D from '../three/Movie3D';
 import { SCENE_DURATION, SceneView } from './Templates';
 import type { LessonData } from './types';
-import PlaygroundWidget, { widgetTitle } from './PlaygroundWidget';
-import { LESSON_WIDGETS } from '../widgets';
 
 /** Renders `code` spans in narration; plain text otherwise. */
 function rich(text: string) {
@@ -17,10 +15,7 @@ function captionFor(captions: string[] | undefined, fallback: string) {
 }
 
 export default function GenericLesson({ lesson, next }: { lesson: LessonData; next?: { href?: string; label: string } }) {
-  const widget = LESSON_WIDGETS[lesson.slug];
-  const extra = widget && widgetTitle(widget) ? { label: '✎ Try it', node: <PlaygroundWidget slug={widget} /> } : undefined;
   const steps: LessonStep[] = lesson.steps.map((s) => ({
-    extra,
     title: plain(s.title),
     takeaway: s.takeaway ? plain(s.takeaway) : undefined,
     body: (
