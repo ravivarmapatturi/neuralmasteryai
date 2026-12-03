@@ -99,7 +99,7 @@ function TransformerScene() {
   const baseY = lerp(-2.4, 1.7, rise);
   const xs = TOKENS.map((_, k) => -3.2 + k * 1.6);
   return (
-    <group position={[0, -1.1, 0]}>
+    <group position={[0, -1.45, 0]}>
       {LAYERS.map((y, n) => (
         <group key={n} position={[0, y, 0]}>
           <mesh>

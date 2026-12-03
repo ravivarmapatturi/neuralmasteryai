@@ -64,7 +64,7 @@ function WrongTextScene() {
 
       <ModelCore
         position={[0, 0.38, 0]}
-        label="MailBot LLM"
+        label="MailBot"
         sub={hijack > 0.4 ? 'obeys email!' : 'flat token stream'}
         color={hijack > 0.4 ? '#fee2e2' : '#e0e7ff'}
         accent={hijack > 0.4 ? '#ef4444' : '#6366f1'}
@@ -166,7 +166,7 @@ function InjectionTypesScene({ kind }: { kind: 'direct' | 'indirect' }) {
 
       <ModelCore
         position={[0.15, 0.3, 0]}
-        label="MailBot LLM"
+        label="MailBot"
         sub={hit > 0.4 ? 'tricked!' : 'reads prompt'}
         color={hit > 0.4 ? '#fee2e2' : '#e0e7ff'}
         accent={hit > 0.4 ? '#ef4444' : '#6366f1'}
@@ -308,7 +308,7 @@ function InputGuardScene() {
 
       <ModelCore
         position={[3.05, 0.45, 0]}
-        label="MailBot LLM"
+        label="MailBot"
         sub={cleanGo > 0.7 ? 'safe input only' : 'protected'}
         color="#dcfce7"
         accent="#16a34a"
@@ -442,7 +442,7 @@ function OutputGuardScene() {
     <group>
       <ModelCore
         position={[-3.15, 0.32, 0]}
-        label="MailBot LLM"
+        label="MailBot"
         sub="emits raw output"
         w={2.1}
         h={1.24}

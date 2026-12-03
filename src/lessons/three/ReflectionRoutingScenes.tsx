@@ -43,7 +43,7 @@ function FirstDraftScene() {
         <Packet position={[lerp(-1.95, -1.1, flyIn), 0.72 + Math.sin(flyIn * Math.PI) * 0.4, 0.3]} color="#3b82f6" />
       )}
 
-      <ModelCore position={[-0.15, 0.72, 0]} label="1-Pass LLM" sub="writes fast" w={1.85} h={1.18} glow={glow} />
+      <ModelCore position={[-0.15, 0.72, 0]} label="1-Pass" sub="writes fast" w={1.85} h={1.18} glow={glow} />
 
       {draftOut > 0.04 && <Line points={[[0.82, 0.72, 0], [lerp(0.82, 1.68, draftOut), 0.72, 0]]} color="#f59e0b" lineWidth={3} />}
 
@@ -125,7 +125,7 @@ function ReflectionScene() {
 
       <ModelCore
         position={[0, 0.88, 0]}
-        label="Critic + Revise"
+        label="Critic"
         sub={revise > 0.3 ? 'rewriting...' : 'checks draft 1'}
         w={2.25}
         h={1.16}

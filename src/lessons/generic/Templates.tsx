@@ -97,6 +97,13 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
   const hop = Math.min(hops - 1, Math.floor(go));
   const a = byId.get(p[hop]), b = byId.get(p[hop + 1]);
   const f = ease(go - hop);
+  let nw = 1.65, nh = 0.85;
+  s.nodes.forEach((a, i) => s.nodes.slice(i + 1).forEach((b) => {
+    const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+    if (dy < nh + 0.1) nw = Math.min(nw, dx - 0.15);
+    if (dx < nw + 0.1) nh = Math.min(nh, dy - 0.1);
+  }));
+  nw = Math.max(1.0, nw); nh = Math.max(0.5, nh);
   const visited = new Set(p.slice(0, Math.min(p.length, Math.floor(go) + 1 + (go >= hops ? 1 : 0))));
   return (
     <group>
@@ -114,7 +121,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
       })}
       {s.nodes.map((n, k) => (
         <group key={n.id} scale={0.5 + 0.5 * appear(t, k, 0.18)}>
-          <Box position={[n.x, n.y, 0]} w={1.65} h={0.85} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={n.sub} size={0.19} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
+          <Box position={[n.x, n.y, 0]} w={nw} h={nh} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={nh > 0.7 ? n.sub : undefined} size={Math.min(0.19, nw * 0.12)} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
         </group>
       ))}
       {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + 0.62 + Math.sin(f * Math.PI) * 0.3, 0.6]} label={s.packet} />}
@@ -131,12 +138,13 @@ function Stack({ s }: { s: Extract<Scene, { type: 'stack' }> }) {
   const first = Math.max(0, arrived - slots);
   const len = 8.2, gap = 0.06, w = (len - gap * (slots - 1)) / slots;
   const vert = s.vertical;
-  const vh = Math.min(0.62, 4 / slots);
+  const vh = Math.min(0.62, 3.6 / slots);
+  const vBase = -1.9;
   return (
     <group position={[0, vert ? -0.4 : 0.2, 0]}>
-      <Label text={s.title} position={[0, vert ? 2.3 : 1.05, 0]} size={0.24} color="#334155" />
+      <Label text={s.title} position={[0, vert ? vBase + slots * vh + 0.4 : 1.05, 0]} size={0.24} color="#334155" />
       {vert ? (
-        <mesh position={[0, (slots * vh) / 2 - 1.6, -0.4]}><boxGeometry args={[2.8, slots * vh + 0.2, 0.08]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
+        <mesh position={[0, (slots * vh) / 2 + vBase, -0.4]}><boxGeometry args={[2.8, slots * vh + 0.2, 0.08]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
       ) : (
         <mesh position={[0, -0.55, 0]}><boxGeometry args={[len + 0.3, 0.12, 1.1]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
       )}
@@ -146,11 +154,11 @@ function Stack({ s }: { s: Extract<Scene, { type: 'stack' }> }) {
         const land = ease(seg(t, 0.4 + (k / n) * 5.6, 0.9 + (k / n) * 5.6));
         const color = it.color ?? PALETTE[k % PALETTE.length];
         if (vert) {
-          const y = -1.6 + vh / 2 + i * vh;
-          return <Box key={k} position={out ? [-3.4, -1.8 + (k % 3) * 0.1, 0.4] : [0, lerp(2.2, y, land), 0]} w={2.6} h={vh - 0.05} color={color} label={it.label} size={0.18} opacity={out ? 0.35 : 1} d={0.6} />;
+          const y = vBase + vh / 2 + i * vh;
+          return <Box key={k} position={out ? [-2.9, -1.9, 0.4] : [0, lerp(2.2, y, land), 0]} w={2.6} h={vh - 0.05} color={color} label={it.label} size={0.18} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.6} />;
         }
         const x = -len / 2 + w / 2 + i * (w + gap);
-        return <Box key={k} position={out ? [-3.6 + (k % 3) * 0.25, -1.7 - (k % 3) * 0.1, 0.5] : [x, lerp(2.2, 0, land), 0]} w={w} h={0.85} color={color} label={it.label} size={w < 1.2 ? 0.16 : 0.2} opacity={out ? 0.35 : 1} d={0.7} />;
+        return <Box key={k} position={out ? [-3.3, -1.7, 0.5] : [x, lerp(2.2, 0, land), 0]} w={w} h={0.85} color={color} label={it.label} size={w < 1.2 ? 0.16 : 0.2} opacity={out ? (k === first - 1 ? 0.4 : 0) : 1} d={0.7} />;
       })}
       {first > 0 && <Label text="oldest pushed out" position={[-1.2, vert ? -2.1 : -1.7, 0.5]} size={0.2} color="#b91c1c" />}
     </group>
@@ -280,7 +288,7 @@ function ArrayScene({ s }: { s: Extract<Scene, { type: 'array' }> }) {
         if (live && (slot === live[0] || slot === live[1])) {
           const other = slot === live[0] ? live[1] : live[0];
           x = lerp(x0 + slot * cell, x0 + other * cell, f);
-          lift = Math.sin(f * Math.PI) * (slot === live[0] ? 0.7 : -0.7);
+          lift = Math.sin(f * Math.PI) * (slot === live[0] ? 1 : -1) * cell * 1.15;
         }
         const hi = s.highlight?.includes(slot);
         return <Box key={vi} position={[x, lift, 0]} w={cell - 0.08} h={cell - 0.08} color={hi && t > 1 ? '#86efac' : '#e0e7ff'} label={String(v)} size={Math.min(0.32, cell * 0.36)} opacity={appear(t, vi, 0.06)} d={cell - 0.08} />;
@@ -326,6 +334,7 @@ function Tree({ s }: { s: Extract<Scene, { type: 'tree' }> }) {
   const maxD = Math.max(0, ...depthOf.values());
   const sx = Math.min(1.4, 8.4 / Math.max(1, leaf - 1 || 1));
   const sy = Math.min(1.2, 4.2 / Math.max(1, maxD));
+  const nodeR = Math.min(0.34, sx * 0.4, sy * 0.4);
   const P = (id: string): V3 => { const p = pos.get(id)!; return [(p[0] - (leaf - 1) / 2) * sx, 2 + p[1] * sy, 0]; };
   const path = s.path ?? [];
   const lit = Math.floor(seg(t, 1.5, 6.5) * path.length + (t > 1.5 ? 0.999 : 0));
@@ -340,8 +349,8 @@ function Tree({ s }: { s: Extract<Scene, { type: 'tree' }> }) {
         const p = P(n.id);
         return (
           <group key={n.id} position={p} scale={0.5 + 0.5 * appear(t, depthOf.get(n.id) ?? k, 0.3)}>
-            <mesh><sphereGeometry args={[0.34, 24, 24]} /><meshStandardMaterial color={on.has(n.id) ? '#22c55e' : '#c7d2fe'} emissive={on.has(n.id) ? '#22c55e' : '#000'} emissiveIntensity={on.has(n.id) ? 0.35 : 0} /></mesh>
-            <Text font={FONT} position={[0, 0, 0.36]} fontSize={0.24} color={INK} anchorX="center" anchorY="middle">{n.label}</Text>
+            <mesh><sphereGeometry args={[nodeR, 24, 24]} /><meshStandardMaterial color={on.has(n.id) ? '#22c55e' : '#c7d2fe'} emissive={on.has(n.id) ? '#22c55e' : '#000'} emissiveIntensity={on.has(n.id) ? 0.35 : 0} /></mesh>
+            <Text font={FONT} position={[0, 0, nodeR + 0.02]} fontSize={nodeR * 0.72} color={INK} anchorX="center" anchorY="middle">{n.label}</Text>
           </group>
         );
       })}

@@ -111,9 +111,9 @@ function FillA() {
       {Array.from({ length: n }, (_, k) => {
         const out = k < first;
         const x = -TRAY / 2 + W / 2 + (k - first) * (W + 0.05);
-        return <Block key={k} x={out ? -3.2 + (k % 3) * 0.3 : x} y={out ? -1.8 : 0} z={out ? 0.6 + k * 0.05 : 0} w={W} color={k === 0 ? '#fca5a5' : '#f9a8d4'} text={k === 0 ? 'window seat' : `message ${k + 1}`} opacity={out ? 0.5 : 1} textSize={0.19} />;
+        return <Block key={k} x={out ? -3.7 + k * 1.55 : x} y={out ? -1.8 : 0} z={out ? 0.6 : 0} w={W} color={k === 0 ? '#fca5a5' : '#f9a8d4'} text={k === 0 ? 'window seat' : `message ${k + 1}`} opacity={out ? 0.5 : 1} textSize={0.19} />;
       })}
-      {first > 0 && <Label position={[1.3, -1.8, 0.6]} size={0.23} color="#b91c1c">← the preference was pushed out</Label>}
+      {first > 0 && <Label position={[2.6, -1.8, 0.6]} size={0.21} color="#b91c1c">← pushed out</Label>}
     </group>
   );
 }
@@ -286,7 +286,7 @@ function StoreB() {
         </group>
       )}
       {t > 2.4 && ['user: riya', 'type: preference', 'date: 2 Dec', 'source: chat'].map((m, k) => (
-        <Card key={m} from={[-0.4, 1.4, 0.2]} to={[-0.4 + (k % 2) * 1.9 - 0.95, 1.6 - Math.floor(k / 2) * 0.6 + 0.5, 0.2]} p={seg(t, 2.4 + k * 0.25, 3.2 + k * 0.25)} text={m} color="#e0f2fe" w={1.7} h={0.42} size={0.16} />
+        <Card key={m} from={[-0.4, 1.4, 0.2]} to={[-0.4 + (k % 2) * 1.9 - 0.95, 1.6 - Math.floor(k / 2) * 0.6 + 0.5, 0.2]} p={seg(t, 2.4 + k * 0.45, 3.0 + k * 0.45)} text={m} color="#e0f2fe" w={1.7} h={0.42} size={0.16} />
       ))}
       <Store position={[3.2, 0, 0]} label="memory store" glow={seg(t, 4.2, 5)} />
       {t > 4.2 && <Label position={[0.8, -1.7, 0.3]} size={0.22} color="#475569">text + vector + tags are saved together</Label>}
