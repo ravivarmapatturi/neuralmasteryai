@@ -143,6 +143,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
   const tall = gapY - 0.3 >= nh + 0.55; // room for a symbol on top of each plate
   const symH = tall ? Math.min(nh + 0.95, gapY - 0.3) : nh;
   const visited = new Set(p.slice(0, Math.min(p.length, Math.floor(go) + 1 + (go >= hops ? 1 : 0))));
+  const pkt: [number, number] | null = a && b && go > 0 && go < hops ? [lerp(a.x, b.x, f), lerp(a.y, b.y, f) + 0.62 + Math.sin(f * Math.PI) * 0.3] : null;
   return (
     <group>
       {s.edges.map(([from, to, label], k) => {
@@ -153,7 +154,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
         return (
           <group key={k}>
             <QuadraticBezierLine start={[A.x, A.y, 0]} end={[B.x, B.y, 0]} mid={mid} color="#94a3b8" lineWidth={2} transparent opacity={o} />
-            {label && o > 0.8 && <Label text={label} position={[mid[0], mid[1] + 0.05, 0.3]} size={0.16} color="#475569" />}
+            {label && o > 0.8 && !(pkt && Math.hypot(pkt[0] - mid[0], pkt[1] - mid[1]) < 1.3) && <Label text={label} position={[mid[0], mid[1] + 0.05, 0.3]} size={0.16} color="#475569" />}
           </group>
         );
       })}
