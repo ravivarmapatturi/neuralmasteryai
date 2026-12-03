@@ -1,0 +1,173 @@
+{
+ "slug": "sp-voice-assistant",
+ "title": "A voice assistant",
+ "summary": "Build an end-to-end voice assistant: VAD end-of-speech detection, STT transcription, voice-tuned LLM prompting, TTS synthesis, stage-by-stage timing, and sentence streaming.",
+ "minutes": 8,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 6,
+ "steps": [
+  {
+   "title": "Three models chained inside one spoken turn",
+   "body": "You ask out loud: \"What is the weather in Tokyo tomorrow?\" and expect a quick spoken reply: \"Tokyo will be sunny with a high of 22 degrees.\" Under the hood, a voice assistant links three separate AI stages.\n\nFirst, Speech-to-Text (STT) turns 16 kHz microphone audio into text. Second, an LLM generates a short reply. Third, Text-to-Speech (TTS) turns that text back into playable audio.",
+   "takeaway": "A voice assistant chains Speech-to-Text, an LLM, and Text-to-Speech in real time.",
+   "captions": [
+    "Microphone captures your spoken Tokyo weather question.",
+    "STT transcribes audio into text for the LLM.",
+    "LLM reply flows into TTS to synthesize spoken audio."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Mic (16kHz)", "sub": "Tokyo weather?" },
+     { "label": "STT (Whisper)", "sub": "Audio -> text" },
+     { "label": "LLM Reply", "sub": "Sunny, high 22C" },
+     { "label": "TTS Speaker", "sub": "Text -> audio out" }
+    ],
+    "packet": "turn"
+   }
+  },
+  {
+   "title": "Detect end-of-speech with VAD before calling STT",
+   "body": "How does the assistant know you finished speaking without waiting for you to press Stop? A tiny Voice Activity Detection (VAD) model checks every 30 ms audio frame for speech vs silence.\n\nOnce VAD sees 300 ms of continuous silence after active speech frames ([\"spch\", \"spch\", \"spch\", \"sil1\", \"sil2\", \"END\"]), it slices the audio clip and fires STT. Too short cuts users off mid-breath; too long adds dead air!",
+   "takeaway": "VAD watches 30 ms audio frames and triggers transcription after a tuned silence window (~300 ms).",
+   "captions": [
+    "VAD classifies each incoming audio frame as speech or silence.",
+    "Brief pauses stay open; 300 ms silence triggers END.",
+    "Only speech segments ship to STT, saving compute and latency."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["spch", "spch", "spch", "sil1", "sil2", "END"],
+    "highlight": [5],
+    "pointers": [
+     { "name": "VAD frame", "path": [0, 1, 2, 3, 4, 5] }
+    ]
+   }
+  },
+  {
+   "title": "Keep the LLM prompt tuned for spoken answers",
+   "body": "A prompt built for chat text feels painfully unnatural when read aloud: nobody wants to hear \"Asterisk bold bullet point one: asterisk\" or sit through three long paragraphs!\n\nKeep the system prompt short (~80 tokens) and explicit: answer in 1-2 plain spoken sentences, avoid markdown symbols, spell out units clearly (\"22 degrees\" not \"22C\"), and front-load the direct answer so audio starts fast.",
+   "takeaway": "Short voice prompts instruct the LLM to speak in 1-2 plain sentences free of markdown or bullet lists.",
+   "captions": [
+    "Default chat prompts produce bullet points and markdown symbols.",
+    "Voice prompts keep replies concise: 1-2 natural sentences.",
+    "Shorter prompts also cut LLM time-to-first-token sharply."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Chat Text Prompt",
+     "tone": "bad",
+     "items": [
+      "600-token verbose instructions",
+      "Reads **bold** and bullet lists",
+      "Takes 10+ seconds to listen to"
+     ]
+    },
+    "right": {
+     "title": "Voice-Tuned Prompt",
+     "tone": "good",
+     "items": [
+      "Short ~80-token system prompt",
+      "1-2 plain spoken sentences",
+      "Zero markdown, URLs, or tables"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Turn reply text into a natural 24 kHz waveform",
+   "body": "Once text arrives from the LLM (\"Tokyo will be sunny, high 22 degrees.\"), the TTS model runs a fast multi-stage synthesis stack. First it normalizes numbers and punctuation into phonetic units and predicts duration and pitch (prosody).\n\nNext, an acoustic model generates compressed audio frames or mel spectrograms, and a neural vocoder turns them into a smooth 24 kHz waveform for your speaker.",
+   "takeaway": "TTS expands normalized text into phonemes, prosody timing, acoustic frames, and a 24 kHz waveform.",
+   "captions": [
+    "Normalize '22' into spoken words and map to phonemes.",
+    "Predict natural pauses, emphasis, and pitch contours.",
+    "Neural vocoder renders smooth 24 kHz audio for playback."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Plain Spoken Text", "sub": "High twenty-two degrees." },
+     { "label": "Text Norm + Phonemes", "sub": "Pronunciation & rhythm" },
+     { "label": "Acoustic / Mel Generator", "sub": "Tone & prosody frames" },
+     { "label": "Neural Vocoder (24 kHz)", "sub": "Playable PCM audio" }
+    ],
+    "packet": "wav",
+    "roundtrip": false
+   }
+  },
+  {
+   "title": "Measure stage-by-stage time to first audio (TTFA)",
+   "body": "If you wait for each stage to finish 100% before starting the next, total Time to First Audio (TTFA) adds every single delay end to end! Look at an illustrative sequential timing breakdown for our Tokyo query:\n\nVAD wait = 300 ms + STT = 280 ms + full LLM = 950 ms + full TTS = 420 ms -> 1,950 ms total! Almost two full seconds of awkward silence before the user hears the very first syllable.",
+   "takeaway": "Waiting for full LLM and full TTS completion adds every stage's delay into nearly 2 seconds of silence.",
+   "captions": [
+    "Illustrative stage delays measured in sequential mode.",
+    "Waiting for the full LLM reply alone costs ~950 ms.",
+    "Total Time to First Audio hits 1,950 ms—nearly 2 seconds!"
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Sequential Stage Latency (ms, Illustrative)",
+    "unit": " ms",
+    "bars": [
+     { "label": "VAD", "value": 300 },
+     { "label": "STT", "value": 280 },
+     { "label": "LLM Full", "value": 950 },
+     { "label": "TTS Full", "value": 420 },
+     { "label": "Total TTFA", "value": 1950, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Stream LLM tokens into TTS sentence by sentence",
+   "body": "How do real voice assistants feel snappy under 800 ms? Do not wait for the entire LLM reply! Stream tokens from the LLM as they arrive. The instant the first short clause or sentence finishes (\"Tokyo will be sunny,\" at ~240 ms), flush it immediately to streaming TTS (~180 ms) while the LLM keeps generating sentence 2 concurrently.\n\nPlayback begins on Chunk 1 right while Chunk 2 is still being generated and synthesized.",
+   "takeaway": "Streaming sentence 1 straight from LLM tokens into TTS overlaps generation and speech synthesis.",
+   "captions": [
+    "STT finishes at ~280 ms and starts streaming LLM tokens.",
+    "As soon as sentence 1 ends, TTS synthesizes audio immediately.",
+    "Speaker plays sentence 1 while the LLM writes sentence 2."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "mic", "label": "VAD End (300ms)", "x": -3.3, "y": 0.0, "sub": "User pauses" },
+     { "id": "stt", "label": "STT (280ms)", "x": -1.2, "y": 0.0, "sub": "Transcript ready" },
+     { "id": "llm", "label": "LLM Stream", "x": 1.0, "y": 1.1, "sub": "Sent 1 (240ms)" },
+     { "id": "tts", "label": "TTS Chunk 1", "x": 1.0, "y": -1.1, "sub": "Synth (180ms)" },
+     { "id": "spk", "label": "Speaker Out", "x": 3.3, "y": 0.0, "sub": "Plays ~700ms!" }
+    ],
+    "edges": [
+     ["mic", "stt"],
+     ["stt", "llm", "text"],
+     ["llm", "tts", "clause 1"],
+     ["tts", "spk", "audio 1"]
+    ],
+    "path": ["mic", "stt", "llm", "tts", "spk"],
+    "packet": "chunk"
+   }
+  },
+  {
+   "title": "Streaming cuts perceived wait nearly 3x",
+   "body": "Compare the user's wait side by side on our Tokyo weather question. Sequential mode locks the pipeline for 1,950 ms waiting on full generation and full synthesis before emitting one sound.\n\nBy logging timestamps at every boundary and streaming sentence chunks from LLM straight into TTS, Time to First Audio drops from 1,950 ms down to ~700 ms (300 ms VAD + 280 ms STT + first clause + first audio chunk)—turning a sluggish demo into a natural conversation.",
+   "takeaway": "Instrumenting each stage shows streaming cuts Time to First Audio from ~1,950 ms down to ~700 ms.",
+   "captions": [
+    "Illustrative TTFA comparison on the Tokyo weather turn.",
+    "Sequential mode holds the user silent for 1,950 ms.",
+    "Sentence-level streaming starts speaking around 700 ms."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Time to First Audio (ms, Illustrative)",
+    "unit": " ms",
+    "bars": [
+     { "label": "Sequential", "value": 1950 },
+     { "label": "Streaming", "value": 700, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

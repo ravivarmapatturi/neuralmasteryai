@@ -1,0 +1,199 @@
+{
+ "slug": "sp-micrograd",
+ "title": "Build micrograd from scratch",
+ "summary": "Build a tiny autograd engine step by step: Value nodes, forward computation, local gradients, topological backprop, finite-difference checks, and SGD updates.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "01",
+ "moduleTitle": "Build from Scratch",
+ "moduleSummary": "Build core ML systems yourself, one small piece at a time.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why numbers need to remember their history",
+   "body": "Suppose you train a tiny delivery-time scorer that predicts y_hat = ReLU(w * x + b) from distance x = 2.0, weight w = 3.0, and bias b = -4.0. If you change w slightly, how much does the squared error (y_hat - 3.0)^2 move?\n\nWriting one custom derivative formula by hand breaks as soon as a network grows to fifty layers. Instead, micrograd wraps each number in a Value object that stores four fields: its scalar data, its gradient grad, the child Values that made it, and the operation (+, *, or ReLU).",
+   "takeaway": "A Value wrapper records every calculation as a graph so gradients can flow backward automatically.",
+   "captions": [
+    "Hand-written calculus breaks when models stack many layers.",
+    "A Value box stores data, grad, parents, and its math op.",
+    "Every +, *, or ReLU call wires a computation graph behind the scenes."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Plain Python Floats",
+     "tone": "warn",
+     "items": [
+      "Holds only one number",
+      "Forgets which op created it",
+      "Needs manual calculus formulas"
+     ]
+    },
+    "right": {
+     "title": "micrograd Value",
+     "tone": "good",
+     "items": [
+      "Stores data and grad = 0.0",
+      "Remembers child inputs and op",
+      "Runs chain rule automatically"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Step 1: wire the graph in the forward pass",
+   "body": "Watch our running example run forward from leaves to loss. First, multiply weight w = 3.0 by input x = 2.0 to get p = 6.0. Next, add bias b = -4.0 to get z = 2.0, then pass through ReLU(2.0) = max(0, 2.0) = 2.0 to produce prediction a = 2.0.\n\nOur true target is y = 3.0, so the squared error loss is L = (a - y)^2 = (2.0 - 3.0)^2 = 1.0. Every operation creates a new Value node pointing back to the inputs that produced it, forming a tree rooted at L.",
+   "takeaway": "The forward pass computes each node's numeric value while linking every child to its result.",
+   "captions": [
+    "Leaves hold w = 3, x = 2, b = -4, and target y = 3.",
+    "Forward values flow upward: p = 6, z = 2, a = 2.",
+    "Loss node L lands at (2 - 3)^2 = 1.0."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "L", "label": "L:1" },
+     { "id": "a", "label": "a:2", "parent": "L" },
+     { "id": "y", "label": "y:3", "parent": "L" },
+     { "id": "z", "label": "z:2", "parent": "a" },
+     { "id": "p", "label": "p:6", "parent": "z" },
+     { "id": "b", "label": "b:-4", "parent": "z" },
+     { "id": "w", "label": "w:3", "parent": "p" },
+     { "id": "x", "label": "x:2", "parent": "p" }
+    ],
+    "path": ["w", "p", "z", "a", "L"]
+   }
+  },
+  {
+   "title": "Step 2: start backprop at the loss gradient",
+   "body": "Before anything can flow backward, we seed the final node: how fast does L change with respect to L itself? Always dL/dL = 1.0. Every other node starts with grad = 0.0 so repeated paths can safely accumulate into it.\n\nNow take one step back from L = (a - y)^2. Using the power rule, dL/da = 2 * (a - y) = 2 * (2.0 - 3.0) = -2.0. That minus sign tells a useful story: increasing prediction a nudges the squared loss down.",
+   "takeaway": "Backpropagation starts by setting L.grad = 1.0 and computing dL/da at the loss node.",
+   "captions": [
+    "Seed the end of the graph with L.grad = 1.0.",
+    "Power rule on (a - y)^2 gives 2 * (2.0 - 3.0) = -2.0.",
+    "Negative gradient means raising a will shrink the loss."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Pred a = 2.0", "sub": "Target y = 3.0" },
+     { "label": "Error = -1.0", "sub": "dL/da = 2*(a-y)" },
+     { "label": "Loss L = 1.0", "sub": "Seed L.grad = 1.0" }
+    ],
+    "packet": "forward",
+    "returnPacket": "grad -2"
+   }
+  },
+  {
+   "title": "Step 3: local rules for +, *, and ReLU",
+   "body": "Each micrograd node knows only one tiny local derivative. At a = ReLU(z), since z = 2.0 > 0, the gate stays open (local slope 1.0), so z.grad = -2.0 * 1.0 = -2.0. If z were negative, ReLU would multiply by 0 and block the gradient.\n\nNext, z = p + b simply copies the incoming gradient to both inputs: p.grad = -2.0 and b.grad = -2.0. Finally, p = w * x swaps the partner's value: w.grad = p.grad * x = -2.0 * 2.0 = -4.0, while x.grad = -2.0 * 3.0 = -6.0.",
+   "takeaway": "Addition routes gradients unchanged, multiplication scales by the other input, and ReLU gates on z > 0.",
+   "captions": [
+    "ReLU passes -2.0 straight to z because 2.0 > 0.",
+    "Addition copies -2.0 equally to both p and b.",
+    "Multiplication routes -2 * x = -4.0 to weight w."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "w", "label": "w = 3.0", "x": -3.2, "y": 1.2, "sub": "grad = -4.0" },
+     { "id": "x", "label": "x = 2.0", "x": -3.2, "y": -1.2, "sub": "grad = -6.0" },
+     { "id": "p", "label": "p = w * x", "x": -1.1, "y": 0.6, "sub": "val 6, grad -2" },
+     { "id": "b", "label": "b = -4.0", "x": -1.1, "y": -1.3, "sub": "grad = -2.0" },
+     { "id": "z", "label": "z = p + b", "x": 1.1, "y": 0.0, "sub": "val 2, grad -2" },
+     { "id": "a", "label": "a = ReLU(z)", "x": 3.3, "y": 0.0, "sub": "val 2, grad -2" }
+    ],
+    "edges": [
+     ["w", "p", "* x=2"],
+     ["x", "p", "* w=3"],
+     ["p", "z", "* 1"],
+     ["b", "z", "* 1"],
+     ["z", "a", "gate=1"]
+    ],
+    "path": ["a", "z", "p", "w"],
+    "packet": "dL"
+   }
+  },
+  {
+   "title": "Step 4: topological order runs backward once",
+   "body": "Why can we not call _backward() in any random order? Suppose node w feeds two branches in a larger network. If you compute w's earlier inputs before both downstream branches finish adding into w.grad, half the gradient gets missed!\n\nRunning a depth-first topological sort places every child strictly before its parent: [w, x, b, p, z, a, L]. Walking that list in reverse guarantees every node receives all downstream gradients via += before passing its own back.",
+   "takeaway": "Reverse topological order ensures every downstream branch adds to node.grad before it fires.",
+   "captions": [
+    "Topological sort orders inputs before outputs: w, x, b, p, z, a, L.",
+    "backward() walks the list from L down to w.",
+    "Using += instead of = accumulates shared-node gradients."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["w", "x", "b", "p", "z", "a", "L"],
+    "highlight": [0, 2],
+    "pointers": [
+     { "name": "backward", "path": [6, 5, 4, 3, 2, 1, 0] }
+    ]
+   }
+  },
+  {
+   "title": "Step 5: check autograd with finite differences",
+   "body": "How do you prove your Value backward pass has zero sign or chain-rule bugs? Test it against plain numerical differentiation! Nudge w up and down by h = 0.001, run two forward passes, and measure (L(w + h) - L(w - h)) / (2 * h).\n\nFor our example, L(3.001) = 0.996004 and L(2.999) = 1.004004, giving (0.996004 - 1.004004) / 0.002 = -4.000. That matches w.grad = -4.0 from micrograd to the last decimal, and b.grad = -2.0 matches too.",
+   "takeaway": "Central finite differences verify analytic autograd gradients in two extra forward passes.",
+   "captions": [
+    "Nudge w by +-0.001 and measure how L shifts.",
+    "Autograd |dL/dw| = 4.0 matches the numerical check 4.0.",
+    "Autograd |dL/db| = 2.0 matches its numerical check 2.0."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Gradient Magnitude Check (|dL/dparam|)",
+    "bars": [
+     { "label": "w autograd", "value": 4.0, "highlight": true },
+     { "label": "w num check", "value": 4.0 },
+     { "label": "b autograd", "value": 2.0, "highlight": true },
+     { "label": "b num check", "value": 2.0 }
+    ]
+   }
+  },
+  {
+   "title": "Step 6: scale up to a dense layer and softmax",
+   "body": "Once scalar Value nodes work, building a neural network layer means wiring many neurons in parallel. Each neuron takes an input vector x, computes sum(wi * xi) + b, and applies an activation such as ReLU or tanh.\n\nFor multi-class classification, raw scores (logits) enter softmax to turn into probabilities that sum to 1.0. Because micrograd tracks every add, multiply, and exp in the graph, the same reverse topological loop computes gradients across the whole layer and softmax at once.",
+   "takeaway": "Full layers and softmax losses are just larger graphs built out of the same scalar Value nodes.",
+   "captions": [
+    "Inputs flow down through linear weights, ReLU, and softmax.",
+    "Forward pass computes class probabilities and loss at the bottom.",
+    "Backward pass returns gradients to every weight in the stack."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Input Features [x1, x2]", "sub": "Batch vector" },
+     { "label": "Dense Layer (W * x + b)", "sub": "Dot products per neuron" },
+     { "label": "ReLU Activation", "sub": "Zeroes negative slopes" },
+     { "label": "Softmax + Loss", "sub": "Probabilities summing to 1" }
+    ],
+    "packet": "signal",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Step 7: update weights with SGD and drop the loss",
+   "body": "Gradients tell us which way raises the loss, so stochastic gradient descent (SGD) steps in the opposite direction: param -= lr * param.grad. Set learning rate lr = 0.05 on our neuron.\n\nStep 1 updates w = 3.0 - 0.05 * (-4.0) = 3.2 and b = -4.0 - 0.05 * (-2.0) = -3.9, giving z = 2.5 and cutting loss from 1.00 to 0.25. Repeating forward, zero_grad(), backward(), and SGD drops loss to 0.06, 0.02, and 0.004. Never forget zero_grad() before each step so old gradients do not pile up!",
+   "takeaway": "Repeatedly zero gradients, run backward, and step param -= lr * grad to drive loss toward zero.",
+   "captions": [
+    "Step 0 starts at loss 1.00 before any weight update.",
+    "Each lr = 0.05 SGD step shrinks squared loss fourfold.",
+    "Four updates push loss down from 1.00 to 0.004."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "MSE Loss Across SGD Steps (lr = 0.05)",
+    "bars": [
+     { "label": "Step 0", "value": 1.0 },
+     { "label": "Step 1", "value": 0.25 },
+     { "label": "Step 2", "value": 0.063 },
+     { "label": "Step 3", "value": 0.016 },
+     { "label": "Step 4", "value": 0.004, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

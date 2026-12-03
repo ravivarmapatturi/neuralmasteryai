@@ -1,0 +1,199 @@
+{
+ "slug": "sp-agent-with-tools",
+ "title": "An agent that uses real tools",
+ "summary": "Build a safe CLI tool-using agent: JSON tool schemas, argument validation, the ReAct loop, non-crashing error recovery, step budgets, context trimming, and 10-task evals.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Turn an LLM from text generator into tool caller",
+   "body": "Ask a bare chat model \"Check Q3 sales in reports/q3.csv and add 8% tax\" and it cannot read your local files or guarantee exact math. Instead of answering straight away, give the model a loop.\n\nYour app sends the prompt plus tool definitions, parses the model's requested tool call, executes the real code on your machine, appends the observation back into messages, and repeats until the model emits a final text answer.",
+   "takeaway": "An agent works in a loop: the model requests a tool call, your app runs it, and feeds the result back.",
+   "captions": [
+    "Model receives user goal plus available tool descriptions.",
+    "Your runtime executes the requested tool, never the model.",
+    "Tool output enters history so the model picks the next move."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Task: Q3 + 8%", "sub": "User goal" },
+     { "label": "Model Call", "sub": "Emits tool JSON" },
+     { "label": "Run Tool", "sub": "App executes code" },
+     { "label": "Feed Result", "sub": "Loop or finish" }
+    ],
+    "packet": "step",
+    "returnPacket": "obs"
+   }
+  },
+  {
+   "title": "Define three tools with strict JSON schemas",
+   "body": "Start with three well-scoped tools: search_files(pattern), calc(expression), and fx_api(base, target). Give each one a strict JSON Schema naming required keys, field types, and allowed ranges.\n\nWhy be strict? Without schemas, models invent parameter names like query instead of pattern or wrap JSON in chatty prose that breaks json.loads(). Clear schemas stop bad arguments before code ever runs.",
+   "takeaway": "Strict JSON schemas pin down exact tool names and argument types before any action executes.",
+   "captions": [
+    "Loose prompts invite invented field names and invalid JSON.",
+    "Typed JSON schemas enforce required keys and safe types.",
+    "Three clean tools keep the action surface easy to test."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Loose Text Prompt",
+     "tone": "bad",
+     "items": [
+      "Invents random argument keys",
+      "Breaks parsers on chatty prose",
+      "No type or path guardrails"
+     ]
+    },
+    "right": {
+     "title": "JSON Schema Contract",
+     "tone": "good",
+     "items": [
+      "search_files(pattern: str)",
+      "calc(expr: str) safe math only",
+      "fx_api(from: str, to: str)"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Parse and validate calls before dispatching",
+   "body": "Treat model tool output like untrusted user input. Pass every response through a four-stage gate: extract valid JSON, verify the tool name exists in your allowlist, check argument types and path bounds (rejecting \"../etc/passwd\" or code injection in calc), and dispatch safely.\n\nIf validation rejects a call, do not crash the process—turn that exact rejection message into a structured tool error for the model.",
+   "takeaway": "Layered parsing, allowlist checks, and argument validation prevent crashes and unsafe calls.",
+   "captions": [
+    "Extract and repair JSON before checking the tool allowlist.",
+    "Validate argument types and sandbox paths inside reports/.",
+    "Only clean, validated calls reach real tool dispatch."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "1. Parse Model Output JSON", "sub": "Catch syntax errors safely" },
+     { "label": "2. Allowlist Tool Check", "sub": "search_files | calc | fx_api" },
+     { "label": "3. Schema & Sandbox Bounds", "sub": "Types + path inside reports/" },
+     { "label": "4. Safe Dispatch", "sub": "Run with timeout" }
+    ],
+    "packet": "call",
+    "roundtrip": false
+   }
+  },
+  {
+   "title": "Trace the ReAct loop across two real tools",
+   "body": "Watch our Q3 sales task run end to end. Turn 1: model calls search_files(\"q3*.csv\") and observes \"reports/q3.csv: total=1200\". Turn 2: model cannot trust mental arithmetic, so it calls calc(\"1200 * 1.08\") and observes \"1296.0\".\n\nTurn 3: seeing both numbers verified in context, the model stops calling tools and replies clearly: \"Q3 sales in reports/q3.csv are $1,200, or $1,296 after 8% tax.\"",
+   "takeaway": "Each tool observation steers the next decision until the model has everything needed to answer.",
+   "captions": [
+    "Step 1 calls search_files and finds $1,200 in reports/q3.csv.",
+    "Step 2 passes 1200 * 1.08 to calc and gets 1296.",
+    "Step 3 ends the loop with a grounded final reply."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "task", "label": "Task: Q3 + 8%", "x": -3.3, "y": 0.0, "sub": "Start loop" },
+     { "id": "s1", "label": "1. search_files", "x": -1.1, "y": 1.2, "sub": "q3*.csv" },
+     { "id": "o1", "label": "Obs: $1,200", "x": 1.1, "y": 1.2, "sub": "reports/q3.csv" },
+     { "id": "s2", "label": "2. calc(1200*1.08)", "x": 1.1, "y": -1.2, "sub": "Exact tax math" },
+     { "id": "o2", "label": "Obs: 1296.0", "x": -1.1, "y": -1.2, "sub": "Verified result" },
+     { "id": "done", "label": "Final: $1,296", "x": 3.3, "y": 0.0, "sub": "Loop exits" }
+    ],
+    "edges": [
+     ["task", "s1"],
+     ["s1", "o1"],
+     ["o1", "s2"],
+     ["s2", "o2"],
+     ["o2", "done"]
+    ],
+    "path": ["task", "s1", "o1", "s2", "o2", "done"],
+    "packet": "loop"
+   }
+  },
+  {
+   "title": "Return tool errors to the model instead of crashing",
+   "body": "Real tools fail constantly: typos in filenames, API rate limits, or division by zero. Suppose the model guesses reports/Q3_final.csv and hits FileNotFoundError.\n\nNever raise an unhandled exception! Catch the error, wrap {\"error\": \"File not found; try search_files\"} as the tool observation, and let the next model turn self-correct by calling search_files(\"*q3*\").",
+   "takeaway": "Returning errors as tool observations lets the model self-correct instead of crashing the run.",
+   "captions": [
+    "Bad path reports/Q3_final.csv fails inside the dispatcher.",
+    "Runtime returns a clear error hint as a normal observation.",
+    "Next turn, the model recovers by calling search_files."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Bad File Guess", "sub": "Q3_final.csv" },
+     { "label": "Catch Error", "sub": "Do not crash!" },
+     { "label": "Return Err Msg", "sub": "Try search_files" },
+     { "label": "Model Recovers", "sub": "Finds reports/q3.csv" }
+    ],
+    "packet": "err"
+   }
+  },
+  {
+   "title": "Enforce a 6-step budget and duplicate guard",
+   "body": "What if a broken prompt makes the model call search_files(\"q3\") over and over? Without guardrails, an infinite loop drains API credits until someone kills the process.\n\nEvery agent loop needs two circuit breakers: a hard step budget (max 6 turns on this CLI agent) and duplicate-call detection that stops or warns if the model repeats the exact same tool and arguments twice in a row.",
+   "takeaway": "A hard step cap and repeated-call detector stop infinite agent loops before they burn budget.",
+   "captions": [
+    "Every loop turn fills one slot in the 6-step budget.",
+    "Duplicate identical calls trip the loop detector early.",
+    "Hitting slot 6 exits cleanly with progress logged."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Agent Step Budget (Max 6 Turns)",
+    "vertical": true,
+    "slots": 6,
+    "items": [
+     { "label": "1: search_files" },
+     { "label": "2: obs q3.csv" },
+     { "label": "3: calc 8% tax" },
+     { "label": "4: obs 1296.0" },
+     { "label": "5: draft answer" },
+     { "label": "6: budget stop" }
+    ]
+   }
+  },
+  {
+   "title": "Trim old turns without orphaning tool results",
+   "body": "Long sessions fill the context window. If you naively chop off the oldest 3 messages, you risk deleting an assistant tool Call while leaving its orphan tool Result behind—which causes model APIs to reject the whole request!\n\nAlways keep the system prompt pinned and trim tool Call + Result pairs together as atomic units (removing Call1 + Res1 as one block).",
+   "takeaway": "Delete assistant tool-call and tool-result messages in matched pairs when trimming history.",
+   "captions": [
+    "History stores Sys, Usr, paired Calls/Results, and Ans.",
+    "Trim pointer removes Call and Res together as one unit.",
+    "Never leave an orphan tool result without its parent call."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["Sys", "Usr", "Call", "Res", "Cal2", "Re2", "Ans"],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "trim pair", "path": [2, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Log JSONL traces and benchmark 10 scripted tasks",
+   "body": "Write every prompt, tool call, argument, latency, and result to a replayable JSONL log file so you can inspect failures offline. Then run a fixed 10-task benchmark covering file lookups, math, live FX rates, and bad-argument traps.\n\nIn an illustrative 10-task CLI test suite, adding error feedback and schema guardrails lifted completion from 4/10 (40%) to 9/10 (90%) with zero crashes.",
+   "takeaway": "Replayable step logs and a fixed 10-task test suite turn agent reliability from guesswork into numbers.",
+   "captions": [
+    "Illustrative pass rate across 10 scripted CLI tasks.",
+    "Without error recovery, bad paths crashed 6 out of 10 runs.",
+    "Schemas, error hints, and budgets raised pass rate to 90%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "10-Task CLI Agent Pass Rate % (Illustrative)",
+    "unit": "%",
+    "bars": [
+     { "label": "Raw Loop", "value": 40 },
+     { "label": "+ Error Hint", "value": 70 },
+     { "label": "+ Guardrails", "value": 90, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

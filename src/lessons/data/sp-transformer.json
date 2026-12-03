@@ -1,0 +1,201 @@
+{
+ "slug": "sp-transformer",
+ "title": "Build a transformer from scratch",
+ "summary": "Trace every piece of a decoder transformer: subword tokenization, position embeddings, scaled QKV attention, causal masks, multi-head splits, RMSNorm, cross-entropy loss, and KV-cached sampling.",
+ "minutes": 10,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "01",
+ "moduleTitle": "Build from Scratch",
+ "moduleSummary": "Build core ML systems yourself, one small piece at a time.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Turn text into subword token IDs",
+   "body": "Language models work on integer IDs, not raw strings. Suppose we feed the prompt \"The cat sat on\" into a miniature transformer with model width d = 8, 2 attention heads (head size 4), and a 100-token vocabulary.\n\nInstead of splitting on spaces alone (which explodes on rare words) or individual characters (which makes sequences huge), tokenizers like BPE or WordPiece merge frequent pairs like \"c\" + \"at\" into \"cat\". Our prompt becomes 4 clean tokens ready for lookup.",
+   "takeaway": "Subword tokenizers map text into compact integer IDs without blowing up vocabulary size.",
+   "captions": [
+    "Prompt splits into four integer-indexed tokens.",
+    "Pointer scans left to right converting text into IDs.",
+    "Subwords keep common words whole and break rare ones."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["The", "cat", "sat", "on"],
+    "highlight": [1, 2],
+    "pointers": [
+     { "name": "token id", "path": [0, 1, 2, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Look up embeddings and encode token order",
+   "body": "Each token ID pulls an 8-number row from an embedding table of shape (100, 8). On its own, self-attention treats inputs like an unordered bag: \"cat chased dog\" and \"dog chased cat\" would produce the same attention scores.\n\nTo inject order, add sinusoidal position vectors or apply Rotary Position Embeddings (RoPE), which rotate Query and Key pairs by angles proportional to their index 0, 1, 2, 3. That way dot products naturally measure relative distance between tokens.",
+   "takeaway": "Embeddings turn IDs into vectors, and positional encodings let attention tell token order apart.",
+   "captions": [
+    "Four token IDs look up rows in the (100, 8) table.",
+    "Position signals or RoPE rotations inject word order.",
+    "Order-aware vectors enter the first attention block."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Token IDs", "sub": "4 integers" },
+     { "label": "Embed Table", "sub": "Lookup (4 x 8)" },
+     { "label": "+ Position / RoPE", "sub": "Rotate Q, K pairs" },
+     { "label": "Ready Vectors", "sub": "Shape (4 x 8)" }
+    ],
+    "packet": "x"
+   }
+  },
+  {
+   "title": "Score token pairs with scaled Q and K dot products",
+   "body": "Every token creates three projections: a Query (what I am looking for), a Key (what I advertise), and a Value (what I pass along). Multiply Q by K transposed to score how strongly every row token matches every column token.\n\nNext, divide every score by sqrt(d_head). With head size d_head = 4, we divide by 2.0 (in full models with d_head = 64, we divide by 8.0). Without that scaling, big dot products push softmax into near-zero gradients and stall learning.",
+   "takeaway": "Dividing Q * K^T by sqrt(d_head) keeps raw scores well-behaved before softmax.",
+   "captions": [
+    "Every token compares its Query against every Key.",
+    "Scores scale down by sqrt(4) = 2.0 so softmax stays smooth.",
+    "The 4x4 grid holds one compatibility score per pair."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["The", "cat", "sat", "on"],
+    "colLabels": ["The", "cat", "sat", "on"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.2" }, { "r": 0, "c": 1, "label": "0.3" }, { "r": 0, "c": 2, "label": "0.1" }, { "r": 0, "c": 3, "label": "0.0" },
+     { "r": 1, "c": 0, "label": "0.5" }, { "r": 1, "c": 1, "label": "1.4" }, { "r": 1, "c": 2, "label": "0.9" }, { "r": 1, "c": 3, "label": "0.2" },
+     { "r": 2, "c": 0, "label": "0.2" }, { "r": 2, "c": 1, "label": "1.6" }, { "r": 2, "c": 2, "label": "1.1" }, { "r": 2, "c": 3, "label": "0.7" },
+     { "r": 3, "c": 0, "label": "0.1" }, { "r": 3, "c": 1, "label": "0.8" }, { "r": 3, "c": 2, "label": "1.5" }, { "r": 3, "c": 3, "label": "1.0" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 0], [1, 1], [1, 2], [1, 3],
+     [2, 0], [2, 1], [2, 2], [2, 3],
+     [3, 0], [3, 1], [3, 2], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "Block future tokens with a causal mask",
+   "body": "During training, the model sees all four tokens at once and predicts the next token at every slot. If token 1 (\"cat\") could read token 2 (\"sat\"), it would cheat instead of learning language!\n\nTo prevent peeking, add -inf to every cell above the main diagonal before softmax. Because exp(-inf) = 0, \"cat\" puts 0.00 weight on \"sat\" and \"on\". Now \"sat\" blends 0.10 of \"The\", 0.56 of \"cat\", and 0.34 of itself—strictly past and present only.",
+   "takeaway": "Adding -inf above the diagonal zeros out future attention weights so prediction never cheats.",
+   "captions": [
+    "Lower triangle computes real softmax weights summing to 1.0.",
+    "Upper triangle holds -inf so exp(-inf) becomes zero.",
+    "Each token gathers Values strictly from itself and earlier words."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["The", "cat", "sat", "on"],
+    "colLabels": ["The", "cat", "sat", "on"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.00" }, { "r": 0, "c": 1, "label": "-inf" }, { "r": 0, "c": 2, "label": "-inf" }, { "r": 0, "c": 3, "label": "-inf" },
+     { "r": 1, "c": 0, "label": "0.29" }, { "r": 1, "c": 1, "label": "0.71" }, { "r": 1, "c": 2, "label": "-inf" }, { "r": 1, "c": 3, "label": "-inf" },
+     { "r": 2, "c": 0, "label": "0.10" }, { "r": 2, "c": 1, "label": "0.56" }, { "r": 2, "c": 2, "label": "0.34" }, { "r": 2, "c": 3, "label": "-inf" },
+     { "r": 3, "c": 0, "label": "0.08" }, { "r": 3, "c": 1, "label": "0.22" }, { "r": 3, "c": 2, "label": "0.44" }, { "r": 3, "c": 3, "label": "0.26" }
+    ],
+    "order": [
+     [0, 0],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "Split into parallel heads to track multiple clues",
+   "body": "One single attention head blends every relationship into one average. When processing \"The cat sat on\", we want one channel linking action to subject (\"sat\" -> \"cat\") while another links preposition to verb (\"on\" -> \"sat\").\n\nMulti-head attention slices our width d = 8 into 2 independent 4-dimensional heads that run in parallel. Afterward, concatenate both (4, 4) outputs back into width 8 and pass through output matrix Wo to mix findings.",
+   "takeaway": "Splitting d_model across heads lets the transformer track grammar, meaning, and position at once.",
+   "captions": [
+    "8-wide vectors split cleanly into two 4-wide heads.",
+    "Head 1 links action to subject; Head 2 links preposition to verb.",
+    "Concatenated results pass through projection Wo back to d = 8."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "in", "label": "Tokens (d=8)", "x": -3.3, "y": 0.0, "sub": "The cat sat on" },
+     { "id": "h1", "label": "Head 1 (d=4)", "x": -0.1, "y": 1.3, "sub": "sat -> cat" },
+     { "id": "h2", "label": "Head 2 (d=4)", "x": -0.1, "y": -1.3, "sub": "on -> sat" },
+     { "id": "out", "label": "Concat + Wo", "x": 3.2, "y": 0.0, "sub": "merged d = 8" }
+    ],
+    "edges": [
+     ["in", "h1", "slice 0..3"],
+     ["in", "h2", "slice 4..7"],
+     ["h1", "out"],
+     ["h2", "out"]
+    ],
+    "path": ["in", "h1", "out"],
+    "packet": "QKV"
+   }
+  },
+  {
+   "title": "Assemble one block with RMSNorm and residuals",
+   "body": "Now wrap attention inside a full transformer block. First apply RMSNorm, which divides each vector by its root-mean-square length without subtracting the mean—saving compute while stabilizing scale. Next run causal attention and add the original input back as a residual connection.\n\nFinally, normalize once more and run a two-layer feed-forward network (expanding width 8 -> 32 -> 8) plus a second residual add. Repeating this block stacks deeper reasoning.",
+   "takeaway": "Pre-norm RMSNorm, attention, feed-forward MLP, and residual shortcuts form one repeatable block.",
+   "captions": [
+    "Each sub-layer normalizes input first (pre-norm) and adds residuals.",
+    "Attention mixes across tokens; the MLP transforms each token alone.",
+    "Residual highways carry both activations and gradients cleanly."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Input Stream x (d=8)", "sub": "Token + position vectors" },
+     { "label": "RMSNorm -> Multi-Head Attn", "sub": "Mix context + Add x" },
+     { "label": "RMSNorm -> FFN (8->32->8)", "sub": "Per-token features + Add x" },
+     { "label": "Output Stream (d=8)", "sub": "Ready for next block" }
+    ],
+    "packet": "x",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Project to logits and score with cross-entropy",
+   "body": "At the final position (\"on\"), a linear head projects our 8-wide vector into 100 vocabulary logits, and softmax turns them into probabilities summing to 1.00. Suppose \"the\" scores 0.52, \"a\" scores 0.21, \"mat\" scores 0.14, \"top\" scores 0.08, and \"dog\" scores 0.05.\n\nCross-entropy loss takes -ln(p_target). If the true next word is \"the\", loss is -ln(0.52) = 0.65. If it were \"dog\", loss jumps to -ln(0.05) = 3.00, pushing weights hard toward the right token.",
+   "takeaway": "Softmax turns final logits into probabilities, and -ln(p_target) scores next-token accuracy.",
+   "captions": [
+    "Linear head + softmax rank every word in the 100-token vocab.",
+    "Candidate 'the' leads at 0.52 probability (loss 0.65).",
+    "Wrong predictions pay steep log penalties like 3.00 for 'dog'."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Next-Token Probabilities after 'The cat sat on'",
+    "bars": [
+     { "label": "the", "value": 0.52, "highlight": true },
+     { "label": "a", "value": 0.21 },
+     { "label": "mat", "value": 0.14 },
+     { "label": "top", "value": 0.08 },
+     { "label": "dog", "value": 0.05 }
+    ]
+   }
+  },
+  {
+   "title": "Generate faster with KV caching and sampling",
+   "body": "Once trained, generating token 5 (\"the\") should not recompute Keys and Values for \"The\", \"cat\", \"sat\", and \"on\" all over again. Store earlier K and V tensors in a KV cache so each new token only attends against cached vectors plus itself.\n\nTo choose the next word, pick greedy (always top score, safe yet repetitive) or sample after temperature scaling and top-p nucleus filtering (keep smallest set summing to p = 0.90) for fluent variety.",
+   "takeaway": "A KV cache reuses past Keys and Values during decoding while top-p sampling picks fluent next tokens.",
+   "captions": [
+    "Past tokens stay pinned inside the KV cache stack.",
+    "Token 5 ('the') computes only its own Q, K, V and appends.",
+    "Top-p sampling picks from probable tokens without repeating blindly."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "KV Cache Slots During Decode",
+    "slots": 5,
+    "items": [
+     { "label": "0: The (K,V)" },
+     { "label": "1: cat (K,V)" },
+     { "label": "2: sat (K,V)" },
+     { "label": "3: on (K,V)" },
+     { "label": "4: the (new!)" }
+    ]
+   }
+  }
+ ]
+}

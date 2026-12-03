@@ -1,0 +1,206 @@
+{
+ "slug": "sp-lora-fine-tune",
+ "title": "Fine-tune a small model with LoRA",
+ "summary": "Fine-tune an open 1B model on a narrow task with LoRA: build 600 clean examples, hold out 100 test cases, score the base floor, track loss curves, and merge weights cleanly.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "When prompting hits a limit on a 1B model",
+   "body": "Suppose you want a fast, cheap 1B-parameter open model to extract vendor, date, and total from messy invoice text as strict JSON. With prompting alone, you burn 800 tokens stuffing few-shot examples into every call—and the small 1B base model still drops brackets or invents fields.\n\nFine-tuning a small rank-8 LoRA adapter teaches the exact JSON schema straight into the weights, slashing prompt length and boosting accuracy on your narrow task.",
+   "takeaway": "LoRA fine-tuning lets a fast 1B model match strict output rules with tiny prompts.",
+   "captions": [
+    "Few-shot prompting burns tokens and still slips on schema rules.",
+    "LoRA fine-tuning bakes the invoice schema right into small adapters.",
+    "A 1B model runs cheaply at high speed once adapted."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Prompted 1B Base",
+     "tone": "warn",
+     "items": [
+      "800-tok few-shot prompt per call",
+      "Drops JSON keys on messy layouts",
+      "Slow prefill and noisy formatting"
+     ]
+    },
+    "right": {
+     "title": "LoRA 1B Adapter",
+     "tone": "good",
+     "items": [
+      "Compact 60-token task prompt",
+      "Learns exact JSON keys from data",
+      "Runs on one 16 GB consumer GPU"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Curate 600 clean examples and lock a 100-item split",
+   "body": "Fine-tuning obeys garbage-in, garbage-out. Collect 600 real invoice texts paired with verified target JSON (removing corrupted dates, missing totals, or duplicates). Before doing any training, lock 100 invoices aside as a strict held-out test set and split the rest into 450 train + 50 validation.\n\nNever inspect or train on the 100 held-out invoices! Keeping that split frozen is the only honest way to prove LoRA beat the base model.",
+   "takeaway": "Clean 600 task examples first and freeze a strict held-out test split before training.",
+   "captions": [
+    "Split 600 verified invoices before touching any weights.",
+    "500 examples train and validate the LoRA adapter.",
+    "100 held-out invoices stay locked until final scoring."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["Tr1", "Tr2", "Tr3", "Tr4", "Val", "Test"],
+    "highlight": [5],
+    "pointers": [
+     { "name": "held-out", "path": [5] }
+    ]
+   }
+  },
+  {
+   "title": "Score the base model first to set a baseline",
+   "body": "Before launching a GPU job, run the untouched 1B base model on all 100 held-out invoices. Check three concrete properties per invoice: valid JSON syntax, exact date match, and exact numeric total.\n\nOn an illustrative baseline pass, the base 1B model misses totals on half of the messy layouts (64% valid JSON, 55% date match, 48% exact total). Saving this baseline proves later whether LoRA actually helped.",
+   "takeaway": "Always score the untouched base model on your held-out test set before training.",
+   "captions": [
+    "Score the frozen 1B model across all 100 held-out invoices.",
+    "Track valid JSON, date accuracy, and exact total per invoice.",
+    "Baseline errors reveal exactly what LoRA needs to fix."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 3,
+    "rowLabels": ["Inv 1", "Inv 2", "Inv 3", "Inv 4"],
+    "colLabels": ["JSON", "Date", "Totl"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "Pass" }, { "r": 0, "c": 1, "label": "Pass" }, { "r": 0, "c": 2, "label": "Fail" },
+     { "r": 1, "c": 0, "label": "Fail" }, { "r": 1, "c": 1, "label": "Fail" }, { "r": 1, "c": 2, "label": "Fail" },
+     { "r": 2, "c": 0, "label": "Pass" }, { "r": 2, "c": 1, "label": "Fail" }, { "r": 2, "c": 2, "label": "Fail" },
+     { "r": 3, "c": 0, "label": "Pass" }, { "r": 3, "c": 1, "label": "Pass" }, { "r": 3, "c": 2, "label": "Pass" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2]
+    ]
+   }
+  },
+  {
+   "title": "Attach rank-8 LoRA adapters on frozen 1B weights",
+   "body": "Now load the 1B base model frozen (in 16-bit or 4-bit QLoRA) and inject rank r = 8, alpha = 16 LoRA adapters onto the attention projections (Q, K, V, O). Only ~0.4% of parameters (~4M out of 1B) stay trainable!\n\nMask the loss so gradients only train on the assistant's JSON output tokens, not the input invoice instructions. With lr = 2e-4 and cosine decay, training finishes comfortably on a single 16 GB GPU.",
+   "takeaway": "Training rank-8 adapters on output tokens only updates ~0.4% of weights and fits on one consumer GPU.",
+   "captions": [
+    "Base 1B weights stay frozen to preserve general language skills.",
+    "Rank-8 LoRA adapters learn task updates in ~0.4% of params.",
+    "Mask loss to score output JSON tokens rather than the prompt."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Frozen 1B Base Weights", "sub": "No gradients or Adam states" },
+     { "label": "LoRA Adapters (r=8, alpha=16)", "sub": "Q, K, V, O (~0.4% weights)" },
+     { "label": "Completion-Only Loss Mask", "sub": "Score JSON target tokens" },
+     { "label": "AdamW (lr = 2e-4)", "sub": "Fits in 16 GB VRAM" }
+    ],
+    "packet": "grad",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Track training and validation loss curves together",
+   "body": "Log training loss, validation loss, rank, and learning rate at every 100 steps. In an illustrative 3-epoch run on 450 invoices, validation loss drops cleanly from 1.85 -> 0.92 -> 0.54 -> 0.38 -> 0.35.\n\nWatch for divergence! If training loss keeps dropping to 0.05 while validation loss climbs back up from 0.35 to 0.60, your adapter is memorizing the 450 training invoices. Stop at the lowest validation checkpoint.",
+   "takeaway": "Record hyperparameters beside train and validation loss curves to stop before overfitting.",
+   "captions": [
+    "Illustrative validation loss across 400 optimizer steps.",
+    "Loss falls fast from 1.85 to 0.38 over the first 300 steps.",
+    "Flattening around 0.35 signals a good stopping checkpoint."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Validation Loss Across Steps (Illustrative)",
+    "bars": [
+     { "label": "Step 0", "value": 1.85 },
+     { "label": "Step 100", "value": 0.92 },
+     { "label": "Step 200", "value": 0.54 },
+     { "label": "Step 300", "value": 0.38 },
+     { "label": "Step 400", "value": 0.35, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Verify LoRA beats the base model on held-out invoices",
+   "body": "Now open the 100 held-out test invoices and run the exact same scorer used for the base baseline. Compare both models head to head under identical decoding settings (temperature = 0).\n\nIn this illustrative invoice benchmark, valid JSON jumped from 64% to 97% and exact total extraction rose from 48% to 89%. Without a held-out before-and-after comparison, low training loss proves nothing.",
+   "takeaway": "Evaluate both the base model and LoRA adapter on the exact same held-out test set.",
+   "captions": [
+    "Illustrative before-and-after scores on 100 held-out invoices.",
+    "Valid JSON formatting climbed from 64% to 97%.",
+    "Exact numeric total extraction jumped from 48% to 89%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Held-Out Test Accuracy % (Illustrative)",
+    "unit": "%",
+    "bars": [
+     { "label": "Base JSON", "value": 64 },
+     { "label": "LoRA JSON", "value": 97, "highlight": true },
+     { "label": "Base Total", "value": 48 },
+     { "label": "LoRA Total", "value": 89, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Merge the adapter and confirm identical outputs",
+   "body": "Do not stop right after saving adapter weights—merge W_merged = W + (alpha / r) * (B @ A) into a standalone model checkpoint and test it! Why verify after merging?\n\nBugs in scaling (forgetting alpha / r = 2.0) or mismatched 4-bit dequantization can silently shift logits. Run all 100 held-out prompts through both the adapter model and the merged model and assert matching outputs (logit diff < 1e-4).",
+   "takeaway": "Merge (alpha/r) * B @ A into base weights and verify outputs match the adapter version.",
+   "captions": [
+    "Scale B @ A by alpha/r and add into each base weight matrix.",
+    "Save one clean standalone checkpoint with no adapter files.",
+    "Re-run test prompts to confirm outputs match the adapter."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Base W", "sub": "1B weights" },
+     { "label": "+ (alpha/r)*B@A", "sub": "Scaled LoRA delta" },
+     { "label": "W_merged", "sub": "Standalone file" },
+     { "label": "Parity Check", "sub": "Matches adapter!" }
+    ],
+    "packet": "chk"
+   }
+  },
+  {
+   "title": "Ship one merged checkpoint with zero overhead",
+   "body": "Unmerged adapters require running two parallel matrix multiplications per adapted layer at serving time. By folding the learned rank-8 update directly into the base weights and verifying parity on the 100 test invoices, you ship one standard model checkpoint.\n\nAny standard inference server loads it directly at full speed with zero adapter runtime code.",
+   "takeaway": "A verified merged checkpoint delivers LoRA task accuracy at full base-model serving speed.",
+   "captions": [
+    "Unmerged serving runs two branches per layer at runtime.",
+    "Merged serving collapses into one fast matrix multiply.",
+    "Verified parity gives you full speed with 89%+ accuracy."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Unmerged Adapter",
+     "tone": "neutral",
+     "items": [
+      "Runs W*x + (a/r)*B*A*x live",
+      "Needs adapter loader in server",
+      "Great when serving 20+ tasks"
+     ]
+    },
+    "right": {
+     "title": "Merged Checkpoint",
+     "tone": "good",
+     "items": [
+      "Single W_merged * x matmul",
+      "Zero extra serving latency",
+      "Verified identical on 100 tests"
+     ]
+    }
+   }
+  }
+ ]
+}

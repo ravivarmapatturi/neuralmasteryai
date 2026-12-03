@@ -1,0 +1,198 @@
+{
+ "slug": "sp-attention-paper",
+ "title": "Attention Is All You Need",
+ "summary": "Walk through Vaswani et al. (2017): drop recurrence, add sinusoidal positions, compute scaled dot-product attention, mask future tokens, split 8 heads, and see the 28.4 BLEU jump.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why drop recurrence for parallel attention",
+   "body": "In 2017, Vaswani and colleagues asked a bold question: what if sequence models dropped recurrent loops completely? Consider translating \"I love cats\" into French \"J'aime les chats\". An RNN reads word 1, then word 2, then word 3 one step at a time, so distant words must travel across many sequential hops.\n\nA Transformer connects every token to every other token in a single hop. Because tokens no longer wait for earlier hidden states, GPUs process the entire sequence in parallel.",
+   "takeaway": "Replacing sequential recurrence with direct all-to-all attention cuts path length to O(1) hops and runs layers in parallel.",
+   "captions": [
+    "RNNs step word by word, creating a sequential bottleneck.",
+    "Transformers link every pair of words in one parallel layer.",
+    "Long sentences no longer dilute signals across dozens of steps."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Recurrent Nets (RNN)",
+     "tone": "warn",
+     "items": [
+      "Reads 1 token per time step",
+      "O(n) hops between far words",
+      "Sequential chain stalls GPUs"
+     ]
+    },
+    "right": {
+     "title": "Transformer (2017)",
+     "tone": "good",
+     "items": [
+      "Reads all tokens together",
+      "O(1) hop between any two words",
+      "Parallel matrix multiplies"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Split text into tokens and add sinusoidal positions",
+   "body": "First, split the English sentence into subword tokens: [\"I\", \"love\", \"cats\"] and map each token to a 512-dimensional vector in the Base model. Because attention treats inputs without order by default, \"I love cats\" and \"cats love I\" would look identical unless position enters the numbers.\n\nVaswani et al. added fixed sine and cosine waves of different frequencies straight onto each token embedding. Each slot gets a unique wave fingerprint that generalizes to unseen sentence lengths.",
+   "takeaway": "Fixed sine and cosine waves stamp each token's 512-d vector with its exact position in the sentence.",
+   "captions": [
+    "Source tokens map to 512-dimensional vectors.",
+    "Position waves stamp index 0, 1, and 2 onto each embedding.",
+    "Relative offsets become easy linear shifts for attention."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["I", "love", "cats"],
+    "highlight": [2],
+    "pointers": [
+     { "name": "pos wave", "path": [0, 1, 2] }
+    ]
+   }
+  },
+  {
+   "title": "Compute scaled dot-product attention (Q, K, V)",
+   "body": "Each 512-d vector projects into Queries (Q), Keys (K), and Values (V) of width d_k = 64 per head. Take dot products between every Query and every Key to measure how relevant each word is to every other word.\n\nThen divide every score by sqrt(d_k) = sqrt(64) = 8. Why scale by 8? When 64 random numbers multiply and add, dot products grow 8x wider in standard deviation. Dividing by 8 prevents huge scores from pushing softmax into flat zero-gradient tails.",
+   "takeaway": "Dividing Q * K^T by sqrt(64) = 8 stops large dot products from saturating softmax.",
+   "captions": [
+    "Queries cross Keys to fill the 3x3 similarity matrix.",
+    "Every cell divides by sqrt(64) = 8 before softmax.",
+    "'cats' scores strongly with itself and with action 'love'."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": ["I", "love", "cats"],
+    "colLabels": ["I", "love", "cats"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.1" }, { "r": 0, "c": 1, "label": "0.4" }, { "r": 0, "c": 2, "label": "0.2" },
+     { "r": 1, "c": 0, "label": "0.6" }, { "r": 1, "c": 1, "label": "1.3" }, { "r": 1, "c": 2, "label": "0.9" },
+     { "r": 2, "c": 0, "label": "0.3" }, { "r": 2, "c": 1, "label": "0.8" }, { "r": 2, "c": 2, "label": "1.7" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2]
+    ]
+   }
+  },
+  {
+   "title": "Softmax focuses attention weights on the match",
+   "body": "Now pass each row of scaled scores through softmax so the weights are positive and sum to 1.00. Suppose the French decoder is predicting \"chats\" and attends back over the encoded English words [\"I\", \"love\", \"cats\"].\n\nSoftmax sharpens the highest match: \"cats\" gets 0.75 of the attention budget, \"love\" gets 0.17 for plural verb agreement, and \"I\" gets 0.08. Multiplying those weights by the Value vectors blends mostly \"cats\" into the new representation.",
+   "takeaway": "Softmax turns scaled scores into a weighted average that spotlights the matching source words.",
+   "captions": [
+    "Softmax turns raw scores into weights summing to 1.00.",
+    "Predicting French 'chats' puts 0.75 weight on English 'cats'.",
+    "Weighted Values carry the right meaning into the decoder."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Cross-Attention Weights for 'chats'",
+    "bars": [
+     { "label": "I", "value": 0.08 },
+     { "label": "love", "value": 0.17 },
+     { "label": "cats", "value": 0.75, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Mask future tokens inside the decoder",
+   "body": "Inside the decoder, training feeds the target words [\"J'\", \"aime\", \"chat\"] at once. When predicting position 2 (\"aime\"), the decoder may read \"J'\" and \"aime\", yet must stay blind to \"chat\" sitting at position 3.\n\nVaswani et al. added -inf to all cells above the diagonal before softmax. Because exp(-inf) equals 0, future positions receive strictly 0.00 weight, keeping the autoregressive property intact without losing training parallelism.",
+   "takeaway": "Setting upper-triangle logits to -inf blocks future words while training the whole sequence at once.",
+   "captions": [
+    "Lower triangle holds legal past and current softmax weights.",
+    "Upper triangle gets -inf so future tokens contribute zero.",
+    "Training runs in parallel without leaking target answers."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 3,
+    "cols": 3,
+    "rowLabels": ["J'", "aime", "chat"],
+    "colLabels": ["J'", "aime", "chat"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.00" }, { "r": 0, "c": 1, "label": "-inf" }, { "r": 0, "c": 2, "label": "-inf" },
+     { "r": 1, "c": 0, "label": "0.35" }, { "r": 1, "c": 1, "label": "0.65" }, { "r": 1, "c": 2, "label": "-inf" },
+     { "r": 2, "c": 0, "label": "0.12" }, { "r": 2, "c": 1, "label": "0.28" }, { "r": 2, "c": 2, "label": "0.60" }
+    ],
+    "order": [
+     [0, 0],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1], [2, 2]
+    ]
+   }
+  },
+  {
+   "title": "Split 8 heads, add residuals, and normalize",
+   "body": "Instead of running one 512-d attention check, the Base Transformer runs 8 parallel heads of width 64 each, concatenates them back to 512, and projects through a linear layer. Different heads specialize in syntax, coreference, or translation alignment.\n\nEach sub-layer wraps in a residual add and LayerNorm, followed by a position-wise feed-forward network expanding 512 -> 2048 -> 512 to transform each token's features before the next layer.",
+   "takeaway": "Eight 64-d heads, residual connections, LayerNorm, and a 2048-d FFN form one encoder layer.",
+   "captions": [
+    "Eight heads run in parallel across 64-wide slices.",
+    "Add & LayerNorm keeps deep signals from blowing up or fading.",
+    "The 512 -> 2048 -> 512 FFN processes every token independently."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Tokens + Sinusoid Pos (512)", "sub": "Input stream" },
+     { "label": "8-Head Attention (8 x 64)", "sub": "Parallel subspaces" },
+     { "label": "Add & LayerNorm", "sub": "Residual stabilization" },
+     { "label": "FFN (512 -> 2048 -> 512)", "sub": "Per-position MLP + Norm" }
+    ],
+    "packet": "x",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Six encoder layers feed six decoder layers",
+   "body": "Put the full 2017 architecture together: 6 encoder layers process \"I love cats\" simultaneously into contextual Keys and Values. Next, 6 decoder layers run masked self-attention on the French prefix, then cross-attention over the encoder's Keys and Values.\n\nA final linear layer plus softmax scores the next target word across the vocabulary. The Base model packs 65M parameters and trained on 8 P100 GPUs in just 12 hours, while Big (213M) took 3.5 days.",
+   "takeaway": "Six encoders supply Keys and Values to six masked decoders via cross-attention.",
+   "captions": [
+    "Six encoder layers build rich source vectors in parallel.",
+    "Decoder layers query the encoder via cross-attention.",
+    "Linear logits and softmax predict the next French token."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "English Input", "sub": "I love cats" },
+     { "label": "6x Encoder", "sub": "Self-attention" },
+     { "label": "Cross-Attention", "sub": "Reads encoder K,V" },
+     { "label": "6x Decoder", "sub": "Masked self-attn" },
+     { "label": "Softmax Output", "sub": "J'aime les chats" }
+    ],
+    "packet": "K,V"
+   }
+  },
+  {
+   "title": "The 2017 WMT14 translation breakthrough",
+   "body": "Vaswani et al. tested the architecture on WMT 2014 English-to-German and English-to-French translation. On EN-DE, Transformer Base (65M params) scored 27.3 BLEU, already beating strong convolutional and recurrent baselines like ConvS2S (25.2) and GNMT+RL (24.6) at a fraction of their training FLOPs.\n\nTransformer Big (213M params) reached 28.4 BLEU on EN-DE and 41.8 BLEU on EN-FR, launching the architecture behind modern language models.",
+   "takeaway": "Transformer Big hit 28.4 BLEU on WMT14 EN-DE while training in far fewer FLOPs than RNN or CNN rivals.",
+   "captions": [
+    "Recurrent GNMT+RL scored 24.6 BLEU; ConvS2S reached 25.2.",
+    "Transformer Base jumped to 27.3 BLEU with just 65M params.",
+    "Transformer Big (213M) set a new 28.4 BLEU state of the art."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "WMT14 EN-DE Translation BLEU (Vaswani 2017)",
+    "bars": [
+     { "label": "GNMT+RL", "value": 24.6 },
+     { "label": "ConvS2S", "value": 25.2 },
+     { "label": "Base 65M", "value": 27.3 },
+     { "label": "Big 213M", "value": 28.4, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

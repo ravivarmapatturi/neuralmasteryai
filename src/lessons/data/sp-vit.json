@@ -1,0 +1,203 @@
+{
+ "slug": "sp-vit",
+ "title": "Vision Transformer (ViT)",
+ "summary": "Walk through Dosovitskiy et al. (2020): slice images into 16x16 patches, project tokens, prepend [CLS], add 1D positions, run global self-attention, and scale with data.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 6,
+ "steps": [
+  {
+   "title": "CNNs read locally; ViT connects the whole photo early",
+   "body": "For a decade, computer vision relied on convolutional networks sliding 3x3 filters across pixels. CNNs build strong locality and shift invariance right into the wiring, yet two opposite corners of a 224 x 224 retriever photo only meet after stacking many layers.\n\nIn 2020, Dosovitskiy et al. asked: what happens if we cut an image into square patches, treat each patch like a word token, and feed the sequence straight into a standard Transformer encoder?",
+   "takeaway": "Vision Transformers replace convolutional pyramids with patch tokens and global self-attention from layer 1.",
+   "captions": [
+    "CNNs examine 3x3 patches locally and widen receptive fields slowly.",
+    "ViT converts 16x16 image patches straight into transformer tokens.",
+    "Every patch can attend across the whole image in layer 1."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Convolutional Net (CNN)",
+     "tone": "neutral",
+     "items": [
+      "Built-in 2D locality bias",
+      "3x3 kernels grow slowly by depth",
+      "Needs less data to generalize"
+     ]
+    },
+    "right": {
+     "title": "Vision Transformer (ViT)",
+     "tone": "good",
+     "items": [
+      "16x16 patches act as word tokens",
+      "Global attention from layer 1",
+      "Scales past CNNs at 300M images"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Slice a 224x224 photo into 196 square patches",
+   "body": "Why not feed every pixel as its own token? A 224 x 224 image contains 50,176 pixels—squaring that in self-attention would take 2.5 billion pairs per layer!\n\nViT-B/16 cuts the 224 x 224 photo into a 14 x 14 grid of non-overlapping 16 x 16 pixel patches (224 / 16 = 14). That turns 50,176 pixels into just 196 patch tokens ordered top-left to bottom-right, making standard transformer attention fast and practical.",
+   "takeaway": "Slicing a 224x224 image into 16x16 tiles turns 50,176 pixels into 196 manageable tokens.",
+   "captions": [
+    "224 / 16 gives 14 rows by 14 columns = 196 patches.",
+    "Patches scan cleanly row by row like words on a page.",
+    "Sequence length 196 runs quickly inside self-attention."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["r0", "r1", "r2", "r3"],
+    "colLabels": ["c0", "c1", "c2", "c3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "P00" }, { "r": 0, "c": 1, "label": "P01" }, { "r": 0, "c": 2, "label": "P02" }, { "r": 0, "c": 3, "label": "P03" },
+     { "r": 1, "c": 0, "label": "P10" }, { "r": 1, "c": 1, "label": "P11" }, { "r": 1, "c": 2, "label": "P12" }, { "r": 1, "c": 3, "label": "P13" },
+     { "r": 2, "c": 0, "label": "P20" }, { "r": 2, "c": 1, "label": "P21" }, { "r": 2, "c": 2, "label": "P22" }, { "r": 2, "c": 3, "label": "P23" },
+     { "r": 3, "c": 0, "label": "P30" }, { "r": 3, "c": 1, "label": "P31" }, { "r": 3, "c": 2, "label": "P32" }, { "r": 3, "c": 3, "label": "P33" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 0], [1, 1], [1, 2], [1, 3],
+     [2, 0], [2, 1], [2, 2], [2, 3],
+     [3, 0], [3, 1], [3, 2], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "Flatten each 16x16x3 patch and project to width D",
+   "body": "Each 16 x 16 RGB patch holds 16 * 16 * 3 = 768 raw color numbers. Flatten that tiny tile into a single 768-element vector and multiply by one shared linear projection matrix E.\n\nIn ViT-Base (ViT-B/16), the hidden width happens to be D = 768 (12 layers, 12 heads). Every patch emerges as a 768-d patch embedding vector ready for the Transformer—identical in shape to word embeddings in BERT.",
+   "takeaway": "A single linear projection maps each flattened 16x16x3 patch (768 values) into a D-wide token vector.",
+   "captions": [
+    "Take one 16 x 16 x 3 RGB patch from the photo.",
+    "Flatten its 768 pixel channels into one 1D vector.",
+    "Multiply by matrix E to produce the patch embedding."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "16x16x3 Patch", "sub": "RGB pixel tile" },
+     { "label": "Flatten (768)", "sub": "16 * 16 * 3 = 768" },
+     { "label": "Linear Proj E", "sub": "768 -> D (768)" },
+     { "label": "Patch Token", "sub": "Standard embedding" }
+    ],
+    "packet": "patch"
+   }
+  },
+  {
+   "title": "Prepend [CLS] and add learned 1D positions",
+   "body": "Following BERT, ViT prepends one extra learnable vector called [CLS] at index 0, giving 1 + 196 = 197 tokens total. The final representation of [CLS] will summarize the entire photo for classification.\n\nBecause self-attention is permutation-invariant, ViT adds learnable position embeddings to all 197 slots. Surprisingly, Dosovitskiy et al. tested 2D row-column positions vs plain 1D index positions [0, 1, 2, ...] and found 1D worked just as well!",
+   "takeaway": "Prepending a [CLS] token and adding simple 1D position embeddings gives the transformer spatial order.",
+   "captions": [
+    "Index 0 holds the learnable [CLS] classification token.",
+    "Patches 1..196 follow in row-major sequence.",
+    "Learned 1D position vectors teach the model 2D grid order."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["CLS", "P1", "P2", "P3", "P4", "P5"],
+    "highlight": [0],
+    "pointers": [
+     { "name": "1D pos", "path": [0, 1, 2, 3, 4, 5] }
+    ]
+   }
+  },
+  {
+   "title": "Let patches talk across the whole image",
+   "body": "Inside the encoder, every patch computes Queries, Keys, and Values and compares against all 197 tokens. In our retriever photo, the [CLS] token can attend straight to Patch 1 (golden ear), Patch 5 (eye), Patch 9 (nose), and Patch 14 (fur) in the very first layer.\n\nNo waiting 20 layers for distant corners to overlap: attention distances span the entire photo immediately when the visual cues require global context.",
+   "takeaway": "Multi-head self-attention lets [CLS] and distant patches exchange features across the full image in one hop.",
+   "captions": [
+    "[CLS] queries patches across every part of the retriever photo.",
+    "Ear, eye, nose, and fur patches send Value vectors upward.",
+    "Global mixing happens directly inside every attention block."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "cls", "label": "[CLS] Token", "x": 0.0, "y": 1.3, "sub": "Global summary" },
+     { "id": "p1", "label": "Patch 1 (Ear)", "x": -3.0, "y": -1.1, "sub": "Top left" },
+     { "id": "p2", "label": "Patch 5 (Eye)", "x": -1.0, "y": -1.1, "sub": "Upper center" },
+     { "id": "p3", "label": "Patch 9 (Nose)", "x": 1.0, "y": -1.1, "sub": "Center" },
+     { "id": "p4", "label": "Patch 14 (Fur)", "x": 3.0, "y": -1.1, "sub": "Lower right" }
+    ],
+    "edges": [
+     ["p1", "cls"],
+     ["p2", "cls"],
+     ["p3", "cls"],
+     ["p4", "cls"]
+    ],
+    "path": ["p2", "cls"],
+    "packet": "attn"
+   }
+  },
+  {
+   "title": "Stack standard pre-norm encoder blocks and classify",
+   "body": "ViT makes zero exotic changes to the Transformer encoder itself: each of its 12 to 32 blocks runs pre-norm LayerNorm, multi-head self-attention with a residual shortcut, another LayerNorm, and a two-layer GELU MLP (4x width, e.g. 768 -> 3072 -> 768) with a residual shortcut.\n\nAt the top, only the [CLS] token vector passes into a lightweight MLP classification head to predict among 1,000 ImageNet classes.",
+   "takeaway": "ViT reuses a standard pre-norm Transformer encoder and reads the final [CLS] vector for classification.",
+   "captions": [
+    "197 patch + position tokens enter a pre-norm encoder stack.",
+    "Multi-head attention and 4x GELU MLP alternate with residuals.",
+    "The [CLS] head predicts 'Golden Retriever' from 1,000 classes."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "197 Tokens ([CLS] + Patches)", "sub": "Width D = 768 (ViT-B/16)" },
+     { "label": "LayerNorm -> 12-Head Attention", "sub": "Global patch mixing + Add" },
+     { "label": "LayerNorm -> 4x GELU MLP", "sub": "768 -> 3072 -> 768 + Add" },
+     { "label": "Class Head on [CLS]", "sub": "1,000 ImageNet logits" }
+    ],
+    "packet": "cls",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Pretraining scale turns ViT ahead of ResNets",
+   "body": "Because ViT lacks CNNs' built-in translation and locality rules, training ViT-B/16 (86M params) from scratch on ImageNet-1k (1.3M images) trails ResNets at 77.9% top-1 accuracy.\n\nPretraining on massive data flips the story completely! In Table 2 of Dosovitskiy et al. (2020), pretraining on JFT-300M (303M images) boosted ViT-B/16 to 84.15%, ViT-L/16 (307M) to 87.76%, and ViT-H/14 (632M) to 88.55%—beating top CNNs using fewer TPU core-days.",
+   "takeaway": "Without CNN locality bias, ViT trails on 1.3M images (77.9%) yet hits 88.55% once pretrained at 300M scale.",
+   "captions": [
+    "On ImageNet-1k alone, ViT-B/16 reaches 77.9% top-1 accuracy.",
+    "JFT-300M pretraining lifts ViT-B/16 to 84.15%.",
+    "ViT-L/16 hits 87.76% and ViT-H/14 reaches 88.55%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "ViT ImageNet Top-1 Accuracy % (Table 2)",
+    "unit": "%",
+    "bars": [
+     { "label": "B/16 IN-1k", "value": 77.9 },
+     { "label": "B/16 JFT300M", "value": 84.15 },
+     { "label": "L/16 JFT300M", "value": 87.76 },
+     { "label": "H/14 JFT300M", "value": 88.55, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "One shared backbone for vision and language",
+   "body": "Trace the whole pipeline on our golden retriever photo: slice 224 x 224 pixels into 196 patches of 16 x 16, project each 768-pixel patch linearly, prepend [CLS] and 1D positions, run global self-attention blocks, and classify.\n\nBy unifying images and text under one Transformer encoder recipe, ViT paved the way for modern multimodal vision-language models.",
+   "takeaway": "Treating 16x16 patches as tokens let vision models share the exact Transformer backbone used in NLP.",
+   "captions": [
+    "Slice photo into 196 patches and project each to width D.",
+    "Prepend [CLS] with 1D positions and run transformer blocks.",
+    "Read the final [CLS] vector to classify the image."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "224x224 Photo", "sub": "Golden retriever" },
+     { "label": "196 Patches", "sub": "16x16 linear proj" },
+     { "label": "+ [CLS] & 1D Pos", "sub": "197 token sequence" },
+     { "label": "12x Transformer", "sub": "Global attention" },
+     { "label": "Retriever (98%)", "sub": "Class head on CLS" }
+    ],
+    "packet": "img"
+   }
+  }
+ ]
+}

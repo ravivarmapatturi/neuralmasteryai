@@ -1,0 +1,183 @@
+{
+ "slug": "sp-rag-app",
+ "title": "Q&A app over your own documents",
+ "summary": "Build a grounded document Q&A system end to end: chunk with overlap, run hybrid vector + BM25 search, fuse with RRF, cite chunk IDs, refuse unknowns, and measure recall@5.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Why ungrounded prompts guess on company policies",
+   "body": "Suppose your team builds a Q&A bot over 60 internal handbook files covering travel, expenses, and parental leave. Ask a plain LLM \"How many days of parental leave do new parents get?\" and it invents a plausible guess from general web data—or worse, guesses your Mars office Wi-Fi password instead of admitting it has no record.\n\nRetrieval-Augmented Generation (RAG) indexes your own files first, fetches only matching chunks, and forces every reply to cite exact chunk IDs.",
+   "takeaway": "RAG grounds answers in your own indexed documents so models cite real passages or admit gaps.",
+   "captions": [
+    "Plain prompts invent confident answers when docs are missing.",
+    "RAG retrieves matching passages from your 60 handbook files.",
+    "Answers link back to chunk IDs and refuse ungrounded queries."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Plain LLM Prompt",
+     "tone": "bad",
+     "items": [
+      "Guesses from stale pretraining",
+      "No source file or chunk link",
+      "Invents answers when docs lack it"
+     ]
+    },
+    "right": {
+     "title": "Grounded RAG App",
+     "tone": "good",
+     "items": [
+      "Searches your 60 handbook docs",
+      "Cites [doc12#c3] for verification",
+      "Refuses when score is too low"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Chunk 60 docs with overlap and source metadata",
+   "body": "Never dump whole 20-page PDFs into one embedding vector, because long passages blur specific facts. Split each handbook file into 512-token chunks—or break cleanly on sentence boundaries—with a 64-token overlap so answers straddling a cut stay intact in both neighbors.\n\nAttach source metadata (file name, page, chunk ID) to every chunk. When Chunk 3 wins retrieval later, your UI can open the exact paragraph in doc12.",
+   "takeaway": "Overlapping chunks with source metadata keep facts whole and make citations clickable.",
+   "captions": [
+    "Chunk 1 covers tokens t0..t3; Chunk 2 overlaps at t2..t3.",
+    "A 64-token overlap stops facts from splitting across boundaries.",
+    "Every chunk stores doc_id, page, and chunk_id metadata."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["t0", "t1", "t2", "t3", "t4", "t5"],
+    "highlight": [2, 3],
+    "pointers": [
+     { "name": "chunk1", "path": [0, 1, 2, 3] },
+     { "name": "chunk2", "path": [2, 3, 4, 5] }
+    ]
+   }
+  },
+  {
+   "title": "Combine vector embeddings with BM25 keywords",
+   "body": "Dense vector embeddings shine at meaning: searching \"parental leave\" finds a chunk titled \"maternity and paternity policy\" via cosine similarity. Yet dense vectors sometimes miss exact policy codes like \"POL-14\" or acronyms.\n\nRun BM25 inverted-index keyword search right beside your vector index. On every user query, both engines return their top 20 candidates so semantic paraphrase and exact terms back each other up.",
+   "takeaway": "Running dense vector search alongside BM25 catches both paraphrased meaning and exact IDs.",
+   "captions": [
+    "Dense vectors match 'parental leave' with 'maternity policy'.",
+    "BM25 inverted index catches exact policy codes like POL-14.",
+    "Both top-20 lists merge before ranking the final context."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "q", "label": "User Query", "x": -3.2, "y": 0.0, "sub": "Parental leave?" },
+     { "id": "vec", "label": "Vector Index", "x": 0.0, "y": 1.3, "sub": "Cosine similarity" },
+     { "id": "bm", "label": "BM25 Keywords", "x": 0.0, "y": -1.3, "sub": "Exact term match" },
+     { "id": "top", "label": "Merged Top-K", "x": 3.2, "y": 0.0, "sub": "Best candidates" }
+    ],
+    "edges": [
+     ["q", "vec", "meaning"],
+     ["q", "bm", "exact words"],
+     ["vec", "top"],
+     ["bm", "top"]
+    ],
+    "path": ["q", "vec", "top"],
+    "packet": "query"
+   }
+  },
+  {
+   "title": "Merge rankings with Reciprocal Rank Fusion (RRF)",
+   "body": "Cosine scores (0.78) and BM25 scores (14.2) live on totally different scales, so adding raw scores is noisy. Reciprocal Rank Fusion fixes that cleanly using rank positions only: RRF(chunk) = sum(1 / (60 + rank)).\n\nSuppose chunk c14 ranks #1 in dense search (1/61 = 0.0164) and #2 in BM25 (1/62 = 0.0161). Its combined RRF score jumps to 0.0325—beating chunks that only appeared in one engine!",
+   "takeaway": "Reciprocal Rank Fusion (1 / (60 + rank)) blends vector and keyword lists without normalizing raw scores.",
+   "captions": [
+    "Chunk c14 ranks #1 dense and #2 BM25, scoring 0.0325.",
+    "Single-engine chunks max out around 0.0164.",
+    "Consensus across both retrievers rises straight to the top."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Reciprocal Rank Fusion Scores (k = 60)",
+    "bars": [
+     { "label": "c14 (Both)", "value": 0.0325, "highlight": true },
+     { "label": "c03 (Vec #1)", "value": 0.0164 },
+     { "label": "c29 (BM25 #2)", "value": 0.0161 },
+     { "label": "c08 (Vec #5)", "value": 0.0154 }
+    ]
+   }
+  },
+  {
+   "title": "Deduplicate, fit the token budget, and require citations",
+   "body": "The top 5 RRF results often include near-duplicate chunks from overlapping windows. Apply Maximal Marginal Relevance (MMR) or a cross-encoder reranker to keep diverse, high-signal chunks, then pack only what fits inside a 2,000-token context budget.\n\nInstruct the LLM explicitly: answer using ONLY the numbered chunks below and cite [doc#chunk] after every factual claim.",
+   "takeaway": "Reranking, diversity filtering, and strict context budgets keep prompts focused and cheap.",
+   "captions": [
+    "MMR drops overlapping duplicates so every slot adds new facts.",
+    "A 2,000-token cap keeps latency and prompt cost bounded.",
+    "System instructions require [doc#chunk] citations on claims."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Top 20 RRF", "sub": "Hybrid candidates" },
+     { "label": "MMR Dedupe", "sub": "Drop near-clones" },
+     { "label": "2k Tok Budget", "sub": "Pack top 4 chunks" },
+     { "label": "LLM + Citations", "sub": "Answer [doc12#c14]" }
+    ],
+    "packet": "ctx"
+   }
+  },
+  {
+   "title": "Refuse cleanly when retrieval scores stay low",
+   "body": "Every RAG app needs a calibrated \"I don't know\" switch. When someone asks \"What is the Wi-Fi password for our Mars office?\", the best cosine match across all 60 handbook files scores only 0.19—far below a 0.35 cutoff.\n\nInstead of forcing the LLM to hallucinate from irrelevant passages, short-circuit or trigger refusal right away. Also check generated n-gram overlap against sources to verify citations are real.",
+   "takeaway": "A minimum similarity threshold lets your app decline out-of-scope questions instead of inventing facts.",
+   "captions": [
+    "Strong match (0.81 >= 0.35) answers '16 weeks [doc12#c14]'.",
+    "Weak match (0.19 < 0.35) triggers an honest refusal.",
+    "Checking overlap confirms cited sentences match the source."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Match >= 0.35 (0.81)",
+     "tone": "good",
+     "items": [
+      "Finds doc12#c14 leave policy",
+      "Answers: 16 weeks [doc12#c14]",
+      "Source opens on user click"
+     ]
+    },
+    "right": {
+     "title": "Match < 0.35 (0.19)",
+     "tone": "warn",
+     "items": [
+      "Mars Wi-Fi missing in docs",
+      "Refuses instead of guessing",
+      "Suggests HR contact link"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Measure recall@5 and faithfulness on 20 questions",
+   "body": "Before shipping, build a 20-question benchmark with known target chunks and out-of-scope traps. Measure two numbers separately: retrieval recall@5 (did the right chunk appear in the top 5?) and answer faithfulness (did the reply stick strictly to those chunks?).\n\nIn an illustrative handbook eval run, hybrid RRF raised recall@5 from 70-75% to 90% and reached 95% faithful grounded answers.",
+   "takeaway": "Separate retrieval recall@5 from answer faithfulness so you know whether retrieval or prompting failed.",
+   "captions": [
+    "Illustrative 20-question test suite on 60 handbook files.",
+    "Hybrid RRF lifted recall@5 to 90% over single indexes.",
+    "Citation prompting and threshold gating kept faithfulness 95%."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Handbook 20-Query Eval % (Illustrative)",
+    "unit": "%",
+    "bars": [
+     { "label": "BM25 Recall@5", "value": 70 },
+     { "label": "Dense Recall@5", "value": 75 },
+     { "label": "RRF Recall@5", "value": 90, "highlight": true },
+     { "label": "Faithful Ans", "value": 95, "highlight": true }
+    ]
+   }
+  }
+ ]
+}

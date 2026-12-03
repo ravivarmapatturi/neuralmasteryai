@@ -1,0 +1,172 @@
+{
+ "slug": "sp-dpo",
+ "title": "Direct Preference Optimization (DPO)",
+ "summary": "Understand Rafailov et al. (2023): drop the separate reward model and PPO loop, cancel the partition constant Z(x), and align a model directly on chosen vs rejected pairs.",
+ "minutes": 8,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "Why standard RLHF needed four models at once",
+   "body": "Suppose you want a 2.8B chat model to answer \"How do I restart nginx?\" with safe, clear commands instead of reckless advice. Classic Reinforcement Learning from Human Feedback (RLHF) fits a separate reward model to human comparisons, then runs PPO—holding four models in GPU memory at once: active policy, frozen reference, reward model, and value critic.\n\nIn 2023, Rafailov et al. introduced Direct Preference Optimization (DPO), proving you can reach the same optimal policy with only two models and a plain binary loss.",
+   "takeaway": "DPO removes the separate reward model, value critic, and online PPO sampling loop from alignment.",
+   "captions": [
+    "Classic PPO RLHF juggles four models and unstable RL sampling.",
+    "DPO keeps only the active policy and a frozen reference copy.",
+    "Offline preference pairs optimize the policy directly."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "PPO RLHF",
+     "tone": "warn",
+     "items": [
+      "Trains extra reward + critic nets",
+      "Samples fresh text every step",
+      "4 models compete for GPU VRAM"
+     ]
+    },
+    "right": {
+     "title": "DPO (Rafailov 2023)",
+     "tone": "good",
+     "items": [
+      "Only policy + frozen ref needed",
+      "No separate reward model",
+      "Stable supervised binary loss"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Start from a prompt and a preference pair",
+   "body": "DPO begins with a dataset of comparisons: one prompt x (\"How do I restart nginx?\"), one preferred answer y_w (\"Run sudo systemctl restart nginx\"), and one rejected answer y_l (\"Just reboot the whole machine\").\n\nBoth replies come from human ratings or curated benchmarks like Anthropic HH or Reddit TL;DR. Unlike plain supervised fine-tuning, which only rewards y_w, DPO actively pushes the gap between y_w and y_l wider on every batch.",
+   "takeaway": "Each DPO example pairs one prompt with a preferred reply y_w and a rejected reply y_l.",
+   "captions": [
+    "Prompt x feeds both candidate replies to the models.",
+    "Chosen reply y_w earns upward probability pressure.",
+    "Rejected reply y_l gets pushed down relative to reference."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Prompt: nginx", "sub": "User question x" },
+     { "label": "Chosen y_w (+)", "sub": "systemctl restart" },
+     { "label": "Rejected y_l (-)", "sub": "reboot server" },
+     { "label": "Widen Gap", "sub": "Push y_w > y_l" }
+    ],
+    "packet": "pair"
+   }
+  },
+  {
+   "title": "Sum token log-probs across the whole reply",
+   "body": "How do we score a multi-word answer under a language model? At each generated token t, the model outputs a conditional probability p(token_t | earlier tokens). Multiplying tiny probabilities like 0.67 * 0.45 * 0.82 * 0.74 underflows fast in floating point.\n\nInstead, sum their logarithms: -0.4 + (-0.8) + (-0.2) + (-0.3) = -1.7. We compute that sequence log-probability twice for each reply: once under the trainable policy pi_theta and once under the frozen SFT reference model pi_ref.",
+   "takeaway": "Sequence log-probability sums token log-probs across a full response without underflow.",
+   "captions": [
+    "Each token adds its log-probability to the running reply score.",
+    "For example, four tokens summing -0.4 to -0.3 total -1.7.",
+    "Both policy and frozen reference compute sequence log-probs."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["-0.4", "-0.8", "-0.2", "-0.3"],
+    "highlight": [0, 2],
+    "pointers": [
+     { "name": "sum logP", "path": [0, 1, 2, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Invert RLHF so Z(x) cancels in the reward margin",
+   "body": "Why did standard RLHF need a reward model in the first place? Because the exact KL-constrained optimum pi*(y|x) = pi_ref(y|x) * exp(r(x,y) / beta) / Z(x) contains an intractable normalizing constant Z(x) summing over every possible sentence!\n\nRafailov et al. solved for r(x,y) = beta * log(pi*(y|x) / pi_ref(y|x)) + beta * log Z(x). When you subtract rejected reward r_l from chosen reward r_w inside the Bradley-Terry preference formula, beta * log Z(x) cancels out completely!",
+   "takeaway": "Subtracting rejected from chosen log-ratios cancels Z(x) and turns the policy itself into a reward scorer.",
+   "captions": [
+    "Chosen and rejected replies each compare policy vs reference.",
+    "The intractable Z(x) term cancels when subtracting r_w - r_l.",
+    "Beta (e.g. 0.1) sets how far the policy may drift from pi_ref."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "yw", "label": "Chosen y_w", "x": -3.2, "y": 1.2, "sub": "sudo systemctl" },
+     { "id": "yl", "label": "Rejected y_l", "x": -3.2, "y": -1.2, "sub": "reboot server" },
+     { "id": "rw", "label": "beta*log(pi/ref)", "x": -0.3, "y": 1.2, "sub": "Implicit r_w" },
+     { "id": "rl", "label": "beta*log(pi/ref)", "x": -0.3, "y": -1.2, "sub": "Implicit r_l" },
+     { "id": "m", "label": "Margin r_w - r_l", "x": 2.7, "y": 0.0, "sub": "Z(x) cancels out" }
+    ],
+    "edges": [
+     ["yw", "rw"],
+     ["yl", "rl"],
+     ["rw", "m", "+ r_w"],
+     ["rl", "m", "- r_l"]
+    ],
+    "path": ["yw", "rw", "m"],
+    "packet": "logP"
+   }
+  },
+  {
+   "title": "Train with one binary cross-entropy loss",
+   "body": "With Z(x) gone, the entire alignment objective reduces to one line: L_DPO = -log(sigmoid(beta * (log(pi(y_w)/pi_ref(y_w)) - log(pi(y_l)/pi_ref(y_l))))), typically with beta = 0.1 for dialogue or beta = 0.5 for summarization.\n\nNo RL rollouts, no clipped PPO ratios, and no reward-model drift. Backpropagation flows straight from that single sigmoid loss back into the active transformer policy while pi_ref stays frozen.",
+   "takeaway": "DPO optimizes the policy directly through a single binary cross-entropy loss over preference pairs.",
+   "captions": [
+    "Forward pass scores chosen and rejected replies on both models.",
+    "Beta scales the log-ratio gap inside a smooth sigmoid.",
+    "Gradients flow straight back into the trainable policy weights."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Batch: (Prompt, y_w, y_l)", "sub": "Offline preference pairs" },
+     { "label": "Policy pi_theta & Ref pi_ref", "sub": "Compute sequence log-probs" },
+     { "label": "Margin = beta * (d_w - d_l)", "sub": "beta = 0.1 keeps KL bounded" },
+     { "label": "Loss = -log sigmoid(Margin)", "sub": "Update pi_theta via AdamW" }
+    ],
+    "packet": "grad",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "DPO pushes hardest where the model gets order wrong",
+   "body": "Look closely at the gradient of -log(sigmoid(m)) wrt margin m = r_w - r_l: its weight equals sigmoid(-m) = 1 / (1 + exp(m)). Notice what happens on different pairs!\n\nWhen the model wrongly prefers the bad reply (m = -2.0), sigmoid(2.0) = 0.88 applies a strong gradient correction. When the model already ranks chosen well ahead (m = +4.0), sigmoid(-4.0) = 0.02 barely nudges weights—preventing over-fitting on easy pairs while fixing mistakes fast.",
+   "takeaway": "The sigmoid(-margin) factor weights gradients heavily on misranked pairs and eases off once aligned.",
+   "captions": [
+    "Wrongly ordered pairs (margin -2) trigger a 0.88 gradient weight.",
+    "Tied pairs (margin 0) receive a 0.50 weight.",
+    "Already well-ranked pairs (+4) smoothly taper down to 0.02."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "DPO Gradient Weight sigma(-margin)",
+    "bars": [
+     { "label": "m = -2 (wrong)", "value": 0.88, "highlight": true },
+     { "label": "m = 0 (tie)", "value": 0.50 },
+     { "label": "m = +2 (good)", "value": 0.12 },
+     { "label": "m = +4 (safe)", "value": 0.02 }
+    ]
+   }
+  },
+  {
+   "title": "Matching PPO quality at a fraction of the complexity",
+   "body": "In Rafailov et al. (2023), DPO matched or outperformed PPO-based RLHF on sentiment control, Anthropic Helpful and Harmless dialogue, and Reddit TL;DR summarization (reaching ~61% win rate against human reference summaries on Pythia-2.8B).\n\nOne subtlety to watch in practice: because DPO operates only on fixed offline pairs, monitor that chosen log-probs do not drift downward alongside rejected ones—start from a clean SFT checkpoint and keep beta well tuned.",
+   "takeaway": "DPO turns preference alignment from a four-model RL pipeline into a simple SFT-style training run.",
+   "captions": [
+    "First train a clean SFT starting policy pi_ref.",
+    "Collect offline (chosen, rejected) pairs for your behavior goal.",
+    "Optimize DPO loss cleanly without reward modeling or PPO."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "1. SFT Checkpoint", "tone": "neutral" },
+     { "label": "2. Freeze pi_ref", "tone": "neutral" },
+     { "label": "3. Pair (y_w, y_l)", "tone": "neutral" },
+     { "label": "4. Cancel Z(x)", "tone": "good" },
+     { "label": "5. Sigmoid DPO Loss", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

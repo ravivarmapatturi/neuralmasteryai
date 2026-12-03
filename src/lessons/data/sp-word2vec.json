@@ -1,0 +1,200 @@
+{
+ "slug": "sp-word2vec",
+ "title": "Word2Vec: Word Embeddings",
+ "summary": "Walk through Mikolov et al. (2013): learn dense 300-d word vectors from local context windows via skip-gram, negative sampling, SGD, and king - man + woman analogies.",
+ "minutes": 8,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 7,
+ "steps": [
+  {
+   "title": "Why one-hot vectors miss word meaning",
+   "body": "Before 2013, many NLP systems represented every word in a 100,000-word dictionary as a sparse one-hot vector: 99,999 zeros and a single 1. Under one-hot encoding, the dot product between \"dog\" and \"puppy\" is 0—the exact same similarity as \"dog\" and \"toaster\".\n\nIn 2013, Mikolov et al. introduced Word2Vec: learn compact 300-dimensional vectors directly from billions of unlabeled words so words appearing in similar neighborhoods land close together.",
+   "takeaway": "Word2Vec replaces huge orthogonal one-hot IDs with dense 300-d vectors that capture meaning through context.",
+   "captions": [
+    "One-hot vectors treat 'dog' and 'puppy' as totally unrelated.",
+    "Word2Vec packs meaning into 300 continuous coordinates.",
+    "Words sharing similar context sentences cluster nearby."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "One-Hot Vectors",
+     "tone": "bad",
+     "items": [
+      "100,000+ sparse dimensions",
+      "dot('dog', 'puppy') = 0",
+      "Zero notion of similarity"
+     ]
+    },
+    "right": {
+     "title": "Word2Vec (Mikolov 2013)",
+     "tone": "good",
+     "items": [
+      "Dense 300-d float vectors",
+      "Similar contexts stay close",
+      "Supports vector arithmetic"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Slide a window to build (center, context) pairs",
+   "body": "Word2Vec needs zero human labels—it generates its own training pairs straight from raw sentences! Slide a context window of radius 2 across our running sentence: \"the red fox runs past the lazy dog\".\n\nWhen the center pointer stops on \"fox\" (index 2), words within two steps become positive context targets: (fox, the), (fox, red), (fox, runs), and (fox, past). Slide one step to \"runs\" and repeat across the whole corpus.",
+   "takeaway": "A sliding window builds millions of (center, context) training pairs automatically from raw text.",
+   "captions": [
+    "Center pointer locks onto 'fox' at index 2.",
+    "Context pointer collects neighbors within radius 2.",
+    "Each neighbor forms a positive training pair with 'fox'."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["the", "red", "fox", "runs", "past", "the", "lazy", "dog"],
+    "highlight": [2],
+    "pointers": [
+     { "name": "center", "path": [2] },
+     { "name": "context", "path": [0, 1, 3, 4] }
+    ]
+   }
+  },
+  {
+   "title": "Skip-gram vs CBOW inside the context window",
+   "body": "Mikolov et al. proposed two fast shallow models with no slow nonlinear hidden layer. Continuous Bag-of-Words (CBOW) averages the surrounding words [\"the\", \"red\", \"runs\", \"past\"] to guess the middle word \"fox\", which trains fast and smooths over frequent words.\n\nSkip-gram flips the arrow: take one center word \"fox\" and predict each surrounding neighbor separately. Predicting one pair at a time gives rare words cleaner gradient signal!",
+   "takeaway": "CBOW predicts the center word from neighbors; Skip-gram uses the center word to predict each neighbor.",
+   "captions": [
+    "Center word 'fox' predicts each neighbor in Skip-gram.",
+    "Four pairs emerge: (fox, the), (fox, red), (fox, runs), (fox, past).",
+    "Simple lookup tables skip heavy hidden-layer math."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "fox", "label": "Center: fox", "x": 0.0, "y": 0.0, "sub": "300-d lookup" },
+     { "id": "the", "label": "the (-2)", "x": -3.0, "y": 1.2, "sub": "Context target" },
+     { "id": "red", "label": "red (-1)", "x": -3.0, "y": -1.2, "sub": "Context target" },
+     { "id": "runs", "label": "runs (+1)", "x": 3.0, "y": 1.2, "sub": "Context target" },
+     { "id": "past", "label": "past (+2)", "x": 3.0, "y": -1.2, "sub": "Context target" }
+    ],
+    "edges": [
+     ["fox", "the"],
+     ["fox", "red"],
+     ["fox", "runs"],
+     ["fox", "past"]
+    ],
+    "path": ["fox", "runs"],
+    "packet": "pred"
+   }
+  },
+  {
+   "title": "Score word pairs with a dot product and sigmoid",
+   "body": "How does Skip-gram score whether (fox, runs) belong together? Each word owns a 300-d center vector u and a 300-d context vector v. Grab row u(\"fox\") and row v(\"runs\") directly by integer index—no giant matrix multiplication needed.\n\nTake their dot product u · v. If the vectors point in the same direction, say dot = 2.4, sigmoid(2.4) = 0.92 predicts a 92% match. If they point oppositely (say -2.0), sigmoid gives 0.12.",
+   "takeaway": "Two vector lookups and one dot product score how likely two words appear together.",
+   "captions": [
+    "Index directly into matrix U for 'fox' and matrix V for 'runs'.",
+    "Compute the scalar dot product u · v in 300 dimensions.",
+    "Sigmoid turns dot = 2.4 into a 0.92 co-occurrence score."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Lookup u(fox)", "sub": "300-d center row" },
+     { "label": "Dot v(runs)", "sub": "u · v = 2.4" },
+     { "label": "Sigmoid(2.4)", "sub": "Score = 0.92" },
+     { "label": "True Match", "sub": "Target label = 1" }
+    ],
+    "packet": "dot"
+   }
+  },
+  {
+   "title": "Skip full softmax with k = 5 negative samples",
+   "body": "Why could Mikolov et al. train on 100 billion words in hours when earlier neural language models took weeks? Computing a full softmax over Google News's 1,000,000-word vocabulary would update 1,000,000 vectors for EVERY single pair!\n\nNegative sampling replaces that 1,000,000-way softmax with binary logistic checks on just 1 true neighbor plus k = 5 random noise words (like \"lamp\" or \"spoon\"). Even on a toy 100-word vocab, that cuts updates from 100 down to 6 per step.",
+   "takeaway": "Negative sampling updates 1 true word plus k = 5 random noise words instead of the whole vocabulary.",
+   "captions": [
+    "Full softmax updates every word in the vocabulary every step.",
+    "Negative sampling updates only 1 positive + 5 random negatives.",
+    "On Google News (1M words), that cuts step cost over 160,000x."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Vectors Updated per Pair (Toy V = 100 Vocab)",
+    "bars": [
+     { "label": "Full Softmax", "value": 100 },
+     { "label": "Neg Sample k=5", "value": 6, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Pull true neighbors closer and push noise apart with SGD",
+   "body": "Watch one Stochastic Gradient Descent (SGD) update on center \"fox\". For positive pair (fox, runs), the gradient pulls u(\"fox\") and v(\"runs\") slightly closer in angle so their dot product rises toward target 1.\n\nMeanwhile, for the 5 random noise pairs like (fox, lamp), the gradient nudges u(\"fox\") and v(\"lamp\") apart toward target 0. Repeated billions of times, animals sharing \"runs\", \"jumps\", and \"tail\" naturally cluster together.",
+   "takeaway": "SGD pulls co-occurring words together and pushes unrelated random noise words apart.",
+   "captions": [
+    "Positive pairs pull 'fox' and 'runs' closer in 300-d space.",
+    "Negative noise pairs push 'fox' and 'lamp' apart.",
+    "After billions of pairs, synonyms cluster automatically."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "True (fox, runs)", "sub": "Push dot up (+)" },
+     { "label": "Noise (fox, lamp)", "sub": "Push dot down (-)" },
+     { "label": "SGD Step", "sub": "Update 6 rows only" },
+     { "label": "Clustered Space", "sub": "fox near dog" }
+    ],
+    "packet": "sgd"
+   }
+  },
+  {
+   "title": "Nearest neighbors and king - man + woman = queen",
+   "body": "After training on 100B Google News words (released as 300-d vectors for 1M words), cosine similarity finds \"dog\" right next to \"fox\". Better yet, relationships align along consistent vector directions!\n\nSubtracting \"man\" from \"king\" strips male gender while preserving royalty. Adding \"woman\" shifts along the gender direction and lands closest to \"queen\"—capturing syntax and semantics as geometry.",
+   "takeaway": "Trained embeddings encode analogies like king - man + woman ≈ queen as straight vector offsets.",
+   "captions": [
+    "Parallel arrows show consistent gender and royalty directions.",
+    "king - man + woman lands closest to queen in 300-d space.",
+    "Similar animals like fox and dog cluster nearby by cosine."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "king", "label": "king", "x": -2.6, "y": 1.2, "sub": "royal + male" },
+     { "id": "queen", "label": "queen", "x": 0.2, "y": 1.2, "sub": "royal + female" },
+     { "id": "man", "label": "man", "x": -2.6, "y": -1.2, "sub": "male" },
+     { "id": "woman", "label": "woman", "x": 0.2, "y": -1.2, "sub": "female" },
+     { "id": "fox", "label": "fox", "x": 3.0, "y": 1.1, "sub": "animal" },
+     { "id": "dog", "label": "dog", "x": 3.0, "y": -1.1, "sub": "nearest to fox" }
+    ],
+    "edges": [
+     ["man", "woman", "+female"],
+     ["king", "queen", "+female"],
+     ["man", "king", "+royal"],
+     ["woman", "queen", "+royal"],
+     ["fox", "dog", "similar"]
+    ],
+    "path": ["king", "man", "woman", "queen"],
+    "packet": "vec"
+   }
+  },
+  {
+   "title": "From static 2013 vectors to modern embeddings",
+   "body": "Word2Vec changed NLP by proving dense vectors learned from raw text capture rich meaning. Its main limit was one static vector per word: \"bank\" gets the exact same vector in \"river bank\" and \"bank account\".\n\nLater models kept the core embedding idea while adding subwords (FastText for typos), contextual vectors (Transformers where surrounding attention alters meaning per sentence), and dense vector indexes powering RAG search today.",
+   "takeaway": "Word2Vec launched dense semantic vectors; modern transformers and vector search extend them with context.",
+   "captions": [
+    "One-hot IDs gave way to 300-d Word2Vec vectors in 2013.",
+    "Subword embeddings solved unseen typos and rare words.",
+    "Contextual transformer embeddings now power semantic search."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "One-Hot (Sparse)", "tone": "warn" },
+     { "label": "2013 Word2Vec (300d)", "tone": "good" },
+     { "label": "Subwords (FastText)", "tone": "neutral" },
+     { "label": "Contextual (Attn)", "tone": "good" },
+     { "label": "RAG Vector Search", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

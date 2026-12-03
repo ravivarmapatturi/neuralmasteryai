@@ -1,0 +1,178 @@
+{
+ "slug": "sp-lora",
+ "title": "LoRA: Low-Rank Adaptation",
+ "summary": "See Hu et al. (2021): freeze the base weights, learn a rank-r detour B * A scaled by alpha / r, cut GPT-3 trainable parameters 10,000x, and merge for zero extra latency.",
+ "minutes": 8,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "Why full fine-tuning hits a memory wall",
+   "body": "Suppose you want to adapt a 4096 x 4096 attention weight matrix W inside a large transformer to classify legal contracts. Updating every entry requires storing 16.78 million trainable weights, plus gradients, plus Adam momentum and variance—about 16 bytes per parameter!\n\nOn GPT-3 175B, full fine-tuning consumes ~1.2 TB of GPU memory and writes a separate 350 GB checkpoint per task. In 2021, Hu et al. showed LoRA cuts GPU memory 3x and trainable parameters 10,000x.",
+   "takeaway": "Freezing base weights removes optimizer states for 99.9% of parameters and slashes fine-tuning VRAM.",
+   "captions": [
+    "One 4096 x 4096 matrix holds 16.78M parameters to update.",
+    "LoRA rank r = 8 updates only 0.066M numbers for that layer.",
+    "Optimizer states shrink along with the trainable count."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Trainable Params for 1 Matrix (4096x4096, Millions)",
+    "unit": "M",
+    "bars": [
+     { "label": "Full W", "value": 16.78 },
+     { "label": "LoRA r=64", "value": 0.52 },
+     { "label": "LoRA r=16", "value": 0.13 },
+     { "label": "LoRA r=8", "value": 0.066, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Freeze W and add a low-rank detour B * A",
+   "body": "Hu et al. built on a striking insight: weight updates needed for a new task have tiny intrinsic rank. Instead of updating all 16.78M entries of W, keep W completely frozen and place a two-step bottleneck beside it.\n\nInput vector x (width 4096) takes two paths in parallel: top path multiplies frozen W * x, while the bottom path squeezes x through matrix A (4096 -> 8), expands back through matrix B (8 -> 4096), scales by alpha / r, and adds into W * x.",
+   "takeaway": "LoRA leaves W frozen and routes a parallel bottleneck x -> A (r) -> B -> add back to W*x.",
+   "captions": [
+    "Frozen W processes x unchanged along the top branch.",
+    "Matrices A and B squeeze x through a tiny rank-8 bottleneck.",
+    "Both branches sum together: h = W*x + (alpha/r)*B*A*x."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "x", "label": "Input x (4096)", "x": -3.2, "y": 0.0, "sub": "Token vector" },
+     { "id": "w", "label": "Frozen W", "x": 0.0, "y": 1.3, "sub": "4096 x 4096 fixed" },
+     { "id": "a", "label": "Down A (4096->8)", "x": -1.0, "y": -1.3, "sub": "32,768 params" },
+     { "id": "b", "label": "Up B (8->4096)", "x": 1.2, "y": -1.3, "sub": "32,768 params" },
+     { "id": "add", "label": "Add + Scale", "x": 3.3, "y": 0.0, "sub": "Wx + (a/r)BAx" }
+    ],
+    "edges": [
+     ["x", "w", "base path"],
+     ["x", "a", "down r=8"],
+     ["a", "b", "rank 8"],
+     ["w", "add", "W*x"],
+     ["b", "add", "alpha/r"]
+    ],
+    "path": ["x", "a", "b", "add"],
+    "packet": "x"
+   }
+  },
+  {
+   "title": "Count trainable parameters at rank r = 8",
+   "body": "Let us check the exact parameter math on our 4096 x 4096 legal classifier layer. Matrix A has shape (8, 4096) = 32,768 parameters. Matrix B has shape (4096, 8) = 32,768 parameters. Together, A + B totals 65,536 parameters—256x smaller than full W's 16,777,216!\n\nOn GPT-3 175B, adapting query and value projections with r = 4 shrinks trainable weights by roughly 10,000x (from 175B down to ~18M or ~4.7M depending on configuration), producing tiny megabyte checkpoints.",
+   "takeaway": "Decomposing a d x d update into (d x r) + (r x d) cuts parameters from d^2 to 2*d*r.",
+   "captions": [
+    "Full 4096x4096 update requires 16,777,216 trainable weights.",
+    "Rank-8 LoRA uses just 32,768 + 32,768 = 65,536 weights.",
+    "Checkpoints shrink from hundreds of GB to a few megabytes."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Full Fine-Tuning",
+     "tone": "warn",
+     "items": [
+      "4096 x 4096 = 16.78M per layer",
+      "Needs gradients + Adam for all W",
+      "350 GB checkpoint per task (175B)"
+     ]
+    },
+    "right": {
+     "title": "LoRA (Rank r = 8)",
+     "tone": "good",
+     "items": [
+      "2 x 4096 x 8 = 65,536 per layer",
+      "256x fewer weights on this matrix",
+      "35 MB adapter checkpoint per task"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Initialize B at zero and scale by alpha / r",
+   "body": "Two small details make LoRA start cleanly. First, initialize A with small random Gaussian numbers and initialize B to ALL ZEROS. Why? At step 0, B * A * x equals exactly 0, so the model begins fine-tuning identical to the pretrained base model instead of adding random noise.\n\nSecond, multiply B * A * x by constant alpha / r (for example, alpha = 16, r = 8 -> scale = 2.0). Dividing by r keeps update magnitude roughly constant if you later experiment with larger or smaller ranks.",
+   "takeaway": "Zero-initializing B preserves pretrained behavior at step 0, while alpha / r stabilizes rank tuning.",
+   "captions": [
+    "Random A and zero B ensure delta W starts at exact zero.",
+    "Pretrained knowledge stays intact on training batch 1.",
+    "Scaling by alpha / r prevents retuning lr when changing r."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Init A ~ N(0, s)", "sub": "Random small weights" },
+     { "label": "Init B = 0", "sub": "Exact zero matrix" },
+     { "label": "Step 0: BAx = 0", "sub": "Matches base model" },
+     { "label": "Scale alpha / r", "sub": "e.g. 16 / 8 = 2.0" }
+    ],
+    "packet": "init"
+   }
+  },
+  {
+   "title": "Tiny ranks already match rank 64 in Table 6",
+   "body": "Does squeezing through rank r = 4 or 8 hurt quality compared to larger ranks? Table 6 of Hu et al. (2021) tested GPT-3 adapting W_q and W_v on WikiSQL across ranks 1, 2, 4, 8, and 64.\n\nAmazingly, rank r = 1 already hit 73.4% accuracy, r = 4 hit 73.7%, r = 8 peaked at 73.8%, and jumping all the way to r = 64 scored 73.5%. Task adaptation genuinely lives in a very low-dimensional subspace!",
+   "takeaway": "In Hu et al. (2021) Table 6, GPT-3 WikiSQL accuracy at r = 4..8 (73.7%-73.8%) matched r = 64 (73.5%).",
+   "captions": [
+    "Even rank r = 1 achieved 73.4% WikiSQL accuracy on GPT-3.",
+    "Rank r = 8 peaked at 73.8% while staying tiny.",
+    "Growing rank 8x to r = 64 added no gain (73.5%)."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "GPT-3 WikiSQL Accuracy % by Rank (Wq+Wv, Table 6)",
+    "unit": "%",
+    "bars": [
+     { "label": "r = 1", "value": 73.4 },
+     { "label": "r = 2", "value": 73.3 },
+     { "label": "r = 4", "value": 73.7 },
+     { "label": "r = 8", "value": 73.8, "highlight": true },
+     { "label": "r = 64", "value": 73.5 }
+    ]
+   }
+  },
+  {
+   "title": "Share one frozen base model across many tasks",
+   "body": "Because W never changes, production servers only load ONE giant frozen base model into GPU memory. Different tasks—our legal contract classifier, a SQL helper, and a code reviewer—each store only a small adapter pair (A, B).\n\nSwitching tasks takes milliseconds: keep the shared base weights warm in VRAM and swap or select the tiny adapter weights per request.",
+   "takeaway": "One frozen base model in GPU memory can serve dozens of task-specific LoRA adapters.",
+   "captions": [
+    "One shared frozen base sits stationary in GPU memory.",
+    "Legal, SQL, and code tasks each own tiny (A, B) files.",
+    "Switching tasks swaps megabytes instead of reloading 175B."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Adapter 1: Legal (r=8)", "sub": "35 MB task weights" },
+     { "label": "Adapter 2: SQL (r=8)", "sub": "35 MB task weights" },
+     { "label": "Adapter 3: Code (r=8)", "sub": "35 MB task weights" },
+     { "label": "Shared Frozen Base Model", "sub": "Loaded once in VRAM" }
+    ],
+    "packet": "req",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Merge adapters into W for zero serving latency",
+   "body": "Wait—running the extra B * A branch at inference adds extra multiply steps, right? Not if you serve one specialized model! Because matrix multiplication is linear, W * x + (alpha / r) * B * A * x equals (W + (alpha / r) * B * A) * x.\n\nBefore deploying, precompute W_merged = W + (alpha / r) * (B @ A) once offline. The deployed model has the exact same layer shape and runs with zero extra inference latency.",
+   "takeaway": "Pre-computing W_merged = W + (alpha / r) * B * A gives identical outputs with zero serving overhead.",
+   "captions": [
+    "Multiply B (4096x8) by A (8x4096) and scale by alpha/r.",
+    "Add the resulting delta matrix straight onto frozen W.",
+    "Merged weights run a single matmul with 0 ms overhead."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Frozen W", "sub": "4096 x 4096" },
+     { "label": "+ (alpha/r) * B@A", "sub": "Dense delta matrix" },
+     { "label": "W_merged", "sub": "Single 4096x4096" },
+     { "label": "Serve Fast", "sub": "0 ms extra latency" }
+    ],
+    "packet": "merge"
+   }
+  }
+ ]
+}

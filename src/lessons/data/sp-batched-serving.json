@@ -1,0 +1,195 @@
+{
+ "slug": "sp-batched-serving",
+ "title": "Serve a model with batching",
+ "summary": "Put a model behind an HTTP endpoint and batch concurrent traffic: measure single-request baselines, build a timeout-bounded queue, plot throughput vs p95 latency, and use continuous batching.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "Why serving one request at a time starves the GPU",
+   "body": "Suppose you host a 1B model behind an HTTP /generate endpoint and 40 users send requests at once. If you handle requests one by one (batch = 1), every forward step must load ~2 GB of weights from GPU HBM memory into compute cores just to process 1 token.\n\nAt batch = 8, the GPU loads those same weights ONCE and multiplies 8 requests together—lifting throughput from ~12 to ~68 requests/sec.",
+   "takeaway": "Batching amortizes slow weight-memory reads across multiple concurrent requests on the GPU.",
+   "captions": [
+    "Batch = 1 reads gigabytes of model weights for every single user.",
+    "Batch = 8 shares one weight read across eight concurrent prompts.",
+    "GPU arithmetic units stay busy instead of waiting on memory."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "One-by-One (Batch = 1)",
+     "tone": "bad",
+     "items": [
+      "Loads 2 GB weights per 1 request",
+      "Memory-bandwidth bound (~12 rps)",
+      "40 users wait in long serial line"
+     ]
+    },
+    "right": {
+     "title": "Batched (Batch = 8)",
+     "tone": "good",
+     "items": [
+      "Loads 2 GB once for 8 requests",
+      "Higher compute reuse (~68 rps)",
+      "Clears traffic spikes smoothly"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Measure single-request latency and RPS baseline",
+   "body": "Before adding queues or threads, wire a minimal single-request server and load-test it so you have honest baseline numbers. Send one request at a time over HTTP, run model.generate(), and return JSON.\n\nRecord two metrics: latency (say 45 ms per single request in an illustrative 1B run) and maximum throughput (~12 requests/sec under concurrency). Without a baseline, you cannot measure if batching helped.",
+   "takeaway": "Measure single-request latency and requests/sec first to anchor every batching comparison.",
+   "captions": [
+    "Client sends HTTP POST /generate to the API worker.",
+    "Single-item forward pass takes ~45 ms with network overhead.",
+    "Serial queue caps throughput near 12 requests per second."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "HTTP Client", "sub": "40 concurrent users" },
+     { "label": "Single Worker", "sub": "1 request at a time" },
+     { "label": "1B Model Forward", "sub": "~45 ms per call" },
+     { "label": "Baseline Metric", "sub": "~12 req/sec max" }
+    ],
+    "packet": "req"
+   }
+  },
+  {
+   "title": "Collect concurrent arrivals in a bounded queue",
+   "body": "Next, decouple HTTP handlers from the GPU worker with an async queue. When requests R1, R2, R3, R4 arrive from concurrent users, each HTTP handler pushes its prompt plus an asyncio Future onto the queue and waits.\n\nA background batcher pulls up to max_batch_size items (say 4 or 8) in one scoop, runs the GPU once, and resolves every Future simultaneously. Bound queue length too so extreme overload rejects cleanly (HTTP 429) instead of OOMing.",
+   "takeaway": "An async queue decouples incoming HTTP handlers from the GPU worker so concurrent requests form batches.",
+   "captions": [
+    "Incoming HTTP handlers drop requests into a shared queue.",
+    "Worker pulls up to max_batch_size items together.",
+    "Bounded queue capacity protects RAM under heavy traffic."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "Incoming Request Batch Queue (Size 4)",
+    "slots": 4,
+    "items": [
+     { "label": "Req 1 (+Future)" },
+     { "label": "Req 2 (+Future)" },
+     { "label": "Req 3 (+Future)" },
+     { "label": "Req 4 (+Future)" }
+    ]
+   }
+  },
+  {
+   "title": "Pack prompts into one parallel batch tensor",
+   "body": "How does the GPU run Req 1 through Req 4 simultaneously? Stack their token IDs into a 2D tensor of shape (batch_size, seq_len). If Req 2 is shorter than Req 4, left-pad or track attention masks—or pack blocks using PagedAttention so zero padding math is wasted.\n\nNow every linear projection runs a single batched matrix multiply across all 4 rows in parallel.",
+   "takeaway": "Stacking requests into a (batch, seq) tensor lets one GPU kernel compute all items together.",
+   "captions": [
+    "Each row holds one user request; columns hold token slots.",
+    "Masks ignore 'pad' cells on shorter prompts.",
+    "One batched matmul updates all four rows at once."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["Req1", "Req2", "Req3", "Req4"],
+    "colLabels": ["T0", "T1", "T2", "T3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "tok" }, { "r": 0, "c": 1, "label": "tok" }, { "r": 0, "c": 2, "label": "tok" }, { "r": 0, "c": 3, "label": "tok" },
+     { "r": 1, "c": 0, "label": "pad" }, { "r": 1, "c": 1, "label": "tok" }, { "r": 1, "c": 2, "label": "tok" }, { "r": 1, "c": 3, "label": "tok" },
+     { "r": 2, "c": 0, "label": "pad" }, { "r": 2, "c": 1, "label": "pad" }, { "r": 2, "c": 2, "label": "tok" }, { "r": 2, "c": 3, "label": "tok" },
+     { "r": 3, "c": 0, "label": "tok" }, { "r": 3, "c": 1, "label": "tok" }, { "r": 3, "c": 2, "label": "tok" }, { "r": 3, "c": 3, "label": "tok" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 0], [1, 1], [1, 2], [1, 3],
+     [2, 0], [2, 1], [2, 2], [2, 3],
+     [3, 0], [3, 1], [3, 2], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "Add a 25 ms max-wait timeout for quiet traffic",
+   "body": "Waiting strictly until 8 requests arrive breaks during quiet minutes: if only Req 1 and Req 2 show up at 3 a.m., they would hang forever waiting for Req 3..8!\n\nAlways dispatch on whichever happens FIRST: either batch_size hits 8, OR 25 ms passes since the oldest item entered the queue. That bounds extra queuing delay to at most 25 ms.",
+   "takeaway": "Dispatch a batch when it fills OR hits a short max-wait timeout (like 25 ms) so quiet traffic never stalls.",
+   "captions": [
+    "Req 1 arrives at t = 0 ms and starts a 25 ms batch timer.",
+    "Req 2 joins at t = 8 ms; no other arrivals follow.",
+    "At t = 25 ms the timer fires and runs the 2-item batch."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "0ms: Req 1 arrives", "tone": "neutral" },
+     { "label": "8ms: Req 2 joins", "tone": "neutral" },
+     { "label": "25ms: Max-wait fires", "tone": "warn" },
+     { "label": "Run Batch (size 2)", "tone": "good" },
+     { "label": "72ms: Replies sent", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Plot throughput vs p95 latency across batch sizes",
+   "body": "Load-test batch caps 1, 4, 8, and 16 with the exact same 40-user traffic script. In an illustrative 1B serving test, throughput climbs sharply from 12 rps (B=1) -> 40 rps (B=4) -> 68 rps (B=8) -> 82 rps (B=16), while p95 latency rises too (e.g. 52 ms -> 75 ms -> 110 ms -> 195 ms) as batches grow heavier.\n\nPicking B = 8 often hits the sweet spot before tail latency violates your SLO.",
+   "takeaway": "Increasing batch size raises throughput yet eventually lifts p95 tail latency—load testing finds the knee.",
+   "captions": [
+    "Illustrative load-test throughput across max batch sizes.",
+    "Moving B=1 -> B=8 multiplies throughput nearly 6x (12 -> 68).",
+    "By B=16, gains flatten while p95 latency climbs fast."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Throughput (req/s) by Max Batch Size (Illustrative)",
+    "unit": " rps",
+    "bars": [
+     { "label": "Batch 1", "value": 12 },
+     { "label": "Batch 4", "value": 40 },
+     { "label": "Batch 8", "value": 68, "highlight": true },
+     { "label": "Batch 16", "value": 82 }
+    ]
+   }
+  },
+  {
+   "title": "Swap finished rows mid-batch with continuous batching",
+   "body": "Static batching has one big flaw for text generation: suppose Req 1 finishes in 10 tokens while Req 2 needs 120 tokens. In static batching, slot 0 sits idle for 110 wasted steps waiting for Req 2!\n\nContinuous (iteration-level) batching schedules after EVERY single decode token. As soon as R1 emits EOS at slot 0, waiting request R5 immediately steps into slot 0 on the very next decode pass.",
+   "takeaway": "Continuous batching swaps completed requests out after each token step instead of waiting on the slowest row.",
+   "captions": [
+    "Requests R1..R4 share four active decode slots.",
+    "R1 finishes early at slot 0 (highlighted) while R2..R4 continue.",
+    "Waiting request R5 fills slot 0 immediately on the next step."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["R1*", "R2", "R3", "R4"],
+    "highlight": [0],
+    "pointers": [
+     { "name": "swap R5", "path": [0] }
+    ]
+   }
+  },
+  {
+   "title": "Complete batched inference server architecture",
+   "body": "Put every piece behind your endpoint: async HTTP handler with queue cap and per-request timeout, a 25 ms max-wait batch collector, iteration-level continuous scheduling with Paged KV blocks, and p50/p95 latency logging.\n\nLoad-test under sustained concurrency to verify the server stays responsive with zero dropped batches or OOM crashes.",
+   "takeaway": "Bounded queues, timeout triggers, continuous scheduling, and load-tested latency curves build production serving.",
+   "captions": [
+    "HTTP API admits requests up to a safe bounded queue depth.",
+    "25 ms timer and batch cap balance latency vs throughput.",
+    "Continuous batcher + Paged KV keep GPU compute busy."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "HTTP Endpoint (/generate)", "sub": "Bounded queue + HTTP 429" },
+     { "label": "Batch Collector (B=8, 25ms)", "sub": "Size OR timeout trigger" },
+     { "label": "Continuous Scheduler", "sub": "Swaps finished rows each token" },
+     { "label": "GPU + Paged KV Cache", "sub": "High RPS within p95 SLO" }
+    ],
+    "packet": "tok",
+    "roundtrip": true
+   }
+  }
+ ]
+}

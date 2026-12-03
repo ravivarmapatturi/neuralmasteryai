@@ -1,0 +1,185 @@
+{
+ "slug": "sp-eval-harness",
+ "title": "An evaluation harness for an LLM feature",
+ "summary": "Build a repeatable evaluation harness: 30 property-based test cases, fast code checks first, calibrated LLM judges, saved prompt runs, and before/after regression diffs.",
+ "minutes": 8,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "03",
+ "moduleTitle": "Real Projects",
+ "moduleSummary": "End-to-end projects you can build and ship.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Why checking five prompts by eye misses regressions",
+   "body": "Suppose you maintain a customer-support reply assistant. You tweak the system prompt to sound friendlier, eyeball 5 sample tickets, and ship. Two hours later, support alerts fire: the new prompt stopped citing order IDs and broke JSON formatting on edge refunds.\n\nAn evaluation harness solves this with one command: run 30 fixed test cases against Prompt v1 and Prompt v2, score every output automatically, and list every regression before deploy.",
+   "takeaway": "A fixed eval suite catches silent prompt regressions that ad-hoc spot checks miss.",
+   "captions": [
+    "Testing 5 cherry-picked examples hides regressions on edge cases.",
+    "An eval harness runs 30 fixed tickets in one reproducible command.",
+    "Diffing v1 vs v2 reveals improvements and regressions together."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Vibes Spot-Check",
+     "tone": "bad",
+     "items": [
+      "Tries 4 or 5 easy inputs",
+      "Forgets yesterday's edge bugs",
+      "No score history across edits"
+     ]
+    },
+    "right": {
+     "title": "Eval Harness (30 Cases)",
+     "tone": "good",
+     "items": [
+      "1 command runs all 30 tickets",
+      "Checks properties + LLM judge",
+      "Flags exact failing cases"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Design 30 test cases around properties, not exact strings",
+   "body": "Two helpful support replies rarely share word-for-word phrasing, so strict string equality fails good answers! Instead, write 30 ticket inputs with clear expected properties: valid JSON keys, required order number present, accurate 30-day refund fact, and under 120 words.\n\nInclude tricky cases too: expired return windows, missing order numbers, and angry messages. Grading properties works consistently across model updates.",
+   "takeaway": "Assert required properties (schema, facts, bounds) instead of brittle exact-string matches.",
+   "captions": [
+    "Each row tests one ticket against three explicit properties.",
+    "Case 3 passes JSON and length yet fails the refund fact check.",
+    "Property grids turn prose quality into clear Pass/Fail signals."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 3,
+    "rowLabels": ["Case 1", "Case 2", "Case 3", "Case 4"],
+    "colLabels": ["JSON", "Fact", "<120w"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "Pass" }, { "r": 0, "c": 1, "label": "Pass" }, { "r": 0, "c": 2, "label": "Pass" },
+     { "r": 1, "c": 0, "label": "Pass" }, { "r": 1, "c": 1, "label": "Pass" }, { "r": 1, "c": 2, "label": "Pass" },
+     { "r": 2, "c": 0, "label": "Pass" }, { "r": 2, "c": 1, "label": "Fail" }, { "r": 2, "c": 2, "label": "Pass" },
+     { "r": 3, "c": 0, "label": "Fail" }, { "r": 3, "c": 1, "label": "Pass" }, { "r": 3, "c": 2, "label": "Fail" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2]
+    ]
+   }
+  },
+  {
+   "title": "Run fast deterministic checks before any LLM judge",
+   "body": "Always run cheap Python checks first! Checking valid JSON, verifying order ID \"ORD-4821\" appears, and counting words (< 120) takes 12 milliseconds across all 30 replies and costs $0.00.\n\nIf a reply already fails format or exceeds word limits, fail it immediately without paying for an LLM judge call. Save judge tokens strictly for nuanced questions like politeness and groundedness.",
+   "takeaway": "Deterministic code checks cost $0, finish in milliseconds, and filter obvious failures before judging.",
+   "captions": [
+    "All 30 replies pass through free JSON, regex, and word checks.",
+    "Broken formats fail immediately in 12 ms with zero API cost.",
+    "Only code-clean replies proceed to the slower LLM judge."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "30 Replies", "sub": "Candidate outputs" },
+     { "label": "Valid JSON?", "sub": "Free schema check" },
+     { "label": "Order ID + <120w", "sub": "Regex & length" },
+     { "label": "Pass to Judge", "sub": "Only nuance left" }
+    ],
+    "packet": "res"
+   }
+  },
+  {
+   "title": "Calibrate your LLM judge against human spot-checks",
+   "body": "Simple regexes cannot check whether a refund explanation sounds polite or contradicts the retrieved policy. Add an LLM judge scored on a narrow 1-to-5 rubric (or binary Pass/Fail with reason).\n\nNever trust a judge blindly! Judges often prefer longer wordy replies or agree too easily. Spot-check 15 outputs by hand and measure agreement—aiming for at least 85-90% match before trusting automated scores.",
+   "takeaway": "Spot-check your LLM judge against human labels to catch length bias and measure agreement.",
+   "captions": [
+    "LLM judge scores tone and policy groundedness against a rubric.",
+    "Human reviewer labels a 15-ticket calibration slice.",
+    "Comparing labels catches judge quirks and measures 87% match."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "rep", "label": "Reply + Rubric", "x": -3.2, "y": 0.0, "sub": "15 calibration cases" },
+     { "id": "j", "label": "LLM Judge", "x": -0.5, "y": 1.2, "sub": "Binary pass + note" },
+     { "id": "h", "label": "Human Review", "x": -0.5, "y": -1.2, "sub": "Ground truth check" },
+     { "id": "ag", "label": "Agreement: 87%", "x": 2.4, "y": 0.0, "sub": "Calibrated judge" }
+    ],
+    "edges": [
+     ["rep", "j"],
+     ["rep", "h"],
+     ["j", "ag"],
+     ["h", "ag"]
+    ],
+    "path": ["rep", "j", "ag"],
+    "packet": "eval"
+   }
+  },
+  {
+   "title": "Log every run with prompt version and parameters",
+   "body": "An evaluation score means nothing unless you know what produced it. Save every run as a JSON artifact containing git commit or prompt version (v1, v2), model ID, temperature, timestamp, aggregate scores, and every individual case outcome.\n\nNext week when accuracy drops, you can trace straight back to the exact prompt edit and temperature change that caused it.",
+   "takeaway": "Store prompt text, model version, settings, and per-case results together for every eval run.",
+   "captions": [
+    "Save Run #1 for Prompt v1 with model and temperature metadata.",
+    "Edit the refund policy wording into Prompt v2.",
+    "Run #2 saves fresh scores beside v1 for clean comparison."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Run #1 (v1: 73%)", "tone": "neutral" },
+     { "label": "Edit Refund Rule", "tone": "neutral" },
+     { "label": "Run #2 (v2: 87%)", "tone": "good" },
+     { "label": "Store Config + SHA", "tone": "neutral" },
+     { "label": "Diff Cases", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Diff v1 vs v2 to catch hidden category regressions",
+   "body": "Suppose moving from Prompt v1 to v2 lifts average score from 80% to 89%. Looks ready to ship—until you break scores down by category!\n\nIn this illustrative diff across 30 tickets, Format climbed 90% -> 100% and Policy Facts jumped 70% -> 90%, yet Tone slipped 80% -> 77%. Print the exact tickets where v2 scored lower than v1 so you fix regressions before merging.",
+   "takeaway": "Inspect per-category breakdowns and case-level regressions rather than trusting a single average score.",
+   "captions": [
+    "Illustrative 30-ticket comparison between Prompt v1 and v2.",
+    "Format (100%) and Policy Facts (90%) improved strongly in v2.",
+    "Tone dipped 80% -> 77%, flagging exact cases to inspect."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Prompt v1 vs v2 Pass Rate % (Illustrative)",
+    "unit": "%",
+    "bars": [
+     { "label": "Fmt v1", "value": 90 },
+     { "label": "Fmt v2", "value": 100, "highlight": true },
+     { "label": "Fact v1", "value": 70 },
+     { "label": "Fact v2", "value": 90, "highlight": true },
+     { "label": "Tone v1", "value": 80 },
+     { "label": "Tone v2", "value": 77 }
+    ]
+   }
+  },
+  {
+   "title": "Ship changes only when one command passes the gate",
+   "body": "Wire your eval script into a single CLI command and CI check: load the 30 fixed tickets, execute Prompt v2, run $0 deterministic checks, score remaining nuance with your calibrated LLM judge, store the artifact, and compare against the saved baseline.\n\nWhen zero regressions appear and scores hold, promote Prompt v2 with confidence.",
+   "takeaway": "One repeatable script running deterministic checks, calibrated judging, and baseline diffs makes prompt edits safe.",
+   "captions": [
+    "One command loads 30 fixed cases and runs candidate prompts.",
+    "Deterministic checks and calibrated judge produce full scores.",
+    "Baseline diff blocks merges when key cases regress."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "30 Fixed Test Tickets", "sub": "Inputs + property specs" },
+     { "label": "Code Checks (JSON, ID, Len)", "sub": "12 ms, $0.00 cost" },
+     { "label": "Calibrated LLM Judge", "sub": "87%+ human agreement" },
+     { "label": "Saved Run Diff (v1 vs v2)", "sub": "Flag regressions -> Ship/Stop" }
+    ],
+    "packet": "eval",
+    "roundtrip": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+{
+ "slug": "sp-gpt2",
+ "title": "GPT-2: Unsupervised Multitask Learner",
+ "summary": "Trace Radford et al. (2019): byte-level BPE over 50,257 tokens, causal decoder blocks with pre-norm, KV-cache decoding, top-k sampling, and zero-shot perplexity across scales.",
+ "minutes": 9,
+ "track": "Build It & Landmark Papers",
+ "trackOrder": 8,
+ "moduleNumber": "02",
+ "moduleTitle": "Landmark Papers",
+ "moduleSummary": "The ideas behind famous papers, shown step by step.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "One next-token task instead of custom datasets",
+   "body": "Before 2019, building a translator or summarizer meant collecting labeled pairs for that single task and fine-tuning a separate model. Radford et al. (2019) tried something radically simpler: train a decoder-only transformer on 40 GB of diverse WebText (8 million web documents) strictly to predict the next token.\n\nAt test time, pass a prompt such as \"Translate English to French: cheese =>\" with zero weight updates. The model continues with \"fromage\" simply by finishing the pattern.",
+   "takeaway": "GPT-2 learned translation, QA, and summarization zero-shot purely by predicting the next token at scale.",
+   "captions": [
+    "Traditional pipelines trained one labeled model per task.",
+    "GPT-2 trained only next-token prediction on 40 GB WebText.",
+    "Prompts steer the model across tasks without weight updates."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Supervised Per-Task",
+     "tone": "warn",
+     "items": [
+      "Separate labeled dataset per job",
+      "Fine-tune weights for each task",
+      "Breaks outside narrow domain"
+     ]
+    },
+    "right": {
+     "title": "GPT-2 Zero-Shot (2019)",
+     "tone": "good",
+     "items": [
+      "1 objective: next-token prediction",
+      "40 GB WebText across 8M pages",
+      "Prompts select task at inference"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Byte-level BPE encodes any text in 50,257 tokens",
+   "body": "How do you tokenize messy internet pages with accents, emojis, code, and foreign words like \"fromage\" without ever outputting an unknown token? GPT-2 starts with the 256 raw UTF-8 byte values as its alphabet, so every possible string is representable.\n\nThen Byte-Pair Encoding (BPE) iteratively merges the most frequent adjacent pairs in WebText until reaching 50,257 tokens (256 base bytes + 50,000 merges + 1 end-of-text token). Common chunks stay compact while rare spellings fall back to bytes.",
+   "takeaway": "Byte-level BPE builds 50,257 tokens on top of raw UTF-8 bytes so no character is ever out of vocabulary.",
+   "captions": [
+    "Base vocabulary starts from all 256 raw bytes.",
+    "50,000 greedy merges combine frequent chunks like 'from' + 'age'.",
+    "Total vocabulary equals 50,257 with zero unknown tokens."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["ch", "eese", "=>", "from", "age"],
+    "highlight": [3, 4],
+    "pointers": [
+     { "name": "BPE tok", "path": [0, 1, 2, 3, 4] }
+    ]
+   }
+  },
+  {
+   "title": "Mask future tokens inside causal self-attention",
+   "body": "Unlike the original Transformer encoder-decoder, GPT-2 keeps only the decoder stack. Every token in our prompt [\"Eng\", \"to\", \"Fr:\", \"=>\"] computes Q, K, and V vectors across 12 to 25 heads (depending on model size).\n\nA strict lower-triangular causal mask hides everything to the right with -inf before softmax. That guarantees \"Fr:\" can attend to \"Eng\" and \"to\", yet cannot peek at \"=>\" or the answer \"fromage\" that follows.",
+   "takeaway": "GPT-2 uses decoder-only causal masking so each token attends strictly to earlier context.",
+   "captions": [
+    "Every row only reads columns at or before its own index.",
+    "Upper cells hold -inf so future tokens stay hidden.",
+    "All positions train in parallel in one forward pass."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["Eng", "to", "Fr:", "=>"],
+    "colLabels": ["Eng", "to", "Fr:", "=>"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.00" }, { "r": 0, "c": 1, "label": "-inf" }, { "r": 0, "c": 2, "label": "-inf" }, { "r": 0, "c": 3, "label": "-inf" },
+     { "r": 1, "c": 0, "label": "0.42" }, { "r": 1, "c": 1, "label": "0.58" }, { "r": 1, "c": 2, "label": "-inf" }, { "r": 1, "c": 3, "label": "-inf" },
+     { "r": 2, "c": 0, "label": "0.31" }, { "r": 2, "c": 1, "label": "0.24" }, { "r": 2, "c": 2, "label": "0.45" }, { "r": 2, "c": 3, "label": "-inf" },
+     { "r": 3, "c": 0, "label": "0.28" }, { "r": 3, "c": 1, "label": "0.12" }, { "r": 3, "c": 2, "label": "0.40" }, { "r": 3, "c": 3, "label": "0.20" }
+    ],
+    "order": [
+     [0, 0],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2], [3, 3]
+    ]
+   }
+  },
+  {
+   "title": "Pre-norm residual blocks and a 4x GELU MLP",
+   "body": "GPT-2 introduced a key stability tweak over the 2017 Transformer: pre-normalization. Instead of placing LayerNorm after the residual add, GPT-2 moves LayerNorm right before attention and right before the two-layer MLP, leaving an untouched residual identity path from bottom to top.\n\nEach MLP expands width 4x with smooth GELU activations (and scales residual output weights by 1 / sqrt(2 * layers) at init) so 48-layer stacks train without exploding variance.",
+   "takeaway": "Moving LayerNorm before each sub-layer keeps the residual stream clean across 48 decoder layers.",
+   "captions": [
+    "Token + learned position embeddings enter a clean residual stream.",
+    "LayerNorm stabilizes inputs before masked attention and 4x MLP.",
+    "Residual outputs scale by 1/sqrt(2N) to tame depth growth."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Token + Pos Embed (1024 ctx)", "sub": "50,257 vocab embeddings" },
+     { "label": "LayerNorm -> Causal Attn", "sub": "Pre-norm + Residual Add" },
+     { "label": "LayerNorm -> 4x GELU MLP", "sub": "Pre-norm + Residual Add" },
+     { "label": "Final LayerNorm -> Logits", "sub": "Tied output weight matrix" }
+    ],
+    "packet": "h",
+    "roundtrip": false
+   }
+  },
+  {
+   "title": "Cache keys and values during token generation",
+   "body": "At generation time, GPT-2 produces one token per step up to its 1,024-token context limit. Recomputing Key and Value vectors for every prompt word at every single new token would waste quadratic compute.\n\nInstead, each layer caches past K and V vectors. Generating \"age\" right after \"from\" computes only one new Query, Key, and Value vector, appends to the cache, and attends over the cached stack.",
+   "takeaway": "Caching past Keys and Values turns each generated token from O(n^2) recomputation into O(n) lookup.",
+   "captions": [
+    "Prompt tokens store their Key and Value vectors in the cache.",
+    "Each newly generated token appends one fresh K,V entry.",
+    "Only the newest token needs full QKV matrix projections."
+   ],
+   "scene": {
+    "type": "stack",
+    "title": "GPT-2 KV Cache (Up to 1024 Context)",
+    "slots": 5,
+    "items": [
+     { "label": "0: Eng (K,V)" },
+     { "label": "1: to (K,V)" },
+     { "label": "2: Fr: (K,V)" },
+     { "label": "3: => (K,V)" },
+     { "label": "4: from (new)" }
+    ]
+   }
+  },
+  {
+   "title": "Shape output choices with temperature and top-k",
+   "body": "After \"=>\", the model outputs 50,257 logits. Dividing logits by temperature T before softmax controls confidence: T < 1 sharpens winners (picking \"from\" for \"fromage\" reliably), while T > 1 flattens probabilities for creative variety.\n\nEven at T = 1, 50,000 tiny tail tokens together steal probability mass and can cause weird derailments. Top-k filtering zeroes everything outside the top k candidates (for instance k = 40 in GPT-2 demos) before sampling.",
+   "takeaway": "Temperature tunes confidence and top-k clips the long tail so generation avoids off-topic words.",
+   "captions": [
+    "Softmax ranks 'from' (0.62) ahead of 'lait' (0.15) and 'pain' (0.09).",
+    "Lowering temperature pushes even more mass onto 'from'.",
+    "Top-k drops unlikely tail tokens before random sampling."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Next-Token Probabilities After 'cheese =>'",
+    "bars": [
+     { "label": "from", "value": 0.62, "highlight": true },
+     { "label": "lait", "value": 0.15 },
+     { "label": "pain", "value": 0.09 },
+     { "label": "vin", "value": 0.05 },
+     { "label": "the", "value": 0.02 },
+     { "label": "cat", "value": 0.01 }
+    ]
+   }
+  },
+  {
+   "title": "Scale drives zero-shot perplexity down",
+   "body": "Perplexity measures how surprised a language model is on held-out text: exp(average cross-entropy loss), where lower means sharper prediction. Radford et al. trained four sizes on WebText: 117M, 345M, 762M, and 1542M (1.5B) parameters.\n\nTested zero-shot on WikiText-2 without ever seeing WikiText-2 in training, perplexity dropped smoothly from 29.41 (117M) to 22.76 (345M), 19.93 (762M), and 18.34 (1542M)—crushing the 39.14 supervised baseline.",
+   "takeaway": "Zero-shot WikiText-2 perplexity fell from 29.41 to 18.34 as GPT-2 scaled from 117M to 1.5B parameters.",
+   "captions": [
+    "Prior WikiText-2 SOTA sat at 39.14 perplexity.",
+    "Even 117M GPT-2 beat SOTA zero-shot at 29.41.",
+    "1542M (1.5B) cut perplexity all the way down to 18.34."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Zero-Shot WikiText-2 Perplexity (Lower = Better)",
+    "bars": [
+     { "label": "Prior SOTA", "value": 39.14 },
+     { "label": "GPT-2 117M", "value": 29.41 },
+     { "label": "GPT-2 345M", "value": 22.76 },
+     { "label": "GPT-2 762M", "value": 19.93 },
+     { "label": "GPT-2 1542M", "value": 18.34, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "How a next-token model learns many skills",
+   "body": "Put GPT-2's recipe together: clean 40 GB of web prose, tokenize any string losslessly with 50,257 byte-level BPE tokens, stack pre-norm causal decoder layers up to 1.5B parameters, and sample with a KV cache plus top-k filtering.\n\nBy predicting every next token across millions of real documents, one decoder model gained broad translation, reading comprehension, and summarization abilities without task-specific heads.",
+   "takeaway": "Byte-level BPE, pre-norm causal decoders, and scale turned next-token prediction into a general multitask engine.",
+   "captions": [
+    "WebText data and byte BPE feed up to 48 pre-norm layers.",
+    "Scale turns raw next-token prediction into zero-shot skills.",
+    "KV caching and top-k turn probabilities into fluent answers."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "40GB WebText", "sub": "8M web pages" },
+     { "label": "Byte BPE (50k)", "sub": "Zero <UNK> tokens" },
+     { "label": "48-Layer Decoder", "sub": "Pre-norm, 1.5B" },
+     { "label": "KV + Top-k", "sub": "Fast fluent output" }
+    ],
+    "packet": "tok"
+   }
+  }
+ ]
+}
