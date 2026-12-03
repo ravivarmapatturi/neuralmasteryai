@@ -190,6 +190,20 @@ export const LESSON_TRACKS: LessonTrack[] = [
             minutes: 8,
             load: () => import('../lessons/LinkedLists'),
           },
+          {
+            slug: 'ds-stacks',
+            title: 'Stacks: LIFO, Expressions & Monotonic Stacks',
+            summary: 'Push and pop only from the top in O(1) to power undo history, balanced brackets, expression math, and next-smaller price scans.',
+            minutes: 9,
+            load: () => import('../lessons/Stacks'),
+          },
+          {
+            slug: 'ds-queues',
+            title: 'Queues, Ring Buffers & Deques',
+            summary: 'Serve arrivals in fair FIFO order with O(1) enqueue and dequeue using ring buffers and deques for rate limits, sliding windows, and BFS.',
+            minutes: 9,
+            load: () => import('../lessons/Queues'),
+          },
         ],
       },
       {
@@ -274,6 +288,8 @@ const trackOrder = new Map<string, number>([
 ]);
 const lessonOrder = new Map<string, number>([
   ['ds-linked-lists', 1],
+  ['ds-stacks', 3],
+  ['ds-queues', 4],
   ['ds-hash-tables', 1],
   ['ds-heaps', 1],
   ['ds-binary-search', 3],
