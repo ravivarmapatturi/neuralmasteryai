@@ -33,6 +33,22 @@ function AuditHook() {
   return null;
 }
 
+/** Moves the camera back on narrow or tall canvases so the full scene width (about 10.6 units) always fits. */
+function FitWidth({ base }: { base: [number, number, number] }) {
+  const { camera, size } = useThree();
+  useEffect(() => {
+    const cam = camera as import('three').PerspectiveCamera;
+    const aspect = size.width / Math.max(1, size.height);
+    const vfov = (cam.fov * Math.PI) / 180;
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
+    const needed = 5.3 / Math.tan(hfov / 2);
+    const len = Math.hypot(base[0], base[1], base[2]);
+    cam.position.set(base[0], base[1], base[2]).setLength(Math.max(len, needed));
+    cam.updateProjectionMatrix();
+  }, [camera, size.width, size.height, base[0], base[1], base[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 /** Moves the picture right so the notes panel on the left does not cover it. */
 function ViewShift({ shift }: { shift: number }) {
   const { camera, size } = useThree();
@@ -98,6 +114,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           <directionalLight position={[4, 8, 6]} intensity={1.5} />
           <directionalLight position={[-6, 3, -4]} intensity={0.35} />
           <ViewShift shift={shift} />
+          <FitWidth base={camera} />
           <AuditHook />
           <Ticker playing={playing} duration={duration} onTick={onTick} />
           <TimeCtx.Provider value={t}>{children}</TimeCtx.Provider>
