@@ -1,6 +1,7 @@
 import { Billboard, QuadraticBezierLine, RoundedBox, Text } from '@react-three/drei';
 import { FONT, ease, lerp, seg, useSceneTime } from '../three/Movie3D';
 import type { Scene, Tone } from './types';
+import { Symbol3D, symbolFor } from '../three/symbols';
 
 const INK = '#1f2937';
 const PALETTE = ['#93c5fd', '#86efac', '#fcd34d', '#f9a8d4', '#c4b5fd', '#5eead4', '#fdba74', '#a5b4fc'];
@@ -35,6 +36,33 @@ function Box({ position, w, h, color, label, sub, glow = 0, opacity = 1, size = 
           {sub}
         </Text>
       )}
+    </group>
+  );
+}
+
+/** Node with a semantic 3D symbol when the label names a known thing (database, API, user...), else a plain box. */
+function SymBox(props: Parameters<typeof Box>[0] & { layout: 'above' | 'side'; plate?: number }) {
+  const { position, w, h, color, label, sub, glow = 0, opacity = 1, size = 0.22, layout } = props;
+  const kind = symbolFor(label, sub);
+  if (!kind || opacity <= 0.01) {
+    const ph = layout === 'above' && props.plate ? props.plate : h;
+    return <Box {...props} h={ph} position={[position[0], position[1] - (h - ph) / 2, position[2]]} />;
+  }
+  if (layout === 'above') {
+    const ph = props.plate ?? h * 0.5;
+    const sc = Math.min(0.95, w * 0.5, h - ph - 0.05);
+    return (
+      <group position={position}>
+        <group position={[0, h / 2 - sc * 0.5, 0.1]} scale={opacity}><Symbol3D kind={kind} color={color} glow={glow} scale={sc} /></group>
+        <Box position={[0, -h / 2 + ph / 2 - 0.05, 0]} w={w} h={ph} d={0.3} color={color} label={label} sub={undefined} glow={glow} opacity={opacity} size={size} />
+      </group>
+    );
+  }
+  const sc = Math.min(0.6, h * 0.7);
+  return (
+    <group position={position}>
+      <Box position={[sc * 0.35, 0, 0]} w={w - sc * 0.7} h={h} color={color} label={label} sub={sub} glow={glow} opacity={opacity} size={size} />
+      <group position={[-w / 2 + sc * 0.45, 0, 0.35]} scale={opacity}><Symbol3D kind={kind} color={color} glow={glow} scale={sc} /></group>
     </group>
   );
 }
@@ -77,11 +105,11 @@ function Flow({ s }: { s: Extract<Scene, { type: 'flow' }> }) {
       ))}
       {s.nodes.map((nd, k) => (
         <group key={k} scale={0.4 + 0.6 * appear(t, k)}>
-          <Box position={[xs[k], 0, 0]} w={w} h={1.15} color={nd.color ?? PALETTE[k % PALETTE.length]} label={nd.label} sub={nd.sub} size={w < 1.3 ? 0.17 : 0.21} glow={Math.max(0, 1 - Math.abs(at - k) * 1.5) * (go > 0 ? 1 : 0)} opacity={appear(t, k)} />
+          <SymBox layout="above" position={[xs[k], 0, 0]} w={w} h={1.4} color={nd.color ?? PALETTE[k % PALETTE.length]} label={nd.label} sub={nd.sub} size={w < 1.3 ? 0.17 : 0.21} glow={Math.max(0, 1 - Math.abs(at - k) * 1.5) * (go > 0 ? 1 : 0)} opacity={appear(t, k)} />
         </group>
       ))}
-      {go > 0 && go < 1 && back === 0 && s.packet && <Packet position={[px, 0.95, 0.4]} label={s.packet} />}
-      {go > 0 && go < 1 && back === 0 && !s.packet && <Packet position={[px, 0.95, 0.4]} />}
+      {go > 0 && go < 1 && back === 0 && s.packet && <Packet position={[px, 1.15, 0.5]} label={s.packet} />}
+      {go > 0 && go < 1 && back === 0 && !s.packet && <Packet position={[px, 1.15, 0.5]} />}
       {back > 0 && back < 1 && <Packet position={[px, -0.95, 0.4]} label={s.returnPacket} color="#22c55e" />}
     </group>
   );
@@ -104,6 +132,10 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
     if (dx < nw + 0.1) nh = Math.min(nh, dy - 0.1);
   }));
   nw = Math.max(1.0, nw); nh = Math.max(0.5, nh);
+  let gapY = 99;
+  s.nodes.forEach((a, i) => s.nodes.slice(i + 1).forEach((b) => { if (Math.abs(a.x - b.x) < nw + 0.1) gapY = Math.min(gapY, Math.abs(a.y - b.y)); }));
+  const tall = gapY - 0.3 >= nh + 0.55; // room for a symbol on top of each plate
+  const symH = tall ? Math.min(nh + 0.95, gapY - 0.3) : nh;
   const visited = new Set(p.slice(0, Math.min(p.length, Math.floor(go) + 1 + (go >= hops ? 1 : 0))));
   return (
     <group>
@@ -121,7 +153,7 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
       })}
       {s.nodes.map((n, k) => (
         <group key={n.id} scale={0.5 + 0.5 * appear(t, k, 0.18)}>
-          <Box position={[n.x, n.y, 0]} w={nw} h={nh} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={nh > 0.7 ? n.sub : undefined} size={Math.min(0.19, nw * 0.12)} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
+          <SymBox layout={tall ? 'above' : 'side'} plate={nh} position={[n.x, n.y + (symH - nh) / 2, 0]} w={nw} h={symH} color={n.color ?? PALETTE[k % PALETTE.length]} label={n.label} sub={nh > 0.7 ? n.sub : undefined} size={Math.min(0.19, nw * 0.12)} glow={visited.has(n.id) && go > 0 ? 0.35 : 0} opacity={appear(t, k, 0.18)} />
         </group>
       ))}
       {a && b && go > 0 && go < hops && <Packet position={[lerp(a.x, b.x, f), lerp(a.y, b.y, f) + 0.62 + Math.sin(f * Math.PI) * 0.3, 0.6]} label={s.packet} />}
