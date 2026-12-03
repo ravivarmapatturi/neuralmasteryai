@@ -1,0 +1,199 @@
+{
+ "slug": "ml-anomaly-detection",
+ "title": "Anomaly Detection",
+ "summary": "Rank rare global and local anomalies without labels using Isolation Forest path lengths, Local Outlier Factor density ratios, One-Class SVM boundaries, and robust Mahalanobis.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "More Unsupervised Learning",
+ "moduleSummary": "Find arbitrary-shape density clusters, soft elliptical mixtures, graph cuts, and rare anomalies without labels.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Spotting lone outsiders and local fringes",
+   "body": "Fraud, intrusions, and defective parts are rare and never repeat cleanly, so anomaly detectors learn what normal looks like instead. Think of a school assembly: someone standing alone by the car park is an easy global outlier, while someone hovering right outside a tight friend circle is a subtle local outlier.\n\nChoose whether anomalies are global or local, score every point, rank alerts with Average Precision, and review top hits before picking a threshold.",
+   "takeaway": "Anomaly detection models normal structure to rank rare global or local outliers, evaluated by top-list precision.",
+   "captions": [
+    "Identify whether your anomalies stand far out globally or hide near dense hubs.",
+    "Score points via isolation paths, local neighbor density, or boundaries.",
+    "Rank alerts by Average Precision and threshold to match review capacity."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Anomaly Scope", "sub": "Global vs local" },
+     { "label": "Score Normal", "sub": "Paths, LOF, SVM" },
+     { "label": "Rank Alerts", "sub": "Avg precision" },
+     { "label": "Review & Cutoff", "sub": "Set budget cap" }
+    ],
+    "packet": "1,030 points",
+    "returnPacket": "top 30 alerts"
+   }
+  },
+  {
+   "title": "Global vs local anomalies and scoring",
+   "body": "Detectors train on clean normal rows (novelty detection) or mixed rows (outlier detection). Global anomalies sit far from all points; local anomalies hover 1.8 units from a tight cluster (std = 0.3, 6 sigmas away!) even while loose-cluster normal points sit 4 units from theirs.\n\nBecause anomalies are rare (3% here), accuracy is useless (97% for flagging zero alerts!). Use small labeled samples to score Average Precision (top-alert cleanliness) rather than optimistic ROC-AUC.",
+   "takeaway": "Prefer Average Precision over ROC-AUC on rare alerts, and match global vs local geometry to the detector.",
+   "captions": [
+    "Global outliers sit far from every cluster and are caught by simple distance.",
+    "Local outliers hover 6 sigma outside tight clusters, beating global checks.",
+    "Average Precision measures how clean the top reviewed alert queue actually is."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Global Anomaly",
+     "tone": "warn",
+     "items": [
+      "Far from every normal cluster",
+      "Easy for paths or global distance",
+      "ROC-AUC ignores rare-tail clutter",
+      "IsoForest leads ROC-AUC (0.957)"
+     ]
+    },
+    "right": {
+     "title": "Local Anomaly",
+     "tone": "bad",
+     "items": [
+      "6 sigma outside tight core (d=1.8)",
+      "Closer than normal loose points",
+      "Needs neighbor-density ratios",
+      "Trust Avg Precision (.806 LOF)"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Isolation Forest: fencing outliers fast",
+   "body": "Isolation Forest (Liu et al., 2008) needs zero distance calculations! Draw a random subsample (psi = 256 points), pick a random feature and uniform cutoff between node min and max, and repeat until each point sits alone.\n\nOutliers isolate near the root in tiny path lengths h(x), whereas deep dense points take many splits! Normalizing by random BST depth c(psi) (~10.24 at 256) scores 2^(-E[h]/c(psi)): near 1 is anomalous, below 0.5 is normal. Small subsamples prevent masking and swamping with zero scaling.",
+   "takeaway": "Random axis splits isolate sparse outliers near the root, yielding scale-free O(trees * log psi) scoring.",
+   "captions": [
+    "Split a 256-point subsample along random features and thresholds.",
+    "Outlier 'Out' gets fenced off in just 1 split near the root.",
+    "Crowded 'Core' points survive deep down to long paths, scoring well below 0.5."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "All" },
+     { "id": "out", "label": "Out", "parent": "r" },
+     { "id": "in1", "label": "In1", "parent": "r" },
+     { "id": "d1", "label": "D1", "parent": "in1" },
+     { "id": "d2", "label": "D2", "parent": "in1" },
+     { "id": "d3", "label": "D3", "parent": "d2" },
+     { "id": "core", "label": "Core", "parent": "d2" }
+    ],
+    "path": ["r", "out"]
+   }
+  },
+  {
+   "title": "Local Outlier Factor (LOF)",
+   "body": "LOF (Breunig et al., 2000) scores each point relative to its k nearest neighbors instead of the global dataset. Compute reachability distance max(k-dist(b), d(a, b)) to smooth tiny core fluctuations, invert the k-neighbor mean to get local reachability density lrd_k(a), then average lrd_k(neighbor) / lrd_k(a).\n\nLOF near 1 means your density matches your neighbors (normal in tight OR loose clusters!). LOF well above 1 catches sparse fringes around dense cores. Requires feature scaling and k = 10-50.",
+   "takeaway": "LOF ratios neighbor density to a point's own density, catching local fringes without flagging loose normal clusters.",
+   "captions": [
+    "Points inside a tight or loose cluster match neighbors' density (LOF ~ 1).",
+    "A ring outlier has dense neighbors inside the tight core (LOF >> 1).",
+    "LOF adapts to each neighborhood independently after feature scaling."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "core", "label": "Tight Core (0,0)", "x": -3.3, "y": 0.0, "sub": "Spread 0.3" },
+     { "id": "n1", "label": "Dense Nbr 1", "x": -1.1, "y": 1.3, "sub": "High lrd (LOF~1)" },
+     { "id": "n2", "label": "Dense Nbr 2", "x": -1.1, "y": -1.3, "sub": "High lrd (LOF~1)" },
+     { "id": "ring", "label": "Ring Anomaly", "x": 1.2, "y": 1.0, "sub": "d=1.8, LOF >> 1" },
+     { "id": "loose", "label": "Loose Cluster", "x": 3.3, "y": -1.0, "sub": "Spread 2.0, LOF~1" }
+    ],
+    "edges": [
+     ["core", "n1", "dense"],
+     ["core", "n2", "dense"],
+     ["n1", "ring", "k-nbr"],
+     ["n2", "ring", "k-nbr"],
+     ["ring", "loose", "farther"]
+    ],
+    "path": ["ring", "n1", "core"],
+    "packet": "k=20 ratio"
+   }
+  },
+  {
+   "title": "One-Class SVM, Mahalanobis, and reconstruction",
+   "body": "Three other families handle varied data shapes. One-Class SVM (Scholkopf et al., 2001) wraps an RBF boundary around normal points (nu caps outlier fraction and lower-bounds support vectors; scales O(n^2-n^3)).\n\nRobust Mahalanobis (EllipticEnvelope via MCD) fits the tightest-determinant ellipse so outliers cannot drag the center—ideal for one Gaussian blob, weak on multiple blobs. Reconstruction error (PCA or autoencoders) excels on high-dimensional images, audio, and logs.",
+   "takeaway": "Use One-Class SVM for kernel wraps, robust Mahalanobis for single blobs, and PCA/autoencoder reconstruction for structured media.",
+   "captions": [
+    "One-Class SVM wraps a closed kernel boundary controlled by nu and gamma.",
+    "Minimum Covariance Determinant fits one clean Gaussian core ignoring outliers.",
+    "PCA or autoencoder reconstruction error detects anomalies in rich media."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "One-Class SVM (RBF Fence)", "sub": "nu bounds outlier/SV fraction" },
+     { "label": "Robust Mahalanobis (MCD)", "sub": "Tightest single Gaussian core" },
+     { "label": "PCA / AE Reconstruction", "sub": "Best on images, audio, logs" },
+     { "label": "Match Geometry & Scale", "sub": "Scaling needed for LOF & SVM" }
+    ],
+    "packet": "anomaly score"
+   }
+  },
+  {
+   "title": "Choosing and operating an anomaly detector",
+   "body": "Start with Isolation Forest on large tabular tables: fast, scale-free, and few knobs. Add LOF when local anomalies around tight groups matter—you can even rank-average both scores to catch both shapes!\n\nUse past confirmed incidents to compare Average Precision and set alert thresholds matching analyst capacity. Refit regularly for data drift, and once labels accumulate, switch to a supervised classifier keeping unsupervised scores as features.",
+   "takeaway": "Start with Isolation Forest, combine with LOF for local sensitivity, refit for drift, and transition to supervised models once labeled.",
+   "captions": [
+    "Begin with fast, scale-free Isolation Forest and add LOF for local rings.",
+    "Pick review thresholds using past incidents and analyst capacity.",
+    "Monitor drift and promote to supervised training as labels accumulate."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Start: IsoForest", "tone": "good" },
+     { "label": "Local? Add LOF", "tone": "good" },
+     { "label": "Budget Cutoff", "tone": "neutral" },
+     { "label": "Refit on Drift", "tone": "warn" },
+     { "label": "Labels -> Supervised", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: four detectors on 1,030 points",
+   "body": "Our scratch Isolation Forest correlates 0.989 with scikit-learn, and scratch LOF matches within 4.3e-9. On 500 tight + 500 loose normal points with 20 global and 10 local ring anomalies, Isolation Forest tops ROC-AUC (0.957) yet scores 0.542 Average Precision (ring median rank 68).\n\nLOF (k = 20) ties ROC-AUC (0.952), leads Average Precision at 0.806, and ranks the local ring at median 12 of 1,030! One-Class SVM gets 0.520 AP (rank 40); single-blob Mahalanobis misses at 0.209 AP (rank 474).",
+   "takeaway": "LOF (k=20) reaches 0.806 Average Precision and ranks local ring anomalies at median 12, outperforming global detectors.",
+   "captions": [
+    "Single-blob Mahalanobis puts the local ring at median rank 474 (0.209 AP).",
+    "One-Class SVM (0.520) and Isolation Forest (0.542) rank global outliers well.",
+    "LOF (k=20) rockets to 0.806 Average Precision with local ring median rank 12."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Average Precision on 1,030-Point Benchmark",
+    "bars": [
+     { "label": "Mahalanobis", "value": 0.209 },
+     { "label": "1-Class SVM", "value": 0.520 },
+     { "label": "IsoForest", "value": 0.542 },
+     { "label": "LOF (k=20)", "value": 0.806, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use it",
+   "body": "Avoid comparing rare-alert detectors by ROC-AUC alone (it hides messy top alerts), relying on one detector for both global and local anomalies, or setting cutoffs without an investigation budget.\n\nSkip unsupervised detectors when you have enough labeled anomalies (train a PR-AUC supervised classifier), crisp business rules (write auditable logic), time series (flag residuals from a forecasting model), or raw logs and pixels (use reconstruction embeddings).",
+   "takeaway": "Evaluate rare alerts by Average Precision, match detector to anomaly type, and switch to supervised or forecast models when applicable.",
+   "captions": [
+    "Always evaluate rare anomaly queues with Average Precision and top reviews.",
+    "Pair Isolation Forest with LOF when both global and local anomalies exist.",
+    "Use forecast residuals for time series and supervised models once labeled."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Use Avg Precision", "text": "ROC-AUC hides false alarms at top of review queue", "tone": "bad" },
+     { "title": "Global vs Local Mix", "text": "Combine IsoForest and LOF on labeled checks", "tone": "warn" },
+     { "title": "Time -> Forecast Res", "text": "Flag large forecasting errors on seasonal series", "tone": "good" },
+     { "title": "Labeled -> Supervised", "text": "Classifiers with PR-AUC beat unsupervised scores", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

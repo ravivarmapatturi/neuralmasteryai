@@ -1,0 +1,235 @@
+{
+ "slug": "ml-recommender-systems",
+ "title": "Recommender Systems",
+ "summary": "Turn sparse user-item matrices into personalized top-N lists using bias baselines, ALS factorization, two-tower retrieval, multi-stage ranking, and top-K evaluation.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "06",
+ "moduleTitle": "Applied ML",
+ "moduleSummary": "Forecast ordered time series, rank sparse user-item interactions, and tune hyperparameters without overfitting.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "Turning a mostly empty table into top picks",
+   "body": "Imagine a bookshop with 1,000 readers and 600 books where 93.8% of the table is blank—and real catalogues sit under 1% observed! You recommend by matching book traits or learning shared hidden tastes across readers.\n\nStart with mean, bias, and popularity baselines, learn latent taste vectors or two-tower embeddings, retrieve candidates fast from millions of items, then rank and re-rank for top-list quality.",
+   "takeaway": "Recommenders overcome extreme matrix sparsity through bias baselines, latent taste models, and multi-stage retrieval-to-ranking funnels.",
+   "captions": [
+    "Anchor predictions on global mean, shrunk user/item biases, and popularity.",
+    "Factorize sparse ratings or train two towers for hidden taste similarity.",
+    "Retrieve hundreds of candidates fast, then rank and re-rank the top 10."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Bias Baselines", "sub": "mu + b_u + b_i" },
+     { "label": "Taste / 2-Towers", "sub": "Latent embeddings" },
+     { "label": "Retrieve Top K", "sub": "Fast vector index" },
+     { "label": "Rank & Re-Rank", "sub": "Diversity & rules" }
+    ],
+    "packet": "6.2% observed",
+    "returnPacket": "top-10 list"
+   }
+  },
+  {
+   "title": "The sparse matrix, content vs collaborative",
+   "body": "Across m users and n items, only tiny pockets of interaction matrix R are filled (6.2% here). Content-based filtering matches item traits (genre, price, text) so brand-new items work immediately yet struggles to surprise users.\n\nCollaborative filtering mines shared user-item patterns without labels, yet hits cold start on unseen users or items. Most data is implicit (clicks, watch time): plentiful yet missing true negatives since unseen != disliked.",
+   "takeaway": "Content filtering handles cold items while collaborative filtering captures hidden taste; implicit logs lack explicit negatives.",
+   "captions": [
+    "Almost every cell in a real user-item interaction table starts blank.",
+    "Observed cells (only 6.2% in our example) anchor collaborative taste signals.",
+    "Unseen cells mix true disinterest with items the user never saw."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 4,
+    "rowLabels": ["U1", "U2", "U3", "U4"],
+    "colLabels": ["I1", "I2", "I3", "I4"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "5" },
+     { "r": 0, "c": 2, "label": "2" },
+     { "r": 1, "c": 1, "label": "4" },
+     { "r": 1, "c": 3, "label": "1" },
+     { "r": 2, "c": 0, "label": "4" },
+     { "r": 2, "c": 2, "label": "5" },
+     { "r": 3, "c": 1, "label": "3" }
+    ]
+   }
+  },
+  {
+   "title": "Baselines first: biases and popularity",
+   "body": "Before fitting hidden factors, account for generous raters and universally liked items: r_hat = mu + b_u + b_i. Shrink each bias via regularized averaging sum(resid) / (|I_u| + lam) so a user with two ratings gets pulled calmly toward zero.\n\nOn our 37,419-rating dataset, shrunk user and item biases alone cut RMSE from 1.1174 (global mean) down to 0.9148 before any taste modeling! Also track 'most popular unseen items'—it is remarkably strong.",
+   "takeaway": "Regularized user and item biases slash RMSE from 1.1174 to 0.9148 before learning any hidden taste factors.",
+   "captions": [
+    "Predicting the global mean alone leaves a high 1.1174 rating RMSE.",
+    "Adding shrunk user and item biases plunges RMSE down to 0.9148.",
+    "ALS factorization deepens gains down to 0.7501 at the true rank k = 6."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Held-Out Rating RMSE Across Complexity",
+    "bars": [
+     { "label": "Global Mean", "value": 1.1174 },
+     { "label": "User+Item Bias", "value": 0.9148 },
+     { "label": "ALS k=2", "value": 0.8633 },
+     { "label": "ALS k=20", "value": 0.7834 },
+     { "label": "ALS k=6 (True)", "value": 0.7501, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Learning hidden tastes with matrix factorization",
+   "body": "Give each user vector p_u and item vector q_i in R^k so r_hat = mu + b_u + b_i + p_u^T q_i, trained over observed entries Omega with L2 regularization (Koren et al., 2009).\n\nThough non-convex jointly, fixing Q turns every user vector into an independent Ridge regression solved in closed form: p_u = (Q_u^T Q_u + lam*I)^-1 Q_u^T resid—Alternating Least Squares (ALS)! Rank k = 6 reaches 0.7501 RMSE (k = 2 underfits at 0.8633; k = 20 overfits to 0.7834). For implicit clicks, use confidence weights or BPR pairwise ranking.",
+   "takeaway": "ALS alternates closed-form Ridge solves over users and items, while implicit data uses confidence weights or BPR ranking.",
+   "captions": [
+    "Hold item vectors Q fixed so every user solves an independent Ridge step.",
+    "Hold user vectors P fixed and solve closed-form Ridge for every item.",
+    "Each half-step drops objective monotonically and parallelizes cleanly."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Fix Q -> Solve Users P",
+     "tone": "neutral",
+     "items": [
+      "Rated items Q_u become features",
+      "Targets = rating - mu - biases",
+      "Closed-form Ridge (Q^TQ+lam*I)^-1",
+      "Every user updates in parallel"
+     ]
+    },
+    "right": {
+     "title": "Fix P -> Solve Items Q",
+     "tone": "good",
+     "items": [
+      "User vectors P_i become features",
+      "Updates every item in parallel",
+      "Loss drops each alternating half",
+      "Implicit: confidence or BPR loss"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Two-tower models for retrieval at scale",
+   "body": "ID-based factorization cannot score brand-new users or items. Two-tower models use a User Tower (history, context -> e_u) and Item Tower (text, image, category -> e_i), scoring dot product e_u^T e_i even on cold items!\n\nTo avoid softmax over millions of items, train on sampled/in-batch negatives with Yi et al.'s logQ correction so popular items aren't over-penalized. Precomputing item vectors lets serving run one user pass plus millisecond ANN vector search.",
+   "takeaway": "Two separate towers enable precomputed item embeddings and millisecond ANN retrieval with logQ-corrected negative sampling.",
+   "captions": [
+    "User Tower encodes user history while Item Tower encodes item attributes.",
+    "Train dot products with sampled in-batch negatives and logQ bias correction.",
+    "Precompute e_i once so live serving only runs e_u and ANN vector lookup."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "uc", "label": "User Context", "x": -3.3, "y": 1.3, "sub": "History + device" },
+     { "id": "ic", "label": "Item Features", "x": -3.3, "y": -1.3, "sub": "Text, price, tags" },
+     { "id": "ut", "label": "User Tower e_u", "x": -1.0, "y": 1.3, "sub": "1 live pass" },
+     { "id": "it", "label": "Item Tower e_i", "x": -1.0, "y": -1.3, "sub": "Stored offline" },
+     { "id": "dot", "label": "Dot Score + logQ", "x": 1.4, "y": 0.0, "sub": "Debiased softmax" },
+     { "id": "ann", "label": "ANN Vector Search", "x": 3.5, "y": 0.0, "sub": "Top-K in ms" }
+    ],
+    "edges": [
+     ["uc", "ut", "encode"],
+     ["ic", "it", "precompute"],
+     ["ut", "dot", "e_u"],
+     ["it", "dot", "e_i"],
+     ["dot", "ann", "retrieve"]
+    ],
+    "path": ["uc", "ut", "dot", "ann"],
+    "packet": "e_u^T e_i"
+   }
+  },
+  {
+   "title": "The multi-stage production pipeline and CTR",
+   "body": "Running heavy cross-feature rankers across millions of items blows latency budgets, so production systems (Covington et al., 2016) use a three-stage funnel.\n\n1. Retrieval pulls hundreds to thousands of high-recall candidates (two-tower ANN, recent items, trending). 2. Ranking scores user-item crosses with GBDTs or deep models (Wide & Deep, DCN; ad CTR models require calibrated log loss for auctions). 3. Re-ranking applies diversity, freshness, deduplication, and business rules.",
+   "takeaway": "Production recommenders funnel millions down via cheap high-recall retrieval, rich ranking, and diversity re-ranking.",
+   "captions": [
+    "Retrieval narrows millions of items to ~1,000 candidates prioritizing recall.",
+    "Ranking applies cross-features via GBDT, Wide & Deep, or DCN.",
+    "Re-ranking filters bought items and balances diversity and freshness."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Full Catalogue (Millions)", "sub": "Too huge for heavy cross nets" },
+     { "label": "1. Retrieval (Hundreds-1000s)", "sub": "Two-tower ANN + trending" },
+     { "label": "2. Ranking (GBDT / DCN / CTR)", "sub": "Calibrated multi-task scores" },
+     { "label": "3. Re-Rank (Top 10 Served)", "sub": "Diversity, freshness, rules" }
+    ],
+    "packet": "funnel"
+   }
+  },
+  {
+   "title": "Sequential, generative, and feedback loops",
+   "body": "Order matters: someone buying a phone wants a case, not another phone. Sequential models like SASRec (self-attention over item sequences) and BERT4Rec predict the next action, while newer generative recommenders decode learned semantic-ID tokens directly.\n\nBeware feedback loops: recommenders train on clicks from what the previous model chose to display! Counter exposure and position bias via bandit exploration, inverse propensity weighting, and online A/B tests.",
+   "takeaway": "Sequential transformers model action order, while exploration and propensity weighting fight popularity feedback loops.",
+   "captions": [
+    "Walk attention across the user's ordered recent item sequence.",
+    "Self-attention connects phone and charger purchases to suggest a case next.",
+    "Mix exploration and propensity weights so popular items do not starve discovery."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["Phn", "Chr", "Ear", "Cas", "?"],
+    "highlight": [4],
+    "pointers": [
+     { "name": "attend", "path": [0, 1, 2, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Evaluating offline and the top-10 surprise",
+   "body": "Rating RMSE measures mediocre ratings users never inspect; top-N metrics (Hit Rate, Recall@k, NDCG@k, MRR) evaluate actual served lists using time-based splits.\n\nOn our 37,419 ratings (649 test users), ALS (k = 6) beats biases cleanly in RMSE (0.7501 vs 0.9148). Yet recommending top 10 items, dumb 'most popular' wins Hit Rate at 0.245 vs ALS's 0.166 (Cremonesi et al., 2010)! Users disproportionately rate popular favorites, so train with ranking losses (BPR, sampled softmax).",
+   "takeaway": "Better rating RMSE (0.750 vs 0.915) loses to most-popular at top-10 hit rate (0.166 vs 0.245); optimize ranking directly.",
+   "captions": [
+    "Popularity ignores personalization yet scores 0.245 top-10 Hit Rate.",
+    "ALS k = 6 excels at rating RMSE (0.7501) yet drops to 0.166 Hit Rate.",
+    "Train with BPR or sampled softmax and measure top-N metrics like NDCG@k."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Most Popular Baseline",
+     "tone": "good",
+     "items": [
+      "Zero personalization or ratings",
+      "Ranks unseen popular items first",
+      "Top-10 Hit Rate: 0.245",
+      "Essential benchmark to beat"
+     ]
+    },
+    "right": {
+     "title": "RMSE-Trained ALS (k=6)",
+     "tone": "warn",
+     "items": [
+      "Strong rating RMSE: 0.7501",
+      "Optimizes average squared errors",
+      "Top-10 Hit Rate: 0.166 (loses!)",
+      "Fix: BPR / sampled softmax loss"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Never judge a recommender by rating RMSE alone, never treat missing interactions as negative dislikes, never skip mean/bias/popularity baselines, and never randomly split time-ordered user histories.\n\nSkip ID factorization when interactions are scarce or items churn fast like news (use two-tower content models or curation), when users demand clear explanations (item-to-item neighbors), or when catalogues are small enough to browse. Always prove online gains via A/B tests.",
+   "takeaway": "Evaluate top-N lists on time splits against popularity baselines, handle cold items with content towers, and verify online via A/B tests.",
+   "captions": [
+    "Replace RMSE with Hit Rate, Recall@k, or NDCG@k on time-ordered splits.",
+    "Do not treat unseen items as dislikes or forget bias and popularity baselines.",
+    "Use two-tower features for new items and confirm impact with online A/B tests."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "RMSE != Top-10 List", "text": "Score Hit Rate, Recall@k, or NDCG@k on time splits", "tone": "bad" },
+     { "title": "Missing != Dislike", "text": "Account for exposure bias in implicit feedback", "tone": "warn" },
+     { "title": "Beat Simple Baselines", "text": "Always check mu + biases and most-popular first", "tone": "good" },
+     { "title": "Cold Items -> 2-Tower", "text": "Use content/context features plus live A/B checks", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

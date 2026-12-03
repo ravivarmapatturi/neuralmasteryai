@@ -1,0 +1,255 @@
+{
+ "slug": "ml-lasso-regression",
+ "title": "Lasso Regression",
+ "summary": "Shrink weights and drop irrelevant features to exact zero using an L1 penalty, soft-thresholding, coordinate descent, and cross-validated warm-start paths.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 2,
+ "steps": [
+  {
+   "title": "A flat fee that drops weak features",
+   "body": "Imagine an airline that charges a flat fee for every item in your bag, even socks. Unlike an airline charging by weight (Ridge, where you pack lighter items), the flat fee makes you leave small, barely useful items at home.\n\nLasso swaps Ridge's squared penalty for absolute values, turning regularization into automatic feature selection. Scale inputs, measure residual correlation, apply soft-thresholding, and drop weak signals to exact zero.",
+   "takeaway": "Lasso charges an L1 penalty per unit of weight, shrinking kept features while dropping weak ones to exact zero.",
+   "captions": [
+    "Put every feature on equal footing with training-fold standardization.",
+    "Score each feature's residual correlation and subtract penalty lambda.",
+    "Signals weaker than lambda collapse cleanly to exact zero."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Scale Features", "sub": "Fair unit penalty" },
+     { "label": "Measure Signal", "sub": "Corr with residual" },
+     { "label": "Soft Threshold", "sub": "Subtract lambda" },
+     { "label": "Exact Zeroes", "sub": "Drop weak cols" }
+    ],
+    "packet": "10 features",
+    "returnPacket": "4 kept, 6 zero"
+   }
+  },
+  {
+   "title": "What Lasso is: the L1 cost",
+   "body": "Robert Tibshirani (1996) kept linear prediction y_hat = w^T x + b and replaced squared weights with the L1 norm: (1 / 2n) * sum((y_hat - y)^2) + lambda * sum(|w_j|) on centered data.\n\nJust like Ridge, never penalize the intercept b and always standardize features first so units match. Because |w| has a sharp corner at w = 0, no general matrix inverse exists like Ridge's—yet one single feature already solves in closed form and exposes the entire mechanism.",
+   "takeaway": "Replacing w_j^2 with |w_j| introduces a corner at zero that trades a closed-form inverse for built-in feature selection.",
+   "captions": [
+    "Ridge uses smooth squared weights and solves via a linear matrix system.",
+    "Lasso uses absolute weights with a corner at zero, requiring iterative solvers.",
+    "Standardizing inputs and skipping intercept b remain mandatory in both."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Ridge L2 Cost",
+     "tone": "neutral",
+     "items": [
+      "Penalty: lambda * sum(w_j^2)",
+      "Smooth derivative everywhere",
+      "Closed-form matrix inverse",
+      "Shrinks weights, keeps all"
+     ]
+    },
+    "right": {
+     "title": "Lasso L1 Cost",
+     "tone": "good",
+     "items": [
+      "Penalty: lambda * sum(|w_j|)",
+      "Sharp corner at w_j = 0",
+      "Uses coordinate descent solver",
+      "Shrinks AND drops to exact zero"
+     ]
+    }
+   }
+  },
+  {
+   "title": "One feature: Lasso, Ridge, and best subset",
+   "body": "For one standardized feature with least-squares weight z, minimizing 0.5*(w - z)^2 + lambda*|w| gives soft-thresholding: S(z, lam) = sign(z) * max(|z| - lam, 0). At penalty lam = 1, strong signal z = 3 drops to 2, while weak z = 0.7 becomes exact 0!\n\nCompare side by side: Ridge scales z / (1 + lam) so z = 0.7 shrinks to 0.35 (never zero). Best subset hard-thresholds (keeps 3 unshrunk, drops 0.7), yet costs 2^d subsets in higher dimensions. Lasso stays convex and continuous while selecting.",
+   "takeaway": "Soft-thresholding subtracts lambda from strong weights and zeroes weak ones, sitting continuously between Ridge and best subset.",
+   "captions": [
+    "With strong signal z = 3 and penalty 1, Lasso subtracts 1 to leave 2.0.",
+    "With weak signal z = 0.7 and penalty 1, Ridge keeps 0.35 while Lasso hits 0.",
+    "Best subset avoids shrinkage bias on z = 3 yet cannot scale smoothly like L1."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 4,
+    "rowLabels": ["z=3.0", "z=0.7"],
+    "colLabels": ["OLS", "Rdg", "Las", "Sub"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "3.0" }, { "r": 0, "c": 1, "label": "1.5" }, { "r": 0, "c": 2, "label": "2.0" }, { "r": 0, "c": 3, "label": "3.0" },
+     { "r": 1, "c": 0, "label": "0.7" }, { "r": 1, "c": 1, "label": ".35" }, { "r": 1, "c": 2, "label": "0" }, { "r": 1, "c": 3, "label": "0" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2], [0, 3],
+     [1, 0], [1, 1], [1, 2], [1, 3]
+    ]
+   }
+  },
+  {
+   "title": "Why L1 makes exact zeros and L2 does not",
+   "body": "Look at slopes near zero first. Ridge's w^2 has slope 2w, which vanishes near zero—so even tiny data signals overpower the fading penalty and linger nonzero. Lasso's |w| keeps slope +-1 all the way down, crushing signals weaker than lambda straight to zero.\n\nGeometry tells the same story. Constrained error ellipses expand until touching the budget shape: an L2 disc has no corners so contact almost never lands on an axis, whereas the L1 diamond pokes 2d sharp corners onto the axes where weights equal zero.",
+   "takeaway": "Constant +-1 slope down to zero and axis corners on the L1 diamond explain why Lasso sets weights to exact zero.",
+   "captions": [
+    "L2 slope 2w weakens near zero and its round disc rarely meets an axis.",
+    "L1 keeps full slope +-1 right into zero so weak signals lose outright.",
+    "Error ellipses strike the L1 diamond's axis corners, zeroing coordinates."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "L2 Disc (Ridge)",
+     "tone": "neutral",
+     "items": [
+      "Slope 2w fades toward zero",
+      "Smooth ball has zero corners",
+      "Ellipses touch between axes",
+      "Keeps tiny nonzero weights"
+     ]
+    },
+    "right": {
+     "title": "L1 Diamond (Lasso)",
+     "tone": "good",
+     "items": [
+      "Slope stays +-1 all the way to 0",
+      "Diamond pokes 2d corners on axes",
+      "Ellipses hit corners first",
+      "Locks weak weights at exact 0"
+     ]
+    }
+   }
+  },
+  {
+   "title": "KKT optimality and coordinate descent",
+   "body": "At zero, |w| allows subgradient slopes in [-1, 1]. The KKT optimality certificate says active weights correlate with residual r by exactly +-lambda, while dropped weights stay within [-lambda, lambda]. Above lambda_max = max |(1/n) x_j^T y|, every weight is zero!\n\nBecause subgradient steps miss exact zeros, glmnet (2010) sweeps one coordinate w_j at a time using soft-thresholding w_j <- S(rho_j, lam), cycling from lambda_max downward with warm starts so computing the full path costs roughly one fit.",
+   "takeaway": "Coordinate descent sweeps one weight at a time with soft-thresholding and warm starts from lambda_max downward.",
+   "captions": [
+    "Coordinate descent updates one weight w_j while holding all others fixed.",
+    "Weights whose partial residual correlation stays below lambda lock at zero.",
+    "Warm starts trace decreasing lambda values down from lambda_max fast."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["w1", "w2", "w3", "w4", "w5", "w6"],
+    "highlight": [0, 2, 4],
+    "pointers": [
+     { "name": "coord j", "path": [0, 1, 2, 3, 4, 5, 0] }
+    ]
+   }
+  },
+  {
+   "title": "Watching features enter along the path",
+   "body": "Trace the diabetes dataset (442 patients, 10 standardized features) from large lambda downward. At lambda_max = 45.16, every weight sits flat at zero. As lambda drops, features enter one by one in piecewise-linear segments with kinks at each entry.\n\nFirst bmi joins, then s5, then bp. Notice correlated cholesterol pair s1 and s2 (rho = 0.90): near lambda = 0.26, Lasso keeps s1 and clamps s2 cleanly to zero! Irrelevant columns enter last and stay zero under mild penalties.",
+   "takeaway": "Lowering lambda lets features enter one at a time along piecewise-linear segments, dropping one of a correlated pair.",
+   "captions": [
+    "At lambda = 45.16, no feature correlation clears the entry fee.",
+    "Lowering lambda lets bmi, bp, s3, s5 enter at kinks along straight lines.",
+    "By lambda = 0.26, correlated s2 drops cleanly to zero while s1 remains."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "lam=45.2: 0 active", "tone": "neutral" },
+     { "label": "lam=10.0: 4 kept", "tone": "good" },
+     { "label": "lam=2.0: 7 kept", "tone": "good" },
+     { "label": "lam=.26: s2 -> 0", "tone": "warn" },
+     { "label": "lam=0: OLS weights", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Choosing lambda and fixing shrinkage bias",
+   "body": "Warm starts let LassoCV scan 100 values from lambda_max down to lambda_max / 1000. Beware: minimum CV error often picks a tiny lambda (0.079 on diabetes, keeping 9 of 10 features) to avoid shrinking big true weights.\n\nBecause Lasso subtracts lambda from every survivor, important weights stay biased toward zero! Use the one-standard-error rule (largest lambda within 1 SE of best MSE: 6 features at lambda = 3.93), or refit OLS on kept columns (relaxed lasso), or scale penalties via adaptive lasso.",
+   "takeaway": "Use the one-SE rule for sparser selection, and refit or adapt penalties to remove Lasso's shrinkage bias on survivors.",
+   "captions": [
+    "At lambda_max = 45.16, zero features survive; lambda = 10 keeps 4.",
+    "The one-SE rule (lambda = 3.93) keeps 6 features for near-best error.",
+    "Minimum CV error (lambda = 0.079) keeps 9 of 10 features to limit shrinkage."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Diabetes Features Kept Across Penalty Strength",
+    "bars": [
+     { "label": "lam=45.2", "value": 0 },
+     { "label": "lam=10.0", "value": 4 },
+     { "label": "1-SE (3.93)", "value": 6, "highlight": true },
+     { "label": "lam=2.0", "value": 7 },
+     { "label": "CV Min (.08)", "value": 9 }
+    ]
+   }
+  },
+  {
+   "title": "Lasso or Ridge?",
+   "body": "Use Lasso when many columns are noise and you need a compact, readable model. Use Ridge when signal spreads smoothly across most columns or correlated groups—Ridge often predicts slightly better there.\n\nWatch two Lasso limits. First, on correlated pairs, Lasso arbitrarily keeps one and zeroes the other (across 200 resamples with two near-duplicates, it dropped one 32% of the time). Second, when d > n (say 100 patients, 20,000 genes), Lasso can select at most n features before saturating.",
+   "takeaway": "Choose Lasso for sparse selection and Ridge for dense or grouped signals; watch Lasso's n-feature cap when d > n.",
+   "captions": [
+    "Lasso wins when irrelevant columns dominate or collection costs matter.",
+    "Ridge wins when many features carry signal or arrive in correlated groups.",
+    "When d > n, Lasso saturates at n variables; Elastic Net breaks that cap."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Pick Lasso When",
+     "tone": "good",
+     "items": [
+      "Many columns are pure noise",
+      "Want a small, readable model",
+      "Features mostly uncorrelated",
+      "Need fewer inputs at inference"
+     ]
+    },
+    "right": {
+     "title": "Pick Ridge When",
+     "tone": "neutral",
+     "items": [
+      "Signal spreads across columns",
+      "Correlated groups move together",
+      "Need > n features when d > n",
+      "Pure accuracy beats sparsity"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Worked example: diabetes match",
+   "body": "Our 30-line coordinate descent loop using incremental residuals agrees with scikit-learn's Lasso within 6e-10 across lambda = 10.0, 2.0, and 0.5 on all 442 diabetes rows, and KKT lambda_max matches 45.16.\n\nKept counts step cleanly: 4 features at lambda = 10 (bmi, bp, s3, s5), 7 at lambda = 2 (keeping s1 over s2), and 8 at lambda = 0.5. LassoCV picks 0.079 (9 features, MSE 2992), while the one-SE rule picks 3.93 (6 features, MSE 3055—just 2% higher error for a simpler model).",
+   "takeaway": "Coordinate descent matches scikit-learn to 1e-10, while the one-SE rule cuts 9 features to 6 with only 2% higher MSE.",
+   "captions": [
+    "Minimum CV MSE hits 2992 at lambda = 0.079, keeping 9 of 10 features.",
+    "One-SE rule jumps to lambda = 3.93, keeping 6 features at 3055 MSE.",
+    "From-scratch coordinate descent agrees with scikit-learn within 6e-10."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Diabetes 5-Fold CV MSE: Min vs 1-SE Rule",
+    "bars": [
+     { "label": "CV Min (9)", "value": 2992, "highlight": true },
+     { "label": "1-SE (6 feat)", "value": 3055 }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when to switch",
+   "body": "Never skip standardization inside CV folds, never treat one chosen feature in a correlated pair as the sole true cause (test stability across bootstrap resamples!), and do not compute naive standard errors after Lasso selection—they are too narrow.\n\nSwitch to Elastic Net for correlated groups or d > n genomics, Ridge for dense signals, stability selection for scientific claims, and Random Forests or boosting for nonlinear interactions.",
+   "takeaway": "Standardize per fold, verify stability on correlated groups, and switch to Elastic Net or trees when assumptions break.",
+   "captions": [
+    "Standardize columns per training fold so penalty units stay fair.",
+    "Bootstrap selection stability before claiming a variable is uniquely causal.",
+    "Switch to Elastic Net for correlated groups or boosting for nonlinear effects."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Scale Inside Folds", "text": "Unscaled columns distort the shared L1 fee", "tone": "warn" },
+     { "title": "Arbitrary Group Pick", "text": "Check bootstrap stability on correlated pairs", "tone": "bad" },
+     { "title": "Groups -> Elastic Net", "text": "Handles correlated pairs and >n features when d > n", "tone": "good" },
+     { "title": "Curves -> Tree Boost", "text": "Forests and boosting capture nonlinear interactions", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

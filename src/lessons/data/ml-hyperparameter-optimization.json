@@ -1,0 +1,228 @@
+{
+ "slug": "ml-hyperparameter-optimization",
+ "title": "Hyperparameter Tuning",
+ "summary": "Search noisy, expensive model settings efficiently by comparing random vs grid search, Gaussian-process Expected Improvement, successive halving, and validation-overfitting guards.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "06",
+ "moduleTitle": "Applied ML",
+ "moduleSummary": "Forecast ordered time series, rank sparse user-item interactions, and tune hyperparameters without overfitting.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Tuning knobs without wasting training budget",
+   "body": "Picture tuning an old two-knob radio where one knob changes stations and the other does nothing. Trying a neat 5x5 grid wastes 25 runs testing only 5 values of the useful knob, whereas spinning randomly 25 times tests 25 distinct stations!\n\nHyperparameters like learning rate, depth, C, and gamma are not learned by gradient descent. Pick log ranges, search with random, Bayesian, or early-stopping halving, and test once on untouched data.",
+   "takeaway": "Smart hyperparameter search uses log scales, explores key dimensions densely, stops losers early, and tests once.",
+   "captions": [
+    "Set sensible log-scaled ranges before choosing a search algorithm.",
+    "Propose configs via random draws, Bayesian surrogates, or early halving.",
+    "Score the winning configuration once on a clean held-out test set."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Log Search Space", "sub": "log10(C), log10(g)" },
+     { "label": "Propose Configs", "sub": "Rand / Bayes / HB" },
+     { "label": "CV / Early Prune", "sub": "Drop losers fast" },
+     { "label": "Test Set Once", "sub": "No search leakage" }
+    ],
+    "packet": "25-64 configs",
+    "returnPacket": "97.4% winner"
+   }
+  },
+  {
+   "title": "The black-box bilevel problem",
+   "body": "Tuning solves argmax f(lambda) where f is validation score—a bilevel loop wrapping a full model training run inside every evaluation. From outside, f is a black box with zero gradients, heavy cost (seconds to days), CV/seed noise, and conditional spaces (gamma only exists for RBF kernels).\n\nTwo rules apply immediately: sample scale parameters (lr, C, gamma, lambda) uniformly on a log10 scale, and lock the test set away until search finishes.",
+   "takeaway": "Validation tuning is an expensive, noisy, gradient-free black box—always sample scale parameters on log10 and keep test untouched.",
+   "captions": [
+    "Hyperparameter tuning lacks derivatives and costs a full training run per try.",
+    "Random seeds and fold splits add noise across nearby configurations.",
+    "Use log10 sampling for scale knobs and never peek at the test set."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Zero Gradients", "text": "Discrete depths and kernels allow no derivatives", "tone": "neutral" },
+     { "title": "Expensive Evaluations", "text": "Each point trains a full 5-fold CV model", "tone": "warn" },
+     { "title": "Noisy Measurements", "text": "Seeds and folds shift scores around +-0.004", "tone": "warn" },
+     { "title": "Log10 + Hold Test", "text": "Sample lr/C/gamma in log space; keep test locked", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Grid search vs random search",
+   "body": "Grid search checks k^d points—exponential in dimension d. Bergstra and Bengio (2012) proved random search beats grids for the same budget because usually only 1-2 parameters matter strongly!\n\nOn a 20x20 grid (400 runs), 380 evaluations repeat just 20 distinct values of the knob that matters. Random search tests 400 unique values of EVERY knob (20x denser!). Better yet, 1 - (1 - 0.05)^N guarantees ~59 random draws hit the top 5% with 95% probability in ANY dimension.",
+   "takeaway": "Random search tests unique values along every dimension and hits the top 5% in ~60 draws regardless of dimension count.",
+   "captions": [
+    "A 20x20 grid tests only 20 distinct values on each parameter axis.",
+    "Random search spends the identical 400 runs testing 400 unique values each.",
+    "About 60 random draws hit a top-5% region with 95% probability in any dim."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "20x20 Grid (400 Runs)",
+     "tone": "bad",
+     "items": [
+      "Tries only 20 values per knob",
+      "380 wasted re-tests on 1 knob",
+      "Explodes exponentially as k^d",
+      "Row order stalls early checks"
+     ]
+    },
+    "right": {
+     "title": "Random Search (400 Runs)",
+     "tone": "good",
+     "items": [
+      "Tries 400 unique values per knob",
+      "20x denser on important knobs",
+      "~59 draws hit top 5% (95% prob)",
+      "Parallelizes across workers easily"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Bayesian optimization and Expected Improvement",
+   "body": "Grid and random ignore past scores. Bayesian optimization fits a probabilistic surrogate (typically a Gaussian process predicting N(mu, sigma^2)) to observed tries and maximizes Expected Improvement: EI = (mu - f+)*Phi(z) + sigma*phi(z).\n\nThe first term exploits high predicted means (mu > f+); the second explores high uncertainty (sigma). Since GPs cost O(t^3) and dislike conditional trees, Optuna defaults to TPE (modeling good vs bad configuration density ratios) and SMAC uses random forests.",
+   "takeaway": "Bayesian optimization fits a surrogate and maximizes Expected Improvement to balance exploiting peaks and exploring uncertain spots.",
+   "captions": [
+    "Seed with a few random evaluations to map initial validation scores.",
+    "Fit a GP or TPE surrogate estimating score mean mu and uncertainty sigma.",
+    "Pick the point maximizing Expected Improvement and update the surrogate."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Seed Random Runs (5 configs)", "sub": "Initial black-box samples" },
+     { "label": "Fit Surrogate (GP or TPE)", "sub": "Predict mean mu and spread sd" },
+     { "label": "Maximize Expected Improvement", "sub": "(mu - f+)Phi(z) + sd*phi(z)" },
+     { "label": "Evaluate & Update History", "sub": "Loop until budget exhausted" }
+    ],
+    "packet": "next config",
+    "roundtrip": true
+   }
+  },
+  {
+   "title": "Successive halving and Hyperband",
+   "body": "Why run a bad config to 100% completion when it already fails at 10%? Successive halving (Jamieson & Talwalkar, 2016) starts n configs on a small budget r (epochs or rows), keeps the top 1/eta (top third at eta = 3), and triples survivors' budgets repeatedly.\n\nTotal cost drops to ~n*r*log_eta(n)! On 64 SVM configs, halving finds 0.9721 in 11.5s vs 50.6s for full search (4.4x faster). Hyperband hedges against slow starters across multiple brackets; BOHB pairs Hyperband with TPE.",
+   "takeaway": "Successive halving prunes weak configs early (4.4x faster on digits), while Hyperband hedges brackets for slow starters.",
+   "captions": [
+    "Start all 64 random configurations on a small sample budget.",
+    "Cut the bottom two-thirds each round (64 -> 22 -> 8 -> 3 -> 1).",
+    "Multiply survivors' budget by 3x so only top candidates train on full data."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Successive Halving: Candidates Kept (eta = 3)",
+    "bars": [
+     { "label": "Round 1 (1x)", "value": 64 },
+     { "label": "Round 2 (3x)", "value": 22 },
+     { "label": "Round 3 (9x)", "value": 8 },
+     { "label": "Round 4 (27x)", "value": 3 },
+     { "label": "Winner (81x)", "value": 1, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Choosing a tuning strategy",
+   "body": "Match the method to your evaluation cost. For fast runs and a few knobs, 50-100 random draws on log ranges parallelize trivially and cover the space well.\n\nFor expensive runs (minutes to days), choose Bayesian optimization (TPE or GP). For iterative training or sub-sampled rows with informative early curves, choose Hyperband or BOHB (Optuna pruners). Above all, thoughtful parameter ranges deliver bigger wins than exotic optimizers.",
+   "takeaway": "Use random search when runs are cheap or parallel, Bayesian optimization when slow, and Hyperband when early curves predict final rank.",
+   "captions": [
+    "Cheap fast models work great with parallel log-random search.",
+    "Slow expensive trainings justify Bayesian GP or TPE sample efficiency.",
+    "Iterative training curves benefit most from Hyperband or BOHB pruning."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "task", "label": "Tuning Task", "x": -3.4, "y": 0.0, "sub": "Define log ranges" },
+     { "id": "cheap", "label": "Cheap Few Knobs", "x": -1.1, "y": 1.35, "sub": "Parallel budget" },
+     { "id": "slow", "label": "Slow Expensive", "x": -1.1, "y": 0.0, "sub": "Minutes to days" },
+     { "id": "iter", "label": "Iterative Curves", "x": -1.1, "y": -1.35, "sub": "Early rank useful" },
+     { "id": "rand", "label": "Random Search", "x": 1.8, "y": 1.35, "sub": "50-100 log draws" },
+     { "id": "bo", "label": "Bayesian GP / TPE", "x": 1.8, "y": 0.0, "sub": "Surrogate + EI" },
+     { "id": "hb", "label": "Hyperband / BOHB", "x": 1.8, "y": -1.35, "sub": "Stop losers early" }
+    ],
+    "edges": [
+     ["task", "cheap"],
+     ["task", "slow"],
+     ["task", "iter"],
+     ["cheap", "rand", "trivial"],
+     ["slow", "bo", "sample eff"],
+     ["iter", "hb", "prune"]
+    ],
+    "path": ["task", "slow", "bo"],
+    "packet": "choose"
+   }
+  },
+  {
+   "title": "Overfitting the search itself",
+   "body": "Hyperparameter tuning learns on the validation set! Picking the maximum of 100 noisy CV scores with standard error s biases the reported best upward by roughly +2.5*s by sheer lottery-ticket luck (Cawley & Talbot, 2010).\n\nIf validation keeps climbing while test or production stalls, you overfit validation noise. Guard against this using CV over tiny single splits, picking simpler configs among statistical ties, and reporting ONE final score on untouched test data (or outer nested CV).",
+   "takeaway": "Picking the best of many noisy validation scores inflates apparent accuracy; prefer simpler ties and verify once on untouched test data.",
+   "captions": [
+    "Evaluating 100 noisy configs inflates the observed max by ~2.5 standard errors.",
+    "Break near-ties in favor of simpler, cheaper, more regularized settings.",
+    "Measure unbiased generalization once on a held-out test set or nested CV."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Try 100 Configs", "tone": "neutral" },
+     { "label": "Max Inflated +2.5s", "tone": "warn" },
+     { "label": "Pick Simpler Ties", "tone": "good" },
+     { "label": "Score Test Set Once", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: four strategies on digits",
+   "body": "Tuning RBF SVM log10(C) in [-2, 4] and log10(gamma) in [-5, 1] on 1,797 digits (5-fold CV): row-ordered 5x5 grid gets stuck on tiny C for its first 5 tries (0.1581!) and caps at 0.9727.\n\nRandom and GP-EI Bayesian optimization (5-seed averages) both reach 0.9628 in 5 tries and tie closely at 25 (0.9737 vs 0.9743—within ~0.004 CV standard error). Across 64 candidates, successive halving scores 0.9721 in 11.5s vs 0.9750 in 50.6s (4.4x faster).",
+   "takeaway": "Random and GP Bayesian search reach ~0.963 in 5 tries while successive halving cuts 64-candidate runtime 4.4x.",
+   "captions": [
+    "At n = 5, row-order grid stalls at 0.158 while random and Bayes reach 0.963.",
+    "By n = 25, random (0.974) and Bayes (0.974) edge out the fixed grid (0.973).",
+    "With 0.004 CV standard error on 1,797 rows, top scores are statistically tied."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 3,
+    "rowLabels": ["n=5", "n=10", "n=15", "n=25"],
+    "colLabels": ["Grid", "Rand", "Bay"],
+    "cells": [
+     { "r": 0, "c": 0, "label": ".158" }, { "r": 0, "c": 1, "label": ".963" }, { "r": 0, "c": 2, "label": ".963" },
+     { "r": 1, "c": 0, "label": ".957" }, { "r": 1, "c": 1, "label": ".968" }, { "r": 1, "c": 2, "label": ".965" },
+     { "r": 2, "c": 0, "label": ".973" }, { "r": 2, "c": 1, "label": ".971" }, { "r": 2, "c": 2, "label": ".968" },
+     { "r": 3, "c": 0, "label": ".973" }, { "r": 3, "c": 1, "label": ".974" }, { "r": 3, "c": 2, "label": ".974" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use heavy tuning",
+   "body": "Avoid reporting the winning CV score as unbiased accuracy, using big grids across irrelevant axes, or searching learning rates and penalties on linear scales instead of log10.\n\nSkip heavy tuning when defaults (Random Forest, CatBoost) already perform well, validation splits are small (use light tuning or nested CV), differences sit inside CV standard error, another model family matters more, or data quality and leakage are the real bottlenecks.",
+   "takeaway": "Keep scale ranges logarithmic, respect CV standard error, and prioritize clean data and features over endless knob tweaking.",
+   "captions": [
+    "Report untouched test performance instead of the inflated max CV score.",
+    "Always search learning rates, C, and gamma on log10 scales.",
+    "Stop tweaking once gains fall inside standard error; fix data or leaks instead."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Test Set Untouched", "text": "Never report max CV score as final test accuracy", "tone": "bad" },
+     { "title": "Log10 Scale Rates", "text": "Linear grids miss orders-of-magnitude sweet spots", "tone": "warn" },
+     { "title": "Inside SE -> Stop", "text": "Pick the simpler config when gaps fall inside error", "tone": "good" },
+     { "title": "Data Beats Tweaks", "text": "Fix data quality and leaks before heavy search", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

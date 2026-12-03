@@ -1,0 +1,256 @@
+{
+ "slug": "ml-support-vector-machines",
+ "title": "Support Vector Machines",
+ "summary": "Classify by maximizing the street width between classes, keep only support vectors via the dual, draw curves with the kernel trick, and adapt to regression.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 3,
+ "steps": [
+  {
+   "title": "Laying the widest road between crowds",
+   "body": "Picture two crowds standing in a field while you lay a straight road between them. Many roads separate them, yet the safest sits as far as possible from the nearest person on both sides so noisy newcomers still stay on the right side.\n\nOnly the closest people (support vectors) pin down where the road lies; everyone farther back could wander freely without changing it! Choose a score w·x + b, widen the gap, allow controlled violations via C, and standardize inputs first.",
+   "takeaway": "SVMs pick the separating boundary with the widest empty margin, governed solely by the nearest support vectors.",
+   "captions": [
+    "Score inputs linearly with w·x + b and locate the closest boundary points.",
+    "Maximize the empty street width between classes (2 / ||w||).",
+    "Use cost C to trade street width against controlled margin violations."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Linear Score", "sub": "w*x + b" },
+     { "label": "Nearest Points", "sub": "Support vectors" },
+     { "label": "Widen Margin", "sub": "Min 0.5 ||w||^2" },
+     { "label": "Slack Cost C", "sub": "Allow outliers" }
+    ],
+    "packet": "4 points [-2,-1,1,2]",
+    "returnPacket": "margin = 1.0"
+   }
+  },
+  {
+   "title": "The margin as a distance",
+   "body": "Point x_i with label y_i in {-1, +1} lies at signed distance y_i * (w^T x_i + b) / ||w|| from boundary w^T x + b = 0. Fix the arbitrary scale of (w, b) so the closest points satisfy y_i * (w^T x_i + b) = 1 exactly.\n\nThen every point stays beyond y_i * f(x_i) >= 1, and the full gap between the two margin lines equals 2 / ||w||! On points [-2, -1, 1, 2] with labels [-1, -1, 1, 1] and w = 1, b = 0, nearest points -1 and 1 sit at margin 1. Wider margins lower Vapnik capacity R^2 / rho^2.",
+   "takeaway": "Fixing nearest-point scores at +-1 sets total street width to 2 / ||w||, improving generalization capacity.",
+   "captions": [
+    "Points -2 and +2 sit safely beyond the street with signed margin 2.",
+    "Nearest points -1 and +1 sit right on the margin edges with score 1.",
+    "With w = 1 and b = 0, geometric margin distance 1 / ||w|| equals 1.0."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 3,
+    "rowLabels": ["p=-2", "p=-1", "p=+1", "p=+2"],
+    "colLabels": ["x", "y", "y*f"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "-2" }, { "r": 0, "c": 1, "label": "-1" }, { "r": 0, "c": 2, "label": "2" },
+     { "r": 1, "c": 0, "label": "-1" }, { "r": 1, "c": 1, "label": "-1" }, { "r": 1, "c": 2, "label": "1" },
+     { "r": 2, "c": 0, "label": "1" }, { "r": 2, "c": 1, "label": "1" }, { "r": 2, "c": 2, "label": "1" },
+     { "r": 3, "c": 0, "label": "2" }, { "r": 3, "c": 1, "label": "1" }, { "r": 3, "c": 2, "label": "2" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2],
+     [2, 0], [2, 1], [2, 2],
+     [3, 0], [3, 1], [3, 2]
+    ]
+   }
+  },
+  {
+   "title": "Maximizing margin and the support-vector dual",
+   "body": "Widening 2 / ||w|| equals minimizing 0.5 * ||w||^2 subject to y_i(w^T x_i + b) >= 1—a convex quadratic program. Attaching Lagrange multipliers alpha_i >= 0 yields w = sum(alpha_i * y_i * x_i) and a dual problem depending solely on dot products x_i^T x_j.\n\nBy complementary slackness alpha_i * [y_i f(x_i) - 1] = 0, every point safely outside the margin gets alpha_i = 0! Delete those non-support vectors and retraining gives the identical boundary; only points with alpha_i > 0 matter.",
+   "takeaway": "Dual multipliers vanish outside the margin, so deleting non-support vectors leaves the exact same optimal boundary.",
+   "captions": [
+    "Far points beyond the street have alpha = 0 and never enter w.",
+    "Support vectors on the margin keep alpha > 0 and define w = sum a*y*x.",
+    "New points are scored solely via dot products against stored support vectors."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "far1", "label": "Far Pt (a=0)", "x": -3.3, "y": 1.3, "sub": "Ignored in sum" },
+     { "id": "far2", "label": "Far Pt 2 (a=0)", "x": -3.3, "y": -1.3, "sub": "Delete = same fit" },
+     { "id": "sv1", "label": "SV (-1, a>0)", "x": -0.9, "y": 1.3, "sub": "On margin edge" },
+     { "id": "sv2", "label": "SV (+1, a>0)", "x": -0.9, "y": -1.3, "sub": "On margin edge" },
+     { "id": "w", "label": "Weights w", "x": 1.5, "y": 0, "sub": "sum a_i y_i x_i" },
+     { "id": "pred", "label": "Predict f(x)", "x": 3.6, "y": 0, "sub": "Only SV dot prods" }
+    ],
+    "edges": [
+     ["sv1", "w", "a_1 > 0"],
+     ["sv2", "w", "a_2 > 0"],
+     ["w", "pred", "+ b"]
+    ],
+    "path": ["sv1", "w", "pred"],
+    "packet": "alpha > 0"
+   }
+  },
+  {
+   "title": "Soft margins and the hinge loss",
+   "body": "Real data overlaps, and one noisy point would ruin a hard margin. Soft-margin SVM (Cortes & Vapnik, 1995) adds slack xi_i >= 0 and minimizes 0.5 * ||w||^2 + C * sum(max(0, 1 - y_i * f(x_i)))—an L2 penalty plus hinge loss!\n\nHinge loss hits exact zero once y_i * f(x_i) >= 1, keeping support vectors sparse unlike logistic regression's smooth tail. Large C makes margin mistakes expensive (narrow street, higher variance); small C tolerates slack for a wide street, bounding 0 <= alpha_i <= C.",
+   "takeaway": "Soft margins trade margin width against hinge-loss slack via C, keeping 0 <= alpha_i <= C.",
+   "captions": [
+    "Small C buys a wider street by tolerating margin slack and noisy outliers.",
+    "Large C penalizes every margin violation heavily, narrowing the gap.",
+    "Hinge loss drops to exact zero past margin 1, preserving support sparsity."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Small C (Wide Margin)",
+     "tone": "good",
+     "items": [
+      "Cheap violations, wide street",
+      "Multipliers capped 0 <= a <= C",
+      "Higher bias, lower variance",
+      "Resists single noisy labels"
+     ]
+    },
+    "right": {
+     "title": "Large C (Tight Margin)",
+     "tone": "warn",
+     "items": [
+      "Violations cost C * xi_i",
+      "Bends tightly around training dots",
+      "Lower bias, higher variance",
+      "Risks chasing outlier labels"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Curved boundaries without curved features",
+   "body": "Mapping 100 features to degree-3 polynomials builds over 170,000 columns! Because the dual sees only dot products x_i^T x_j, replacing them with a kernel K(x_i, x_j) = phi(x_i)^T phi(x_j) curves the boundary without ever computing phi.\n\nIn 2D, (x^T z)^2 matches a 3D quadratic map in one dot product and square! Valid Mercer kernels (Linear, Polynomial, and infinite-dimensional RBF exp(-gamma * ||x - z||^2)) keep the dual convex. Gamma controls reach: small gamma blurs wide; huge gamma wraps tiny islands.",
+   "takeaway": "The kernel trick replaces dot products with K(x_i, x_j) to draw nonlinear boundaries without expanding huge feature maps.",
+   "captions": [
+    "Inputs enter the dual solely through pairwise dot products x_i^T x_j.",
+    "Swap dot products for Mercer kernels like RBF exp(-gamma * ||x - z||^2).",
+    "Score f(x) sums weighted kernel bumps centered on support vectors."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Raw Scaled Inputs x, z", "sub": "No 170k polynomial expansion" },
+     { "label": "Pairwise Distance ||x - z||^2", "sub": "Measured in original space" },
+     { "label": "RBF Kernel exp(-gamma * d^2)", "sub": "Valid Mercer similarity" },
+     { "label": "Sum_{SV} alpha_i y_i K + b", "sub": "Curved boundary directly" }
+    ],
+    "packet": "RBF kernel"
+   }
+  },
+  {
+   "title": "Support Vector Regression (SVR)",
+   "body": "SVR adapts the margin idea into a flat tube of half-width epsilon around f(x) = w^T x + b. Errors smaller than epsilon pay zero penalty under the epsilon-insensitive loss max(0, |y - f| - epsilon)!\n\nPoints strictly inside the tube drop out with alpha = 0; only points on or outside the tube become support vectors. Unlike squared error, loss grows linearly outside the tube so extreme outliers exert bounded pull. Epsilon sits in target units alongside C and gamma.",
+   "takeaway": "SVR ignores residuals inside an epsilon tube and penalizes outliers linearly, making only boundary/outside points support vectors.",
+   "captions": [
+    "Residuals of 0.4 and 1.0 inside or on the tube cost zero penalty.",
+    "Points outside the tube pay linearly: |e| - epsilon.",
+    "Linear growth outside resists extreme outliers better than squared loss."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "SVR Epsilon-Insensitive Loss (eps = 1.0)",
+    "bars": [
+     { "label": "|e|=0.4 (In)", "value": 0 },
+     { "label": "|e|=1.0 (Edge)", "value": 0 },
+     { "label": "|e|=2.0 (Out)", "value": 1.0 },
+     { "label": "|e|=3.5 (Out)", "value": 2.5, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Probabilities, many classes, and scaling",
+   "body": "Raw SVM outputs f(x) are signed margin scores, not probabilities. Setting probability=True fits 5-fold CV Platt scaling sigma(A*f + B) at extra cost (and can occasionally disagree with predict). Multi-class SVC votes across K(K-1)/2 one-vs-one pairs.\n\nAlthough Platt's SMO algorithm avoids storing the full n x n matrix, nonlinear duals still scale around O(n^2) to O(n^3), slowing above ~100k rows. Use LinearSVC, SGD hinge, or RBFSampler approximations at scale—and always standardize features!",
+   "takeaway": "Standardize features first, calibrate scores with Platt scaling if probabilities matter, and switch to linear/RFF past ~100k rows.",
+   "captions": [
+    "Standardize features inside CV folds because margin and RBF use units.",
+    "Platt scaling calibrates margin scores via 5 extra cross-validation fits.",
+    "Past ~100k rows, switch from kernel SVC to LinearSVC or RBFSampler."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Always Scale Inputs", "text": "Wide feature units dominate margin ||w|| and RBF", "tone": "bad" },
+     { "title": "Platt Scaling Probs", "text": "Fits sigma(Af + B) via 5-fold CV when needed", "tone": "neutral" },
+     { "title": "K(K-1)/2 Pair Votes", "text": "SVC runs one-vs-one; LinearSVC uses one-vs-rest", "tone": "neutral" },
+     { "title": "O(n^2-n^3) Dual Cost", "text": "Use LinearSVC or RBFSampler above ~100k rows", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: dual solver check",
+   "body": "Solving the dual directly with SLSQP on 80 two-blob points gives w = [1.816, 1.208], b = -0.755, margin width 0.917, and 8 support vectors—matching scikit-learn's linear SVC to three decimals while 72 points have alpha = 0.\n\nSwapping X @ X^T for the RBF kernel matrix on 150 noisy moons matches SVC(gamma=1, C=1) within 4.6e-4 across 500 unseen grid points, finding the exact same 51 support vectors!",
+   "takeaway": "One constrained dual solver matches both linear and RBF scikit-learn SVMs using only the support vectors.",
+   "captions": [
+    "Linear dual on 80 blobs matches sklearn weights and 8 support vectors.",
+    "RBF dual swaps dot products for kernel matrix K without explicit features.",
+    "On 150 moons, RBF dual reproduces all 51 support vectors within 5e-4."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "80 Blobs (Linear)",
+     "tone": "good",
+     "items": [
+      "w = [1.816, 1.208], b = -0.755",
+      "8 support vectors (72 silent)",
+      "Margin width = 0.917",
+      "Matches sklearn to 3 decimals"
+     ]
+    },
+    "right": {
+     "title": "150 Moons (RBF)",
+     "tone": "good",
+     "items": [
+      "One-line kernel matrix swap",
+      "Exact 51 support vectors matched",
+      "500-pt gap vs sklearn < 5e-4",
+      "No explicit phi(x) computed"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Worked example: how C and gamma interact",
+   "body": "On 400 noisy moons, C and gamma jointly govern fit and support-vector count. At tiny gamma = 0.1, wide bumps act nearly linear and need C = 100 to reach 0.897 accuracy.\n\nModerate gamma = 1 wins across the board, peaking at 0.910 (97 SVs at C = 100; 0.905 with 98 SVs at C = 10). Push gamma = 100 and every point gets a tiny private bump: accuracy plunges to 0.795 and all 400 of 400 rows become support vectors—overfitting and slow! Tune C and gamma together on log scales.",
+   "takeaway": "Huge gamma turns nearly every training row into a support vector (400/400) and hurts accuracy; search C and gamma together.",
+   "captions": [
+    "At sweet spot gamma=1, C=100, just 97 SVs reach top 0.910 accuracy.",
+    "Lowering C or gamma widens bumps, lifting SVs to 120-254 points.",
+    "At gamma=100, C=0.1, all 400 points turn into SVs and accuracy drops to 0.795."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "400 Moons: Support Vector Count by (gamma, C)",
+    "bars": [
+     { "label": "g1 C100 (91%)", "value": 97, "highlight": true },
+     { "label": "g1 C1 (90%)", "value": 120 },
+     { "label": "g.1 C.1 (82%)", "value": 254 },
+     { "label": "g100 C.1 (80%)", "value": 400 }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when to switch",
+   "body": "Avoid skipping standardization inside CV folds, expecting probabilities without calibration, and cranking C blindly without checking support-vector count.\n\nSkip kernel SVMs past ~100k rows (use gradient boosting or linear/RBFSampler), on mixed tabular columns with missing values (XGBoost/LightGBM/CatBoost), when readable feature weights or native probabilities matter (logistic regression), or on raw images and text embeddings (neural nets). Linear SVMs still excel on high-dimensional TF-IDF text.",
+   "takeaway": "Scale inputs, calibrate probabilities if needed, and reserve SVMs for medium high-dimensional or domain-kernel problems.",
+   "captions": [
+    "Always fit scalers inside CV folds and inspect support-vector counts.",
+    "Switch to boosting for >100k rows, missing values, or mixed tabular types.",
+    "Use logistic regression when calibrated weights matter; linear SVM for TF-IDF."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Scale Inside Folds", "text": "Unscaled columns ruin distance and margin norms", "tone": "bad" },
+     { "title": "Margins != Probs", "text": "Use Platt scaling or logistic regression for probs", "tone": "warn" },
+     { "title": "Large Tabular -> Boost", "text": "XGB/LGBM/Cat scale past 100k and handle nulls", "tone": "good" },
+     { "title": "TF-IDF -> LinearSVC", "text": "Linear SVM stays fast and sharp in high dimensions", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

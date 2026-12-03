@@ -1,0 +1,239 @@
+{
+ "slug": "ml-time-series-forecasting",
+ "title": "Time Series Forecasting",
+ "summary": "Decompose trend and seasonality, difference non-stationary series, model lags with SARIMA, Prophet, or boosted trees, and evaluate honestly with forward time splits and MASE.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "06",
+ "moduleTitle": "Applied ML",
+ "moduleSummary": "Forecast ordered time series, rank sparse user-item interactions, and tune hyperparameters without overfitting.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Order is the signal; never peek ahead",
+   "body": "Standard supervised ML assumes rows can be shuffled freely. Time series break that rule on purpose: today's CO2 reading depends on last month and last year, and you always forecast what comes next.\n\nShuffling time folds lets models peek at neighboring future months and fake tiny errors. Inspect trend and seasons, difference into stationarity, fit SARIMA, Prophet, or lag-feature models, and validate forward against seasonal naive using MASE.",
+   "takeaway": "Time-series order carries the signal, so models must use past lags and always validate strictly forward in time.",
+   "captions": [
+    "Separate trend and yearly seasonality before checking stationarity.",
+    "Fit SARIMA, Prophet, or tree models on stationary lagged changes.",
+    "Validate forward in time and compare MASE against seasonal naive (< 1)."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Trend & Seasons", "sub": "STL + ADF check" },
+     { "label": "Difference Data", "sub": "Make stationary" },
+     { "label": "SARIMA / ML Lags", "sub": "Model past lags" },
+     { "label": "Forward MASE", "sub": "Beat naive < 1.0" }
+    ],
+    "packet": "526 CO2 months",
+    "returnPacket": "MASE = 0.420"
+   }
+  },
+  {
+   "title": "Autocorrelation and STL decomposition",
+   "body": "Time series differ in three ways: consecutive steps correlate (measured by ACF at lag k and direct PACF after removing shorter lags), targets sit in the future, and distributions can drift.\n\nBegin by decomposing y_t = T_t + S_t + R_t via STL (Cleveland et al., 1990), or log y_t first if swings grow multiplicatively. Across 526 monthly Mauna Loa CO2 readings (1958-2001), STL splits a climb from 316.1 to 371.0 ppm, a yearly +-3 ppm plant wave, and a small remainder.",
+   "takeaway": "STL separates a series into smooth trend, repeating seasonal cycle, and remainder before modelling.",
+   "captions": [
+    "Observed Mauna Loa CO2 climbs steadily from 316.1 to 371.0 ppm.",
+    "STL extracts the smooth upward trend plus a crisp +-3 ppm yearly cycle.",
+    "The remaining residual R_t captures short-term fluctuations and noise."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Observed CO2 (316 -> 371 ppm)", "sub": "526 months, 1958 to 2001" },
+     { "label": "Trend T_t (Slow Climb)", "sub": "Slightly accelerating rise" },
+     { "label": "Seasonal S_t (+-3 ppm/yr)", "sub": "Plants absorb CO2 in summer" },
+     { "label": "Remainder R_t (Residual)", "sub": "Small leftover noise" }
+    ],
+    "packet": "STL split"
+   }
+  },
+  {
+   "title": "Stationarity and differencing",
+   "body": "Classical models assume stationarity: constant mean, variance, and lag correlations over time. A climbing CO2 series fails badly, scoring p = 0.999 on the Augmented Dickey-Fuller unit-root test.\n\nDifferencing subtracts the prior reading, Delta y_t = y_t - y_{t-1}, turning a linear trend flat and dropping ADF p below 0.001! Seasonal differencing y_t - y_{t-12} removes the yearly cycle. Summing predictions back up recovers levels—that is the 'I' (Integrated) in ARIMA.",
+   "takeaway": "Differencing converts trending series into stationary changes (ADF p = 0.999 -> < 0.001) without losing information.",
+   "captions": [
+    "Raw rising CO2 fails stationarity with ADF p = 0.999.",
+    "Subtracting prior month and lag-12 removes both trend and yearly wave.",
+    "Post-differencing ADF p drops below 0.001, ready for AR and MA fits."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Raw CO2: ADF p=.999", "tone": "bad" },
+     { "label": "1st Diff: Trend Flat", "tone": "good" },
+     { "label": "Lag-12 Diff: Cycle Cut", "tone": "good" },
+     { "label": "Stationary ADF p<.001", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Autoregression (AR) and moving averages (MA)",
+   "body": "AR(p) predicts stationary values from their last p readings (y_{t-1}..y_{t-p}), which is ordinary least squares on a lag matrix—our hand-rolled AR(3) on CO2 changes matches statsmodels' [0.0619, 0.8635, -0.1208, -0.3363] to four decimals!\n\nMA(q) instead predicts from the last q brief forecast shocks (epsilon_{t-1}..epsilon_{t-q}) using MLE. ARIMA(p, d, q) differences d times then combines both; pick orders with ACF/PACF or AIC/BIC.",
+   "takeaway": "AR regresses on past values while MA regresses on past shocks; ARIMA combines differencing, AR, and MA.",
+   "captions": [
+    "Slide a lag window across stationary readings to build input features.",
+    "AR(3) linearly weights lags t-1, t-2, and t-3 to forecast the next step.",
+    "MA terms add short-lived corrections from recent forecast error shocks."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [316, 317, 319, 318, 320, 321, "?"],
+    "highlight": [6],
+    "pointers": [
+     { "name": "lag-3", "path": [0, 1, 2, 3] },
+     { "name": "lag-1", "path": [2, 3, 4, 5] }
+    ]
+   }
+  },
+  {
+   "title": "Seasonality: SARIMA",
+   "body": "Plain ARIMA(1, 1, 1) cannot link January to last January without huge lag counts, so it loses even to seasonal naive on CO2 (1.497 vs 1.355 MASE).\n\nSeasonal ARIMA—ARIMA(p, d, q)(P, D, Q)_s—multiplies short-term terms with seasonal differencing D, AR P, and MA Q at period s = 12. The classic airline-style SARIMA(1, 1, 1)(0, 1, 1)_12 captures both monthly momentum and the +-3 ppm yearly cycle, cutting CO2 MASE down to 0.420!",
+   "takeaway": "SARIMA multiplies short-term and seasonal lag terms at period s = 12, slashing CO2 MASE from 1.497 down to 0.420.",
+   "captions": [
+    "Apply both 1-month differencing and 12-month seasonal differencing.",
+    "Combine short AR/MA(1,1) dynamics with seasonal MA(1) at lag 12.",
+    "Multiplying both parts captures yearly CO2 cycles at 0.420 MASE."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "d1", "label": "Diff d=1 (Trend)", "x": -3.2, "y": 1.2, "sub": "y_t - y_{t-1}" },
+     { "id": "ds", "label": "Seas Diff D=12", "x": -3.2, "y": -1.2, "sub": "y_t - y_{t-12}" },
+     { "id": "ar", "label": "Short AR/MA (1,1)", "x": -0.9, "y": 1.2, "sub": "1-month lags" },
+     { "id": "sa", "label": "Seas MA Q=1 (12m)", "x": -0.9, "y": -1.2, "sub": "Yearly shocks" },
+     { "id": "mul", "label": "Multiply Terms", "x": 1.4, "y": 0.0, "sub": "Coupled dynamics" },
+     { "id": "fc", "label": "12m CO2 Forecast", "x": 3.5, "y": 0.0, "sub": "MASE = 0.420" }
+    ],
+    "edges": [
+     ["d1", "ar", "stationary"],
+     ["ds", "sa", "yearly flat"],
+     ["ar", "mul", "short"],
+     ["sa", "mul", "s=12"],
+     ["mul", "fc", "predict"]
+    ],
+    "path": ["ds", "sa", "mul", "fc"],
+    "packet": "SARIMA s=12"
+   }
+  },
+  {
+   "title": "Prophet: modelling the parts directly",
+   "body": "Prophet (Taylor & Letham, 2018) swaps differencing for regression on time functions: y(t) = g(t) + s(t) + h(t) + eps. It combines a piecewise-linear (or logistic) trend with regularized changepoints, smooth Fourier sine/cosine seasonal cycles, and user-supplied holiday flags.\n\nProphet handles missing days easily and shows clean business charts, yet lacks AR error memory—so well-chosen ARIMA or Exponential Smoothing (ETS) often beats it on general series.",
+   "takeaway": "Prophet fits piecewise trends, Fourier waves, and holidays directly, trading AR residual memory for calendar flexibility.",
+   "captions": [
+    "Fit g(t) with sparse regularized changepoints for trend shifts.",
+    "Use Fourier harmonics s(t) and holiday terms h(t) for calendar waves.",
+    "Compare against ETS and ARIMA since Prophet skips short-term AR lags."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Piecewise Trend g(t)", "text": "Linear or saturating curves with sparse changepoints", "tone": "neutral" },
+     { "title": "Fourier Seasons s(t)", "text": "Smooth sine/cosine sums for weekly & yearly waves", "tone": "good" },
+     { "title": "Holidays h(t)", "text": "Adds known business calendar spikes cleanly", "tone": "good" },
+     { "title": "ETS & No-AR Limit", "text": "Ignores residual AR memory; ETS often beats it", "tone": "warn" }
+    ]
+   }
+  },
+  {
+   "title": "Machine learning on lag features",
+   "body": "Gradient boosting dominates multi-series competitions (M5 winner) when given lags (t-1, t-2, t-12, t-13, t-24), rolling stats, and calendar covariates. Critical trap: trees cannot extrapolate past training highs!\n\nPredict month-to-month changes instead of raw levels, then add recursively (or fit direct per-horizon models). On CO2 changes, recursive HistGradientBoosting achieves 0.426 MASE—essentially tied with SARIMA! Global deep nets (TFT) and zero-shot foundation models (Chronos, TimesFM) extend across thousands of series.",
+   "takeaway": "Predict stationary changes rather than rising levels so boosted trees can extrapolate trends accurately (0.426 MASE).",
+   "captions": [
+    "Trees trained on raw rising levels freeze flat past the last seen value.",
+    "Predicting stationary changes lets recursive boosting track trends cleanly.",
+    "Time-ordered MAE drops from 6.56 ppm on raw levels to 0.295 ppm on deltas."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Boosting Raw CO2 Level",
+     "tone": "bad",
+     "items": [
+      "Trees freeze flat past train max",
+      "Shuffled CV fakes 0.436 ppm leak",
+      "Honest time-split MAE: 6.557 ppm",
+      "Fails completely on climbing data"
+     ]
+    },
+    "right": {
+     "title": "Boosting Lag Changes",
+     "tone": "good",
+     "items": [
+      "Predicts delta = y_t - y_{t-1}",
+      "Adds forecast back onto last level",
+      "Time-split change MAE: 0.295 ppm",
+      "Hits 0.426 MASE (ties SARIMA)"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Evaluating a forecast honestly",
+   "body": "Never evaluate forecasts with shuffled CV! Rolling-origin cross-validation (TimeSeriesSplit) trains solely on the past to forecast the next h = 12 steps across multiple origins.\n\nUse scale-free MASE (forecast MAE over in-sample seasonal-naive error): under 1.0 proves you beat repeating last year's month. Notice on raw CO2 levels, shuffled folds fake 0.44 ppm while honest time folds expose 6.56 ppm (15x worse!). Forecast intervals widen as sqrt(h) on integrated series (90% SARIMA band covers 97% of 72 test months).",
+   "takeaway": "Validate on rolling forward origins with MASE (< 1 beats seasonal naive) and verify widening forecast interval coverage.",
+   "captions": [
+    "Shuffled 5-fold CV leaks future months, reporting 0.44 ppm on raw levels.",
+    "Time-ordered splits expose the true 6.56 ppm failure on raw levels.",
+    "On stationary monthly changes, shuffled (0.29) and time splits (0.30) agree."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 2,
+    "rowLabels": ["Level", "Delta"],
+    "colLabels": ["Shuf", "Time"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0.44" }, { "r": 0, "c": 1, "label": "6.56" },
+     { "r": 1, "c": 0, "label": "0.29" }, { "r": 1, "c": 1, "label": "0.30" }
+    ],
+    "order": [
+     [0, 0], [0, 1],
+     [1, 0], [1, 1]
+    ]
+   }
+  },
+  {
+   "title": "Worked example: 5-origin CO2 benchmark",
+   "body": "Evaluating 12-month forecasts across 5 rolling origins on 526 Mauna Loa CO2 months tests every model honestly. Seasonal naive gets 1.355 mean MASE (losing ground to the rising trend).\n\nNon-seasonal ARIMA(1, 1, 1) does even worse at 1.497 MASE because it misses the 12-month cycle! Recursive gradient boosting on lagged changes plunges MASE to 0.426, and SARIMA(1, 1, 1)(0, 1, 1)_12 wins every single origin at 0.420 mean MASE.",
+   "takeaway": "SARIMA (0.420 MASE) and boosting on lagged changes (0.426 MASE) cut seasonal-naive error by more than two-thirds.",
+   "captions": [
+    "Non-seasonal ARIMA(1,1,1) scores 1.497 MASE—worse than seasonal naive (1.355).",
+    "Recursive gradient boosting on lagged differences reaches 0.426 MASE.",
+    "Seasonal SARIMA beats every baseline across all 5 origins at 0.420 MASE."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Mauna Loa CO2 12-Month MASE (< 1 Beats Naive)",
+    "bars": [
+     { "label": "ARIMA(1,1,1)", "value": 1.497 },
+     { "label": "Seas Naive", "value": 1.355 },
+     { "label": "Boost (Lags)", "value": 0.426 },
+     { "label": "SARIMA", "value": 0.420, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Never use shuffled cross-validation, skip reporting seasonal naive and MASE, or fit AR models onto raw trending levels before differencing.\n\nSwitch to ETS or seasonal naive on very short histories (< 2 cycles), global boosting or TFT across thousands of related SKUs, driver regression when prices or promos drive demand, Croston/count models on sparse zero-heavy demand, and re-estimate after structural breaks like policy shifts.",
+   "takeaway": "Always split forward in time, benchmark seasonal naive with MASE, and pick global or driver models when structure demands.",
+   "captions": [
+    "Ban shuffled cross-validation and always report seasonal-naive MASE.",
+    "Difference trending series and check ADF before fitting AR terms.",
+    "Use global ML for many related SKUs and ETS for short histories."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Never Shuffle Folds", "text": "Shuffled CV leaked 0.44 vs real 6.56 ppm MAE", "tone": "bad" },
+     { "title": "Check Seasonal Naive", "text": "Require MASE < 1.0 before shipping any complex fit", "tone": "warn" },
+     { "title": "Many Series -> Global", "text": "Train lag boosting, DeepAR, or TFT across SKUs", "tone": "good" },
+     { "title": "Short Hist -> ETS", "text": "Use simple exponential smoothing under 2 seasons", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

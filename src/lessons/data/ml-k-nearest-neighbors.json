@@ -1,0 +1,241 @@
+{
+ "slug": "ml-k-nearest-neighbors",
+ "title": "K-Nearest Neighbors",
+ "summary": "Predict from the k closest scaled examples, understand Cover and Hart's 2x Bayes bound, tune k for bias-variance, and avoid the high-dimensional distance curse.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 4,
+ "steps": [
+  {
+   "title": "A lazy learner that votes with neighbors",
+   "body": "Suppose you want to guess a house price without knowing any pricing formula. Checking the five most similar nearby houses and taking their consensus works surprisingly well—and that is the whole idea behind k-nearest neighbors.\n\nUnlike regression or trees that fit parameters upfront, k-NN stores all training rows and waits until prediction time. Standardize features, measure distance to every stored example, take the k closest neighbors, and predict by vote or mean.",
+   "takeaway": "k-NN stores the training data and predicts new points directly from the consensus of their k closest scaled neighbors.",
+   "captions": [
+    "Standardize features inside folds so distances treat columns fairly.",
+    "Compute distances from the query wine to stored training examples.",
+    "Pick the k nearest neighbors and take the majority class or mean."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Scale Features", "sub": "Fit on train fold" },
+     { "label": "Measure Dist", "sub": "To stored rows" },
+     { "label": "Pick k Nearest", "sub": "Smallest k gaps" },
+     { "label": "Vote / Mean", "sub": "Majority label" }
+    ],
+    "packet": "178 wines, 13 cols",
+    "returnPacket": "cultivar vote"
+   }
+  },
+  {
+   "title": "The algorithm and its lazy query cost",
+   "body": "Given query x, compute its distance to every stored row, keep the k closest set N_k(x), and predict the majority class (or average target in regression). Because it assumes only local smoothness, k-NN draws flexible curved boundaries—at k = 1 it even wraps tiny islands around single stray points.\n\nTraining is instant because fit merely stores the array. Prediction pays the bill: brute force scans O(n*d) per query and must hold all training examples in RAM.",
+   "takeaway": "Non-parametric local voting adapts to any boundary shape, trading zero training time for O(n*d) query scans.",
+   "captions": [
+    "Query wine x compares its scaled measurements to all stored rows.",
+    "Near neighbors 1, 2, and 3 fall closest and join the voting set N_k(x).",
+    "Distant wines A and B sit far away and are ignored in the vote."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "q", "label": "Query Wine x", "x": 0.0, "y": 0.0, "sub": "Predict class" },
+     { "id": "n1", "label": "Near Wine 1", "x": -2.0, "y": 1.2, "sub": "d = 0.4 (vote)" },
+     { "id": "n2", "label": "Near Wine 2", "x": -2.0, "y": -1.2, "sub": "d = 0.6 (vote)" },
+     { "id": "n3", "label": "Near Wine 3", "x": 2.0, "y": 1.2, "sub": "d = 0.8 (vote)" },
+     { "id": "f1", "label": "Far Wine A", "x": 2.2, "y": -1.2, "sub": "d = 3.1 (skip)" },
+     { "id": "f2", "label": "Far Wine B", "x": 3.7, "y": 0.0, "sub": "d = 4.2 (skip)" }
+    ],
+    "edges": [
+     ["q", "n1", "d=0.4"],
+     ["q", "n2", "d=0.6"],
+     ["q", "n3", "d=0.8"],
+     ["q", "f1", "far"],
+     ["q", "f2", "far"]
+    ],
+    "path": ["n1", "q", "n2", "q", "n3"],
+    "packet": "vote k=3"
+   }
+  },
+  {
+   "title": "Why 1-NN error stays under twice Bayes error",
+   "body": "Can a parameter-free rule match optimal classifiers? Cover and Hart (1967) proved that with unlimited data, 1-NN error obeys R* <= R_1NN <= 2*R*(1 - R*) <= 2*R*, where R* is the unbeatable Bayes error.\n\nAt class probability p, 1-NN errs whenever query and nearest neighbor draw opposite labels: p(1 - p) + (1 - p)p = 2p(1 - p) <= 2*min(p, 1 - p). That extra factor of 2 comes purely from copying one neighbor's label noise! Growing k with n while k/n -> 0 converges to R* itself (Stone, 1977).",
+   "takeaway": "1-NN is guaranteed within twice the best possible Bayes error, and averaging k growing slower than n reaches R*.",
+   "captions": [
+    "1-NN inherits label randomness from a single neighbor, giving <= 2R* error.",
+    "Letting k grow slowly relative to n averages away neighbor noise.",
+    "With enough data in fixed dimensions, k-NN is universally consistent."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "1-NN Rule",
+     "tone": "warn",
+     "items": [
+      "Copies single nearest neighbor",
+      "Errs 2p(1-p) from neighbor flip",
+      "Bound: R* <= R_1NN <= 2R*(1-R*)",
+      "Always 100% on training set"
+     ]
+    },
+    "right": {
+     "title": "k -> inf, k/n -> 0",
+     "tone": "good",
+     "items": [
+      "Averages k nearby labels",
+      "Cancels single-row label noise",
+      "Universally consistent rule",
+      "Converges to Bayes floor R*"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Choosing k as a bias-variance dial",
+   "body": "For noisy regression y = f(x) + eps, expected squared error splits into sigma^2 + (local bias)^2 + sigma^2 / k. Small k hugs local curves closely (low bias, high variance; k = 1 scores 100% on training rows and means nothing). Large k shrinks variance via 1/k yet drags in distant points.\n\nOn the Wine dataset (178 wines, 13 features), 5-fold CV accuracy climbs from 0.955 (k = 1) to 0.967 (k = 15), then collapses to 0.753 at k = 101. Use odd k for binary ties or weight votes by 1 / distance.",
+   "takeaway": "Small k overfits local noise while huge k blurs classes together; choose k by cross-validation (15 peaks at 0.967 on Wine).",
+   "captions": [
+    "At k = 1, 5-fold CV sits at 0.955 despite 1.000 training accuracy.",
+    "Validation accuracy rises to 0.961 at k = 5 and peaks at 0.967 for k = 15.",
+    "At k = 101, averaging over two-thirds of the fold drops accuracy to 0.753."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Wine 5-Fold CV Accuracy vs k (Standardized)",
+    "bars": [
+     { "label": "k = 1", "value": 0.955 },
+     { "label": "k = 5", "value": 0.961 },
+     { "label": "k = 15 (Best)", "value": 0.967, "highlight": true },
+     { "label": "k = 51", "value": 0.961 },
+     { "label": "k = 101", "value": 0.753 }
+    ]
+   }
+  },
+  {
+   "title": "What near means: metrics and scaling",
+   "body": "Minkowski distance covers Euclidean (p = 2, default) and Manhattan (p = 1, gentler on single-column spikes). Text and embeddings use cosine distance (1 - cosine similarity) to ignore vector length; categoricals use Hamming or Gower.\n\nScaling decides everything! On Wine, proline has std 314 while hue has std 0.12. Raw Euclidean distance matches wines almost purely by proline and scores just 0.663 CV accuracy (k = 5). Standardizing inside each CV fold raises accuracy straight to 0.961!",
+   "takeaway": "Feature units dictate Euclidean distances—standardizing Wine inside CV jumps accuracy from 0.663 to 0.961.",
+   "captions": [
+    "Without scaling, proline (std 314) swamps hue (std 0.12) in Euclidean sum.",
+    "Raw features choose neighbors by proline alone, stalling at 0.663.",
+    "Standardizing inside each CV fold restores all 13 signals and hits 0.961."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Raw Wine Units (k=5)",
+     "tone": "bad",
+     "items": [
+      "proline std 314 vs hue std 0.12",
+      "Squared gaps dominated by proline",
+      "Ignores 12 other measurements",
+      "5-fold CV accuracy: 0.663"
+     ]
+    },
+    "right": {
+     "title": "Standardized Wine (k=5)",
+     "tone": "good",
+     "items": [
+      "Every column scaled to std = 1",
+      "Scaler fitted inside train fold",
+      "All 13 features weigh equally",
+      "5-fold CV accuracy: 0.961"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Why k-NN breaks in high dimensions",
+   "body": "k-NN relies on nearby neighbors—which vanish in high dimensions. Holding 1% of uniform points in a d-dimensional unit cube requires edge length 0.01^(1/d): 0.10 in 2D, 0.63 in 10D, and 0.95 in 100D (95% of every axis!).\n\nWorse, distances concentrate (Beyer et al., 1999). On 1,000 random points, nearest / farthest distance climbs from 0.01 (2D) to 0.22 (10D), 0.72 (100D), and 0.90 (1000D). When every point sits nearly equidistant, 'nearest' carries little signal—reduce with PCA or use embeddings first.",
+   "takeaway": "In high dimensions neighborhoods span almost the entire space and distances concentrate, crippling raw k-NN.",
+   "captions": [
+    "At d = 2, 1% of space spans 0.10 per edge and nearest/farthest is 0.01.",
+    "By d = 100, a 1% box spans 95% of each axis and distance ratio hits 0.72.",
+    "At d = 1000, the closest point sits 90% as far away as the farthest one."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 4,
+    "cols": 2,
+    "rowLabels": ["d=2", "d=10", "d=100", "d=1000"],
+    "colLabels": ["Min/Mx", "1%Box"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "0.01" }, { "r": 0, "c": 1, "label": "0.10" },
+     { "r": 1, "c": 0, "label": "0.22" }, { "r": 1, "c": 1, "label": "0.63" },
+     { "r": 2, "c": 0, "label": "0.72" }, { "r": 2, "c": 1, "label": "0.95" },
+     { "r": 3, "c": 0, "label": "0.90" }, { "r": 3, "c": 1, "label": "1.00" }
+    ],
+    "order": [
+     [0, 0], [0, 1],
+     [1, 0], [1, 1],
+     [2, 0], [2, 1],
+     [3, 0], [3, 1]
+    ]
+   }
+  },
+  {
+   "title": "Making neighbor search fast",
+   "body": "Scanning O(n*d) rows per query fails at millions of vectors. In low dimensions (under ~20), exact space-partitioning trees—k-d trees (coordinate splits) and ball trees (nested hyperspheres)—prune entire branches whenever a box sits farther than the k-th neighbor found so far, yielding ~O(log n) queries.\n\nPast ~20 dimensions, distance concentration kills pruning. Large vector databases switch to Approximate Nearest Neighbors (HNSW navigable graphs or FAISS quantization) to search hundreds of millions of embeddings in milliseconds.",
+   "takeaway": "k-d and ball trees speed low-dimensional search to O(log n), while HNSW and quantization handle huge embeddings.",
+   "captions": [
+    "Start at the root region and step into the half-space holding the query.",
+    "Compare bounding distance against the best k-th neighbor found so far.",
+    "Prune far branches cleanly instead of scanning all n training rows."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "All" },
+     { "id": "l", "label": "x<5", "parent": "r" },
+     { "id": "ri", "label": "x>=5", "parent": "r" },
+     { "id": "ll", "label": "Hit", "parent": "l" },
+     { "id": "lr", "label": "Chk", "parent": "l" },
+     { "id": "rl", "label": "Skip", "parent": "ri" },
+     { "id": "rr", "label": "Skip", "parent": "ri" }
+    ],
+    "path": ["r", "l", "ll"]
+   }
+  },
+  {
+   "title": "Worked example: vectorized Wine sweep",
+   "body": "Using ||a - b||^2 = ||a||^2 + ||b||^2 - 2 a^T b and linear-time argpartition, our vectorized k-NN matches scikit-learn identically on 178 wines (0.961 5-fold CV standardized vs 0.663 raw at k = 5).\n\nSweeping k from 1 to 101 proves why training accuracy misleads: k = 1 scores 1.000 on train yet 0.955 CV. Validation climbs through k = 5 (0.961) to peak at k = 15 (0.967), holds 0.961 at k = 51, and tumbles to 0.753 at k = 101 when averaging over 101 of 142 fold wines.",
+   "takeaway": "Vectorized NumPy matches scikit-learn at 0.961, and Wine CV confirms k = 15 (0.967) beats both k = 1 and k = 101.",
+   "captions": [
+    "Sweep candidate neighbor counts from k = 1 up through k = 101.",
+    "Training accuracy peaks falsely at k = 1 (1.000) and tells nothing.",
+    "5-fold CV peaks cleanly at k = 15 (0.967) before dropping at k = 101."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["k=1", "k=3", "k=5", "k=15", "k=51", "101"],
+    "highlight": [3],
+    "pointers": [
+     { "name": "best CV", "path": [0, 1, 2, 3, 4, 5, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use it",
+   "body": "Avoid three mistakes: leaving features on unlike scales, judging k = 1 by its fake 100% training score, and keeping brute-force scans at high scale.\n\nSkip k-NN with hundreds of noisy raw features (apply PCA, feature selection, metric learning, or trees first), mixed-type columns (use XGBoost, LightGBM, or CatBoost), strict query-latency or memory limits (use parametric models or HNSW over embeddings), or out-of-range extrapolation since k-NN flattens at training edges.",
+   "takeaway": "Fit scalers inside CV, ignore k=1 train scores, and use trees, PCA, or HNSW when dimensions, types, or scale grow.",
+   "captions": [
+    "Fit StandardScaler strictly inside each fold before computing distances.",
+    "Never cite k = 1 training accuracy; validate k on held-out folds.",
+    "Switch to boosting for mixed tables and PCA or HNSW at high scale."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Scale Inside Folds", "text": "Unscaled columns let large units pick every neighbor", "tone": "bad" },
+     { "title": "k=1 Train Trap", "text": "Every row is its own neighbor; pick k via CV", "tone": "warn" },
+     { "title": "Mixed -> Boosting", "text": "Use XGBoost/LightGBM/CatBoost on mixed column types", "tone": "good" },
+     { "title": "High-D -> PCA / HNSW", "text": "Compress dimensions or index learned embeddings", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

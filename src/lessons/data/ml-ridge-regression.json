@@ -1,0 +1,235 @@
+{
+ "slug": "ml-ridge-regression",
+ "title": "Ridge Regression",
+ "summary": "Stabilize correlated least-squares weights with an L2 penalty, understand SVD directional shrinkage and bias-variance, and pick lambda via fast leave-one-out validation.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Sharing weight across correlated inputs",
+   "body": "Picture two friends who always arrive together while you try to measure how much noise each makes. Because they never separate, plain linear regression might blame Alex for everything or give Alex double weight and Sam negative weight.\n\nRidge regression fixes this by adding an L2 penalty on large weights. If two identical features need a total weight of 3, Ridge splits it evenly to 1.5 and 1.5. Standardize features, add the squared penalty, share credit calmly, and tune lambda on held-out folds.",
+   "takeaway": "Ridge adds a squared-weight penalty so correlated features share weight evenly instead of swinging to extremes.",
+   "captions": [
+    "Correlated inputs let many opposite-sign weights give almost the same error.",
+    "Standardize inputs, add the L2 penalty, and shrink weak directions.",
+    "Tune penalty strength lambda on held-out data without touching test rows."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Correlated Inputs", "sub": "Features move together" },
+     { "label": "Standardize", "sub": "Equal feature units" },
+     { "label": "Add L2 Cost", "sub": "lambda * sum w^2" },
+     { "label": "Calm Weights", "sub": "Split 3 -> [1.5, 1.5]" }
+    ],
+    "packet": "sum weight = 3",
+    "returnPacket": "[1.5, 1.5]"
+   }
+  },
+  {
+   "title": "Why least squares becomes unstable",
+   "body": "Under noisy linear data y = Xw* + eps, weight covariance equals sigma^2 (X^T X)^-1. With two standardized features correlated at rho, each weight's variance gets multiplied by the variance inflation factor 1 / (1 - rho^2).\n\nWhen rho = 0, that factor is 1. At rho = 0.9 it climbs to 5.3, and at rho = 0.99 it explodes to 50—widening weight swings sevenfold! Worse, off-diagonal -rho pushes one weight sharply positive and the other negative. When d > n, X^T X is singular and has no unique answer.",
+   "takeaway": "Correlated features multiply weight variance by 1 / (1 - rho^2), reaching 50x at correlation 0.99.",
+   "captions": [
+    "Uncorrelated features keep the variance inflation factor at 1.",
+    "At rho = 0.9, variance jumps fivefold to 5.3 even with unchanged noise.",
+    "At rho = 0.99, inflation explodes to 50 and weights swing wildly."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Variance Inflation Factor 1 / (1 - rho^2)",
+    "bars": [
+     { "label": "rho = 0.0", "value": 1.0 },
+     { "label": "rho = 0.5", "value": 1.33 },
+     { "label": "rho = 0.9", "value": 5.3 },
+     { "label": "rho = 0.99", "value": 50.0, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Penalizing large weights safely",
+   "body": "Ridge keeps y_hat = w^T x + b and minimizes squared error plus lambda * sum(w_j^2). Hoerl and Kennard introduced it in 1970, matching Tikhonov regularization for ill-posed problems. Lambda = 0 recovers plain least squares; higher lambda taxes extreme weights.\n\nThree rules keep Ridge honest. First, leave intercept b out of the penalty by centering X and y first. Second, standardize features so millimeters vs meters do not shift penalties a millionfold. Third, squaring keeps the cost smooth without forcing exact zeros.",
+   "takeaway": "Penalize squared weights only after centering out the intercept and standardizing feature scales.",
+   "captions": [
+    "Keep intercept b outside the penalty by centering X and y first.",
+    "Standardize features inside training folds so units never skew penalties.",
+    "Unlike Lasso's absolute value, L2 stays smooth and never forces exact zeros."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Skip Intercept b", "text": "Center X and y first; recover b from column means", "tone": "good" },
+     { "title": "Standardize First", "text": "Millimeter vs meter units change w^2 by 1,000,000x", "tone": "warn" },
+     { "title": "Smooth L2 Norm", "text": "Gives a closed-form solve; shrinks without zeroing", "tone": "neutral" },
+     { "title": "Tikhonov / L2 Rule", "text": "Higher lambda raises the tax on extreme coefficients", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "The gradient and the closed form",
+   "body": "Adding lambda * ||w||^2 appends 2 * lambda * w to the squared-error gradient. Rearranging a gradient descent step gives (1 - 2 * eta * lambda) * w - 2 * eta * X^T(Xw - y). Each step shrinks weights slightly toward zero first—called weight decay in neural nets.\n\nSetting the gradient to zero yields the closed form: (X^T X + lambda * I)^-1 X^T y. Adding a ridge of lambda down the diagonal raises every eigenvalue of X^T X by lambda without moving eigenvectors, guaranteeing invertibility even when d > n.",
+   "takeaway": "Adding lambda * I down the diagonal mimics weight decay in gradient descent and guarantees an invertible matrix.",
+   "captions": [
+    "Start with the centered data matrix X and target vector y.",
+    "Form X^T X, whose tiny eigenvalues cause least squares to wobble.",
+    "Add +lambda*I down the diagonal so every eigenvalue exceeds lambda > 0."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Centered X and Target y", "sub": "Intercept handled separately" },
+     { "label": "Symmetric Matrix X^T X", "sub": "Tiny eigenvalues risk blowup" },
+     { "label": "Add Diagonal Ridge +lam*I", "sub": "All eigenvalues >= lambda > 0" },
+     { "label": "Solve (X^T X + lam*I)^-1 X^T y", "sub": "Always invertible, even d > n" }
+    ],
+    "packet": "X^T y"
+   }
+  },
+  {
+   "title": "What Ridge does to each direction",
+   "body": "Factor centered X = U D V^T via SVD, where singular value d_j measures spread along principal direction v_j. Least squares divides by d_j, whereas Ridge multiplies that coefficient by the shrinkage factor d_j^2 / (d_j^2 + lambda).\n\nWhere data spreads widely (d_j^2 >> lambda), the factor stays near 1 so clean signals remain untouched. Along correlated directions like x1 - x2 where d_j is tiny, d_j^2 / (d_j^2 + lambda) crushes noise toward 0. Summing these factors gives effective degrees of freedom df(lambda).",
+   "takeaway": "Ridge shrinks low-variance directions hardest via d_j^2 / (d_j^2 + lambda) while leaving wide directions intact.",
+   "captions": [
+    "SVD splits centered X into spread sizes d_j along directions v_j.",
+    "High-spread directions (d_j^2 >> lambda) keep factors close to 1.0.",
+    "Tiny-spread correlated directions shrink steeply toward zero."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "x", "label": "Centered X", "x": -3.3, "y": 0, "sub": "Inputs X = UDV^T" },
+     { "id": "svd", "label": "SVD Directions", "x": -1.1, "y": 0, "sub": "Spread d_j" },
+     { "id": "big", "label": "Wide d_j >> lam", "x": 1.3, "y": 1.2, "sub": "Factor near 1.0" },
+     { "id": "tiny", "label": "Tight d_j << lam", "x": 1.3, "y": -1.2, "sub": "Factor near 0.0" },
+     { "id": "out", "label": "Shrunk w_ridge", "x": 3.5, "y": 0, "sub": "Effective df(lam)" }
+    ],
+    "edges": [
+     ["x", "svd", "factor"],
+     ["svd", "big", "signal"],
+     ["svd", "tiny", "noise dir"],
+     ["big", "out", "keep"],
+     ["tiny", "out", "shrink"]
+    ],
+    "path": ["x", "svd", "tiny", "out"],
+    "packet": "d^2/(d^2+lam)"
+   }
+  },
+  {
+   "title": "Trading bias for variance",
+   "body": "Ridge is biased: E[w_ridge] shrinks true weights w* along each direction. In return, variance along direction j drops from sigma^2 / d_j^2 down to sigma^2 * d_j^2 / (d_j^2 + lambda)^2—a dramatic cut wherever d_j is small.\n\nNear lambda = 0, squared bias starts flat (growing as lambda^2) while variance plunges linearly in lambda. Hoerl and Kennard proved some lambda > 0 always lowers total MSE below least squares. Under a Gaussian prior N(0, tau^2), Ridge is also the Bayesian MAP estimate with lambda = sigma^2 / tau^2.",
+   "takeaway": "Small lambda adds negligible squared bias while slashing variance, guaranteeing lower MSE than least squares.",
+   "captions": [
+    "Ordinary least squares has zero bias yet explodes in variance as 1 / d_j^2.",
+    "Small positive lambda adds flat lambda^2 bias while cutting variance linearly.",
+    "Total MSE dips below ordinary least squares at some positive lambda."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Least Squares (lam=0)",
+     "tone": "warn",
+     "items": [
+      "Unbiased on average: E[w] = w*",
+      "Variance blows up as 1 / d_j^2",
+      "Fails completely when d > n"
+     ]
+    },
+    "right": {
+     "title": "Ridge (Small lam > 0)",
+     "tone": "good",
+     "items": [
+      "Tiny bias (grows slowly as lam^2)",
+      "Variance drops on weak directions",
+      "Always beats OLS MSE for small lam"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Watching the weights shrink",
+   "body": "Plotting coefficients across log-spaced lambda traces the regularization path. On the diabetes dataset (442 patients, 10 standardized features), least squares assigns correlated cholesterol columns s1 and s2 (rho = 0.90) extreme opposite weights: s1 near -38 and s2 near +23, while s5 sits near +36.\n\nAs lambda rises, s1 collapses rapidly because the opposing difference lives in a tiny-spread direction. By lambda around 10 the pair stabilizes, whereas clean predictors like bmi stay strong into the hundreds. Weights shrink smoothly without hitting exact zero.",
+   "takeaway": "The Ridge path moves smoothly with zero kinks, calming correlated opposites early without holding weights at zero.",
+   "captions": [
+    "At tiny lambda, correlated s1 (-38) and s2 (+23) sit at opposite extremes.",
+    "Increasing lambda shrinks the low-spread difference between s1 and s2 fast.",
+    "By lambda = 10 the conflict resolves while clean features like bmi stay steady."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "lam~0: s1=-38, s2=+23", "tone": "bad" },
+     { "label": "lam=1: pair calms", "tone": "warn" },
+     { "label": "lam=10: conflict ends", "tone": "good" },
+     { "label": "lam=500: smooth near 0", "tone": "neutral" }
+    ]
+   }
+  },
+  {
+   "title": "Choosing lambda in one SVD pass",
+   "body": "You cannot pick lambda on training error because lambda = 0 always wins there. Search 50 to 100 values on a log grid from 10^-3 to 10^3 using cross-validation, keeping StandardScaler inside each training fold.\n\nRidge has a clever shortcut because predictions are linear: y_hat = H y with hat matrix H = X(X^T X + lambda I)^-1 X^T. Exact leave-one-out error on row i equals (y_i - y_hat_i) / (1 - H_ii) from a single fit! Using one SVD, RidgeCV evaluates every lambda on the grid almost for free.",
+   "takeaway": "RidgeCV scores exact leave-one-out validation across a log grid in one SVD pass using hat-matrix diagonals.",
+   "captions": [
+    "Scan candidate lambda values on a logarithmic grid from 1e-3 to 1e3.",
+    "Reuse one SVD to compute leave-one-out errors via (y - y_hat) / (1 - H_ii).",
+    "Pick the minimum validation error lambda (1.26 on our synthetic data)."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["1e-3", "0.01", "0.1", "1.26", "10", "100", "1e3"],
+    "highlight": [3],
+    "pointers": [
+     { "name": "LOOCV", "path": [0, 1, 2, 3, 4, 5, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: 500 bootstrap fits",
+   "body": "On 50 rows with x1 and x2 correlated at 0.99 and true weights [2, 2, 1], our six-line SVD solver at lambda = 5.0 gives [1.952, 1.797, 1.025] and intercept -0.208, matching scikit-learn identically.\n\nAcross 500 bootstrap resamples at lambda = 0, correlated weights w1 and w2 swing with std 1.08 and 1.14 against 0.14 for uncorrelated x3—an eightfold blow-up matching sqrt(50). At lambda = 5.0, both stds plunge tenfold to 0.11 while means stay near 1.93 and 1.79. RidgeCV selects lambda = 1.26.",
+   "takeaway": "With rho = 0.99, Ridge (lam=5) cuts correlated weight standard deviation from 1.14 down to 0.11 across 500 resamples.",
+   "captions": [
+    "At lambda = 0, w1 and w2 swing with std 1.08 and 1.14 while x3 sits at 0.14.",
+    "Turning on lambda = 5.0 cuts w1 and w2 standard deviations down to 0.11.",
+    "All three weight spreads equalize around 0.11-0.12 across 500 resamples."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 3,
+    "rowLabels": ["lam=0", "lam=5"],
+    "colLabels": ["std1", "std2", "std3"],
+    "cells": [
+     { "r": 0, "c": 0, "label": "1.08" }, { "r": 0, "c": 1, "label": "1.14" }, { "r": 0, "c": 2, "label": "0.14" },
+     { "r": 1, "c": 0, "label": "0.11" }, { "r": 1, "c": 1, "label": "0.11" }, { "r": 1, "c": 2, "label": "0.12" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2]
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when to switch",
+   "body": "Avoid three traps: skipping scaling (penalty size depends on units—fit StandardScaler inside each fold), penalizing the intercept, and calling Ridge feature selection since weights rarely hit exact zero.\n\nSwitch to Lasso to remove irrelevant columns, Elastic Net for correlated groups plus sparsity, ordinary least squares when you have plenty of uncorrelated rows and need unbiased estimates, or trees and boosting for nonlinear effects or unscaled mixed features.",
+   "takeaway": "Scale inside folds, keep the intercept unpenalized, and switch to Lasso, Elastic Net, or trees when sparsity or curves matter.",
+   "captions": [
+    "Fit StandardScaler inside each fold so feature units stay fair.",
+    "Never shrink the intercept or mistake Ridge shrinkage for zero selection.",
+    "Switch to Lasso/Elastic Net for selection or boosting for nonlinear curves."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Scale Inside Folds", "text": "Fit StandardScaler on train data before solving", "tone": "warn" },
+     { "title": "Not Selection", "text": "Ridge shrinks weights smoothly without zeroing", "tone": "bad" },
+     { "title": "Sparse -> Lasso / EN", "text": "Use L1 or Elastic Net to drop useless columns", "tone": "good" },
+     { "title": "Curves -> Boosting", "text": "Use trees or kernel ridge for nonlinear patterns", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

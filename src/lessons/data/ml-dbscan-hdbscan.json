@@ -1,0 +1,214 @@
+{
+ "slug": "ml-dbscan-hdbscan",
+ "title": "DBSCAN & HDBSCAN",
+ "summary": "Discover arbitrary-shape clusters and label isolated outliers as noise using density reachability in DBSCAN, then span every radius at once with HDBSCAN.",
+ "minutes": 8,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "05",
+ "moduleTitle": "More Unsupervised Learning",
+ "moduleSummary": "Find arbitrary-shape density clusters, soft elliptical mixtures, graph cuts, and rare anomalies without labels.",
+ "lessonOrder": 1,
+ "steps": [
+  {
+   "title": "Seeing crowded towns from an airplane at night",
+   "body": "Look down at city lights from a plane at night: you spot towns without drawing borders because lights cluster densely separated by dark countryside, while one lone farmhouse is just a stray light.\n\nk-Means forces round blobs and pulls outliers inside. Density clustering finds crowded regions of any shape and leaves sparse points as noise (-1). Count neighbors within eps, expand chains of core points, check the k-distance bend, and switch to HDBSCAN when densities vary.",
+   "takeaway": "Density clustering grows arbitrary shapes by chaining crowded neighborhoods while leaving isolated points unclustered as noise.",
+   "captions": [
+    "Count neighbors inside radius eps to find dense core points (>= min_samples).",
+    "Follow chains of core points to link curved or irregular shapes.",
+    "Leave unreachable points as noise, or use HDBSCAN across all densities."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Count <= eps", "sub": "Find >= m core pts" },
+     { "label": "Chain Core Pts", "sub": "Any curved shape" },
+     { "label": "Check k-Dist", "sub": "Pick radius bend" },
+     { "label": "HDBSCAN Tree", "sub": "Span all densities" }
+    ],
+    "packet": "540 moon+noise",
+    "returnPacket": "2 moons, 30 noise"
+   }
+  },
+  {
+   "title": "Density, defined: core, border, and noise",
+   "body": "DBSCAN (Ester et al., 1996) uses two parameters: radius eps and count min_samples (m). Point p is a core point if at least m points (counting p itself) sit within distance eps. Two points are density-connected if linked by a chain of overlapping core neighborhoods.\n\nA cluster is a maximal density-connected chain—so moons, rings, or spirals emerge cleanly! A border point is non-core yet within eps of a core point (touching two clusters can depend on row order); all other points are noise (-1).",
+   "takeaway": "Core points drive cluster growth across arbitrary chains, border points attach to edges, and sparse points stay noise.",
+   "captions": [
+    "Core points (>= m neighbors in eps) connect into curved bands or spirals.",
+    "Border points sit within eps of a core point, joining without expanding.",
+    "Noise points sit unreachable from any core point and receive label -1."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Core & Border Points",
+     "tone": "good",
+     "items": [
+      "Core: >= m neighbors inside eps",
+      "Chains core -> core -> any shape",
+      "Border: < m, near a core point",
+      "Border ties depend on row order"
+     ]
+    },
+    "right": {
+     "title": "Noise Points (-1)",
+     "tone": "warn",
+     "items": [
+      "Not core, no core within eps",
+      "Never forced into nearest group",
+      "30 of 40 outliers flagged on moons",
+      "Separates distinct dense bands"
+     ]
+    }
+   }
+  },
+  {
+   "title": "The BFS algorithm and its spatial cost",
+   "body": "The definitions translate straight into breadth-first search! First find every point's eps-neighborhood and mark core points. For each unvisited core point, open a cluster and push it onto a queue.\n\nPop points from the queue: every unlabeled neighbor joins the cluster, yet only core neighbors get enqueued to expand further (border points stop expanding). With a k-d or ball tree in low dimensions, radius lookups run near O(n log n); brute force or high dimensions fall back to O(n^2).",
+   "takeaway": "Breadth-first search expands only through core points, running in ~O(n log n) with spatial trees in low dimensions.",
+   "captions": [
+    "Seed a new cluster from Core p1 and enqueue reachable core points.",
+    "Core p2 and Core p3 enqueue further neighbors; Border b1 stops there.",
+    "Noise stays isolated at the end because no core point ever reaches it."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "c1", "label": "Core p1 (Start)", "x": -3.2, "y": 0.0, "sub": "Starts BFS queue" },
+     { "id": "c2", "label": "Core p2", "x": -1.0, "y": 1.2, "sub": "Expands chain" },
+     { "id": "b1", "label": "Border b1", "x": -1.0, "y": -1.2, "sub": "Joins, stops" },
+     { "id": "c3", "label": "Core p3", "x": 1.4, "y": 1.2, "sub": "Next core hop" },
+     { "id": "n1", "label": "Noise (-1)", "x": 3.4, "y": -1.2, "sub": "Unreachable" }
+    ],
+    "edges": [
+     ["c1", "c2", "in eps"],
+     ["c1", "b1", "in eps"],
+     ["c2", "c3", "in eps"]
+    ],
+    "path": ["c1", "c2", "c3"],
+    "packet": "BFS core"
+   }
+  },
+  {
+   "title": "Choosing eps and min_samples",
+   "body": "Set min_samples (m) to at least d + 1—often 2*d, or 3-5 in 2D (higher when data is noisy). Next compute each point's distance to its m-th nearest neighbor, sort ascending, and plot the k-distance curve.\n\nCluster points sit along a flat low plateau while outliers jump sharply at the tail—pick eps near that bend! On 500 moons plus 40 scattered noise points, 5-distances measure 0.055 (50th pct), 0.102 (90th), 0.213 (95th), and 0.655 (99th), placing eps = 0.15 cleanly at the start of the bend.",
+   "takeaway": "Choose eps at the sharp upward elbow of the sorted k-distance curve (k = min_samples).",
+   "captions": [
+    "Sorted 5-distances stay flat and low from median (0.05) to 90th pct (0.10).",
+    "At eps = 0.15, dense moon neighborhoods stay connected before the noise jump.",
+    "Above the bend (0.21 to 0.66), scattered outliers bridge into clusters."
+   ],
+   "scene": {
+    "type": "array",
+    "values": [".05", ".06", ".08", ".10", ".15", ".21", ".66"],
+    "highlight": [4],
+    "pointers": [
+     { "name": "elbow eps", "path": [0, 1, 2, 3, 4] }
+    ]
+   }
+  },
+  {
+   "title": "Why one radius fails across varying densities",
+   "body": "One eps and m impose a single density threshold across the entire dataset. Suppose two tight clusters (std = 0.3, 2 units apart) sit near one diffuse cluster (std = 1.5).\n\nAt tight eps = 0.3, DBSCAN splits the diffuse blob into fragments and flags 31% of points as noise (4 clusters). Raise eps = 0.8 to cover the diffuse blob (3% noise) and the two tight blobs bridge into one (2 clusters, ARI drops from 0.960 to 0.529). No single radius captures all three—HDBSCAN solves this cleanly at 2% noise.",
+   "takeaway": "A single eps cannot match both tight and diffuse clusters without either over-splitting noise or bridging tight neighbors.",
+   "captions": [
+    "At eps = 0.2 and 0.3, DBSCAN rejects 36% and 31% of points as noise.",
+    "Raising eps = 0.8 drops noise to 3% yet merges the two tight clusters.",
+    "HDBSCAN adapts across densities, finding all 3 clusters with just 2% noise."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Noise Share (%) on Varying-Density Blobs",
+    "unit": "%",
+    "bars": [
+     { "label": "eps=0.2 (2c)", "value": 36 },
+     { "label": "eps=0.3 (4c)", "value": 31 },
+     { "label": "eps=0.5 (4c)", "value": 11 },
+     { "label": "eps=0.8 (2c)", "value": 3 },
+     { "label": "HDBSCAN (3c)", "value": 2, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "HDBSCAN: scanning every radius at once",
+   "body": "HDBSCAN (Campello et al. 2013; McInnes et al. 2017) captures clusters across every density level in four steps. First find each point's core distance core_m(p) to its m-th neighbor. Second spread sparse points via mutual reachability max(core_m(a), core_m(b), d(a, b)) so stray points cannot bridge clusters.\n\nThird build a minimum spanning tree (single linkage across every eps). Fourth condense splits smaller than min_cluster_size into falling noise and keep subtrees maximizing stability sum(lambda_p - lambda_birth).",
+   "takeaway": "HDBSCAN builds a hierarchy on mutual reachability distances and picks clusters maximizing density-persistence stability.",
+   "captions": [
+    "Compute core distances and push sparse outliers apart via mutual reachability.",
+    "Build one MST hierarchy encoding every eps threshold simultaneously.",
+    "Condense by min_cluster_size and extract subtrees with maximum stability."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Core Distance core_m(p)", "sub": "Radius to m-th neighbor" },
+     { "label": "Mutual Reach max(ca, cb, d)", "sub": "Pushes sparse noise apart" },
+     { "label": "MST Single-Link Hierarchy", "sub": "Captures all eps at once" },
+     { "label": "Condense & Keep Max Stability", "sub": "Finds 3 blobs, 2% noise, .968 ARI" }
+    ],
+    "packet": "all radii"
+   }
+  },
+  {
+   "title": "Worked example: exact match on moons",
+   "body": "On 500 half-moon points plus 40 scattered noise points at eps = 0.15 and min_samples = 5, our 20-line BFS implementation matches scikit-learn point for point: exact same 505 core points, 2 clusters, and ARI 1.000 against both scikit-learn and the true moons.\n\nOf the 40 uniform noise points, 30 are cleanly flagged as -1 while 10 that randomly landed within 0.15 of a moon became border points.",
+   "takeaway": "A 20-line BFS DBSCAN reproduces scikit-learn identically (ARI 1.000) and cleanly isolates 30 scattered outliers.",
+   "captions": [
+    "Start with 500 curved half-moon points plus 40 scattered noise dots.",
+    "Identify the exact 505 core points matching scikit-learn's indices.",
+    "Label 30 isolated outliers as -1 while recovering both moons at ARI 1.000."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "540 pts (40 noise)", "tone": "neutral" },
+     { "label": "505 core matched", "tone": "good" },
+     { "label": "30 noise flagged -1", "tone": "good" },
+     { "label": "ARI vs sk: 1.000", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: HDBSCAN tree selection",
+   "body": "On the three varying-density blobs (900 points total), HDBSCAN needs no eps at all—just min_cluster_size = 20. Walking down lambda = 1/eps, fragments smaller than 20 peel off as noise without creating fake splits.\n\nWorking back up the condensed tree, HDBSCAN compares each parent's stability against its children's sum: it keeps the diffuse cluster low in the tree alongside both tight clusters high up, returning 3 clusters, 2% noise, and ARI 0.968.",
+   "takeaway": "Stability selection pulls the diffuse group from low in the tree and both tight groups from high up (ARI 0.968).",
+   "captions": [
+    "Walk down increasing density lambda from the root containing all 900 points.",
+    "Diffuse cluster peels off low in the tree while tight pair splits higher up.",
+    "Selecting non-overlapping high-stability branches keeps all 3 clusters cleanly."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "All" },
+     { "id": "dif", "label": "Dif", "parent": "r" },
+     { "id": "t12", "label": "T12", "parent": "r" },
+     { "id": "t1", "label": "T1", "parent": "t12" },
+     { "id": "t2", "label": "T2", "parent": "t12" }
+    ],
+    "path": ["r", "dif", "t12", "t1", "t2"]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Avoid guessing eps without checking the k-distance curve, expecting DBSCAN to separate mixed densities (switch to HDBSCAN), or assuming border labels never shift with data order.\n\nAvoid density clustering above ~10-20 raw features unless reduced with PCA or UMAP first (like BERTopic). Switch to k-means or Gaussian mixtures when clusters blend without sparse gaps, every point needs a cluster, soft probabilities matter, or k is fixed upfront.",
+   "takeaway": "Use the k-distance bend for eps, reduce dimensions past ~20 features, and use HDBSCAN unless a fixed radius is needed.",
+   "captions": [
+    "Read eps from the k-distance bend instead of guessing blindly.",
+    "Use HDBSCAN for varied densities and reduce >20 dimensions with UMAP/PCA.",
+    "Switch to k-means or GMM when clusters overlap smoothly without gaps."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Plot k-Distance Bend", "text": "Never pick eps blindly; locate the tail elbow", "tone": "warn" },
+     { "title": "Varied -> HDBSCAN", "text": "Handles mixed densities using min_cluster_size", "tone": "good" },
+     { "title": ">20 Dims -> Reduce", "text": "Run PCA or UMAP before density clustering", "tone": "bad" },
+     { "title": "No Gaps -> k-Means/GMM", "text": "Use mixtures for soft probs or forced k clusters", "tone": "neutral" }
+    ]
+   }
+  }
+ ]
+}

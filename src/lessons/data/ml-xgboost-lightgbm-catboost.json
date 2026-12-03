@@ -1,0 +1,254 @@
+{
+ "slug": "ml-xgboost-lightgbm-catboost",
+ "title": "XGBoost, LightGBM & CatBoost",
+ "summary": "Speed up gradient boosting with second-order Newton splits, histogram bins, LightGBM leaf-wise growth and GOSS/EFB, and CatBoost leak-free ordered target statistics.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 6,
+ "steps": [
+  {
+   "title": "Three production engines on one boosting idea",
+   "body": "Imagine three carmakers upgrading the same engine: one tunes fuel efficiency, one cuts weight for highway speed, and one adds a gearbox for rough roads. XGBoost, LightGBM, and CatBoost all build on gradient boosting yet upgrade the algorithm itself.\n\nEach defines a regularized loss, aggregates gradients and curvatures per leaf, searches 256-bin histograms or ordered categorical splits fast, and adds regularized Newton trees round after round.",
+   "takeaway": "XGBoost, LightGBM, and CatBoost combine second-order leaf math with fast binning, growth orders, and leak-free categories.",
+   "captions": [
+    "Score both loss fit and tree complexity (leaves + L2 weights).",
+    "Summarize per-row gradient g_i and curvature h_i inside candidate leaves.",
+    "Search histogram or ordered splits and add the regularized Newton tree."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Loss + Omega", "sub": "Gamma*T + 0.5*lam*w^2" },
+     { "label": "Sum Grads G, H", "sub": "1st & 2nd derivs" },
+     { "label": "Fast Split Search", "sub": "Bins or ordered cats" },
+     { "label": "Add Newton Tree", "sub": "Update F + eta*f_t" }
+    ],
+    "packet": "(g_i, h_i) pairs",
+    "returnPacket": "w* = -G/(H+lam)"
+   }
+  },
+  {
+   "title": "XGBoost's second-order objective derived",
+   "body": "XGBoost (Chen & Guestrin, 2016) minimizes sum L(y_i, F + f_t) + gamma*T + 0.5*lambda*sum(w_j^2). Expanding L to second order using gradient g_i and curvature h_i (for log loss: p - y and p(1 - p)) turns every leaf j into one quadratic in G_j = sum g_i and H_j = sum h_i.\n\nSetting derivatives to zero yields optimal leaf w_j* = -G_j / (H_j + lambda) and split gain 0.5 * [G_L^2/(H_L+lam) + G_R^2/(H_R+lam) - G^2/(H+lam)] - gamma. With left (4, 2), right (-4, 2), parent (0, 4), and lam = 1, gain equals 16/3 = 5.333!",
+   "takeaway": "Second-order Taylor expansion gives closed-form Newton leaves -G/(H+lambda) and a universal split-gain formula.",
+   "captions": [
+    "Compute gradient g_i and curvature h_i for every training observation.",
+    "Accumulate leaf sums G and H (e.g., left (4,2) and right (-4,2)).",
+    "Plug sums into optimal leaf w* and split gain (16/3 at lam=1, gam=0)."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Per-Row Grad g_i & Hess h_i", "sub": "Log loss: p-y and p(1-p)" },
+     { "label": "Leaf Sums G_j, H_j", "sub": "Left (4, 2), Right (-4, 2)" },
+     { "label": "Newton Leaf: -G / (H + lam)", "sub": "L2 damps low-H leaves" },
+     { "label": "Split Gain = 16/3 - gamma", "sub": "Works for any smooth loss" }
+    ],
+    "packet": "Newton step"
+   }
+  },
+  {
+   "title": "Finding splits fast with histograms",
+   "body": "Exact greedy splitting re-sorts every feature at every node—O(n log n) per feature, too slow on millions of rows. All three libraries bucket features into 256 bins once upfront (`hist`), turning node scans into O(n) bin sums and sweeps over 256 cuts.\n\nEven better, child histograms equal parent minus sibling, skipping the larger child, and 1-byte bins slash RAM. XGBoost places bins by curvature h_i (weighted quantile sketch) and learns a default left/right branch for missing values automatically.",
+   "takeaway": "256-bin histograms cut split search to O(n) with parent-minus-child subtraction and automatic missing-value routing.",
+   "captions": [
+    "Exact greedy re-sorts every column at every node in O(n log n).",
+    "Histograms bin features once into 256 buckets and sweep O(n) sums.",
+    "Sibling subtraction halves work and missing rows learn a default path."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Exact Greedy Sort",
+     "tone": "warn",
+     "items": [
+      "Re-sorts columns at every node",
+      "O(n log n) per feature split",
+      "Heavy memory on huge tables",
+      "Tests every value midpoint"
+     ]
+    },
+    "right": {
+     "title": "256-Bin Histograms",
+     "tone": "good",
+     "items": [
+      "Buckets columns once upfront",
+      "O(n) sums + 256-bin threshold scan",
+      "Child = parent - sibling trick",
+      "Learns missing-value direction"
+     ]
+    }
+   }
+  },
+  {
+   "title": "How trees grow: level vs leaf vs oblivious",
+   "body": "XGBoost grows trees level-wise by default, expanding an entire depth before starting the next. LightGBM grows leaf-wise (best-first): at each step it splits whichever single leaf anywhere yields the highest gain until hitting num_leaves (default 31).\n\nFor equal leaf counts, leaf-wise reaches lower training loss by digging deep where data is complex, yet risks overfitting small data unless capped by max_depth and min_data_in_leaf. CatBoost uses symmetric (oblivious) trees sharing one split per depth.",
+   "takeaway": "XGBoost grows level-wise, LightGBM grows best-first leaf-wise (watch num_leaves), and CatBoost shares splits across each depth.",
+   "captions": [
+    "Best-first leaf-wise growth picks the single highest-gain leaf anywhere.",
+    "Instead of filling level 2 evenly, it deepens promising branch L2a -> L3a.",
+    "Cap leaf-wise growth with num_leaves, max_depth, and min_data_in_leaf."
+   ],
+   "scene": {
+    "type": "tree",
+    "nodes": [
+     { "id": "r", "label": "Root" },
+     { "id": "l1", "label": "L1" , "parent": "r" },
+     { "id": "r1", "label": "R1", "parent": "r" },
+     { "id": "l2a", "label": "L2a", "parent": "l1" },
+     { "id": "l2b", "label": "L2b", "parent": "l1" },
+     { "id": "l3a", "label": "L3a", "parent": "l2a" },
+     { "id": "l3b", "label": "L3b", "parent": "l2a" }
+    ],
+    "path": ["r", "l1", "l2a", "l3a"]
+   }
+  },
+  {
+   "title": "LightGBM's GOSS and feature bundling",
+   "body": "LightGBM (Ke et al., 2017) cuts round cost further with two ideas. Gradient-based One-Side Sampling (GOSS) keeps all large-gradient rows (fraction a), randomly samples fraction b of small-gradient rows, and weights those sampled gradients by (1 - a) / b so split gains stay unbiased while reading only 20-30% of rows!\n\nExclusive Feature Bundling (EFB) packs mutually exclusive sparse columns (like one-hot bins) into single bundled columns using non-overlapping bin ranges, shrinking histogram count proportionally.",
+   "takeaway": "GOSS subsamples already-fitted small-gradient rows unbiasedly, and EFB packs sparse exclusive columns into fewer histograms.",
+   "captions": [
+    "Keep top large-|g_i| rows and sample fraction b of small-|g_i| rows.",
+    "Scale small-gradient samples by (1 - a)/b so G and H stay unbiased.",
+    "Pack mutually exclusive sparse columns via EFB before computing split gains."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "all", "label": "Full Dataset", "x": -3.4, "y": 0.0, "sub": "Rows + sparse cols" },
+     { "id": "hi", "label": "Large |g_i| Keep", "x": -1.1, "y": 1.3, "sub": "Top fraction a" },
+     { "id": "lo", "label": "Small |g_i| Sample", "x": -1.1, "y": -1.3, "sub": "Fraction b of rest" },
+     { "id": "goss", "label": "GOSS Reweight", "x": 1.2, "y": 1.3, "sub": "*(1-a)/b unbiased" },
+     { "id": "efb", "label": "EFB Bundle Cols", "x": 1.2, "y": -1.3, "sub": "Pack 1-hot bins" },
+     { "id": "gain", "label": "Fast Split Gain", "x": 3.5, "y": 0.0, "sub": "20-30% row cost" }
+    ],
+    "edges": [
+     ["all", "hi", "keep all"],
+     ["all", "lo", "sample b"],
+     ["hi", "goss", "1x"],
+     ["lo", "goss", "reweight"],
+     ["all", "efb", "bundle"],
+     ["goss", "gain", "rows"],
+     ["efb", "gain", "cols"]
+    ],
+    "path": ["all", "lo", "goss", "gain"],
+    "packet": "20-30% rows"
+   }
+  },
+  {
+   "title": "CatBoost: categories without target leakage",
+   "body": "Replacing a 500-level 'city' column with each city's average label leaks each row's own answer—badly overfitting rare cities! CatBoost (Prokhorenkova et al., 2018) prevents this with ordered target statistics: permute training rows randomly and encode row i solely from matching rows BEFORE i, smoothed toward prior P.\n\nOrdered boosting computes residuals from prefix models to avoid prediction shift, while symmetric depth-6 oblivious trees evaluate like 6 fast bit checks with built-in regularization.",
+   "takeaway": "CatBoost computes each row's target encoding solely from earlier permuted rows, eliminating target leakage on rare categories.",
+   "captions": [
+    "Permute training rows randomly before encoding categorical values.",
+    "Encode row R4 strictly using matching categories from earlier rows R1-R3.",
+    "Because R4 never sees its own label, training matches test inference."
+   ],
+   "scene": {
+    "type": "array",
+    "values": ["R1", "R2", "R3", "R4", "R5", "R6"],
+    "highlight": [3],
+    "pointers": [
+     { "name": "before i", "path": [0, 1, 2] },
+     { "name": "encode i", "path": [3, 3, 3] }
+    ]
+   }
+  },
+  {
+   "title": "Choosing between XGBoost, LightGBM, and CatBoost",
+   "body": "On purely numeric features after tuning, all three score nearly identically—so pick by speed, categories, and dataset size. LightGBM runs fastest on massive wide data via leaf-wise splits, GOSS, and EFB (watch num_leaves on small tables).\n\nCatBoost shines on high-cardinality categories, small tables via ordered boosting, and ultra-fast inference via oblivious trees, with strong defaults. XGBoost brings mature histogram defaults, GPU support, and clean APIs. Tune lr + early stopping, depth/leaves, subsampling, and lambda/gamma.",
+   "takeaway": "Once tuned on numeric data all three tie closely; choose LightGBM for huge speed, CatBoost for categories/defaults, XGBoost for general balance.",
+   "captions": [
+    "LightGBM leads huge wide datasets with leaf-wise growth, GOSS, and EFB.",
+    "CatBoost excels on rich categories, small data, and fast oblivious serving.",
+    "Tune learning rate + early stopping, tree size, subsampling, and L2 across all three."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "LightGBM (Speed / Scale)",
+     "tone": "good",
+     "items": [
+      "Leaf-wise best-first growth",
+      "GOSS + EFB accelerate wide tables",
+      "Smoothed native cat partitions",
+      "Needs leaf/depth limits on small n"
+     ]
+    },
+    "right": {
+     "title": "CatBoost (Categories)",
+     "tone": "good",
+     "items": [
+      "Oblivious symmetric trees",
+      "Ordered target stats stop leaks",
+      "Strongest defaults, fast serving",
+      "Ordered boosting helps small n"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Worked example: scratch XGBoost match",
+   "body": "Forty lines of NumPy implementing exact second-order gain and -G/(H + lam) leaves match xgb.train(tree_method='exact') on breast-cancer data (20 rounds, eta = 0.3, max_depth = 3) within 1.1e-6 on training log-odds (0.953 vs 0.959 test accuracy).\n\nTracing the 0.45 test log-odds gap reveals a sharp lesson: trees 1 and 2 match within 1e-8, then tree 3 hits two splits (f7 < 0.0413 and f8 < 0.1512) separating training rows identically—only tie-breaking differs on test points.",
+   "takeaway": "A 40-line NumPy booster reproduces XGBoost training log-odds within 1.1e-6, proving the second-order derivation exact.",
+   "captions": [
+    "First two trees match XGBoost identically within 1e-8 log-odds.",
+    "Tree 3 encounters two distinct splits with equal gain on training rows.",
+    "After 20 rounds, training predictions agree within 1.1e-6 (0.953 vs 0.959 test)."
+   ],
+   "scene": {
+    "type": "timeline",
+    "events": [
+     { "label": "Trees 1-2: 1e-8 gap", "tone": "good" },
+     { "label": "Tree 3: equal tie", "tone": "warn" },
+     { "label": "20 rds train: 1.1e-6", "tone": "good" },
+     { "label": "Test acc .953 vs .959", "tone": "good" }
+    ]
+   }
+  },
+  {
+   "title": "Worked example: 500-level city benchmark",
+   "body": "On 60,000 synthetic rows with 8 numeric features plus a 500-level city column (~80 training rows per city), true probabilities achieve a Bayes floor of 0.4203 log loss (0.8872 AUC).\n\nCatBoost's ordered target statistics come closest at 0.4336 log loss (0.8797 AUC). LightGBM native smoothed categories score 0.4700 (7.3s), XGBoost integer-coded city scores 0.4759, and XGBoost default enable_categorical drops to 0.5082 (4.1s) because unsmoothed per-category gradient sorting overfits rare cities.",
+   "takeaway": "On 500 cities, CatBoost ordered target statistics (0.4336 log loss) clearly beat unsmoothed native categorical splits.",
+   "captions": [
+    "True probability Bayes floor sits at 0.4203 test log loss (0.8872 AUC).",
+    "CatBoost ordered target stats reach 0.4336, nearly matching the floor.",
+    "LightGBM (0.4700) and default XGBoost categorical (0.5082) trail from leakage."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "500-City Test Log Loss (Lower Is Better)",
+    "bars": [
+     { "label": "True Floor", "value": 0.4203 },
+     { "label": "CatBoost Ord", "value": 0.4336, "highlight": true },
+     { "label": "LGBM Native", "value": 0.4700 },
+     { "label": "XGB IntCode", "value": 0.4759 },
+     { "label": "XGB Cat Def", "value": 0.5082 }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Avoid comparing default runtimes across mismatched threads, assuming categorical handling behaves identically across libraries, or tuning tree count without depth, leaf penalties, and learning rate.\n\nSkip boosted trees on raw images, audio, or text (use neural networks), tiny tables of a few hundred rows (use regularized linear models or Random Forest defaults), extrapolating rising trends (trees predict flat constants past edges!), or strict human-readable rules without SHAP.",
+   "takeaway": "Choose encoding carefully, tune regularization with early stopping, and avoid trees for raw media or trend extrapolation.",
+   "captions": [
+    "Benchmark on one fixed hardware setup and handle high-cardinality columns explicitly.",
+    "Tune learning rate, depth/leaves, and L2/gamma penalties together.",
+    "Switch to neural nets for images/text and linear models for trend extrapolation."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "Watch Cat Leakage", "text": "Use ordered or CV-folded target stats on rare levels", "tone": "bad" },
+     { "title": "Tune Regularization", "text": "Pair small eta + early stop with depth and lambda", "tone": "warn" },
+     { "title": "Media -> Neural Nets", "text": "Boosters struggle on raw pixels, audio, and tokens", "tone": "good" },
+     { "title": "Trends -> Linear", "text": "Trees flatten past max seen values instead of trending", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}

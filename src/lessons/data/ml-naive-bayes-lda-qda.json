@@ -1,0 +1,231 @@
+{
+ "slug": "ml-naive-bayes-lda-qda",
+ "title": "Naive Bayes, LDA & QDA",
+ "summary": "Classify by modelling each class distribution and applying Bayes' rule, trading parameter count against curved boundaries across Naive Bayes, LDA, and QDA.",
+ "minutes": 9,
+ "track": "Machine Learning",
+ "trackOrder": 3,
+ "moduleNumber": "04",
+ "moduleTitle": "More Supervised Models",
+ "moduleSummary": "Stabilize regression with penalties, separate classes with margins or neighbors, model class densities, and speed up gradient boosting.",
+ "lessonOrder": 5,
+ "steps": [
+  {
+   "title": "Modelling each class picture via Bayes",
+   "body": "A doctor can memorize rules ('fever over 39 plus rash means measles'), or learn what each illness typically looks like and ask which illness best explains a new patient's symptoms.\n\nDiscriminative models like logistic regression draw boundaries directly. Generative classifiers model each class's data shape and frequency first, then apply Bayes' theorem. Naive Bayes, LDA, and QDA use this exact recipe, differing only in covariance detail.",
+   "takeaway": "Generative classifiers model what each class looks like plus its prior, then pick the most likely explanation via Bayes' rule.",
+   "captions": [
+    "Learn each class's frequency prior and feature shape from training rows.",
+    "Score log p(x | class) + log prior for a new observation x.",
+    "Predict whichever class yields the highest posterior probability."
+   ],
+   "scene": {
+    "type": "flow",
+    "nodes": [
+     { "label": "Fit Class Shape", "sub": "Mean + covariance" },
+     { "label": "Class Prior pi_c", "sub": "How common" },
+     { "label": "Log Lik + Prior", "sub": "Bayes rule sum" },
+     { "label": "Pick Top Class", "sub": "Highest score" }
+    ],
+    "packet": "178 wines / text",
+    "returnPacket": "posterior class"
+   }
+  },
+  {
+   "title": "Classifying with Bayes' rule",
+   "body": "If you knew each class prior pi_c = P(y = c) and true density p(x | y = c), Bayes' theorem computes P(y = c | x) proportional to p(x | y = c) * pi_c. Taking logs predicts argmax_c [log p(x | y = c) + log pi_c] cleanly without floating-point underflow.\n\nAlways picking the maximum posterior minimizes misclassification risk at every x, defining the optimal Bayes classifier and unbeatable Bayes error floor. In practice, accuracy depends on how closely our assumed density matches the real data.",
+   "takeaway": "Maximizing log p(x | y = c) + log pi_c achieves the lowest possible Bayes error when the density assumption is accurate.",
+   "captions": [
+    "Start from class prevalence pi_c and assumed class density p(x | y = c).",
+    "Sum log density and log prior to avoid underflow across many features.",
+    "Selecting the maximum score defines the optimal Bayes decision rule."
+   ],
+   "scene": {
+    "type": "layers",
+    "layers": [
+     { "label": "Class Prior pi_c = P(y = c)", "sub": "Training class frequencies" },
+     { "label": "Class Density p(x | y = c)", "sub": "Gaussian or word counts" },
+     { "label": "Log Score: log p + log pi_c", "sub": "Stable against underflow" },
+     { "label": "Argmax: Bayes Classifier", "sub": "Minimum error floor" }
+    ],
+    "packet": "log posterior"
+   }
+  },
+  {
+   "title": "Naive Bayes and Laplace smoothing",
+   "body": "Fitting full d-dimensional densities needs huge data, so Naive Bayes assumes features are independent given the class: log p(x | y = c) = sum_j log p(x_j | y = c). Training needs one fast counting pass (Gaussian for numbers, Multinomial for word counts, Bernoulli for binary).\n\nWatch zero counts: if 'refund' never appears in training ham, P = 0 gives log(0) = -infinity and vetoes all other words! Adding pseudo-count alpha = 1—Laplace smoothing (N_cw + alpha) / (N_c + alpha*V)—prevents vetoes. Classification survives word correlations well, though probabilities turn overconfident.",
+   "takeaway": "Naive Bayes sums per-feature log likelihoods in one pass and uses Laplace smoothing so unseen words never veto predictions.",
+   "captions": [
+    "Without smoothing, one unseen word multiplies probability by zero.",
+    "Adding alpha = 1 pseudo-counts keeps every word log-likelihood finite.",
+    "Independent-evidence sums still classify accurately despite overconfident probs."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "Unseen Word (alpha=0)",
+     "tone": "bad",
+     "items": [
+      "Count N_cw = 0 -> prob = 0",
+      "log(0) = -infinity vetoes all",
+      "Ignores every other spam clue",
+      "Fails on rare test vocabulary"
+     ]
+    },
+    "right": {
+     "title": "Laplace Smoothing (a=1)",
+     "tone": "good",
+     "items": [
+      "(N_cw + 1) / (N_c + V)",
+      "Matches uniform Dirichlet prior",
+      "Every word score stays finite",
+      "Fast baseline for text and high-d"
+     ]
+    }
+   }
+  },
+  {
+   "title": "LDA: a linear boundary from shared covariance",
+   "body": "Linear Discriminant Analysis models each class as a Gaussian with its own mean mu_c and ONE covariance matrix Sigma pooled across every class. Log density involves Mahalanobis distance (x - mu_c)^T Sigma^-1 (x - mu_c).\n\nExpand that quadratic: both x^T Sigma^-1 x and log|Sigma| are identical for all classes, so they cancel when comparing! Only linear terms remain: w^T x + b = 0 with w = Sigma^-1 (mu_1 - mu_0). Fisher (1936) reached the identical direction by maximizing between-class vs within-class separation!",
+   "takeaway": "Sharing one pooled covariance cancels x^T Sigma^-1 x across classes, yielding a linear boundary equal to Fisher's direction.",
+   "captions": [
+    "Estimate each class mean mu_c and one pooled covariance matrix Sigma.",
+    "The quadratic x^T Sigma^-1 x term is identical across classes and cancels.",
+    "Cancelling leaves linear discriminant scores and hyperplane w = S^-1(mu1-mu0)."
+   ],
+   "scene": {
+    "type": "network",
+    "nodes": [
+     { "id": "m0", "label": "Class 0 Mean mu0", "x": -3.2, "y": 1.3, "sub": "Center of class 0" },
+     { "id": "m1", "label": "Class 1 Mean mu1", "x": -3.2, "y": -1.3, "sub": "Center of class 1" },
+     { "id": "sig", "label": "Shared Cov Sigma", "x": -1.0, "y": 0.0, "sub": "Pooled across all" },
+     { "id": "can", "label": "x^T S^-1 x Cancels", "x": 1.3, "y": 0.0, "sub": "Same for every c" },
+     { "id": "lin", "label": "Linear Boundary", "x": 3.5, "y": 0.0, "sub": "w = S^-1(mu1-mu0)" }
+    ],
+    "edges": [
+     ["m0", "sig", "pool"],
+     ["m1", "sig", "pool"],
+     ["sig", "can", "expand"],
+     ["can", "lin", "linear w*x+b"]
+    ],
+    "path": ["m0", "sig", "can", "lin"],
+    "packet": "pooled Sigma"
+   }
+  },
+  {
+   "title": "QDA: curved boundaries from separate covariances",
+   "body": "Quadratic Discriminant Analysis drops the shared-covariance constraint and estimates a separate Sigma_c per class. Because Sigma_1 != Sigma_0, both x^T Sigma_c^-1 x and log|Sigma_c| differ across classes and stay in delta_c(x)!\n\nEquating two scores retains -0.5 * x^T (Sigma_1^-1 - Sigma_0^-1) x, curving the boundary into an ellipse, parabola, or hyperbola around tighter vs wider classes. From this view, Gaussian Naive Bayes is simply QDA with diagonal Sigma_c (axis-aligned curves).",
+   "takeaway": "Separate class covariances keep the quadratic x^T Sigma_c^-1 x term alive, curving boundaries around unequal spreads.",
+   "captions": [
+    "LDA shares one Sigma so boundaries stay straight planes across space.",
+    "QDA fits separate Sigma_c per class, preserving the quadratic x^T S_c^-1 x term.",
+    "Separate shapes bend boundaries into ellipses or hyperbolas around tight groups."
+   ],
+   "scene": {
+    "type": "compare",
+    "left": {
+     "title": "LDA (Shared Sigma)",
+     "tone": "neutral",
+     "items": [
+      "One pooled covariance matrix",
+      "Quadratic term cancels cleanly",
+      "Straight hyperplane boundary",
+      "Lower estimation variance"
+     ]
+    },
+    "right": {
+     "title": "QDA (Own Sigma_c)",
+     "tone": "good",
+     "items": [
+      "Separate matrix per class",
+      "x^T Sigma_c^-1 x does not cancel",
+      "Curved quadratic boundary",
+      "Needs more rows per class"
+     ]
+    }
+   }
+  },
+  {
+   "title": "Counting parameters and covariance shrinkage",
+   "body": "Choosing among them is pure bias-variance via parameter count! With K = 3 classes and d = 50 features: Gaussian Naive Bayes fits just 300 parameters (K * 2d), LDA fits 1,425 (K*d + d(d+1)/2), and QDA needs 3,975 (K * [d + d(d+1)/2]).\n\nWorse, if a class has 30 rows in 40 dimensions, its 40x40 covariance has rank <= 29 and cannot invert! Ledoit-Wolf shrinkage (shrinkage='auto') blends covariances toward a scaled identity to keep LDA stable whenever d approaches n.",
+   "takeaway": "Parameter counts explode quadratically from Naive Bayes (300) to LDA (1,425) to QDA (3,975) at d = 50, K = 3.",
+   "captions": [
+    "Gaussian Naive Bayes needs only 300 numbers (diagonal variances per class).",
+    "LDA pools one shared matrix across classes, needing 1,425 parameters.",
+    "QDA fits 3 separate 50x50 covariances (3,975 params) and breaks if n_c < d."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Parameters Estimated at d = 50, K = 3",
+    "bars": [
+     { "label": "Naive Bayes", "value": 300 },
+     { "label": "LDA (Pooled)", "value": 1425, "highlight": true },
+     { "label": "QDA (Own Cov)", "value": 3975 }
+    ]
+   }
+  },
+  {
+   "title": "Generative or discriminative?",
+   "body": "LDA and logistic regression share the exact log-odds form w^T x + b, differing only in how they fit it. Ng and Jordan (2002) proved a crisp split: when generative assumptions hold, Naive Bayes nears its best score in O(log d) examples vs O(d) for logistic regression.\n\nOn 50 independent features, Naive Bayes beats logistic regression at 300 rows (0.799 vs 0.789) and ties at 3,000 (0.832 vs 0.831). On 20 correlated features, Naive Bayes stalls lower (0.907 vs 0.929). Shrinkage LDA leads when Gaussians fit; generative models also handle missing inputs and sampling.",
+   "takeaway": "Generative models learn faster on small data when assumptions fit; discriminative models win at scale when assumptions fail.",
+   "captions": [
+    "With independent features, Naive Bayes ties logistic regression at 0.832 vs 0.831.",
+    "With correlated features, Naive Bayes stalls at 0.907 while LogReg hits 0.929.",
+    "Shrinkage LDA matches the Gaussian data best in both runs (0.834 and 0.930)."
+   ],
+   "scene": {
+    "type": "grid",
+    "rows": 2,
+    "cols": 3,
+    "rowLabels": ["Ind50", "Cor20"],
+    "colLabels": ["NB", "LDA", "LogR"],
+    "cells": [
+     { "r": 0, "c": 0, "label": ".832" }, { "r": 0, "c": 1, "label": ".834" }, { "r": 0, "c": 2, "label": ".831" },
+     { "r": 1, "c": 0, "label": ".907" }, { "r": 1, "c": 1, "label": ".930" }, { "r": 1, "c": 2, "label": ".929" }
+    ],
+    "order": [
+     [0, 0], [0, 1], [0, 2],
+     [1, 0], [1, 1], [1, 2]
+    ]
+   }
+  },
+  {
+   "title": "Worked example: Wine test comparison",
+   "body": "One unified Gaussian Bayes-rule function with logsumexp reproduces scikit-learn's predicted probabilities for Naive Bayes, LDA, and QDA within 4.8e-14!\n\nOn the 13-feature Wine test split (with only 29 to 43 training wines per class), pooled LDA wins at 0.986 accuracy, Naive Bayes follows at 0.972, and flexible QDA drops to 0.958. Three separate 13x13 covariances simply add too much noise on ~35 examples each; adding reg_param narrows QDA's gap.",
+   "takeaway": "One Bayes-rule solver matches scikit-learn to 1e-14, and pooled LDA (0.986) beats QDA (0.958) on small-class Wine data.",
+   "captions": [
+    "QDA fits 3 separate 13x13 matrices on ~35 wines each and scores 0.958.",
+    "Diagonal Naive Bayes cuts parameter noise and improves to 0.972.",
+    "Pooled LDA balances correlations and parameter count to lead at 0.986."
+   ],
+   "scene": {
+    "type": "bars",
+    "title": "Wine Test Accuracy (29-43 Train per Class)",
+    "bars": [
+     { "label": "QDA (3 Covs)", "value": 0.958 },
+     { "label": "Naive Bayes", "value": 0.972 },
+     { "label": "LDA (Pooled)", "value": 0.986, "highlight": true }
+    ]
+   }
+  },
+  {
+   "title": "Common mistakes and when not to use them",
+   "body": "Avoid trusting Naive Bayes probabilities as calibrated (correlated clues get double-counted, making predictions extreme—calibrate or use its ranking), fitting raw QDA with few rows per class (use shrinkage LDA or reg_param), or feeding skewed features without transforming toward normal.\n\nSwitch to logistic regression, boosted trees, or neural nets when classes are multi-modal or strongly non-Gaussian, when you have large datasets where discriminative accuracy dominates, or when complex nonlinear shapes matter.",
+   "takeaway": "Calibrate Naive Bayes before trusting probabilities, regularize small-sample covariances, and switch when shapes aren't Gaussian.",
+   "captions": [
+    "Calibrate Naive Bayes or trust only its ranking when features correlate.",
+    "Use shrinkage LDA or reg_param whenever features rival rows per class.",
+    "Switch to boosting or logistic regression for skewed or multi-modal data."
+   ],
+   "scene": {
+    "type": "cards",
+    "cards": [
+     { "title": "NB Probs Overconfident", "text": "Correlated clues double-count; calibrate first", "tone": "warn" },
+     { "title": "Small n -> Shrink LDA", "text": "Never invert raw QDA matrices when n_c is small", "tone": "bad" },
+     { "title": "Skewed -> Transform", "text": "Gaussian assumptions break on skewed or bounded cols", "tone": "warn" },
+     { "title": "Large / Complex -> GB", "text": "Discriminative models win with abundant messy data", "tone": "good" }
+    ]
+   }
+  }
+ ]
+}
