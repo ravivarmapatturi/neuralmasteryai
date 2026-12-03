@@ -150,7 +150,9 @@ function Network({ s }: { s: Extract<Scene, { type: 'network' }> }) {
         const A = byId.get(from), B = byId.get(to);
         if (!A || !B) return null;
         const o = appear(t, k, 0.12, 0.6);
-        const mid: V3 = [(A.x + B.x) / 2, (A.y + B.y) / 2 + 0.25, 0];
+        // a second edge between the same pair curves the other way so lines and labels do not stack
+        const dup = s.edges.slice(0, k).some(([f2, t2]) => (f2 === to && t2 === from) || (f2 === from && t2 === to));
+        const mid: V3 = [(A.x + B.x) / 2, (A.y + B.y) / 2 + (dup ? -0.45 : 0.25), 0];
         return (
           <group key={k}>
             <QuadraticBezierLine start={[A.x, A.y, 0]} end={[B.x, B.y, 0]} mid={mid} color="#94a3b8" lineWidth={2} transparent opacity={o} />
