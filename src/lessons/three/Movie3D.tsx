@@ -63,6 +63,17 @@ function FitWidth({ base }: { base: [number, number, number] }) {
   return null;
 }
 
+/** Applies the +/− zoom buttons as a camera zoom factor (keeps the drag/scroll controls independent). */
+function ZoomApply({ zoom }: { zoom: number }) {
+  const { camera } = useThree();
+  useEffect(() => {
+    const cam = camera as import('three').PerspectiveCamera;
+    cam.zoom = zoom;
+    cam.updateProjectionMatrix();
+  }, [camera, zoom]);
+  return null;
+}
+
 /** Moves the picture right so the notes panel on the left does not cover it. */
 function ViewShift({ shift }: { shift: number }) {
   const { camera, size } = useThree();
@@ -107,6 +118,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
     } else setT(next);
   };
 
+  const [zoom, setZoom] = useState(1);
   const notes = useContext(NotesContext);
   const shift = 0;
   const done = t >= duration;
@@ -137,10 +149,16 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
             <IdleDrift>{children}</IdleDrift>
           </TimeCtx.Provider>
           <ContactShadows position={[0, -2.55, 0]} opacity={0.32} scale={14} blur={2.6} far={6} resolution={512} color="#312e81" />
-          <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
+          <OrbitControls enablePan zoomToCursor enableZoom minDistance={3} maxDistance={18} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
+          <ZoomApply zoom={zoom} />
         </Canvas>
           {caption && <p className="m3d-caption">{caption(t)}</p>}
-          <span className="m3d-hint">drag to turn</span>
+          <div className="m3d-zoom" role="group" aria-label="Zoom">
+            <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z * 1.25))}>+</button>
+            <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>−</button>
+            <button type="button" aria-label="Reset zoom" onClick={() => setZoom(1)}>⟲</button>
+          </div>
+          <span className="m3d-hint">drag to turn · scroll or pinch to zoom · right-drag to move</span>
         </div>
       </div>
       <div className="m3d-bar">

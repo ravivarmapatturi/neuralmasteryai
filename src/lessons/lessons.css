@@ -252,3 +252,17 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 /* stage backdrop: soft studio gradient behind the transparent 3D canvas */
 .m3d-canvas { background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #eef2ff 55%, #e0e7ff 100%); }
 .m3d-frame { background: #eef2ff; }
+
+/* structured lesson text: definitions, formulas, numbered moves, Q&A */
+.lsn-body .lsn-defs { margin: 0.2rem 0 0.9rem; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
+.lsn-body .lsn-defs li { padding: 0.45rem 0.65rem; border-left: 4px solid var(--def, #6366f1); background: rgba(99, 102, 241, 0.06); border-radius: 6px; line-height: 1.5; }
+.lsn-body .lsn-defs li b { display: block; font-size: 1.05em; margin-bottom: 0.1rem; color: var(--def, #4338ca); }
+.lsn-body .lsn-formula { display: block; margin: 0.4rem 0 0.9rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: rgba(15, 23, 42, 0.05); font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.95em; line-height: 1.6; white-space: pre-wrap; }
+.lsn-body ol.lsn-steps { margin: 0.2rem 0 0.9rem; padding-left: 1.3rem; display: grid; gap: 0.35rem; line-height: 1.5; }
+.lsn-body .lsn-qa { margin: 0 0 0.85rem; }
+.lsn-body .lsn-qa dt { font-weight: 700; margin-bottom: 0.2rem; }
+.lsn-body .lsn-qa dd { margin: 0; line-height: 1.55; }
+.m3d-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
+.m3d-zoom button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.15); background: rgba(255, 255, 255, 0.9); font-size: 1.1rem; line-height: 1; cursor: pointer; color: #0f172a; }
+.m3d-zoom button:hover { background: #eef2ff; }
+.m3d-notes ~ .m3d-zoom { display: flex; }
