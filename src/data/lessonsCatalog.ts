@@ -2,6 +2,7 @@
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import manifest from './lessonsManifest.generated.json';
 import type { LessonData } from '../lessons/generic/types';
+import { LLM_CURRICULUM } from './llmCurriculum';
 
 export interface LessonProps { next?: { href?: string; label: string } }
 
@@ -276,6 +277,30 @@ export const LESSON_TRACKS: LessonTrack[] = [
   },
 ];
 
+/* ---------- LLMs & AI Agents: rebuilt first-principles curriculum (src/data/llmCurriculum.ts) ---------- */
+{
+  const LLM_FILES = import.meta.glob('../lessons/llm/*.tsx') as Record<string, () => Promise<{ default: ComponentType<LessonProps> }>>;
+  const llm = LESSON_TRACKS.find((t) => t.id === 'llms-agents');
+  if (llm) {
+    const legacy = new Map(llm.modules.flatMap((m) => m.lessons).map((l) => [l.slug, l]));
+    const used = new Set<string>();
+    const modules: LessonModule[] = LLM_CURRICULUM.map((m) => ({
+      id: m.id, number: m.number, title: m.title, summary: m.summary,
+      lessons: m.lessons.flatMap((l) => {
+        const file = LLM_FILES[`../lessons/llm/${l.slug}.tsx`];
+        if (file) return [{ slug: l.slug, title: l.title, summary: l.summary, minutes: l.minutes, load: file }];
+        const old = l.legacy ? legacy.get(l.legacy) : undefined;
+        if (old) { used.add(old.slug); return [old]; }
+        return [];
+      }),
+    })).filter((m) => m.lessons.length > 0);
+    // keep any older lesson the curriculum does not cover yet, so no published page disappears
+    const rest = [...legacy.values()].filter((l) => !used.has(l.slug));
+    if (rest.length) modules.push({ id: 'llm-more', number: '09', title: 'More Agent Topics', summary: 'Further agent lessons.', lessons: rest });
+    llm.modules = modules;
+  }
+}
+
 /* ---------- data-driven lessons (src/lessons/data/*.json, see scripts/build-lessons-manifest.mjs) ---------- */
 const DATA_FILES = import.meta.glob('../lessons/data/*.json');
 interface ManifestEntry { slug: string; title: string; summary: string; minutes: number; track: string; trackOrder: number; moduleNumber: string; moduleTitle: string; moduleSummary: string; lessonOrder: number }
@@ -299,6 +324,7 @@ const lessonOrder = new Map<string, number>([
 const CUSTOM_SCENES: Record<string, () => Promise<{ default: ComponentType<LessonProps> }>> = {
   'ml-linear-regression': () => import('../lessons/LinearRegression'),
   'ml-pca-svd': () => import('../lessons/Pca'),
+  'sd-load-balancing': () => import('../lessons/LoadBalancing'),
 };
 for (const e of manifest as ManifestEntry[]) {
   if (handBuilt.has(e.slug)) continue;
