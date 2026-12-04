@@ -298,6 +298,7 @@ const lessonOrder = new Map<string, number>([
 /** Data lessons rebuilt as hand-made first-principles scenes (keep catalog position from the manifest). */
 const CUSTOM_SCENES: Record<string, () => Promise<{ default: ComponentType<LessonProps> }>> = {
   'ml-linear-regression': () => import('../lessons/LinearRegression'),
+  'ml-pca-svd': () => import('../lessons/Pca'),
 };
 for (const e of manifest as ManifestEntry[]) {
   if (handBuilt.has(e.slug)) continue;
