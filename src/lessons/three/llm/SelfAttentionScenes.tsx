@@ -50,7 +50,7 @@ const lerpV = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(
 const TOK_Y = -1.85, TOK_X = (i: number) => -3.9 + i * 1.3;
 const TOK_COL = ['#64748b', '#16a34a', '#2563eb', '#64748b', '#dc2626', '#2563eb', '#d97706'];
 
-function TokenRow({ focus = -1 }: { focus?: number }) {
+export function TokenRow({ focus = -1 }: { focus?: number }) {
   return (
     <group>
       {TOKENS.map((t, i) => (
@@ -67,7 +67,7 @@ function TokenRow({ focus = -1 }: { focus?: number }) {
 }
 
 /** Arcs from token `from` to every token, thickness = weight. */
-function Arcs({ from, w, grow = 1, labels = true }: { from: number; w: number[]; grow?: number; labels?: boolean }) {
+export function Arcs({ from, w, grow = 1, labels = true }: { from: number; w: number[]; grow?: number; labels?: boolean }) {
   const g = ease(grow);
   return (
     <group>
@@ -130,10 +130,10 @@ export function Mat({ data, x, y, cell = 0.4, title, rowLabels, colLabels, hlRow
     </group>
   );
 }
-function Op({ position, text, size = 0.32, color = '#334155' }: { position: Vec3; text: string; size?: number; color?: string }) {
+export function Op({ position, text, size = 0.32, color = '#334155' }: { position: Vec3; text: string; size?: number; color?: string }) {
   return <Label position={position} size={size} color={color}>{text}</Label>;
 }
-function Panel({ position, lines }: { position: Vec3; lines: [string, string?, number?][] }) {
+export function Panel({ position, lines }: { position: Vec3; lines: [string, string?, number?][] }) {
   return (
     <group position={position}>
       {lines.map(([text, color, size], i) => <Label key={i} position={[0, -i * 0.36, 0]} size={size ?? 0.17} color={color ?? '#334155'}>{text}</Label>)}
