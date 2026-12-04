@@ -149,7 +149,7 @@ function ProblemScene({ trained }: { trained: boolean }) {
     <group>
       <TokenRow focus={IT} />
       <Arcs from={IT} w={w} grow={seg(t, 0.8, 2.4)} />
-      <Mat data={X} x={-0.4} y={1.25} cell={0.3} title="the model only sees numbers: X" rowLabels={TOKENS} hlRow={IT} />
+      <Mat data={X} x={-0.4} y={0.95} cell={0.3} title="the model only sees numbers: X" rowLabels={TOKENS} hlRow={IT} />
       <Panel position={[3.4, 1.9, 0]} lines={trained
         ? [['after training', '#15803d', 0.22], ['"it" puts most weight on "cat"', '#334155'], ['nobody told it this: the learned', '#64748b', 0.15], ['weight matrices make it happen', '#64748b', 0.15]]
         : [['before training', '#b91c1c', 0.22], ['random weights: "it" spreads', '#334155'], ['its attention almost evenly', '#334155'], ['it does not know what "it" means', '#64748b', 0.15]]} />

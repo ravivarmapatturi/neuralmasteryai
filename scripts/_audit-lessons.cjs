@@ -10,7 +10,7 @@ const hand = catalog.split(/(?=slug: ')/).filter((b) => b.includes('load:')).map
 const data = JSON.parse(fs.readFileSync('src/data/lessonsManifest.generated.json', 'utf8')).map((m) => m.slug);
 const all = [...hand, ...data];
 const only = process.argv[3] ? process.argv[3].split(',') : null;
-const slugs = only ? all.filter((s) => only.includes(s)) : all;
+const slugs = only ? only : all;
 const OUT = process.argv[2] || 'audit.json';
 
 const MEASURE = () => {

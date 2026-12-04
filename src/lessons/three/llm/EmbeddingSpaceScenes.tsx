@@ -597,7 +597,7 @@ function LookupAndPoolScene({ sentIdx }: { sentIdx: number }) {
         )}
       </group>
       {finalShow > 0.9 && (
-        <Label position={[2.4, 1.65, 0]} size={0.155} color={TOPIC_COL[s.topic]}>
+        <Label position={[2.4, 2.2, 0]} size={0.155} color={TOPIC_COL[s.topic]}>
           {`${s.text}  →  ${fmtVec(pooled)}`}
         </Label>
       )}
