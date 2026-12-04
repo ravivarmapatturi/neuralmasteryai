@@ -12,10 +12,16 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     id: 'llm-text-to-numbers', number: '01', title: 'From Text to Numbers',
     summary: 'How a sentence becomes tokens, token ids and vectors a network can compute with.',
     lessons: [
+      { slug: 'llm-what-is-a-language-model', title: 'What Is a Language Model?', summary: 'From counting words to bag-of-words, word2vec, RNNs and transformers: predicting the next token.', minutes: 11,
+        world: 'the sentence "I love my ___"', see: 'n-gram counts table -> probabilities, bag-of-words vectors losing order, word2vec neighbours, RNN reading left to right, transformer reading all at once; open vs proprietary models (weights you can download vs API only), model sizes' },
       { slug: 'llm-tokenization', title: 'Tokenization and BPE', summary: 'Split text into sub-word tokens by repeatedly merging the most frequent pair.', minutes: 9,
         world: 'a tiny corpus of 5 words', see: 'byte-pair merges happening pair by pair, vocabulary growing, a new word split into known tokens, token ids' },
+      { slug: 'llm-tokenizer-comparison', title: 'Comparing Tokenizers', summary: 'Word, character, sub-word and byte-level tokenizers, and how they treat code, numbers and other languages.', minutes: 9,
+        world: 'one line of English, one of Telugu, one of Python code', see: 'the same text split by 4 tokenizers with token counts, special tokens, why token count = cost and context use' },
       { slug: 'llm-token-embeddings', title: 'Token Embeddings and Positions', summary: 'Look up a learned vector for every token id and add position information.', minutes: 9,
         world: 'the sentence "the cat sat on the mat"', see: 'id -> row lookup in an embedding matrix, vectors as arrows, similar tokens close, sinusoidal/learned position vectors added' },
+      { slug: 'llm-rope', title: 'Positional Encodings and RoPE', summary: 'Why attention needs positions, and how rotary embeddings encode relative distance by rotating vectors.', minutes: 11,
+        world: 'two tokens at positions 2 and 5', see: 'shuffled words give identical attention without positions; sinusoidal waves; RoPE rotating q and k pairs by angle m·θ so q·k depends only on the distance' },
     ],
   },
   {
@@ -34,6 +40,8 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
         world: 'prompt "the cat sat on the", vocab of ~12 words', see: 'logits bars, softmax turning them into probabilities, -log p(correct) loss, gradient pushing the right word up' },
       { slug: 'llm-decoding', title: 'Generating Text: Temperature, Top-k, Top-p', summary: 'Sample one token at a time and control randomness.', minutes: 9,
         world: 'same prompt, generated token by token', see: 'distribution sharpening/flattening with temperature, top-k cut, top-p nucleus, autoregressive loop appending tokens, KV cache growing' },
+      { slug: 'llm-inference-prefill-decode', title: 'Inference: Prefill, Decode and the KV Cache', summary: 'Why the first token is slow, every next token is cheap, and how serving systems batch requests.', minutes: 12,
+        world: 'one 8-token prompt generating 6 tokens, then 4 users at once', see: 'prefill processing all prompt tokens in parallel (compute-bound), decode one token at a time (memory-bound), KV cache rows growing, time-to-first-token vs tokens/s, continuous batching, speculative decoding draft+verify' },
     ],
   },
   {
@@ -42,10 +50,18 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     lessons: [
       { slug: 'llm-embedding-space', title: 'Meaning as Distance: Embedding Space', summary: 'Similar sentences land close together; cosine similarity measures it.', minutes: 10, legacy: 'embeddings-and-rag',
         world: '12 short sentences about pets, finance, sport', see: 'sentences flying into a 3D space and clustering by meaning, cosine angle between two vectors, nearest neighbours of a query' },
+      { slug: 'llm-semantic-search', title: 'Semantic Search and Dense Retrieval', summary: 'Search by meaning: embed the query and documents, return the nearest ones.', minutes: 10,
+        world: '12 FAQ answers + 3 questions', see: 'keyword (BM25) miss vs embedding hit, query vector, nearest-neighbour ranking with scores, where dense retrieval fails (exact codes, names)' },
       { slug: 'llm-contrastive-training', title: 'Training Embeddings: Contrastive Learning', summary: 'Pull matching pairs together and push others apart with in-batch negatives.', minutes: 12,
         world: 'a batch of 4 (question, answer) pairs', see: 'similarity matrix, diagonal = positives, softmax over each row = multiple-negatives ranking loss (InfoNCE), points moving during training, temperature' },
+      { slug: 'llm-embedding-from-scratch', title: 'Creating and Fine-Tuning an Embedding Model', summary: 'Build training pairs, pick a loss, train, and measure the improvement on your own domain.', minutes: 12,
+        world: 'a small domain (support tickets) where a general model confuses two topics', see: 'pairs and hard negatives, cosine-similarity loss vs MNR loss, clusters separating epoch by epoch, retrieval score before/after, augmented SBERT idea' },
       { slug: 'llm-bi-cross-colbert', title: 'Bi-Encoders, Cross-Encoders and ColBERT', summary: 'Three ways to score a query against a document, trading speed for accuracy.', minutes: 11,
         world: 'one query and 3 candidate passages', see: 'bi-encoder: two separate vectors + dot product; cross-encoder: joint input -> one score; ColBERT: token-vector grid with MaxSim; cost per query' },
+      { slug: 'llm-retrieval-metrics', title: 'Retrieval Evaluation Metrics', summary: 'Precision@k, recall@k, MRR, MAP and nDCG, computed on a real ranked list.', minutes: 10,
+        world: 'one query, 10 ranked results, 3 relevant', see: 'each metric computed step by step on the same list, moving a relevant result up/down and watching every metric change' },
+      { slug: 'llm-text-classification', title: 'Text Classification with Language Models', summary: 'Classify with a task model, with embeddings plus a classifier, zero-shot, few-shot (SetFit) or a generative model.', minutes: 12,
+        world: '8 movie reviews, positive/negative', see: 'embeddings + logistic regression boundary, zero-shot by similarity to label descriptions, SetFit: pairs -> contrastive fine-tune -> head, prompting a generative model; accuracy per approach' },
     ],
   },
   {
@@ -56,6 +72,8 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
         world: 'a tiny model learning a tiny corpus', see: 'shifting input/target windows, loss curve falling, samples improving from noise to text, scale knobs (data, params, compute)' },
       { slug: 'llm-sft', title: 'Instruction Tuning (SFT) and Full Fine-Tuning', summary: 'Teach a base model to follow instructions with prompt/response pairs.', minutes: 10,
         world: 'base model vs instruct model on the same prompt', see: 'chat template, loss only on response tokens (masked prompt), every weight updated in full fine-tuning, memory cost' },
+      { slug: 'llm-finetune-bert', title: 'Fine-Tuning an Encoder for Classification', summary: 'Add a classification head to BERT and train end to end, freezing or unfreezing layers.', minutes: 10,
+        world: 'the movie reviews', see: '[CLS] vector -> head, frozen vs unfrozen layers, loss falling, F1 compared, masked-language-model continued pretraining' },
       { slug: 'llm-lora', title: 'LoRA: Parameter-Efficient Fine-Tuning', summary: 'Freeze the big matrix and learn a small low-rank update B·A.', minutes: 11,
         world: 'one 8x8 weight matrix', see: 'frozen W, tiny A (r x 8) and B (8 x r) whose product is a full-size update, parameter count bars, rank slider, merging after training' },
       { slug: 'llm-qlora', title: 'Quantization and QLoRA', summary: 'Store weights in 4 bits and still train LoRA adapters on top.', minutes: 10,
@@ -70,10 +88,14 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     id: 'llm-prompting', number: '05', title: 'Prompting',
     summary: 'Prompt structure, few-shot and in-context learning, chain-of-thought.',
     lessons: [
-      { slug: 'llm-prompt-engineering', title: 'Prompt Engineering', summary: 'Role, instructions, context, examples and output format, and what each changes.', minutes: 10,
+      { slug: 'llm-prompt-engineering', title: 'Prompt Engineering: the Ingredients', summary: 'Instruction, data, persona, context, format, audience and tone, and what each one changes.', minutes: 10,
         world: 'one support-ticket classification task', see: 'prompt parts added one by one, the output distribution changing each time, accuracy counter' },
       { slug: 'llm-few-shot', title: 'Few-Shot and In-Context Learning', summary: 'Examples in the prompt steer the model without changing any weights.', minutes: 10,
         world: 'same task, 0/1/3/5 examples', see: 'attention reading from the examples, accuracy vs number of shots, example order/selection effects, chain-of-thought steps' },
+      { slug: 'llm-chain-prompting', title: 'Chain Prompting and Output Control', summary: 'Break a task into prompts that feed each other, and force structured output (JSON, grammars).', minutes: 10,
+        world: 'writing a product name, slogan and description', see: 'prompt 1 output becoming prompt 2 input, validation between steps, constrained decoding masking invalid tokens' },
+      { slug: 'llm-reasoning', title: 'Reasoning: Chain-of-Thought, Self-Consistency, Tree-of-Thought', summary: 'Make the model think in steps, vote across samples, or search a tree of thoughts.', minutes: 12,
+        world: 'one tricky arithmetic word problem', see: 'direct answer wrong, CoT steps right, 5 sampled chains voting (self-consistency), tree of thoughts expanding and pruning branches; reasoning models and test-time compute' },
     ],
   },
   {
@@ -93,7 +115,19 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     ],
   },
   {
-    id: 'llm-agents', number: '07', title: 'AI Agents',
+    id: 'llm-multimodal', number: '07', title: 'Multimodal Models',
+    summary: 'Transformers for images and audio, CLIP and vision-language models.',
+    lessons: [
+      { slug: 'llm-vision-transformer', title: 'Transformers for Vision (ViT)', summary: 'Cut an image into patches, embed them like tokens, and attend.', minutes: 10,
+        world: 'one 32x32 image', see: 'image split into 16 patches, each flattened and projected to a vector, [CLS] + position, attention between patches' },
+      { slug: 'llm-audio-transformer', title: 'Transformers for Audio', summary: 'Turn sound into a spectrogram, encode it, and decode text (Whisper-style).', minutes: 10,
+        world: 'a 2-second spoken phrase', see: 'waveform -> mel spectrogram, frames as tokens, encoder-decoder producing words' },
+      { slug: 'llm-clip', title: 'CLIP and Vision-Language Models', summary: 'Train image and text encoders together so matching pairs meet in one space; then connect vision to an LLM.', minutes: 11,
+        world: '4 images with 4 captions', see: '4x4 similarity grid, contrastive training pulling the diagonal up, zero-shot image classification, BLIP-2/LLaVA style projector feeding image tokens to an LLM' },
+    ],
+  },
+  {
+    id: 'llm-agents', number: '08', title: 'AI Agents',
     summary: 'The agent loop, tool calling, ReAct, plan-and-execute, reflection, memory and multi-agent systems.',
     lessons: [
       { slug: 'llm-agent-loop', title: 'The Agent Loop', summary: 'Think, act, observe, repeat until done.', minutes: 10, legacy: 'agent-loop', world: 'a trip-booking agent', see: 'loop iterations, state growing, stop condition' },
@@ -105,7 +139,7 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     ],
   },
   {
-    id: 'llm-engineering', number: '08', title: 'Context, Harness and Evals',
+    id: 'llm-engineering', number: '09', title: 'Context, Harness and Evals',
     summary: 'Context engineering, harness engineering, guardrails and evaluating LLM systems.',
     lessons: [
       { slug: 'llm-context-engineering', title: 'Context Engineering', summary: 'Decide what goes into the window, in what order, and what gets dropped.', minutes: 11, legacy: 'the-context-window',

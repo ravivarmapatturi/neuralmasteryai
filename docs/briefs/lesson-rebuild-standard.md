@@ -46,3 +46,10 @@ explains the picture on screen; 7–12 steps; a final recap step that replays th
 If something in this brief is unclear, write the question at the end of your commit message instead of guessing.
 
 Originality: other sites are only inspiration for the teaching method. Never copy their text, numbers, examples or layouts; invent our own running example.
+
+## Interview-ready depth (LLMs & Agents sign-off bar)
+The owner signs off only if someone who learned ONLY from these lessons can answer any interview question on the topic.
+So each lesson must cover the real mechanics, the formulas (written plainly), the trade-offs, the failure modes and the
+"why", not just the intuition. The last step before the recap is an "Interview check": 4-6 real interview questions with
+short model answers in the body (questions as <h3> or bold, answers as plain paragraphs), each answer tied to what the
+learner just SAW in the scenes.
