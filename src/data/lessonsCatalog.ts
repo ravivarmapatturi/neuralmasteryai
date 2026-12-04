@@ -295,6 +295,10 @@ const lessonOrder = new Map<string, number>([
   ['ds-binary-search', 3],
   ['sd-caching', 1],
 ]);
+/** Data lessons rebuilt as hand-made first-principles scenes (keep catalog position from the manifest). */
+const CUSTOM_SCENES: Record<string, () => Promise<{ default: ComponentType<LessonProps> }>> = {
+  'ml-linear-regression': () => import('../lessons/LinearRegression'),
+};
 for (const e of manifest as ManifestEntry[]) {
   if (handBuilt.has(e.slug)) continue;
   const file = DATA_FILES[`../lessons/data/${e.slug}.json`];
@@ -305,15 +309,16 @@ for (const e of manifest as ManifestEntry[]) {
   if (!track) { track = { id: kebab(e.track), title: e.track, modules: [] }; LESSON_TRACKS.push(track); }
   let mod = track.modules.find((m) => m.number === e.moduleNumber);
   if (!mod) { mod = { id: `${track.id}-${kebab(e.moduleTitle)}`, number: e.moduleNumber, title: e.moduleTitle, summary: e.moduleSummary, lessons: [] }; track.modules.push(mod); }
+  const custom = CUSTOM_SCENES[e.slug];
   mod.lessons.push({
     slug: e.slug,
     title: e.title,
     summary: e.summary,
     minutes: e.minutes,
-    load: () =>
+    load: custom ?? (() =>
       Promise.all([file(), import('../lessons/generic/GenericLesson')]).then(([data, g]) => ({
         default: (p: LessonProps) => createElement(g.default, { lesson: (data as { default: LessonData }).default, ...p }),
-      })),
+      }))),
   });
 }
 LESSON_TRACKS.sort((a, b) => (trackOrder.get(a.title) ?? 99) - (trackOrder.get(b.title) ?? 99));
