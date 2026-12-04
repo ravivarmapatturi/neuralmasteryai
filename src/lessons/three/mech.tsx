@@ -300,26 +300,36 @@ export function ArrayRow({ values, x = 0, y = 0, cell = 0.7, pointers = {}, mark
 }
 
 /** Matrix of numbers as a grid of cells; values in `heat` mode colour the cell by magnitude. */
-export function Matrix({ data, x = 0, y = 0, cell = 0.55, heat = false, title, highlight }: {
-  data: number[][]; x?: number; y?: number; cell?: number; heat?: boolean; title?: string; highlight?: { r?: number; c?: number };
+export function Matrix({ data, x = 0, y = 0, cell = 0.55, heat = false, title, highlight, rowLabels, colLabels, fmt }: {
+  data: number[][]; x?: number; y?: number; cell?: number; heat?: boolean; title?: string; highlight?: { r?: number; c?: number }; rowLabels?: string[]; colLabels?: string[]; fmt?: (v: number, r: number, c: number) => string;
 }) {
   const R = data.length, C = data[0]?.length ?? 0;
-  const mx = Math.max(1e-9, ...data.flat().map(Math.abs));
+  const finite = data.flat().filter(Number.isFinite).map(Math.abs);
+  const mx = Math.max(1e-9, ...finite);
+  const topY = (R * cell) / 2 + (colLabels ? 0.58 : 0.3);
   return (
     <group position={[x, y, 0]}>
-      {title && <Label position={[0, (R * cell) / 2 + 0.3, 0]} size={0.18} color="#334155">{title}</Label>}
+      {title && <Label position={[0, topY, 0]} size={0.18} color="#334155">{title}</Label>}
+      {colLabels?.map((lbl, c) => (
+        <Label key={`cl-${c}`} position={[(c - (C - 1) / 2) * cell, ((R - 1) / 2) * cell + cell * 0.72, 0.08]} size={Math.min(0.15, cell * 0.28)} color="#475569">{lbl}</Label>
+      ))}
+      {rowLabels?.map((lbl, r) => (
+        <Label key={`rl-${r}`} position={[(-(C - 1) / 2) * cell - cell * 0.7, ((R - 1) / 2 - r) * cell, 0.08]} size={Math.min(0.15, cell * 0.28)} color={highlight?.r === r ? '#b45309' : '#475569'} anchorX="right">{lbl}</Label>
+      ))}
       {data.map((row, r) => row.map((v, c) => {
         const px = (c - (C - 1) / 2) * cell, py = ((R - 1) / 2 - r) * cell;
         const hl = highlight && (highlight.r === r || highlight.c === c);
-        const k = Math.abs(v) / mx;
-        const col = heat ? new Color(v >= 0 ? '#2563eb' : '#dc2626').lerp(new Color('#f8fafc'), 1 - k).getStyle() : hl ? '#fde68a' : '#f8fafc';
+        const isFin = Number.isFinite(v);
+        const k = isFin ? Math.min(1, Math.abs(v) / mx) : 0;
+        const col = !isFin ? '#e2e8f0' : heat ? new Color(v >= 0 ? '#2563eb' : '#dc2626').lerp(new Color('#f8fafc'), 1 - k).getStyle() : hl ? '#fde68a' : '#f8fafc';
+        const txt = fmt ? fmt(v, r, c) : !isFin ? (v < 0 ? '-∞' : '∞') : Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2);
         return (
           <group key={`${r}-${c}`}>
             <mesh position={[px, py, 0]}>
               <boxGeometry args={[cell * 0.94, cell * 0.94, 0.12]} />
-              <meshPhysicalMaterial color={col} clearcoat={0.6} roughness={0.4} emissive={hl ? '#f59e0b' : '#000'} emissiveIntensity={hl ? 0.25 : 0} />
+              <meshPhysicalMaterial color={col} clearcoat={0.6} roughness={0.4} emissive={hl && isFin ? '#f59e0b' : '#000'} emissiveIntensity={hl && isFin ? 0.22 : 0} />
             </mesh>
-            <Label position={[px, py, 0.1]} size={Math.min(0.17, cell * 0.3)} color="#0f172a">{Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)}</Label>
+            <Label position={[px, py, 0.1]} size={Math.min(0.16, cell * 0.29)} color={!isFin ? '#94a3b8' : heat && k > 0.65 ? '#ffffff' : '#0f172a'}>{txt}</Label>
           </group>
         );
       }))}
@@ -328,15 +338,15 @@ export function Matrix({ data, x = 0, y = 0, cell = 0.55, heat = false, title, h
 }
 
 /** Vertical bars with values: counts, probabilities, variance explained, attention weights. */
-export function Bars({ values, labels, x = 0, y = -2, width = 0.5, gap = 0.25, maxH = 2.6, colors, grow = 1, fmt = (v: number) => v.toFixed(2) }: {
-  values: number[]; labels?: string[]; x?: number; y?: number; width?: number; gap?: number; maxH?: number; colors?: string[] | string; grow?: number; fmt?: (v: number) => string;
+export function Bars({ values, labels, x = 0, y = -2, width = 0.5, gap = 0.25, maxH = 2.6, colors, grow = 1, fmt = (v: number) => v.toFixed(2), scaleMax }: {
+  values: number[]; labels?: string[]; x?: number; y?: number; width?: number; gap?: number; maxH?: number; colors?: string[] | string; grow?: number; fmt?: (v: number, i: number) => string; scaleMax?: number;
 }) {
-  const mx = Math.max(1e-9, ...values.map(Math.abs));
+  const mx = scaleMax ?? Math.max(1e-9, ...values.map(Math.abs));
   const total = values.length * width + (values.length - 1) * gap;
   return (
     <group>
       {values.map((v, i) => {
-        const h = Math.max(0.02, (Math.abs(v) / mx) * maxH * ease(grow));
+        const h = Math.max(0.02, Math.min(1, Math.abs(v) / mx) * maxH * ease(grow));
         const bx = x - total / 2 + width / 2 + i * (width + gap);
         const c = Array.isArray(colors) ? colors[i] : colors ?? '#2563eb';
         return (
@@ -345,7 +355,7 @@ export function Bars({ values, labels, x = 0, y = -2, width = 0.5, gap = 0.25, m
               <boxGeometry args={[width, h, 0.3]} />
               <meshPhysicalMaterial color={c} clearcoat={1} roughness={0.3} />
             </mesh>
-            {grow > 0.95 && <Label position={[bx, y + h + 0.2, 0]} size={0.14} color="#334155">{fmt(v)}</Label>}
+            {grow > 0.95 && <Label position={[bx, y + h + 0.2, 0]} size={0.14} color="#334155">{fmt(v, i)}</Label>}
             {labels?.[i] && <Label position={[bx, y - 0.22, 0]} size={0.14} color="#475569">{labels[i]}</Label>}
           </group>
         );
