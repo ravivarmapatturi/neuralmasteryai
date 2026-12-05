@@ -296,7 +296,7 @@ export const LESSON_TRACKS: LessonTrack[] = [
     })).filter((m) => m.lessons.length > 0);
     // keep any older lesson the curriculum does not cover yet, so no published page disappears
     const rest = [...legacy.values()].filter((l) => !used.has(l.slug));
-    if (rest.length) modules.push({ id: 'llm-more', number: '10', title: 'More Agent Topics', summary: 'Further agent lessons.', lessons: rest });
+    if (rest.length) modules.push({ id: 'llm-more', number: '11', title: 'More Agent Topics', summary: 'Further agent lessons.', lessons: rest });
     llm.modules = modules;
   }
 }
