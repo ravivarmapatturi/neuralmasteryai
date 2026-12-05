@@ -109,7 +109,7 @@
 
 /* lesson pages */
 .lsn-page { min-height: 100vh; background: var(--nm-bg); color: var(--nm-text-primary); font-family: var(--font-hand); }
-.lsn-shell { width: min(1180px, calc(100% - 2rem)); margin: 0 auto; padding: 1.4rem 0 4rem; }
+.lsn-shell { width: calc(100% - 1.5rem); max-width: none; margin: 0 auto; padding: 1.4rem 0 4rem; }
 .lsn-crumbs { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.95rem; color: var(--nm-text-secondary); }
 .lsn-crumbs a { color: var(--nm-accent-primary); }
 .lsn-head h1 { margin: 0.4rem 0 0.3rem; font-size: clamp(2rem, 4.5vw, 2.8rem); line-height: 1.1; }
@@ -250,8 +250,8 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 .lsn-deeper__col[data-kind='next'] .lsn-deeper__card { border-left: 4px solid #a855f7; }
 
 /* stage backdrop: soft studio gradient behind the transparent 3D canvas */
-.m3d-canvas { background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #eef2ff 55%, #e0e7ff 100%); }
-.m3d-frame { background: #eef2ff; }
+.m3d-canvas { background: #ffffff; }
+.m3d-frame { background: #ffffff; }
 
 /* structured lesson text: definitions, formulas, numbered moves, Q&A */
 .lsn-body .lsn-defs { margin: 0.2rem 0 0.9rem; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
@@ -264,5 +264,18 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 .lsn-body .lsn-qa dd { margin: 0; line-height: 1.55; }
 .m3d-zoom { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
 .m3d-zoom button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.15); background: rgba(255, 255, 255, 0.9); font-size: 1.1rem; line-height: 1; cursor: pointer; color: #0f172a; }
-.m3d-zoom button:hover { background: #eef2ff; }
+.m3d-zoom button:hover { background: #f1f5f9; }
 .m3d-notes ~ .m3d-zoom { display: flex; }
+
+/* full-screen 3D stage */
+.m3d:fullscreen { background: #ffffff; padding: 10px 14px; display: flex; flex-direction: column; gap: 0.4rem; overflow: auto; }
+.m3d:fullscreen .m3d-frame { flex: 1; height: auto !important; min-height: 0; }
+.m3d:fullscreen .m3d-canvas { height: 100% !important; min-height: 0; }
+.m3d:fullscreen .m3d-caption { font-size: 1.15rem; }
+
+/* whole lesson in full screen: steps, notes, stage and controls fill the monitor */
+.lsn-shell:fullscreen { width: 100%; height: 100vh; padding: 0.6rem 1rem; box-sizing: border-box; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; }
+.lsn-shell:fullscreen .lsn { flex: 1; min-height: 0; }
+/* crisp HTML labels inside 3D scenes */
+.m3d-label { font-family: 'Itim', var(--font-hand, cursive); line-height: 1.15; user-select: none; }
+.m3d-label .katex { font-size: 1em; }

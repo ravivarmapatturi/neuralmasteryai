@@ -5,6 +5,9 @@ import { usePrefersReducedMotion } from '../../viz/primitives';
 import { NotesContext } from '../notesContext';
 import { StudioEnvironment } from './fx';
 
+/** the subset of three-stdlib OrbitControls we use */
+type OrbitCtl = { target: { set: (x: number, y: number, z: number) => void }; update: () => void; saveState: () => void; reset: () => void; enableDamping: boolean };
+
 /* ---------- time helpers ---------- */
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** progress of t inside [a, b], 0..1 */
@@ -48,28 +51,39 @@ function IdleDrift({ children }: { children: ReactNode }) {
 }
 
 /** Moves the camera back on narrow or tall canvases so the full scene width (about 10.6 units) always fits. */
-function FitWidth({ base }: { base: [number, number, number] }) {
+function FitWidth({ base, controls, half = 4.95 }: { base: [number, number, number]; controls?: { current: OrbitCtl | null }; half?: number }) {
   const { camera, size } = useThree();
   useEffect(() => {
     const cam = camera as import('three').PerspectiveCamera;
     const aspect = size.width / Math.max(1, size.height);
     const vfov = (cam.fov * Math.PI) / 180;
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const needed = 4.95 / Math.tan(hfov / 2);
+    const needed = Math.max(half / Math.tan(hfov / 2), 2.75 / Math.tan(vfov / 2));
     const len = Math.hypot(base[0], base[1], base[2]);
     cam.position.set(base[0], base[1], base[2]).setLength(Math.max(len, needed));
     cam.updateProjectionMatrix();
-  }, [camera, size.width, size.height, base[0], base[1], base[2]]); // eslint-disable-line react-hooks/exhaustive-deps
+    const c = controls?.current;
+    if (c) {
+      // drop any leftover drag momentum, then put the target back at the centre
+      c.enableDamping = false;
+      c.target.set(0, 0, 0);
+      c.update();
+      cam.position.set(base[0], base[1], base[2]).setLength(Math.max(len, needed));
+      c.update();
+      requestAnimationFrame(() => { c.enableDamping = true; });
+    }
+  }, [camera, size.width, size.height, base[0], base[1], base[2], half]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
 /** Applies the +/− zoom buttons as a camera zoom factor (keeps the drag/scroll controls independent). */
 function ZoomApply({ zoom }: { zoom: number }) {
   const { camera } = useThree();
+  const prev = useRef(1);
   useEffect(() => {
-    const cam = camera as import('three').PerspectiveCamera;
-    cam.zoom = zoom;
-    cam.updateProjectionMatrix();
+    camera.position.multiplyScalar(prev.current / zoom);
+    prev.current = zoom;
+    camera.updateProjectionMatrix();
   }, [camera, zoom]);
   return null;
 }
@@ -97,9 +111,11 @@ export interface MovieProps {
   caption?: (t: number) => string;
   height?: number;
   loop?: boolean;
+  /** half of the scene width (scene units) that must stay visible; smaller = closer camera */
+  fit?: number;
 }
 
-export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false }: MovieProps) {
+export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false, fit = 4.95 }: MovieProps) {
   const reduced = usePrefersReducedMotion();
   const [t, setT] = useState(reduced ? duration : 0);
   const [playing, setPlaying] = useState(!reduced);
@@ -119,11 +135,25 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
   };
 
   const [zoom, setZoom] = useState(1);
+  const controlsRef = useRef<OrbitCtl | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void ((rootRef.current?.closest('.lsn-shell') as HTMLElement | null) ?? rootRef.current)?.requestFullscreen?.();
+  };
+  const resetView = () => { setZoom(1); setResetKey((k) => k + 1); };
   const notes = useContext(NotesContext);
   const shift = 0;
   const done = t >= duration;
   return (
-    <div className="m3d">
+    <div className="m3d" ref={rootRef}>
       <div className="m3d-frame" style={height ? { height } : undefined}>
         {notes && (
           <aside className="m3d-notes" aria-label="Step notes">
@@ -135,28 +165,31 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
         )}
         <div className="m3d-canvas">
         <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true }} flat>
-          <hemisphereLight args={['#ffffff', '#c7d2fe', 0.9]} />
+          <hemisphereLight args={['#ffffff', '#e2e8f0', 0.9]} />
           <ambientLight intensity={0.55} />
           <directionalLight position={[4, 8, 6]} intensity={1.6} />
-          <pointLight position={[-5, 4, 6]} intensity={18} color="#a5b4fc" distance={22} />
+          <pointLight position={[-5, 4, 6]} intensity={10} color="#ffffff" distance={22} />
           <directionalLight position={[-6, 3, -4]} intensity={0.35} />
           <StudioEnvironment />
           <ViewShift shift={shift} />
-          <FitWidth base={camera} />
+          <FitWidth key={resetKey} base={camera} controls={controlsRef} half={fit} />
           <AuditHook />
           <Ticker playing={playing} duration={duration} onTick={onTick} />
           <TimeCtx.Provider value={t}>
             <IdleDrift>{children}</IdleDrift>
           </TimeCtx.Provider>
-          <ContactShadows position={[0, -2.55, 0]} opacity={0.32} scale={14} blur={2.6} far={6} resolution={512} color="#312e81" />
-          <OrbitControls enablePan zoomToCursor enableZoom minDistance={3} maxDistance={18} minPolarAngle={0.6} maxPolarAngle={1.75} minAzimuthAngle={-0.9} maxAzimuthAngle={0.9} />
-          <ZoomApply zoom={zoom} />
+          <ContactShadows position={[0, -2.55, 0]} opacity={0.32} scale={14} blur={2.6} far={6} resolution={512} color="#475569" />
+          <OrbitControls ref={controlsRef as never} enablePan zoomToCursor enableZoom minDistance={3} maxDistance={18} minPolarAngle={0.15} maxPolarAngle={Math.PI - 0.15} />
+          <ZoomApply key={resetKey} zoom={zoom} />
         </Canvas>
           {caption && <p className="m3d-caption">{caption(t)}</p>}
           <div className="m3d-zoom" role="group" aria-label="Zoom">
             <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z * 1.25))}>+</button>
             <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.5, z / 1.25))}>−</button>
-            <button type="button" aria-label="Reset zoom" onClick={() => setZoom(1)}>⟲</button>
+            <button type="button" aria-label="Reset view" title="Reset view" onClick={resetView}>⟲</button>
+            <button type="button" aria-label={full ? 'Exit full screen' : 'Full screen'} title={full ? 'Exit full screen (Esc)' : 'Full screen'} onClick={toggleFull}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{full ? <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" /> : <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />}</svg>
+            </button>
           </div>
           <span className="m3d-hint">drag to turn · scroll or pinch to zoom · right-drag to move</span>
         </div>

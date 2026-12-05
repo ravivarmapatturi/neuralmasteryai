@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
-import { B, DepthMovie, FfnMovie, LnMovie, MixVsLocalMovie, ParamMovie, ResidualMovie, StackMovie, TowerMovie, layerNorm } from '../three/llm/TransformerBlockScenes';
+import { ArchMovie, B, DepthMovie, FfnMovie, LnMovie, MixVsLocalMovie, ParamMovie, ResidualMovie, StackMovie, TowerMovie, layerNorm } from '../three/llm/TransformerBlockScenes';
 import { IT, X } from '../three/llm/SelfAttentionScenes';
 
 const f2 = (v: number) => v.toFixed(2);
@@ -8,6 +8,24 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const ln = layerNorm(X[IT]);
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'The whole transformer, bottom to top',
+    body: (
+      <>
+        <p>This is the architecture from the 2017 paper "Attention Is All You Need", built for translation. Data flows from the bottom to the top. Press <b>Follow the data</b>, or pick a part to highlight it.</p>
+        <ul className="lsn-defs">
+          <li style={def('#be185d')}><b>Embeddings + positional encoding</b>Each token becomes a vector, and a position vector is added so the model knows word order.</li>
+          <li style={def('#334155')}><b>Encoder (left, N× blocks)</b>Reads the whole source sentence ("the cat ate"). Each block: multi-head self-attention, then a feed-forward network, each followed by Add &amp; Norm.</li>
+          <li style={def('#7c3aed')}><b>Decoder (right, N× blocks)</b>Writes the target ("le chat …") one token at a time. Each block has three sublayers: masked self-attention over the words written so far, cross-attention that reads the encoder's output (keys and values, purple arrow), and a feed-forward network.</li>
+          <li style={def('#16a34a')}><b>Add &amp; Norm and residual paths</b>Every sublayer's input skips around it (green arrows) and is added back, then normalised.</li>
+          <li style={def('#047857')}><b>Linear + Softmax</b>The decoder's last vector becomes one score per vocabulary word, then probabilities for the next word.</li>
+        </ul>
+        <p>Switch to <b>Decoder-only</b> to see the design used by GPT, Llama and Claude: drop the encoder and the cross-attention, keep one stack of masked blocks. The rest of this lesson opens up one block and follows real numbers through it.</p>
+      </>
+    ),
+    stage: <ArchMovie />,
+    takeaway: 'Embedding + position → N × [norm, attention, add, norm, feed-forward, add] → linear → softmax.',
+  },
   {
     title: 'What a transformer block is',
     body: (

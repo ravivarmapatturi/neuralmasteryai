@@ -1,4 +1,6 @@
-import { Billboard, RoundedBox, Text } from '@react-three/drei';
+import { Html, RoundedBox, Text } from '@react-three/drei';
+import { useThree } from '@react-three/fiber';
+import katex from 'katex';
 import { FONT, lerp, useSceneTime } from './Movie3D';
 
 export const TCOL = ['#60a5fa', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
@@ -21,6 +23,23 @@ export function samplePath(points: Vec3[], progress: number, closed = false): Ve
   return lerp3(points[idx], points[nextIdx], scaled - idx);
 }
 
+const TEXT_SCALE = 1.0;
+const DARKER: Record<string, string> = { '#94a3b8': '#64748b', '#64748b': '#475569', '#475569': '#334155', '#cbd5e1': '#94a3b8', '#ffffff': '#ffffff' };
+/** Font size reference: Html scales elements by distanceFactor / (2·tan(fov/2)·distance). */
+const DF = 10;
+
+/** Render "$...$" parts of a label with KaTeX (paper-quality maths: W_Q, \frac{QK^T}{\sqrt{d_k}}). */
+function mathHtml(text: string) {
+  if (!text.includes('$')) return null;
+  return text.split(/(\$[^$]+\$)/g).map((part) => (part.startsWith('$') && part.endsWith('$') && part.length > 2
+    ? katex.renderToString(part.slice(1, -1), { throwOnError: false })
+    : part.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('');
+}
+
+/**
+ * A label anchored in 3D but drawn as real HTML text: always upright, always crisp, readable from any angle.
+ * `size` is the text height in scene units (same scale as before).
+ */
 export function Label({
   children,
   position,
@@ -36,21 +55,27 @@ export function Label({
   anchorX?: 'center' | 'left' | 'right';
   maxWidth?: number;
 }) {
+  const vp = useThree((st) => st.size);
+  const px = (size * TEXT_SCALE * vp.height) / DF;
+  const col = DARKER[color.toLowerCase()] ?? color;
+  const html = mathHtml(children);
+  const tx = anchorX === 'left' ? '0%' : anchorX === 'right' ? '-100%' : '-50%';
+  const light = col.toLowerCase() === '#ffffff';
   return (
-    <Billboard position={position}>
-      <Text
-        font={FONT}
-        fontSize={size}
-        color={color}
-        anchorX={anchorX}
-        anchorY="middle"
-        maxWidth={maxWidth}
-        outlineWidth={size * 0.06}
-        outlineColor="#ffffff"
-      >
-        {children}
-      </Text>
-    </Billboard>
+    <Html position={position} distanceFactor={DF} zIndexRange={[30, 10]} style={{ pointerEvents: 'none' }}>
+      <div
+        className="m3d-label"
+        style={{
+          transform: `translate(${tx}, -50%)`,
+          fontSize: `${px}px`,
+          color: col,
+          whiteSpace: maxWidth ? 'normal' : 'nowrap',
+          width: maxWidth ? `${(maxWidth * vp.height) / DF}px` : undefined,
+          textShadow: light ? '0 1px 2px rgba(0,0,0,.35)' : '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
+        }}
+        {...(html ? { dangerouslySetInnerHTML: { __html: html } } : { children })}
+      />
+    </Html>
   );
 }
 

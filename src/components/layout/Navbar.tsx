@@ -16,12 +16,10 @@ export const NAV_GROUPS = [
     title: 'Products',
     items: [
       { to: '/learn', label: 'Learn', note: 'Lessons with diagrams and live code' },
-      { to: '/labs', label: 'Labs', note: 'Practice problems in Python' },
       { to: '/lessons', label: '3D Lessons', note: 'Animated step-by-step lessons' },
       { to: '/playground', label: 'Playground', note: 'Interactive visualizers across every section' },
       { to: '/focus', label: 'Focus', note: 'Your screen time on Neural Mastery' },
       { to: '/interview', label: 'Interview', note: 'Spoken mock interview and question bank' },
-      { to: '/study-plans', label: 'Study plans', note: 'Named sheets of problems' },
       { to: '/research', label: 'Research', note: 'Papers built step by step' },
       { to: '/projects', label: 'Projects', note: 'Larger builds' },
       { to: '/atlas', label: 'Atlas', note: 'Maps of techniques by year' },
@@ -195,16 +193,8 @@ export default function Navbar({
           <Link to={learnDestination} className="nm-navbar-learn-link" style={{ color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}>
             Learn
           </Link>
-          <Link
-            to="/labs"
-            className="nm-practice-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}
-          >
-            Labs
-          </Link>
           <Link to="/lessons" className="nm-nav-link">3D Lessons</Link>
           <Link to="/interview" className="nm-nav-link">Interview</Link>
-          <Link to="/study-plans" className="nm-nav-link">Study plans</Link>
           <Link
             to="/blog"
             className="nm-navbar-blog-link"

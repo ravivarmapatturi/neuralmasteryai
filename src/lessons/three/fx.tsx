@@ -16,9 +16,9 @@ export function StudioEnvironment() {
   return (
     <Environment resolution={128} frames={1}>
       <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[0, 5, 4]} scale={[10, 3, 1]} />
-      <Lightformer form="rect" intensity={1.2} color="#c7d2fe" position={[-6, 1, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 4, 1]} />
-      <Lightformer form="rect" intensity={1.0} color="#fde68a" position={[6, 1, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4, 1]} />
-      <Lightformer form="ring" intensity={1.5} color="#e0e7ff" position={[0, 2, -6]} scale={4} />
+      <Lightformer form="rect" intensity={1.2} color="#ffffff" position={[-6, 1, 2]} rotation={[0, Math.PI / 2, 0]} scale={[6, 4, 1]} />
+      <Lightformer form="rect" intensity={1.0} color="#fff7ed" position={[6, 1, 2]} rotation={[0, -Math.PI / 2, 0]} scale={[6, 4, 1]} />
+      <Lightformer form="ring" intensity={1.5} color="#ffffff" position={[0, 2, -6]} scale={4} />
     </Environment>
   );
 }

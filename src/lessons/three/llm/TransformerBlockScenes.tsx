@@ -4,7 +4,7 @@
  * Pre-LN block: h = x + Attn(LN(x));  y = h + FFN(LN(h)).
  */
 import { Line, RoundedBox } from '@react-three/drei';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type JSX } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Halo, PulseRing } from '../fx';
@@ -71,49 +71,229 @@ function Vec({ v, position, title, color = '#2563eb', scale = 0.55, sub, glow = 
   );
 }
 
-/* ---------- 1. the block as a tower the token climbs ---------- */
+/* ---------- 1. the full transformer: the original encoder-decoder, and the decoder-only variant ---------- */
+type Part = { id: string; name: string; x: number; y: number; w: number; h: number; col: string; edge: string; info: string; group: string };
+const C_ATT = ['#fed7aa', '#c2410c'], C_FF = ['#bae6fd', '#0369a1'], C_AN = ['#fef9c3', '#a16207'], C_EMB = ['#fbcfe8', '#be185d'], C_LIN = ['#e0e7ff', '#4338ca'], C_SM = ['#d1fae5', '#047857'];
+const P = (id: string, name: string, x: number, y: number, w: number, h: number, c: string[], info: string, group: string): Part => ({ id, name, x, y, w, h, col: c[0], edge: c[1], info, group });
+const EX = -1.85, DX = 1.65, W = 2.3;
+const ENC: Part[] = [
+  P('e-emb', 'Input Embedding', EX, -1.72, W, 0.34, C_EMB, 'each source token id picks a learned vector', 'emb'),
+  P('e-att', 'Multi-Head Attention', EX, -0.62, W, 0.42, C_ATT, 'encoder self-attention: every source token reads every other (no mask)', 'att'),
+  P('e-an1', 'Add & Norm', EX, -0.16, W, 0.22, C_AN, 'residual add, then LayerNorm', 'an'),
+  P('e-ff', 'Feed Forward', EX, 0.32, W, 0.42, C_FF, 'per-token MLP: expand ×4, activation, shrink', 'ff'),
+  P('e-an2', 'Add & Norm', EX, 0.78, W, 0.22, C_AN, 'residual add, then LayerNorm: encoder output', 'an'),
+];
+const DEC: Part[] = [
+  P('d-emb', 'Output Embedding', DX, -1.72, W, 0.34, C_EMB, 'the target so far, shifted right by one, embedded', 'emb'),
+  P('d-att', 'Masked Multi-Head Attention', DX, -0.9, W, 0.42, C_ATT, 'decoder self-attention with a causal mask: only earlier target tokens', 'att'),
+  P('d-an1', 'Add & Norm', DX, -0.47, W, 0.22, C_AN, 'residual add, then LayerNorm', 'an'),
+  P('d-x', 'Multi-Head Attention (cross)', DX, -0.02, W, 0.42, C_ATT, 'cross-attention: queries from the decoder, keys and values from the encoder', 'cross'),
+  P('d-an2', 'Add & Norm', DX, 0.41, W, 0.22, C_AN, 'residual add, then LayerNorm', 'an'),
+  P('d-ff', 'Feed Forward', DX, 0.84, W, 0.42, C_FF, 'per-token MLP', 'ff'),
+  P('d-an3', 'Add & Norm', DX, 1.27, W, 0.22, C_AN, 'residual add, then LayerNorm: decoder output', 'an'),
+  P('lin', 'Linear', DX, 1.75, W, 0.28, C_LIN, 'decoder vector × vocabulary matrix = one score per word', 'out'),
+  P('sm', 'Softmax', DX, 2.17, W, 0.28, C_SM, 'scores → next-word probabilities', 'out'),
+];
+const DEC_ONLY: Part[] = [
+  P('g-emb', 'Token Embedding', -0.6, -1.72, 2.6, 0.34, C_EMB, 'each token id picks a learned vector; a position vector is added', 'emb'),
+  P('g-att', 'Masked Multi-Head Attention', -0.6, -0.8, 2.6, 0.42, C_ATT, 'causal self-attention: each token reads itself and earlier tokens', 'att'),
+  P('g-an1', 'Add & Norm', -0.6, -0.35, 2.6, 0.22, C_AN, 'residual add + normalisation (modern models normalise before each sublayer)', 'an'),
+  P('g-ff', 'Feed Forward', -0.6, 0.12, 2.6, 0.42, C_FF, 'per-token MLP: expand ×4, activation, shrink', 'ff'),
+  P('g-an2', 'Add & Norm', -0.6, 0.58, 2.6, 0.22, C_AN, 'residual add + normalisation', 'an'),
+  P('g-lin', 'Linear', -0.6, 1.3, 2.6, 0.28, C_LIN, 'final vector × vocabulary matrix = one score per word', 'out'),
+  P('g-sm', 'Softmax', -0.6, 1.75, 2.6, 0.28, C_SM, 'scores → next-word probabilities', 'out'),
+];
+function Box({ p, on, dim }: { p: Part; on: boolean; dim: boolean }) {
+  return (
+    <group position={[p.x, p.y, 0]}>
+      {on && <Halo position={[0, 0, -0.25]} size={p.w + 1.0} color={p.edge} strength={0.9} />}
+      <RoundedBox args={[p.w, p.h, 0.4]} radius={0.06} smoothness={4}>
+        <meshPhysicalMaterial color={p.col} clearcoat={1} roughness={0.35} transparent opacity={dim ? 0.3 : 1} emissive={on ? p.edge : '#000000'} emissiveIntensity={on ? 0.22 : 0} />
+      </RoundedBox>
+      <Line points={[[-p.w / 2, -p.h / 2, 0.21], [p.w / 2, -p.h / 2, 0.21], [p.w / 2, p.h / 2, 0.21], [-p.w / 2, p.h / 2, 0.21], [-p.w / 2, -p.h / 2, 0.21]]} color={p.edge} lineWidth={on ? 2.8 : 1.5} transparent opacity={dim ? 0.3 : 1} />
+      <Label position={[0, 0, 0.25]} size={Math.max(0.12, Math.min(0.16, p.h * 0.52))} color={dim ? '#94a3b8' : '#0f172a'}>{p.name}</Label>
+    </group>
+  );
+}
+function Arrow2({ pts, on, col = '#1e293b' }: { pts: Vec3[]; on?: boolean; col?: string }) {
+  const c = on ? '#f59e0b' : col;
+  const a = pts[pts.length - 2], b = pts[pts.length - 1];
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2;
+  return (
+    <group>
+      <Line points={pts} color={c} lineWidth={on ? 3 : 2} />
+      <mesh position={b} rotation={[0, 0, ang]}><coneGeometry args={[0.055, 0.13, 14]} /><meshBasicMaterial color={c} /></mesh>
+    </group>
+  );
+}
+/** main-path arrows and residual loops for one column of parts */
+function Wires({ parts, from, on, res }: { parts: Part[]; from: number; on: (id: string) => boolean; res: boolean }) {
+  const out: JSX.Element[] = [];
+  let y = from;
+  parts.forEach((p, i) => {
+    out.push(<Arrow2 key={`a${i}`} pts={[[p.x, y, 0.1], [p.x, p.y - p.h / 2 - 0.02, 0.1]]} on={on(p.id)} />);
+    y = p.y + p.h / 2;
+    // residual loop: from below a sublayer to its Add & Norm
+    if (p.group === 'an' && i >= 2) {
+      const sub = parts[i - 1];
+      const startY = sub.y - sub.h / 2 - 0.1;
+      const lx = p.x - p.w / 2 - 0.22;
+      out.push(<Arrow2 key={`r${i}`} pts={[[p.x, startY, 0.12], [lx, startY, 0.12], [lx, p.y, 0.12], [p.x - p.w / 2 - 0.01, p.y, 0.12]]} on={on(p.id) && res} col={res ? '#16a34a' : '#475569'} />);
+    }
+  });
+  return <group>{out}</group>;
+}
+function Cubes({ words, x, y, on }: { words: string[]; x: number; y: number; on: boolean }) {
+  return (
+    <group>
+      {words.map((w, i) => (
+        <group key={w + i} position={[x + (i - (words.length - 1) / 2) * 0.62, y, 0]}>
+          <RoundedBox args={[0.52, 0.34, 0.45]} radius={0.05}><meshPhysicalMaterial color={CUBE_COLS[i % 4]} clearcoat={1} roughness={0.3} emissive={on ? '#f59e0b' : '#000'} emissiveIntensity={on ? 0.3 : 0} /></RoundedBox>
+          <Label position={[0, 0, 0.26]} size={0.13} color="#0f172a">{w}</Label>
+        </group>
+      ))}
+    </group>
+  );
+}
+function PosEnc({ x, y }: { x: number; y: number }) {
+  return (
+    <group position={[x, y, 0.1]}>
+      <mesh><torusGeometry args={[0.15, 0.018, 10, 40]} /><meshBasicMaterial color="#1e293b" /></mesh>
+      <Line points={Array.from({ length: 21 }, (_, i) => [-0.11 + i * 0.011, Math.sin((i / 20) * Math.PI * 2) * 0.07, 0] as Vec3)} color="#be185d" lineWidth={2} />
+    </group>
+  );
+}
+const CUBE_COLS = ['#a5b4fc', '#86efac', '#93c5fd', '#c4b5fd'];
+export const ORDER_ED = ['src', 'e-emb', 'e-att', 'e-an1', 'e-ff', 'e-an2', 'tgt', 'd-emb', 'd-att', 'd-an1', 'd-x', 'd-an2', 'd-ff', 'd-an3', 'lin', 'sm', 'out'];
+export const ORDER_D = ['src', 'g-emb', 'g-att', 'g-an1', 'g-ff', 'g-an2', 'g-lin', 'g-sm', 'out'];
+const GROUPS: Record<string, string> = { att: 'Attention', ff: 'Feed-forward', an: 'Add & Norm', cross: 'Cross-attention', emb: 'Embeddings' };
+export function archInfo(mode: 'ed' | 'd', id: string) {
+  const all = [...ENC, ...DEC, ...DEC_ONLY];
+  const p = all.find((x) => x.id === id);
+  if (p) return `${p.name}: ${p.info}`;
+  if (id === 'src') return mode === 'ed' ? 'Encoder input: the source sentence, as tokens' : 'Input: the text so far, as tokens';
+  if (id === 'tgt') return 'Decoder input: the target sentence so far, shifted right by one position';
+  if (id === 'out') return mode === 'ed' ? 'Output: probabilities for the next target word ("chat" after "le")' : 'Output: probabilities for the next word';
+  if (GROUPS[id]) return `Highlighted: every ${GROUPS[id]} part`;
+  return '';
+}
+function ArchScene({ mode, focus }: { mode: 'ed' | 'd'; focus: string }) {
+  const t = useSceneTime();
+  const order = mode === 'ed' ? ORDER_ED : ORDER_D;
+  const auto = focus === 'flow';
+  const cur = auto ? order[Math.min(order.length - 1, Math.floor(((t % 14) / 14) * order.length))] : '';
+  const parts = mode === 'ed' ? [...ENC, ...DEC] : DEC_ONLY;
+  const on = (id: string) => (auto ? cur === id : parts.find((p) => p.id === id)?.group === focus);
+  const dim = (id: string) => !auto && focus !== 'res' && parts.find((p) => p.id === id)?.group !== focus;
+  const res = focus === 'res' || auto;
+  if (mode === 'd') {
+    return (
+      <group>
+        <Cubes words={['the', 'cat', 'sat', 'on']} x={-0.6} y={-2.25} on={cur === 'src'} />
+        <PosEnc x={1.15} y={-1.72} />
+        <Label position={[1.4, -1.72, 0.1]} size={0.12} color="#be185d" anchorX="left">+ positional encoding</Label>
+        <RoundedBox args={[3.4, 1.85, 0.05]} radius={0.12} position={[-0.75, -0.12, -0.3]}><meshStandardMaterial color="#f1f5f9" /></RoundedBox>
+        <Label position={[-2.95, -0.12, 0]} size={0.24} color="#0f172a">N×</Label>
+        <Wires parts={DEC_ONLY} from={-2.06} on={on} res={res} />
+        {DEC_ONLY.map((p) => <Box key={p.id} p={p} on={on(p.id)} dim={dim(p.id)} />)}
+        <Arrow2 pts={[[-0.6, 1.89, 0.1], [-0.6, 2.25, 0.1]]} on={cur === 'out'} />
+        <Label position={[-0.6, 2.4, 0.1]} size={0.15} color="#047857">Output probabilities</Label>
+        <Label position={[2.9, 0.9, 0]} size={0.15} color="#334155">GPT, Llama, Claude:</Label>
+        <Label position={[2.9, 0.62, 0]} size={0.13} color="#475569">no encoder, no cross-attention,</Label>
+        <Label position={[2.9, 0.38, 0]} size={0.13} color="#475569">one stack of masked blocks</Label>
+      </group>
+    );
+  }
+  return (
+    <group>
+      {/* encoder column */}
+      <Cubes words={['the', 'cat', 'ate']} x={EX} y={-2.25} on={cur === 'src'} />
+      <Label position={[EX - 1.35, -2.25, 0]} size={0.13} color="#475569" anchorX="right">Inputs</Label>
+      <PosEnc x={EX - W / 2 - 0.4} y={-1.25} />
+      <Label position={[EX - W / 2 - 0.4, -1.5, 0.1]} size={0.11} color="#be185d">position</Label>
+      <RoundedBox args={[W + 0.75, 1.92, 0.05]} radius={0.12} position={[EX - 0.12, 0.08, -0.3]}><meshStandardMaterial color="#f1f5f9" /></RoundedBox>
+      <Label position={[EX - W / 2 - 0.62, 0.3, 0]} size={0.22} color="#0f172a">N×</Label>
+      <Label position={[EX, 1.25, 0]} size={0.16} color="#334155">Encoder</Label>
+      <Wires parts={ENC} from={-2.06} on={on} res={res} />
+      {/* decoder column */}
+      <Cubes words={['<s>', 'le', 'chat']} x={DX} y={-2.25} on={cur === 'tgt'} />
+      <Label position={[DX + 1.25, -2.25, 0]} size={0.13} color="#475569" anchorX="left">Outputs (shifted right)</Label>
+      <PosEnc x={DX + W / 2 + 0.4} y={-1.25} />
+      <Label position={[DX + W / 2 + 0.4, -1.5, 0.1]} size={0.11} color="#be185d">position</Label>
+      <RoundedBox args={[W + 0.75, 2.72, 0.05]} radius={0.12} position={[DX - 0.12, 0.18, -0.3]}><meshStandardMaterial color="#f1f5f9" /></RoundedBox>
+      <Label position={[DX + W / 2 + 0.5, 0.18, 0]} size={0.22} color="#0f172a">N×</Label>
+      <Label position={[DX + W / 2 + 0.55, 1.55, 0]} size={0.16} color="#334155">Decoder</Label>
+      <Wires parts={DEC.slice(0, 7)} from={-2.06} on={on} res={res} />
+      <Arrow2 pts={[[DX, 1.38, 0.1], [DX, 1.59, 0.1]]} on={cur === 'lin'} />
+      <Arrow2 pts={[[DX, 1.89, 0.1], [DX, 2.01, 0.1]]} on={cur === 'sm'} />
+      <Arrow2 pts={[[DX, 2.31, 0.1], [DX, 2.42, 0.1]]} on={cur === 'out'} />
+      <Label position={[DX + W / 2 + 0.15, 2.17, 0.1]} size={0.14} color="#047857" anchorX="left">Output probabilities</Label>
+      {/* encoder output feeds the decoder's cross-attention (K and V) */}
+      <Arrow2 pts={[[EX, 0.89, 0.12], [EX, 1.05, 0.12], [-0.62, 1.05, 0.12], [-0.62, -0.02, 0.12], [DX - W / 2 - 0.03, -0.02, 0.12]]} on={cur === 'd-x' || focus === 'cross'} col="#7c3aed" />
+      <Label position={[-0.5, 0.5, 0.1]} size={0.13} color="#6d28d9" anchorX="left">K, V</Label>
+      {[...ENC, ...DEC].map((p) => <Box key={p.id} p={p} on={on(p.id)} dim={dim(p.id)} />)}
+    </group>
+  );
+}
+export function ArchMovie() {
+  const [mode, setMode] = useState<'ed' | 'd'>('ed');
+  const [focus, setFocus] = useState('flow');
+  const opts: [string, string][] = mode === 'ed'
+    ? [['flow', 'Follow the data'], ['att', 'Self-attention'], ['cross', 'Cross-attention'], ['ff', 'Feed-forward'], ['an', 'Add & Norm'], ['res', 'Residual paths'], ['emb', 'Embeddings']]
+    : [['flow', 'Follow the data'], ['att', 'Masked attention'], ['ff', 'Feed-forward'], ['an', 'Add & Norm'], ['res', 'Residual paths'], ['emb', 'Embeddings']];
+  return (
+    <Movie3D key={mode} duration={14} loop fit={3.7} camera={[0, 0.0, 7.0]} caption={(t) => {
+      const order = mode === 'ed' ? ORDER_ED : ORDER_D;
+      const id = focus === 'flow' ? order[Math.min(order.length - 1, Math.floor(((t % 14) / 14) * order.length))] : focus;
+      return archInfo(mode, id);
+    }}
+      controls={
+        <div className="lsn-calc">
+          <div className="lsn-pills" role="group" aria-label="Architecture">
+            <button type="button" aria-pressed={mode === 'ed'} onClick={() => { setMode('ed'); setFocus('flow'); }}>Original Transformer (encoder–decoder)</button>
+            <button type="button" aria-pressed={mode === 'd'} onClick={() => { setMode('d'); setFocus('flow'); }}>Decoder-only (GPT, Llama)</button>
+          </div>
+          <div className="lsn-pills" role="group" aria-label="Highlight">
+            {opts.map(([id, n]) => <button key={id} type="button" aria-pressed={focus === id} onClick={() => setFocus(id)}>{n}</button>)}
+          </div>
+        </div>
+      }>
+      <group scale={0.9} position={[0, -0.18, 0]}><ArchScene mode={mode} focus={focus} /></group>
+    </Movie3D>
+  );
+}
+
+/* ---------- 1b. one token climbing a block, with its numbers ---------- */
 const STAGES = [
-  { name: 'input x', y: -2.0, col: '#64748b' },
-  { name: 'LayerNorm', y: -1.35, col: '#0ea5e9' },
-  { name: 'Self-attention', y: -0.7, col: '#f59e0b' },
-  { name: '+ (residual)', y: -0.05, col: '#16a34a' },
-  { name: 'LayerNorm', y: 0.6, col: '#0ea5e9' },
-  { name: 'Feed-forward (4→16→4)', y: 1.25, col: '#8b5cf6' },
-  { name: '+ (residual)', y: 1.9, col: '#16a34a' },
+  { name: 'input x', col: '#64748b' },
+  { name: 'LayerNorm', col: '#0ea5e9' },
+  { name: 'Self-attention', col: '#f59e0b' },
+  { name: '+ (residual)', col: '#16a34a' },
+  { name: 'LayerNorm', col: '#0ea5e9' },
+  { name: 'Feed-forward (4→16→4)', col: '#8b5cf6' },
+  { name: '+ (residual)', col: '#16a34a' },
 ];
 const VALUES = [xIt, B.ln1[IT], B.att[IT], B.h[IT], B.ln2[IT], B.ffn[IT], B.y[IT]];
 function TowerScene() {
   const t = useSceneTime();
   const k = Math.min(6, Math.floor(seg(t, 0.4, 9.5) * 7));
-  const frac = (seg(t, 0.4, 9.5) * 7) % 1;
   return (
     <group>
       {STAGES.map((s, i) => (
-        <group key={i} position={[-2.6, s.y, 0]}>
-          {i === k && <Halo position={[0, 0, -0.2]} size={2.6} color={s.col} />}
-          <RoundedBox args={[2.6, 0.48, 0.3]} radius={0.1}>
-            <meshPhysicalMaterial color={i <= k ? s.col : '#e2e8f0'} clearcoat={1} roughness={0.3} />
-          </RoundedBox>
-          <Label position={[0, 0, 0.2]} size={0.17} color={i <= k ? '#ffffff' : '#64748b'}>{s.name}</Label>
+        <group key={i} position={[-4.4 + i * 1.47, 1.9, 0]}>
+          <RoundedBox args={[1.38, 0.5, 0.3]} radius={0.1}><meshPhysicalMaterial color={i === k ? s.col : i < k ? '#e2e8f0' : '#f8fafc'} clearcoat={1} /></RoundedBox>
+          <Label position={[0, 0, 0.2]} size={0.13} color={i === k ? '#ffffff' : '#334155'}>{s.name}</Label>
         </group>
       ))}
-      {/* residual bypass wires */}
-      <Line points={[[-4.05, -2.0, 0], [-4.3, -2.0, 0], [-4.3, -0.05, 0], [-3.9, -0.05, 0]]} color="#16a34a" lineWidth={3} />
-      <Line points={[[-4.05, -0.05, 0], [-4.45, -0.05, 0], [-4.45, 1.9, 0], [-3.9, 1.9, 0]]} color="#16a34a" lineWidth={3} />
-      <Label position={[-4.75, 0.95, 0]} size={0.13} color="#15803d">skip</Label>
-      <mesh position={[-1.1, lerp(STAGES[k].y, STAGES[Math.min(6, k + 1)].y, ease(frac) * (k < 6 ? 1 : 0)), 0.3]}>
-        <sphereGeometry args={[0.12, 20, 20]} />
-        <meshBasicMaterial color="#dc2626" toneMapped={false} />
-      </mesh>
-      <Vec v={VALUES[k]} position={[1.6, 0.3, 0]} title={`"it" after: ${STAGES[k].name}`} color={STAGES[k].col === '#64748b' ? '#2563eb' : STAGES[k].col} glow={0.4} />
-      <Label position={[3.6, 1.9, 0]} size={0.15} color="#475569">same 4 numbers wide</Label>
-      <Label position={[3.6, 1.65, 0]} size={0.15} color="#475569">at every stage</Label>
+      <Vec v={VALUES[Math.max(0, k - 1)]} position={[-2.2, -0.3, 0]} title={k === 0 ? 'token "it" (input)' : `before: ${STAGES[k - 1].name}`} color="#94a3b8" scale={0.75} />
+      <Label position={[0, -0.3, 0]} size={0.4} color="#334155">→</Label>
+      <Vec v={VALUES[k]} position={[2.2, -0.3, 0]} title={`after: ${STAGES[k].name}`} color={STAGES[k].col === '#64748b' ? '#2563eb' : STAGES[k].col} scale={0.75} glow={0.5} />
     </group>
   );
 }
 export function TowerMovie() {
   return (
-    <Movie3D duration={10.5} camera={[0, 0.3, 10]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 9.5) * 7) + 1)} of 7: the vector for "it" changes, but its size (4 numbers) never does`}>
+    <Movie3D duration={10.5} camera={[0, 0.3, 10]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 9.5) * 7) + 1)} of 7: the 4 numbers of "it" before and after this stage. The size never changes`}>
       <TowerScene />
     </Movie3D>
   );
