@@ -23,7 +23,7 @@ export function samplePath(points: Vec3[], progress: number, closed = false): Ve
   return lerp3(points[idx], points[nextIdx], scaled - idx);
 }
 
-const TEXT_SCALE = 1.0;
+const TEXT_SCALE = 1.25;
 const DARKER: Record<string, string> = { '#94a3b8': '#64748b', '#64748b': '#475569', '#475569': '#334155', '#cbd5e1': '#94a3b8', '#ffffff': '#ffffff' };
 /** Font size reference: Html scales elements by distanceFactor / (2·tan(fov/2)·distance). */
 const DF = 10;

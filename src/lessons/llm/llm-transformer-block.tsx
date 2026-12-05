@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
-import { ArchMovie, B, DepthMovie, FfnMovie, LnMovie, MixVsLocalMovie, ParamMovie, ResidualMovie, StackMovie, TowerMovie, layerNorm } from '../three/llm/TransformerBlockScenes';
+import Tex from '../Tex';
+import { EncodeMovie } from '../three/llm/TokenizationScenes';
+import { ArchMovie, B, EmbedMovie, PE, PosMovie, XPE, DepthMovie, FfnMovie, LnMovie, MixVsLocalMovie, ParamMovie, ResidualMovie, StackMovie, TowerMovie, layerNorm } from '../three/llm/TransformerBlockScenes';
 import { IT, X } from '../three/llm/SelfAttentionScenes';
 
 const f2 = (v: number) => v.toFixed(2);
@@ -27,6 +29,44 @@ const STEPS: LessonStep[] = [
     takeaway: 'Embedding + position → N × [norm, attention, add, norm, feed-forward, add] → linear → softmax.',
   },
   {
+    title: 'Step 1 of the input: words become tokens',
+    body: (
+      <>
+        <p>The model cannot read letters. A <b>tokenizer</b> first cuts the text into pieces called tokens. Modern LLMs use <b>byte-pair encoding (BPE)</b>: during training the tokenizer repeatedly merged the most frequent neighbouring pair of pieces, and it stored those merges as rules.</p>
+        <p>To tokenize a new word, it starts from single characters and replays the merge rules in the order they were learned. Watch "lowest" become two known pieces. Common words become one token; rare words split into several.</p>
+        <p>The full story (how the merges are learned, vocabulary size, why tokenization causes odd model behaviour) is in the Tokenization lesson.</p>
+      </>
+    ),
+    stage: <EncodeMovie />,
+    takeaway: 'BPE turns text into sub-word tokens by replaying learned merges.',
+  },
+  {
+    title: 'Step 2 of the input: token ids become vectors',
+    body: (
+      <>
+        <p>Each token has a fixed number in the vocabulary, its <b>token id</b>. The model owns a learned table, the <b>embedding table</b> <Tex>{'E'}</Tex>, with one row per id:</p>
+        <Tex block>{String.raw`E \in \mathbb{R}^{V \times d_{\text{model}}}, \qquad x_t = E[\,\text{id}_t\,]`}</Tex>
+        <p>Embedding is just a lookup: id 5 ("it") means "take row 5". Stacking the rows for all 7 tokens gives the matrix <Tex>{'X'}</Tex> (7 × 4) that the transformer computes with. The numbers in <Tex>{'E'}</Tex> start random and are learned with everything else, so tokens used in similar ways end up with similar rows.</p>
+      </>
+    ),
+    stage: <EmbedMovie />,
+    takeaway: 'Embedding = look up row id in a learned table E.',
+  },
+  {
+    title: 'Step 3 of the input: add the position',
+    body: (
+      <>
+        <p>Attention compares every token with every other token, but nothing in it knows <i>where</i> a token is. "dog bites man" and "man bites dog" would look identical. So each position gets its own vector, which is <b>added</b> to the token's embedding.</p>
+        <p>The original transformer uses fixed sine and cosine waves of different frequencies:</p>
+        <Tex block>{String.raw`\begin{aligned} PE_{(p,\,2i)} &= \sin\!\left(\frac{p}{10000^{2i/d}}\right) \\ PE_{(p,\,2i+1)} &= \cos\!\left(\frac{p}{10000^{2i/d}}\right) \end{aligned}`}</Tex>
+        <p>{`Position 4 gets [${PE[4].map((v) => v.toFixed(2)).join(', ')}], so the vector for "it" entering block 1 is [${XPE[4].map((v) => v.toFixed(2)).join(', ')}]. Step through the three views: why it is needed, the waves, and the addition.`}</p>
+        <p>GPT-2 learns its position vectors instead. Llama and most modern models use <b>RoPE</b>, which rotates the query and key vectors by an angle that depends on the position, so attention scores depend on the distance between tokens. RoPE has its own lesson.</p>
+      </>
+    ),
+    stage: <PosMovie />,
+    takeaway: 'Input to block 1 = token embedding + position vector.',
+  },
+  {
     title: 'What a transformer block is',
     body: (
       <>
@@ -37,7 +77,7 @@ const STEPS: LessonStep[] = [
           <li style={def('#8b5cf6')}><b>Feed-forward network (FFN)</b>A small two-layer neural network applied to each token separately.</li>
           <li style={def('#16a34a')}><b>Residual connections</b>Add each sublayer's output to its input instead of replacing it.</li>
         </ul>
-        <p>Watch the token "it" (red dot) climb through the 7 stages of one block. The bars on the right are its 4 numbers after each stage. They change at every stage, but the vector always stays 4 numbers wide. That is what makes blocks stackable.</p>
+        <p>The highlighted box is the current stage. The bars on the right show the 4 numbers of the token "it" just before and just after that stage. They change at every stage, but the vector always stays 4 numbers wide. That is what makes blocks stackable.</p>
       </>
     ),
     stage: <TowerMovie />,
@@ -48,7 +88,9 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Before attention reads a token, LayerNorm rescales its numbers so their average is 0 and their spread is 1:</p>
-        <span className="lsn-formula">{`LayerNorm(v) = γ · (v − mean) / std + β\n\n"it" = [${X[IT].map(f2).join(', ')}]\nmean = ${f2(ln.mu)},  std = ${f2(ln.sd)}\nresult = [${ln.out.map(f2).join(', ')}]`}</span>
+        <Tex block>{String.raw`\begin{aligned}\mathrm{LayerNorm}(v) &= \gamma \odot \frac{v - \mu}{\sigma} + \beta \\ \mu &= \tfrac{1}{d}\textstyle\sum_i v_i \\ \sigma &= \sqrt{\tfrac{1}{d}\textstyle\sum_i (v_i-\mu)^2 + \epsilon}\end{aligned}`}</Tex>
+        <Tex block>{String.raw`\begin{aligned}v_{\text{it}} &= [${X[IT].map(f2).join(',\ ')}] \\ \mu &= ${f2(ln.mu)},\quad \sigma = ${f2(ln.sd)}\end{aligned}`}</Tex>
+        <Tex block>{String.raw`\begin{aligned}&\mathrm{LayerNorm}(v_{\text{it}}) \\ &= [${ln.out.map(f2).join(',\ ')}]\end{aligned}`}</Tex>
         <ol className="lsn-steps">
           <li>Compute the mean of the token's numbers and subtract it.</li>
           <li>Compute their standard deviation and divide by it.</li>
@@ -65,7 +107,8 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Attention produces an update for "it": what it learned from the other words. Instead of replacing the vector with this update, the block <b>adds</b> the two:</p>
-        <span className="lsn-formula">{`h = x + Attention(LayerNorm(x))\n  = [${X[IT].map(f2).join(', ')}] + [${B.att[IT].map(f2).join(', ')}]\n  = [${B.h[IT].map(f2).join(', ')}]`}</span>
+        <Tex block>{String.raw`h = x + \mathrm{Attention}\big(\mathrm{LayerNorm}(x)\big)`}</Tex>
+        <Tex block>{String.raw`\begin{aligned}h_{\text{it}} &= [${X[IT].map(f2).join(',\ ')}] \\ &+ [${B.att[IT].map(f2).join(',\ ')}] \\ &= [${B.h[IT].map(f2).join(',\ ')}]\end{aligned}`}</Tex>
         <p>Attention's output has only 3 numbers per head, so a matrix Wo projects it back to 4 numbers before the add. A real model with many heads concatenates them all, and Wo maps them back to d_model.</p>
         <p>Think of the residual path as a highway running straight up through the model. Every sublayer reads from the highway and writes a correction back onto it. That is why this vector is often called the <b>residual stream</b>.</p>
       </>
@@ -94,7 +137,8 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>After the second LayerNorm, each token goes through a small two-layer network:</p>
-        <span className="lsn-formula">{'FFN(x) = GELU(x · W1 + b1) · W2 + b2\n(1×4)·(4×16) → 16 numbers → GELU → (1×16)·(16×4) → 4 numbers'}</span>
+        <Tex block>{String.raw`\mathrm{FFN}(x) = \mathrm{GELU}(x\,W_1 + b_1)\,W_2 + b_2`}</Tex>
+        <Tex block>{String.raw`\begin{aligned}&\underbrace{x}_{1\times 4}\,\underbrace{W_1}_{4\times 16} \to 16 \text{ numbers} \\ &\xrightarrow{\ \mathrm{GELU}\ }\ \underbrace{(\cdot)}_{1\times 16}\,\underbrace{W_2}_{16\times 4} \to 4 \text{ numbers}\end{aligned}`}</Tex>
         <ol className="lsn-steps">
           <li><b>Expand:</b> multiply by W1 to get 4× more numbers (here 4 → 16; in GPT-3, 12,288 → 49,152).</li>
           <li><b>Activate:</b> GELU (or ReLU) keeps positive values and squashes negative ones to near 0, so only some neurons fire. Switch the activation to compare.</li>
@@ -138,10 +182,11 @@ const STEPS: LessonStep[] = [
       <>
         <p>With model width d (d_model), one block holds about 12·d² weights:</p>
         <ul className="lsn-defs">
-          <li style={def('#f59e0b')}><b>Attention: 4·d²</b>Wq, Wk, Wv and Wo, each d × d (all heads together).</li>
-          <li style={def('#8b5cf6')}><b>FFN: 8·d²</b>W1 is d × 4d and W2 is 4d × d.</li>
+          <li style={def('#f59e0b')}><b>Attention: <Tex>{'4d^2'}</Tex></b><Tex>{'W_Q, W_K, W_V, W_O'}</Tex>, each <Tex>{'d \\times d'}</Tex> (all heads together).</li>
+          <li style={def('#8b5cf6')}><b>Feed-forward: <Tex>{'8d^2'}</Tex></b><Tex>{'W_1'}</Tex> is <Tex>{'d \\times 4d'}</Tex> and <Tex>{'W_2'}</Tex> is <Tex>{'4d \\times d'}</Tex>.</li>
         </ul>
-        <span className="lsn-formula">{'total ≈ 12 · d² · (number of blocks) + vocab · d\nLlama-2 7B: 12 · 4096² · 32 ≈ 6.4 B  (+ embeddings, real total 6.7 B)'}</span>
+        <Tex block>{String.raw`\text{params} \approx 12\,d^2 \cdot N_{\text{blocks}} + V\cdot d`}</Tex>
+        <Tex block>{String.raw`\begin{aligned}\text{Llama-2 7B: } &12 \cdot 4096^2 \cdot 32 \approx 6.4\,\text{B} \\ &+\ \text{embeddings} \Rightarrow 6.7\,\text{B}\end{aligned}`}</Tex>
         <p>Switch models and see how the counts and the attention/FFN split change. LayerNorm and bias parameters are tiny in comparison.</p>
       </>
     ),

@@ -7,9 +7,9 @@ import { Line, RoundedBox } from '@react-three/drei';
 import { useMemo, useState, type JSX } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { Halo, PulseRing } from '../fx';
+import { PulseRing } from '../fx';
 import { gaussFn, rng } from '../mech';
-import { IT, TOKENS, X, matmul, softmax, WQ, WK, WV } from './SelfAttentionScenes';
+import { IT, Mat, TOKENS, X, matmul, softmax, WQ, WK, WV } from './SelfAttentionScenes';
 
 /* ---------- the numbers ---------- */
 const D = 4, H = 16;
@@ -46,12 +46,11 @@ const xIt = X[IT];
 const f2 = (v: number) => v.toFixed(2);
 
 /* ---------- vector as 4 bars ---------- */
-function Vec({ v, position, title, color = '#2563eb', scale = 0.55, sub, glow = 0 }: { v: number[]; position: Vec3; title?: string; color?: string; scale?: number; sub?: string; glow?: number }) {
+function Vec({ v, position, title, color = '#2563eb', scale = 0.55, sub }: { v: number[]; position: Vec3; title?: string; color?: string; scale?: number; sub?: string; glow?: number }) {
   const neg = Math.min(1.6, Math.max(0, ...v.map((x) => (x < 0 ? -x * scale : 0))));
   const ty = -Math.max(0.55, neg + 0.42);
   return (
     <group position={position}>
-      {glow > 0 && <Halo position={[0, 0, -0.3]} size={2} color={color} strength={glow} />}
       <Line points={[[-0.55, 0, 0], [0.55, 0, 0]]} color="#94a3b8" lineWidth={1.4} />
       {v.map((x, i) => {
         const h = Math.max(0.01, Math.min(1.6, Math.abs(x) * scale));
@@ -105,12 +104,11 @@ const DEC_ONLY: Part[] = [
 ];
 function Box({ p, on, dim }: { p: Part; on: boolean; dim: boolean }) {
   return (
-    <group position={[p.x, p.y, 0]}>
-      {on && <Halo position={[0, 0, -0.25]} size={p.w + 1.0} color={p.edge} strength={0.9} />}
+    <group position={[p.x, p.y, on ? 0.18 : 0]} scale={on ? 1.05 : 1}>
       <RoundedBox args={[p.w, p.h, 0.4]} radius={0.06} smoothness={4}>
-        <meshPhysicalMaterial color={p.col} clearcoat={1} roughness={0.35} transparent opacity={dim ? 0.3 : 1} emissive={on ? p.edge : '#000000'} emissiveIntensity={on ? 0.22 : 0} />
+        <meshPhysicalMaterial color={p.col} clearcoat={1} roughness={0.35} transparent opacity={dim ? 0.3 : 1} />
       </RoundedBox>
-      <Line points={[[-p.w / 2, -p.h / 2, 0.21], [p.w / 2, -p.h / 2, 0.21], [p.w / 2, p.h / 2, 0.21], [-p.w / 2, p.h / 2, 0.21], [-p.w / 2, -p.h / 2, 0.21]]} color={p.edge} lineWidth={on ? 2.8 : 1.5} transparent opacity={dim ? 0.3 : 1} />
+      <Line points={[[-p.w / 2, -p.h / 2, 0.21], [p.w / 2, -p.h / 2, 0.21], [p.w / 2, p.h / 2, 0.21], [-p.w / 2, p.h / 2, 0.21], [-p.w / 2, -p.h / 2, 0.21]]} color={p.edge} lineWidth={on ? 5 : 1.5} transparent opacity={dim ? 0.3 : 1} />
       <Label position={[0, 0, 0.25]} size={Math.max(0.12, Math.min(0.16, p.h * 0.52))} color={dim ? '#94a3b8' : '#0f172a'}>{p.name}</Label>
     </group>
   );
@@ -143,12 +141,12 @@ function Wires({ parts, from, on, res }: { parts: Part[]; from: number; on: (id:
   });
   return <group>{out}</group>;
 }
-function Cubes({ words, x, y, on }: { words: string[]; x: number; y: number; on: boolean }) {
+function Cubes({ words, x, y }: { words: string[]; x: number; y: number; on?: boolean }) {
   return (
     <group>
       {words.map((w, i) => (
         <group key={w + i} position={[x + (i - (words.length - 1) / 2) * 0.62, y, 0]}>
-          <RoundedBox args={[0.52, 0.34, 0.45]} radius={0.05}><meshPhysicalMaterial color={CUBE_COLS[i % 4]} clearcoat={1} roughness={0.3} emissive={on ? '#f59e0b' : '#000'} emissiveIntensity={on ? 0.3 : 0} /></RoundedBox>
+          <RoundedBox args={[0.52, 0.34, 0.45]} radius={0.05}><meshPhysicalMaterial color={CUBE_COLS[i % 4]} clearcoat={1} roughness={0.3} /></RoundedBox>
           <Label position={[0, 0, 0.26]} size={0.13} color="#0f172a">{w}</Label>
         </group>
       ))}
@@ -263,37 +261,40 @@ export function ArchMovie() {
   );
 }
 
-/* ---------- 1b. one token climbing a block, with its numbers ---------- */
-const STAGES = [
-  { name: 'input x', col: '#64748b' },
-  { name: 'LayerNorm', col: '#0ea5e9' },
-  { name: 'Self-attention', col: '#f59e0b' },
-  { name: '+ (residual)', col: '#16a34a' },
-  { name: 'LayerNorm', col: '#0ea5e9' },
-  { name: 'Feed-forward (4→16→4)', col: '#8b5cf6' },
-  { name: '+ (residual)', col: '#16a34a' },
+/* ---------- 1b. one token climbing a (pre-LN) block, with its numbers ---------- */
+const TX = -2.6, TW = 2.4;
+const TOWER: Part[] = [
+  P('t-x', 'input x', TX, -1.95, TW, 0.3, ['#f1f5f9', '#475569'], 'the vector for "it" entering the block', 'in'),
+  P('t-ln1', 'LayerNorm', TX, -1.32, TW, 0.26, C_AN, 'rescale to mean 0, spread 1', 'an'),
+  P('t-att', 'Multi-Head Attention', TX, -0.72, TW, 0.42, C_ATT, 'read information from the other tokens', 'att'),
+  P('t-add1', 'Add  ( + )', TX, -0.12, TW, 0.26, ['#dcfce7', '#15803d'], 'add the attention output to x', 'add'),
+  P('t-ln2', 'LayerNorm', TX, 0.46, TW, 0.26, C_AN, 'rescale again', 'an'),
+  P('t-ff', 'Feed Forward', TX, 1.06, TW, 0.42, C_FF, 'expand to 16, GELU, shrink to 4', 'ff'),
+  P('t-add2', 'Add  ( + )', TX, 1.66, TW, 0.26, ['#dcfce7', '#15803d'], 'add the feed-forward output: block output', 'add'),
 ];
 const VALUES = [xIt, B.ln1[IT], B.att[IT], B.h[IT], B.ln2[IT], B.ffn[IT], B.y[IT]];
 function TowerScene() {
   const t = useSceneTime();
-  const k = Math.min(6, Math.floor(seg(t, 0.4, 9.5) * 7));
+  const k = Math.min(6, Math.floor(seg(t, 0.4, 10) * 7));
+  const cur = TOWER[k];
+  const lx = TX - TW / 2 - 0.25;
   return (
     <group>
-      {STAGES.map((s, i) => (
-        <group key={i} position={[-4.4 + i * 1.47, 1.9, 0]}>
-          <RoundedBox args={[1.38, 0.5, 0.3]} radius={0.1}><meshPhysicalMaterial color={i === k ? s.col : i < k ? '#e2e8f0' : '#f8fafc'} clearcoat={1} /></RoundedBox>
-          <Label position={[0, 0, 0.2]} size={0.13} color={i === k ? '#ffffff' : '#334155'}>{s.name}</Label>
-        </group>
-      ))}
-      <Vec v={VALUES[Math.max(0, k - 1)]} position={[-2.2, -0.3, 0]} title={k === 0 ? 'token "it" (input)' : `before: ${STAGES[k - 1].name}`} color="#94a3b8" scale={0.75} />
-      <Label position={[0, -0.3, 0]} size={0.4} color="#334155">→</Label>
-      <Vec v={VALUES[k]} position={[2.2, -0.3, 0]} title={`after: ${STAGES[k].name}`} color={STAGES[k].col === '#64748b' ? '#2563eb' : STAGES[k].col} scale={0.75} glow={0.5} />
+      {TOWER.slice(1).map((p, i) => <Arrow2 key={p.id} pts={[[TX, TOWER[i].y + TOWER[i].h / 2, 0.1], [TX, p.y - p.h / 2 - 0.02, 0.1]]} on={i + 1 === k} />)}
+      <Arrow2 pts={[[TX, -1.6, 0.12], [lx, -1.6, 0.12], [lx, -0.12, 0.12], [TX - TW / 2 - 0.01, -0.12, 0.12]]} col="#16a34a" on={k === 3} />
+      <Arrow2 pts={[[TX, 0.2, 0.12], [lx - 0.12, 0.2, 0.12], [lx - 0.12, 1.66, 0.12], [TX - TW / 2 - 0.01, 1.66, 0.12]]} col="#16a34a" on={k === 6} />
+      <Label position={[lx - 0.32, 0.75, 0.1]} size={0.12} color="#15803d">residual</Label>
+      {TOWER.map((p, i) => <Box key={p.id} p={p} on={i === k} dim={false} />)}
+      <Vec v={VALUES[Math.max(0, k - 1)]} position={[0.75, -0.15, 0]} title={k === 0 ? 'enters the block' : `before ${cur.name.trim()}`} color="#64748b" scale={0.75} />
+      <Label position={[1.95, -0.15, 0]} size={0.34} color="#334155">→</Label>
+      <Vec v={VALUES[k]} position={[3.2, -0.15, 0]} title={k === 0 ? '"it": 4 numbers' : `after ${cur.name.trim()}`} color={cur.edge} scale={0.75} />
+      <Label position={[1.95, 1.95, 0]} size={0.16} color={cur.edge}>{`${cur.name.trim()}: ${cur.info}`}</Label>
     </group>
   );
 }
 export function TowerMovie() {
   return (
-    <Movie3D duration={10.5} camera={[0, 0.3, 10]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 9.5) * 7) + 1)} of 7: the 4 numbers of "it" before and after this stage. The size never changes`}>
+    <Movie3D duration={11} camera={[0, 0.2, 9.5]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 10) * 7) + 1)} of 7: the 4 numbers of "it" before and after this stage; the size never changes`}>
       <TowerScene />
     </Movie3D>
   );
@@ -610,6 +611,140 @@ export function ParamMovie() {
         </div>
       }>
       <ParamScene {...cfg} />
+    </Movie3D>
+  );
+}
+
+/* ---------- input pipeline: token ids -> embedding rows ---------- */
+export const VOCAB_IDS: [string, number][] = [['<pad>', 0], ['The', 1], ['cat', 2], ['ate', 3], ['because', 4], ['it', 5], ['was', 6], ['hungry', 7], ['dog', 8], ['mat', 9]];
+const EMB_ROWS: number[][] = [[0, 0, 0, 0], ...X, [0.95, 0.15, 0.0, 0.0], [0.2, 0.1, 0.0, 0.0]];
+function EmbedScene() {
+  const t = useSceneTime();
+  const k = Math.min(6, Math.floor(seg(t, 0.6, 7.6) * 7));
+  const cell = 0.36;
+  const ex = 0.3, ey = 0.2;
+  return (
+    <group>
+      {/* sentence tokens with their ids */}
+      {TOKENS.map((w, i) => (
+        <group key={i} position={[-4.1, 1.95 - i * 0.55, 0]}>
+          <RoundedBox args={[1.05, 0.38, 0.2]} radius={0.06}><meshPhysicalMaterial color={i === k ? '#fde68a' : '#f8fafc'} clearcoat={0.6} /></RoundedBox>
+          <Line points={[[-0.525, -0.19, 0.11], [0.525, -0.19, 0.11], [0.525, 0.19, 0.11], [-0.525, 0.19, 0.11], [-0.525, -0.19, 0.11]]} color={i === k ? '#b45309' : '#94a3b8'} lineWidth={i === k ? 3 : 1.2} />
+          <Label position={[0, 0, 0.14]} size={0.15} color="#0f172a">{w}</Label>
+          <Label position={[0.85, 0, 0]} size={0.14} color="#b45309">{`id ${i + 1}`}</Label>
+        </group>
+      ))}
+      {/* embedding table E: one row per vocabulary id */}
+      <Label position={[ex, ey + 2.1, 0]} size={0.16} color="#334155">embedding table E (10 × 4, learned)</Label>
+      {EMB_ROWS.map((row, r) => row.map((v, c) => {
+        const hl = r === k + 1;
+        return (
+          <group key={`${r}-${c}`} position={[ex + (c - 1.5) * cell, ey + 1.6 - r * cell, 0]}>
+            <mesh><boxGeometry args={[cell * 0.94, cell * 0.94, 0.08]} /><meshStandardMaterial color={hl ? '#fbcfe8' : '#ffffff'} /></mesh>
+            <Line points={[[-cell * 0.47, -cell * 0.47, 0.05], [cell * 0.47, -cell * 0.47, 0.05], [cell * 0.47, cell * 0.47, 0.05], [-cell * 0.47, cell * 0.47, 0.05], [-cell * 0.47, -cell * 0.47, 0.05]]} color={hl ? '#be185d' : '#cbd5e1'} lineWidth={hl ? 2 : 1} />
+            <Label position={[0, 0, 0.07]} size={0.11} color="#0f172a">{v.toFixed(2)}</Label>
+          </group>
+        );
+      }))}
+      {EMB_ROWS.map((_, r) => <Label key={`r${r}`} position={[ex - 2 * cell - 0.12, ey + 1.6 - r * cell, 0]} size={0.11} color={r === k + 1 ? '#be185d' : '#64748b'} anchorX="right">{`${r} ${VOCAB_IDS[r][0]}`}</Label>)}
+      <Arrow2 pts={[[-3.15, 1.95 - k * 0.55, 0.1], [ex - 2 * cell - 0.75, ey + 1.6 - (k + 1) * cell, 0.1]]} on />
+      {/* gathered rows = X */}
+      <Mat data={X.slice(0, k + 1)} x={3.6} y={1.6 - (k * 0.3) / 2} cell={0.3} title={`X (${k + 1} × 4)`} shape={false} rowLabels={TOKENS.slice(0, k + 1)} cells={[0, 1, 2, 3].map((c) => ({ r: k, c, color: '#fbcfe8' }))} />
+    </group>
+  );
+}
+export function EmbedMovie() {
+  return (
+    <Movie3D duration={8.4} camera={[0, 0.2, 9.6]} caption={(t) => { const k = Math.min(6, Math.floor(seg(t, 0.6, 7.6) * 7)); return `"${TOKENS[k]}" has id ${k + 1}: take row ${k + 1} of the embedding table`; }}>
+      <EmbedScene />
+    </Movie3D>
+  );
+}
+
+/* ---------- positional encoding ---------- */
+const D_PE = 4;
+export const PE: number[][] = Array.from({ length: 7 }, (_, pos) => Array.from({ length: D_PE }, (_, i) => {
+  const k = Math.floor(i / 2), w = 1 / Math.pow(10000, (2 * k) / D_PE);
+  return i % 2 === 0 ? Math.sin(pos * w) : Math.cos(pos * w);
+}));
+export const XPE = X.map((r, i) => r.map((v, d) => v + PE[i][d]));
+function PosScene({ view }: { view: 'waves' | 'add' | 'why' }) {
+  const t = useSceneTime();
+  if (view === 'why') {
+    const a = ['dog', 'bites', 'man'], b = ['man', 'bites', 'dog'];
+    return (
+      <group>
+        {[a, b].map((s, si) => (
+          <group key={si} position={[-2.6, 1.3 - si * 1.6, 0]}>
+            {s.map((w, i) => (
+              <group key={i} position={[i * 1.15, 0, 0]}>
+                <RoundedBox args={[1.0, 0.42, 0.2]} radius={0.07}><meshPhysicalMaterial color="#f8fafc" clearcoat={0.6} /></RoundedBox>
+                <Label position={[0, 0, 0.14]} size={0.16} color="#0f172a">{w}</Label>
+              </group>
+            ))}
+            <Label position={[3.4, 0, 0]} size={0.15} color={si === 0 ? '#15803d' : '#b91c1c'} anchorX="left">{si === 0 ? 'the dog does the biting' : 'the man does the biting'}</Label>
+          </group>
+        ))}
+        <Label position={[0, -1.75, 0]} size={0.17} color="#334155">without positions, attention sees the same 3 vectors in both: it cannot tell who bit whom</Label>
+        <Label position={[0, -2.1, 0]} size={0.15} color="#475569">(shuffle the input and each output just moves with it: attention ignores order)</Label>
+      </group>
+    );
+  }
+  if (view === 'add') {
+    return (
+      <group>
+        <Mat data={X} x={-3.3} y={0.25} cell={0.36} title="token embeddings X" shape={false} rowLabels={TOKENS} />
+        <Label position={[-2.0, 0.25, 0]} size={0.32} color="#334155">+</Label>
+        <Mat data={PE} x={-0.6} y={0.25} cell={0.36} title="position vectors PE" shape={false} rowLabels={TOKENS.map((_, i) => `pos ${i}`)} />
+        <Label position={[0.7, 0.25, 0]} size={0.32} color="#334155">=</Label>
+        <Mat data={XPE} x={2.6} y={0.25} cell={0.36} title="input to block 1" shape={false} rowLabels={TOKENS} cells={[0, 1, 2, 3].map((c) => ({ r: IT, c, color: '#fbcfe8' }))} />
+        <Label position={[0, -1.85, 0]} size={0.15} color="#475569">{`"it" at position 4: [${X[IT].map(f2).join(', ')}] + [${PE[IT].map(f2).join(', ')}] = [${XPE[IT].map(f2).join(', ')}]`}</Label>
+      </group>
+    );
+  }
+  const g = ease(seg(t, 0.2, 2.2));
+  const waves = [0, 1, 2, 3].map((i) => {
+    const k = Math.floor(i / 2), w = 1 / Math.pow(10000, (2 * k) / D_PE);
+    return { i, w, cos: i % 2 === 1 };
+  });
+  const cols = ['#2563eb', '#0ea5e9', '#c2410c', '#f59e0b'];
+  return (
+    <group>
+      {waves.map(({ i, w, cos }) => {
+        const y0 = 1.6 - i * 1.0;
+        const pts: Vec3[] = Array.from({ length: 121 }, (_, j) => { const pos = (j / 120) * 6 * g; return [-3.8 + pos * 1.05, y0 + 0.32 * (cos ? Math.cos(pos * w) : Math.sin(pos * w)), 0] as Vec3; });
+        return (
+          <group key={i}>
+            <Line points={[[-3.8, y0, 0], [2.6, y0, 0]]} color="#e2e8f0" lineWidth={1} />
+            <Line points={pts} color={cols[i]} lineWidth={2.4} />
+            <Label position={[-4.0, y0, 0]} size={0.13} color={cols[i]} anchorX="right">{`dim ${i}: ${cos ? 'cos' : 'sin'}`}</Label>
+            {g > 0.95 && Array.from({ length: 7 }, (_, pos) => (
+              <mesh key={pos} position={[-3.8 + pos * 1.05, y0 + 0.32 * PE[pos][i], 0.05]}><sphereGeometry args={[0.06, 14, 14]} /><meshBasicMaterial color={pos === IT ? '#be185d' : cols[i]} /></mesh>
+            ))}
+          </group>
+        );
+      })}
+      {Array.from({ length: 7 }, (_, pos) => <Label key={pos} position={[-3.8 + pos * 1.05, -2.15, 0]} size={0.13} color={pos === IT ? '#be185d' : '#475569'}>{`pos ${pos}`}</Label>)}
+      <Label position={[3.9, 1.0, 0]} size={0.15} color="#334155">each position reads one</Label>
+      <Label position={[3.9, 0.72, 0]} size={0.15} color="#334155">value from every wave</Label>
+      <Label position={[3.9, 0.3, 0]} size={0.14} color="#be185d">{`pos 4 → [${PE[IT].map(f2).join(', ')}]`}</Label>
+      <Label position={[3.9, -0.15, 0]} size={0.13} color="#475569">fast waves tell near positions</Label>
+      <Label position={[3.9, -0.4, 0]} size={0.13} color="#475569">apart, slow waves far ones</Label>
+    </group>
+  );
+}
+export function PosMovie() {
+  const [view, setView] = useState<'why' | 'waves' | 'add'>('why');
+  return (
+    <Movie3D key={view} duration={3} camera={[0, 0.2, 9.6]} caption={() => (view === 'why' ? 'Attention by itself has no idea of word order' : view === 'waves' ? 'Sinusoidal encoding: position p, dimension i reads sin or cos of p at a different frequency' : 'The position vector is ADDED to each token embedding before the first block')}
+      controls={
+        <div className="lsn-pills" role="group" aria-label="Positional encoding view">
+          <button type="button" aria-pressed={view === 'why'} onClick={() => setView('why')}>1. Why it is needed</button>
+          <button type="button" aria-pressed={view === 'waves'} onClick={() => setView('waves')}>2. The sine waves</button>
+          <button type="button" aria-pressed={view === 'add'} onClick={() => setView('add')}>3. Add to embeddings</button>
+        </div>
+      }>
+      <PosScene view={view} />
     </Movie3D>
   );
 }
