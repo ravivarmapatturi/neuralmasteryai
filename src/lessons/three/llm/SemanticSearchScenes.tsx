@@ -57,21 +57,21 @@ const TOPIC_COL = (v: number[]) => (v[0] >= v[1] && v[0] >= v[2] ? ['#fde68a', '
 
 /* ---------- ranked result list ---------- */
 function Results({ scores, x, title, top = 5, fmt = f2, hl = -1, col = '#7c3aed' }: { scores: number[]; x: number; title: string; top?: number; fmt?: (v: number) => string; hl?: number; col?: string }) {
-  const order = rank(scores).slice(0, top);
+  const order = scores.every((v) => v === 0) ? [] : rank(scores).slice(0, top);
   const mx = Math.max(...scores, 1e-9);
   return (
     <group position={[x, 1.75, 0]}>
       <Label position={[0, 0.45, 0]} size={0.16} color="#334155">{title}</Label>
       {order.map((d, r) => (
         <group key={d} position={[0, -r * 0.6, 0]}>
-          <RoundedBox args={[3.9, 0.48, 0.1]} radius={0.06}><meshStandardMaterial color={d === hl ? '#fef3c7' : '#ffffff'} /></RoundedBox>
-          <Line points={[[-1.95, -0.24, 0.06], [1.95, -0.24, 0.06], [1.95, 0.24, 0.06], [-1.95, 0.24, 0.06], [-1.95, -0.24, 0.06]]} color={d === hl ? '#b45309' : '#cbd5e1'} lineWidth={d === hl ? 2.4 : 1} />
-          <mesh position={[-1.9 + (scores[d] / mx) * 0.55, -0.15, 0.07]}><boxGeometry args={[Math.max(0.01, (scores[d] / mx) * 1.1), 0.06, 0.02]} /><meshBasicMaterial color={col} /></mesh>
-          <Label position={[-1.85, 0.06, 0.08]} size={0.11} color="#0f172a" anchorX="left">{`${r + 1}. ${DOCS[d].id}  ${DOCS[d].text.slice(0, 38)}`}</Label>
-          <Label position={[1.85, -0.12, 0.08]} size={0.11} color={col} anchorX="right">{fmt(scores[d])}</Label>
+          <RoundedBox args={[4.4, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={d === hl ? '#fef3c7' : '#ffffff'} /></RoundedBox>
+          <Line points={[[-2.2, -0.25, 0.06], [2.2, -0.25, 0.06], [2.2, 0.25, 0.06], [-2.2, 0.25, 0.06], [-2.2, -0.25, 0.06]]} color={d === hl ? '#b45309' : '#cbd5e1'} lineWidth={d === hl ? 2.4 : 1} />
+          <mesh position={[-2.15 + (scores[d] / mx) * 0.55, -0.17, 0.07]}><boxGeometry args={[Math.max(0.01, (scores[d] / mx) * 1.1), 0.06, 0.02]} /><meshBasicMaterial color={col} /></mesh>
+          <Label position={[-2.1, 0.06, 0.08]} size={0.125} color="#0f172a" anchorX="left">{`${r + 1}. ${DOCS[d].id}  ${DOCS[d].text}`}</Label>
+          <Label position={[2.12, -0.12, 0.08]} size={0.12} color={col} anchorX="right">{fmt(scores[d])}</Label>
         </group>
       ))}
-      {scores.every((s) => s === 0) && <Label position={[0, -0.3, 0.1]} size={0.15} color="#b91c1c">no document shares a word with the query</Label>}
+      {scores.every((s) => s === 0) && <Label position={[0, -0.4, 0.1]} size={0.17} color="#b91c1c">0 results: no document shares a word with the query</Label>}
     </group>
   );
 }
@@ -91,7 +91,7 @@ function KeywordScene({ qi }: { qi: number }) {
   return (
     <group>
       <QueryBox q={q.text} />
-      <Results scores={s} x={-2.3} title="BM25 keyword ranking" hl={answer} col="#c2410c" />
+      <Results scores={s} x={-2.4} title="BM25 keyword ranking" hl={answer} col="#c2410c" />
       <group position={[2.6, 1.2, 0]}>
         <Label position={[0, 0.5, 0]} size={0.15} color="#334155">query words after stop-words</Label>
         <Label position={[0, 0.15, 0]} size={0.17} color="#c2410c">{tok(q.text).filter((w) => !STOP.has(w)).join(' · ')}</Label>
@@ -113,7 +113,7 @@ export function KeywordMovie() {
 }
 
 /* ---------- 2. the embedding space ---------- */
-const SP = (v: number[]): Vec3 => [-2.4 + v[0] * 2.6 - v[1] * 1.3, -1.6 + v[1] * 2.7 + v[2] * 0.6, v[2] * 2.2 - 0.6];
+const SP = (v: number[]): Vec3 => [-2.6 + v[0] * 3.1 - v[1] * 1.5, -1.7 + v[1] * 3.2 + v[2] * 0.7, v[2] * 2.6 - 0.7];
 function SpaceScene({ qi }: { qi: number }) {
   const t = useSceneTime();
   const q = QUERIES[qi];
@@ -142,7 +142,7 @@ function SpaceScene({ qi }: { qi: number }) {
       })}
       <Arrow from={o} to={SP(q.v.map((x) => x * g))} color="#dc2626" width={3} head={0.2} />
       {g > 0.9 && top.map((i) => <Line key={i} points={[SP(q.v), SP(DOCS[i].v)]} color="#dc2626" lineWidth={1.2} dashed dashSize={0.06} gapSize={0.05} />)}
-      <Results scores={s} x={2.7} title="cosine similarity to the query" top={4} hl={top[0]} />
+      <Results scores={s} x={2.75} title="cosine similarity to the query" top={4} hl={top[0]} />
     </group>
   );
 }
