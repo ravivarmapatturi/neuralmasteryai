@@ -682,7 +682,7 @@ function BagOfWordsScene({ mode }: { mode: BowMode }) {
       <Label position={[2.45, 1.72, 0]} size={0.17} color="#b91c1c">
         {`cos(vA, vB) = ${f2(sim)}  ·  distance = ${f2(d)}`}
       </Label>
-      <Label position={[0, -2.08, 0]} size={0.15} color="#334155">
+      <Label position={[0, -2.38, 0]} size={0.15} color="#334155">
         Bag-of-words sums counts across the vocabulary, erasing word order completely
       </Label>
     </group>
@@ -957,7 +957,7 @@ function RnnScene({ gap, gain }: { gap: number; gain: number }) {
       <Curve f={DECAY_PLOT} fn={(x) => Math.pow(gain, x)} color="#dc2626" width={3} />
       <Ball position={[DECAY_PLOT.ox + gap * DECAY_PLOT.sx, DECAY_PLOT.oy + sim.gk * DECAY_PLOT.sy, 0.1]} r={0.11} color="#dc2626" glow={0.7} />
 
-      <Label position={[2.45, 0.25, 0]} size={0.17} color={sim.gk < 0.08 ? '#dc2626' : '#1e293b'}>
+      <Label position={[2.45, 0.58, 0]} size={0.17} color={sim.gk < 0.08 ? '#dc2626' : '#1e293b'}>
         {`g^${gap} = ${f3(sim.gk)}  ·  ||Δh|| = ${f3(sim.diff)}`}
       </Label>
       <Label position={[2.45, -0.06, 0]} size={0.15} color="#475569">

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
 import {
   A_FULL, A_UNTRAINED, CostMovie, DotMovie, IT, K, LookupMovie, MaskMovie, MixMovie, OUT, PipelineMovie, ProblemMovie, Q, QkvMovie, ScaleMovie, SCALED, ScoreGridMovie, SoftmaxMovie, V,
 } from '../three/llm/SelfAttentionScenes';
@@ -45,7 +46,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Q, K and V are not given. They are computed from the token vectors with three weight matrices that the model learns during training:</p>
-        <span className="lsn-formula">{'Q = X × Wq      K = X × Wk      V = X × Wv\n(7×4) × (4×3) = (7×3)'}</span>
+        <Tex block>{String.raw`Q = XW_Q,\quad K = XW_K,\quad V = XW_V \qquad \underbrace{X}_{7\times 4}\,\underbrace{W}_{4\times 3} = \underbrace{Q}_{7\times 3}`}</Tex>
         <p>Each number in the result is one row of X multiplied by one column of the weight matrix, then added up. The animation computes the "it" row one number at a time and shows the arithmetic on the right.</p>
         <p>Switch between Queries, Keys and Values. The same token vector produces three different vectors because the three weight matrices are different. That is what lets one token ask for one thing (its query) while advertising another (its key).</p>
       </>
@@ -75,7 +76,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Every token has a query, and every query needs a score against every key. Doing them one at a time would be slow. Instead we transpose the whole key matrix K (7×3) into Kᵗ (3×7), so each token's key becomes a column, and multiply:</p>
-        <span className="lsn-formula">{'S = Q × Kᵗ      (7×3) × (3×7) = (7×7)'}</span>
+        <Tex block>{String.raw`S = QK^{\top} \qquad \underbrace{Q}_{7\times 3}\,\underbrace{K^{\top}}_{3\times 7} = \underbrace{S}_{7\times 7}`}</Tex>
         <p>Cell (row i, column j) is the score of query i against key j: exactly the dot product from the last step. The animation fills the grid one cell at a time and shows the sum on the right. The highlighted row of Q and the highlighted column of Kᵗ are the two vectors being multiplied.</p>
         <p>Row "it" of the grid holds the scores of "it" against all 7 tokens.</p>
       </>
@@ -138,7 +139,7 @@ const STEPS: LessonStep[] = [
           <li><b>A = softmax(each row)</b>: every token's weights (each row adds up to 1).</li>
           <li><b>Output = A × V</b> (7×7 × 7×3 = 7×3): one new vector per token.</li>
         </ol>
-        <span className="lsn-formula">{'Attention(Q, K, V) = softmax(Q·Kᵗ ÷ √d_k) · V'}</span>
+        <Tex block>{String.raw`\mathrm{Attention}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V`}</Tex>
         <p>Two matrix multiplications and a softmax, with no loop over the words. GPUs are built for exactly this, which is why transformers train so much faster than RNNs, which must read one word after another.</p>
       </>
     ),

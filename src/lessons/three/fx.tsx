@@ -44,10 +44,12 @@ function useGlowTexture() {
   }, []);
 }
 
-/** Soft coloured light bloom behind an object; strength 0..1. */
+const HALO_OFF = true;
+/** Soft coloured light bloom behind an object; strength 0..1. (Disabled site-wide.) */
 export function Halo({ position = [0, 0, -0.3], size = 2, color, strength = 1 }: { position?: V3; size?: number; color: string; strength?: number }) {
   const tex = useGlowTexture();
-  if (strength <= 0.01) return null;
+  // owner review 2026-12-05: no coloured glow behind objects on the white stage; highlight with borders instead
+  if (strength <= 0.01 || HALO_OFF) return null;
   return (
     <mesh position={position} renderOrder={-1}>
       <planeGeometry args={[size, size]} />

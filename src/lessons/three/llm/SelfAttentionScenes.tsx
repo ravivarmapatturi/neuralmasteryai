@@ -237,7 +237,7 @@ function QkvScene({ which }: { which: 'Q' | 'K' | 'V' }) {
       <Op position={[-2.35, 0.35, 0]} text="×" />
       <Mat data={W} x={-1.2} y={0.35} cell={0.42} title={`W${which.toLowerCase()}`} hlCol={col} />
       <Op position={[-0.05, 0.35, 0]} text="=" />
-      <Mat data={Rm} x={1.2} y={0.35} cell={0.42} title={which} rowLabels={TOKENS} fill={fill} cells={[{ r: IT, c: col, color: '#fde68a' }]} />
+      <Mat data={Rm} x={1.75} y={0.35} cell={0.42} title={which} rowLabels={TOKENS} fill={fill} cells={[{ r: IT, c: col, color: '#fde68a' }]} />
       <Panel position={[3.9, 1.2, 0]} lines={[
         [`${which}[it, ${col + 1}] =`, '#334155', 0.17],
         [`row "it" of X · column ${col + 1} of W${which.toLowerCase()}`, '#64748b', 0.14],

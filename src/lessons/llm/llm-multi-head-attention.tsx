@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
 import { CONCAT, ConcatMovie, GridsMovie, H1, H2, HeadMovie, KvMovie, MHA, ONE, OneHeadMovie, SizesMovie, SplitMovie } from '../three/llm/MultiHeadScenes';
 import { IT } from '../three/llm/SelfAttentionScenes';
 
@@ -27,7 +28,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Multi-head attention runs several smaller attention operations side by side. The model width d_model is divided equally:</p>
-        <span className="lsn-formula">{'d_model = h × d_head\n4 = 2 heads × 2 dims      (real models: 4096 = 32 × 128)'}</span>
+        <Tex block>{String.raw`d_{\text{model}} = h \times d_{\text{head}} \qquad 4 = 2 \times 2 \qquad (\text{real: } 4096 = 32 \times 128)`}</Tex>
         <ul className="lsn-defs">
           <li style={def('#334155')}><b>Head</b>One complete attention computation (project, score, softmax, mix) with its own learned Wq, Wk and Wv.</li>
           <li style={def('#334155')}><b>d_head</b>The width each head works in. Each head's Wq, Wk and Wv are d_model × d_head (here 4 × 2).</li>
@@ -70,7 +71,7 @@ const STEPS: LessonStep[] = [
           <li>{`Concatenate the head outputs side by side: [${H1.O[IT].map(f2).join(', ')}] and [${H2.O[IT].map(f2).join(', ')}] become [${CONCAT[IT].map(f2).join(', ')}].`}</li>
           <li>{`Multiply by the learned output matrix Wo (d_model × d_model) so information from different heads can combine: result [${MHA[IT].map(f2).join(', ')}].`}</li>
         </ol>
-        <span className="lsn-formula">{'MultiHead(X) = Concat(head₁, …, head_h) · Wo\nhead_i = softmax(X·Wq_i · (X·Wk_i)ᵀ / √d_head) · X·Wv_i'}</span>
+        <Tex block>{String.raw`\begin{aligned}\mathrm{MultiHead}(X) &= \mathrm{Concat}(\text{head}_1,\dots,\text{head}_h)\,W_O \\ \text{head}_i &= \mathrm{softmax}\!\left(\frac{(XW_Q^{(i)})(XW_K^{(i)})^{\top}}{\sqrt{d_{\text{head}}}}\right) XW_V^{(i)}\end{aligned}`}</Tex>
         <p>The result has the same width as the input, so it can be added to the residual stream exactly as in the transformer block.</p>
       </>
     ),

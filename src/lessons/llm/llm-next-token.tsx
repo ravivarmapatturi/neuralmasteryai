@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
 import { AVG, GRAD, GradMovie, LOSS0, LogitMovie, LossMovie, P0, ProbMovie, SentMovie, TARGET, train, TrainMovie, VOCAB, Z0 } from '../three/llm/NextTokenScenes';
 
 const f2 = (v: number) => v.toFixed(2);
@@ -27,7 +28,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Logits can be any size or sign. Softmax (exponentiate each, divide by the total) turns them into a probability distribution over the next word:</p>
-        <span className="lsn-formula">{'p_j = e^logit_j / Σ_k e^logit_k'}</span>
+        <Tex block>{String.raw`p_j = \frac{e^{z_j}}{\sum_k e^{z_k}}`}</Tex>
         <p>{`The model currently gives "mat" a probability of ${f2(P0[TARGET])}. Its top guesses are ${[...VOCAB.map((w, j) => [w, P0[j]] as const)].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, p]) => `${w} ${f2(p)}`).join(', ')}.`}</p>
         <p>At generation time this distribution is what you sample from (next lessons). During training, we compare it with the word that really came next.</p>
       </>
@@ -40,7 +41,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>In the training text the next word really is "mat". The loss looks only at the probability the model gave to that correct word:</p>
-        <span className="lsn-formula">{`loss = −ln p(correct word)\n     = −ln ${f2(P0[TARGET])} = ${f2(LOSS0)}`}</span>
+        <Tex block>{String.raw`\mathcal{L} = -\ln p(\text{correct}) = -\ln ${f2(P0[TARGET])} = ${f2(LOSS0)}`}</Tex>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>p near 1</b>Loss near 0: confident and right.</li>
           <li style={def('#f59e0b')}><b>p = 0.5</b>Loss 0.69.</li>
@@ -57,7 +58,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>To learn, the model needs to know how to change each logit to reduce the loss. Softmax followed by cross-entropy has a remarkably simple gradient:</p>
-        <span className="lsn-formula">{`∂loss/∂logit_j = p_j − y_j\ny_j = 1 for the correct word, 0 for all others\nmat: ${f2(P0[TARGET])} − 1 = ${f2(GRAD[TARGET])}`}</span>
+        <Tex block>{String.raw`\begin{aligned}\frac{\partial \mathcal{L}}{\partial z_j} &= p_j - y_j \qquad (y_j = 1 \text{ for the correct word, else } 0) \\ \text{mat: } & ${f2(P0[TARGET])} - 1 = ${f2(GRAD[TARGET])}\end{aligned}`}</Tex>
         <p>A negative gradient means "increase this logit", so "mat" is pushed up. Every other word gets a positive gradient equal to its own probability, so it is pushed down, most strongly for the words the model wrongly liked. Backpropagation then carries this signal from the logits back through W, the transformer blocks and the embeddings.</p>
       </>
     ),
@@ -81,7 +82,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Every position in every training sequence predicts its next token, so the training loss is the average of −ln p over all positions. Here the bars show example probabilities a small model gave to each correct next word in "the cat sat on the mat".</p>
-        <span className="lsn-formula">{`average loss = ${f2(AVG)}\nperplexity   = e^${f2(AVG)} = ${f2(Math.exp(AVG))}`}</span>
+        <Tex block>{String.raw`\bar{\mathcal{L}} = ${f2(AVG)}, \qquad \text{perplexity} = e^{\bar{\mathcal{L}}} = e^{${f2(AVG)}} = ${f2(Math.exp(AVG))}`}</Tex>
         <p><b>Perplexity</b> turns the loss into an intuitive number: the model is as uncertain as if it were choosing uniformly among about {Math.round(Math.exp(AVG))} words at each step. Lower is better. A perfect model has perplexity 1.</p>
       </>
     ),
