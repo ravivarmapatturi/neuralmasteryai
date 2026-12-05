@@ -256,7 +256,7 @@ export function ArchMovie() {
           </div>
         </div>
       }>
-      <group scale={0.9} position={[0, -0.18, 0]}><ArchScene mode={mode} focus={focus} /></group>
+      <group scale={0.86} position={[0, -0.34, 0]}><ArchScene mode={mode} focus={focus} /></group>
     </Movie3D>
   );
 }

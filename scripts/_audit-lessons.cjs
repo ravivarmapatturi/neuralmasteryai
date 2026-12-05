@@ -48,6 +48,15 @@ const MEASURE = () => {
     if (x1 - x0 < 2 || y1 - y0 < 2) return;
     boxes.push({ t: String(o.text).slice(0, 40), x0, y0, x1, y1 });
   });
+  // crisp HTML labels (drei Html): measure their DOM boxes directly
+  const host = canvas.closest('.m3d-canvas');
+  for (const el of host ? host.querySelectorAll('.m3d-label') : []) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    const cs = getComputedStyle(el.parentElement || el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    boxes.push({ t: (el.textContent || '').slice(0, 40), x0: r.left - cr.left, y0: r.top - cr.top, x1: r.right - cr.left, y1: r.bottom - cr.top });
+  }
   const issues = [];
   const inter = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
   const area = (a) => (a.x1 - a.x0) * (a.y1 - a.y0);
