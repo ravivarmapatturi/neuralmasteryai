@@ -1,0 +1,96 @@
+import type { CSSProperties } from 'react';
+import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
+import { BENCH, f2, FlatMovie, hnsw, PqMovie, HnswMovie, ivf, IvfMovie, N, NLIST, PQ_BENCH, QUERY, rec, TOP_IDS, TradeMovie } from '../three/llm/VectorIndexScenes';
+
+const def = (color: string) => ({ '--def': color }) as CSSProperties;
+const b = (name: string) => BENCH.find((x) => x.name === name)!;
+const iv1 = ivf(QUERY, 1), iv2 = ivf(QUERY, 2);
+const h10 = hnsw(QUERY, 10);
+// memory for a real 768-d float32 embedding vs a PQ code of 96 sub-vectors × 1 byte
+const D = 768, FULL = D * 4, M = 96;
+
+const STEPS: LessonStep[] = [
+  {
+    title: 'Nearest-neighbour search, the exact way',
+    body: (
+      <>
+        <p>After chunking and embedding, retrieval is a geometry question: which stored vectors are closest to the query vector? A <b>vector database</b> stores the vectors plus an <b>index</b>, a data structure that answers that question fast.</p>
+        <p>{`Our toy: ${N} seeded 2-D points standing in for chunk embeddings, and one query (red). The baseline is a flat index: compute the distance to every vector and keep the 10 smallest. It is exact, recall is 1.0 by definition, and it costs ${N} distance computations per query.`}</p>
+        <Tex block>{String.raw`\text{cost}_{\text{flat}} = N \cdot d \text{ multiply-adds per query}`}</Tex>
+        <p>For a few hundred thousand vectors that is fine (and on a GPU, fine for millions). Beyond that we trade exactness for speed.</p>
+      </>
+    ),
+    stage: <FlatMovie />,
+    takeaway: 'Flat search is exact and linear in N: the baseline every index is measured against.',
+  },
+  {
+    title: 'IVF: search only nearby cells',
+    body: (
+      <>
+        <p>An <b>inverted file index (IVF)</b> runs k-means once at build time. Each vector is stored in the list of its nearest centroid, so the space is cut into cells. At query time: compare the query with the centroids, then scan only the <b>nprobe</b> closest cells.</p>
+        <p>{`Here k-means made ${NLIST} cells. With nprobe = 1 the query costs ${iv1.dist} distances (${NLIST} centroids + ${iv1.scanned.length} points) and recall@10 is ${f2(rec(iv1.top))}: true neighbours sitting just across a cell border are missed. nprobe = 2 costs ${iv2.dist} and recovers ${f2(rec(iv2.top))}.`}</p>
+        <ul className="lsn-defs">
+          <li style={def('#b45309')}><b>Recall@10</b>Fraction of the true 10 nearest neighbours (from flat search) that the index returned.</li>
+          <li style={def('#1d4ed8')}><b>nprobe</b>How many cells to scan. The one knob that trades speed for recall.</li>
+        </ul>
+      </>
+    ),
+    stage: <IvfMovie />,
+    takeaway: 'IVF = k-means cells + scan nprobe of them; misses happen at cell borders.',
+  },
+  {
+    title: 'HNSW: walk a graph toward the query',
+    body: (
+      <>
+        <p><b>HNSW</b> (Hierarchical Navigable Small World, Malkov and Yashunin 2016) links each vector to a few near neighbours, in several layers. Upper layers hold few nodes and act like highways; the bottom layer holds everything.</p>
+        <p>{`Our version has 2 layers: ${TOP_IDS.length} top-layer nodes (purple) and all ${N} points below, each linked to its 5 nearest. Search starts at a fixed entry node, moves greedily to whichever neighbour is closer to the query (${h10.path.length - 1} hops here), then drops to the bottom layer and runs a beam search that keeps the ef best candidates. With ef = 10 it computed ${h10.dist} distances and found recall@10 = ${f2(rec(h10.top))}.`}</p>
+        <p>HNSW is the default in most vector databases (pgvector, Qdrant, Weaviate, Milvus, FAISS's IndexHNSW). Its cost is memory for the links and slower inserts.</p>
+      </>
+    ),
+    stage: <HnswMovie />,
+    takeaway: 'HNSW: greedy hops on sparse upper layers, beam search of width ef at the bottom.',
+  },
+  {
+    title: 'Product quantization: shrink the vectors',
+    body: (
+      <>
+        <p>Speed is one limit; memory is the other. A 768-dimensional float32 embedding takes {FULL.toLocaleString()} bytes, so 100M chunks need about {Math.round((FULL * 1e8) / 1e9)} GB of RAM.</p>
+        <p><b>Product quantization (PQ)</b> splits each vector into m sub-vectors, runs k-means in each sub-space (256 centroids = 1 byte), and stores only the centroid ids. With m = {M} a vector becomes {M} bytes, {FULL / M}× smaller. Distances are approximated with a small lookup table per query.</p>
+        <Tex block>{String.raw`\lVert q - x \rVert^2 \approx \sum_{s=1}^{m} \lVert q_s - c_s(x) \rVert^2`}</Tex>
+        <p>{`We ran it on the toy: 2 sub-vectors (x and y), 4 centroids each, so every point is a 4-bit code. Ranking by codes gives recall@10 = ${f2(PQ_BENCH.recall)} averaged over 50 queries. That is honestly poor: 4 bits cannot separate neighbours in a dense blob. Real systems use many more bits and re-rank the PQ shortlist with full vectors (IVF-PQ plus refinement).`}</p>
+      </>
+    ),
+    stage: <PqMovie />,
+    takeaway: 'PQ compresses vectors into centroid codes; re-rank its shortlist with exact distances.',
+  },
+  {
+    title: 'Recall vs work',
+    body: (
+      <>
+        <p>{`Averaged over 50 random queries: IVF with nprobe 1 needs ${Math.round(b('IVF nprobe 1').dist)} distances for recall ${f2(b('IVF nprobe 1').recall)}; HNSW with ef 20 needs ${Math.round(b('HNSW ef 20').dist)} for recall ${f2(b('HNSW ef 20').recall)}; flat needs ${N} for 1.00.`}</p>
+        <p>On 200 points the savings look small. They grow with N: flat is O(N), IVF is roughly O(N · nprobe / nlist), and HNSW grows close to O(log N). Benchmarks such as ann-benchmarks plot exactly this curve, recall against queries per second, and you pick the operating point your latency budget allows.</p>
+      </>
+    ),
+    stage: <TradeMovie />,
+    takeaway: 'Pick an index by its recall-vs-latency curve on your own data.',
+  },
+  {
+    title: 'Interview check',
+    body: (
+      <>
+        <dl className="lsn-qa"><dt>When is a flat index the right choice?</dt><dd>Small collections (up to roughly 10⁵ to 10⁶ vectors), when exact results matter, or as ground truth for measuring an approximate index.</dd></dl>
+        <dl className="lsn-qa"><dt>What do nlist and nprobe control in IVF?</dt><dd>nlist is the number of k-means cells built; nprobe is how many nearest cells are scanned per query. Higher nprobe: better recall, more work.</dd></dl>
+        <dl className="lsn-qa"><dt>Explain HNSW search.</dt><dd>Start at an entry node in the top layer, greedily move to closer neighbours until stuck, descend a layer and repeat; on layer 0 run a beam search of size ef and return the best k.</dd></dl>
+        <dl className="lsn-qa"><dt>Why use product quantization?</dt><dd>Memory: vectors become short codes (e.g. 3,072 bytes to 96), so billions fit in RAM. Accuracy drops, so the shortlist is usually re-ranked with full vectors.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you evaluate an ANN index?</dt><dd>Recall@k against flat search on held-out queries, plotted against latency or QPS, plus memory and build time.</dd></dl>
+      </>
+    ),
+    stage: <TradeMovie />,
+    takeaway: 'Flat, IVF, HNSW, PQ: exactness, speed and memory trade-offs.',
+  },
+];
+
+export default function VectorIndex({ next }: { next?: { href?: string; label: string } }) {
+  return <LessonShell steps={STEPS} next={next} />;
+}
