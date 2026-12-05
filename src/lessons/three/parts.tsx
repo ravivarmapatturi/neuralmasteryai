@@ -1,5 +1,7 @@
 import { Html, RoundedBox, Text } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import { useRef } from 'react';
+import { Vector3 } from 'three';
 import katex from 'katex';
 import { FONT, lerp, useSceneTime } from './Movie3D';
 
@@ -61,9 +63,22 @@ export function Label({
   const html = mathHtml(children);
   const tx = anchorX === 'left' ? '0%' : anchorX === 'right' ? '-100%' : '-50%';
   const light = col.toLowerCase() === '#ffffff';
+  // HTML does not shrink with its 3D group: hide the label while its group is scaled (almost) to zero
+  const anchor = useRef<import('three').Group>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const ws = useRef(new Vector3());
+  useFrame(() => {
+    if (!anchor.current || !box.current) return;
+    anchor.current.getWorldScale(ws.current);
+    const hide = Math.min(Math.abs(ws.current.x), Math.abs(ws.current.y)) < 0.15;
+    const v = hide ? 'hidden' : 'visible';
+    if (box.current.style.visibility !== v) box.current.style.visibility = v;
+  });
   return (
-    <Html position={position} distanceFactor={DF} zIndexRange={[30, 10]} style={{ pointerEvents: 'none' }}>
+    <group ref={anchor} position={position}>
+    <Html distanceFactor={DF} zIndexRange={[30, 10]} style={{ pointerEvents: 'none' }}>
       <div
+        ref={box}
         className="m3d-label"
         style={{
           transform: `translate(${tx}, -50%)`,
@@ -76,6 +91,7 @@ export function Label({
         {...(html ? { dangerouslySetInnerHTML: { __html: html } } : { children })}
       />
     </Html>
+    </group>
   );
 }
 

@@ -53,7 +53,7 @@ const MEASURE = () => {
   for (const el of host ? host.querySelectorAll('.m3d-label') : []) {
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
-    const cs = getComputedStyle(el.parentElement || el);
+    const cs = getComputedStyle(el);
     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
     boxes.push({ t: (el.textContent || '').slice(0, 40), x0: r.left - cr.left, y0: r.top - cr.top, x1: r.right - cr.left, y1: r.bottom - cr.top });
   }

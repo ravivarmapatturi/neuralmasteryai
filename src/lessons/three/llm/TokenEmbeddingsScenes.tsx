@@ -336,7 +336,7 @@ function LearnScene({ steps }: { steps: number }) {
   const after = cur.e.map((x, i) => x - LR * cur.grad[i]);
   return (
     <group>
-      <Label position={[0, 2.35, 0]} size={0.16} color="#334155">{`training example: "the dog ${VOCAB[cur.next]}" → the loss only used row ${DOG} ("dog")`}</Label>
+      <Label position={[0, -2.25, 0]} size={0.16} color="#334155">{`training example: "the dog ${VOCAB[cur.next]}" → the loss only used row ${DOG} ("dog")`}</Label>
       <Mat data={table} x={-3.0} y={0.25} cell={0.42} title={`E after ${steps} updates`} shape={false} rowLabels={VOCAB} cells={[0, 1, 2].map((c) => ({ r: DOG, c, color: FILL[DOG] }))} />
       <Mat data={G} x={-0.2} y={0.25} cell={0.42} title="gradient of the loss w.r.t. E" shape={false} cells={[0, 1, 2].map((c) => ({ r: DOG, c, color: '#fee2e2' }))} />
       <Label position={[-0.2, -1.6, 0]} size={0.14} color="#b91c1c">7 of 8 rows: gradient exactly 0</Label>
@@ -427,7 +427,7 @@ function TiedScene({ tied }: { tied: boolean }) {
     <group>
       <Mat data={[H]} x={-3.9} y={1.7} cell={0.42} title="h (last position)" shape={false} />
       <Label position={[-3.0, 1.7, 0]} size={0.28} color="#334155">×</Label>
-      <Mat data={WT} x={0.15} y={1.7} cell={0.42} title={tied ? 'E^T  (the SAME table, rows turned into columns)' : 'W_out^T  (a separate 3 × 8 table)'} shape={false} colLabels={VOCAB} hlCol={j} />
+      <Mat data={WT} x={0.15} y={1.3} cell={0.42} title={tied ? 'E^T  (the SAME table, rows turned into columns)' : 'W_out^T  (a separate 3 × 8 table)'} shape={false} colLabels={VOCAB} hlCol={j} />
       <Label position={[0, 0.55, 0]} size={0.15} color="#334155">{`logit("${VOCAB[j]}") = ${H.map((h, i) => `${f2(h)}×${f2(W[j][i])}`).join(' + ')} = ${f2(logits[j])}`}</Label>
       {/* probability bars */}
       {VOCAB.map((w, i) => {
@@ -510,7 +510,7 @@ function PipeScene({ shapes }: { shapes: boolean }) {
   const t = useSceneTime();
   const tok = 1;
   const a = ease(seg(t, 0.2, 1.0)), b = ease(seg(t, 1.2, 2.2)), c = ease(seg(t, 2.4, 3.4)), d = ease(seg(t, 3.6, 4.6));
-  const xs = [-4.1, -2.3, 0.0, 2.9];
+  const xs = [-4.4, -3.0, -1.2, 3.0];
   return (
     <group>
       <group scale={Math.max(0.001, a)} position={[xs[0], 0.6, 0]}>
@@ -525,10 +525,12 @@ function PipeScene({ shapes }: { shapes: boolean }) {
         <Mat data={E} x={xs[2]} y={0.6} cell={0.3} title={shapes ? 'E: (V, d)' : '3. take row 1 of E'} shape={false} rowLabels={VOCAB} cells={[0, 1, 2].map((cc) => ({ r: tok, c: cc, color: FILL[tok] }))} />
       </group>
       <group scale={Math.max(0.001, d)}>
-        <Label position={[xs[3], 2.0, 0]} size={0.16} color="#334155">{shapes ? 'output: (B, T, d)' : '4. a point in space'}</Label>
-        <Space position={[xs[3] - 0.7, -0.4, 0]}>
-          {[1, 2, 6].map((i) => <Arrow key={i} from={[0, 0, 0]} to={[E[i][0] * 1.4, E[i][1] * 1.4, E[i][2] * 1.4]} color={COL[i]} width={2} head={0.12} label={VOCAB[i]} />)}
-        </Space>
+        <Label position={[xs[3] + 0.9, 1.25, 0]} size={0.16} color="#334155" anchorX="left">{shapes ? 'output: (B, T, d)' : '4. a point in space'}</Label>
+        <group position={[xs[3] - 0.6, -0.2, 0]} scale={0.68}>
+          <Space position={[0, 0, 0]}>
+            {[1, 2, 6].map((i) => <Arrow key={i} from={[0, 0, 0]} to={[E[i][0] * 1.4, E[i][1] * 1.4, E[i][2] * 1.4]} color={COL[i]} width={2} head={0.12} label={VOCAB[i]} />)}
+          </Space>
+        </group>
       </group>
       <Label position={[0, -1.75, 0]} size={0.15} color="#334155">{shapes ? 'GPT-2: (B, T) ids → (B, T, 768);  one table of 50,257 × 768 learned numbers' : `cat → id 1 → row ${vecS(E[1])} → close to dog (cos ${f2(cos(E[1], E[2]))}), far from mat (cos ${f2(cos(E[1], E[6]))})`}</Label>
       <Label position={[0, -2.15, 0]} size={0.15} color="#475569">then attention turns this static vector into a contextual one</Label>
