@@ -67,7 +67,7 @@ function Dial({ x, y, r, vecs, title, sub, fill = '#eff6ff', edge = '#93c5fd', a
           </group>
         );
       })}
-      {title && <Label position={[0, r + 0.25, 0]} size={0.16} color="#334155">{title}</Label>}
+      {title && <Label position={[0, r + 0.5, 0]} size={0.15} color="#334155">{title}</Label>}
       {sub && <Label position={[0, -r - 0.45, 0]} size={0.14} color={GR}>{sub}</Label>}
     </group>
   );
@@ -318,8 +318,7 @@ function PairDials({ m, n, u = 1, y = 0.75, r = 1.25 }: { m: number; n: number; 
           <Dial key={i} x={i === 0 ? -2.6 : 2.6} y={y} r={r} vecs={[{ v: q, color: QC, tag: `q@${m}` }, { v: k, color: KC, tag: `k@${n}` }]}
             fill={i === 0 ? '#eff6ff' : '#f5f3ff'} edge={i === 0 ? '#93c5fd' : '#c4b5fd'}
             arcs={[{ from: angQ, to: angQ + gap, color: '#f59e0b', rr: 0.42, width: 3 }]}
-            title={i === 0 ? 'pair 0 (fast): θ₀ = 1' : 'pair 1 (slow): θ₁ = 0.01'}
-            sub={`turns: q by ${f2(aq)}, k by ${f2(ak)} rad`} />
+            title={`${i === 0 ? 'pair 0 (fast), θ₀ = 1' : 'pair 1 (slow), θ₁ = 0.01'}:  q turns ${f2(aq)}, k turns ${f2(ak)} rad`} />
         );
       })}
     </>
@@ -334,13 +333,12 @@ function RopeQKScene() {
   return (
     <group>
       <PairDials m={M0} n={N0} u={u} />
-      <Label position={[0, 2.3, 0]} size={0.17} color="#334155">{`q(red) = [${QR.join(', ')}] at m = ${M0}     k(blue) = [${KB.join(', ')}] at n = ${N0}`}</Label>
       {show && (
-        <Lines x={0} y={-1.05} lines={[
+        <Lines x={0} y={-1.42} lines={[
           [`pair 0: ${f2(q[0])}×${f2(k[0])} + ${f2(q[1])}×${f2(k[1])} = ${f2(p0)}`, QC, 0.16],
           [`pair 1: ${f2(q[2])}×${f2(k[2])} + ${f2(q[3])}×${f2(k[3])} = ${f2(p1)}`, '#6d28d9', 0.16],
           [`score q·k = ${f2(p0)} + ${f2(p1)} = ${f3(p0 + p1)}`, '#b45309', 0.2],
-        ]} gap={0.38} />
+        ]} gap={0.32} />
       )}
     </group>
   );
@@ -358,14 +356,13 @@ function RelScene({ m, n }: { m: number; n: number }) {
   const p0 = pairDot(0, m, n), p1 = pairDot(1, m, n);
   return (
     <group>
-      <PairDials m={m} n={n} y={0.85} r={1.2} />
-      <Label position={[0, 2.35, 0]} size={0.17} color="#334155">{`red at m = ${m}, blue at n = ${n}:   m − n = ${m - n}`}</Label>
-      <Lines x={0} y={-0.85} lines={[
+      <PairDials m={m} n={n} />
+      <Lines x={0} y={-1.3} lines={[
         [`pair 0 gap: (${m} − ${n})×1 = ${(m - n) * TH[0]} rad   →  ${f2(p0)}`, QC, 0.16],
         [`pair 1 gap: (${m} − ${n})×0.01 = ${((m - n) * TH[1]).toFixed(2)} rad   →  ${f2(p1)}`, '#6d28d9', 0.16],
         [`score = ${f3(p0 + p1)}`, '#b45309', 0.22],
-      ]} gap={0.36} />
-      <Lines x={0} y={-2.0} lines={[[PAIRS.map(([a, b]) => `(${a},${b}): ${f3(ropeScore(a, b))}`).join('    '), GR, 0.15]]} />
+      ]} gap={0.3} />
+      <Lines x={0} y={-2.32} lines={[[PAIRS.map(([a, b]) => `(${a},${b}): ${f3(ropeScore(a, b))}`).join('    '), GR, 0.15]]} />
     </group>
   );
 }
@@ -400,7 +397,7 @@ function FreqScene({ p, base }: { p: number; base: number }) {
       {th.map((w, i) => {
         const a = p * w;
         return (
-          <Dial key={i} x={-3.6 + i * 2.4} y={1.45} r={0.62} vecs={[{ v: rot([1, 0], a), color: cols[i] }]} fill={fills[i]} edge={edges[i]}
+          <Dial key={i} x={-3.6 + i * 2.4} y={1.1} r={0.62} vecs={[{ v: rot([1, 0], a), color: cols[i] }]} fill={fills[i]} edge={edges[i]}
             arcs={[{ from: 0, to: Math.min(a, TAU), color: '#f59e0b', rr: 0.35 }]}
             title={`θ${'₀₁₂₃'[i]} = ${w >= 0.1 ? f2(w) : w.toFixed(4)}`} sub={`${f2(a)} rad = ${(a / TAU).toFixed(2)} turns`} />
         );
@@ -500,7 +497,7 @@ function ExtScene({ s, how }: { s: number; how: Ext }) {
         const x = -3.6 + i * 2.4;
         return (
           <group key={i}>
-            <Dial x={x} y={0.95} r={0.8} vecs={[{ v: rot([1, 0], reach), color: beyond ? '#dc2626' : '#15803d' }]}
+            <Dial x={x} y={0.68} r={0.8} vecs={[{ v: rot([1, 0], reach), color: beyond ? '#dc2626' : '#15803d' }]}
               fill={beyond ? '#fef2f2' : '#f0fdf4'} edge={beyond ? '#fca5a5' : '#86efac'}
               arcs={[{ from: 0, to: Math.min(trained, TAU), color: '#16a34a', rr: 0.55, width: 4 }, ...(beyond ? [{ from: trained, to: Math.min(reach, TAU), color: '#dc2626', rr: 0.75, width: 4 }] : [])]}
               title={`pair ${i}: θ = ${thetaOf(i, D8) >= 0.1 ? f2(thetaOf(i, D8)) : thetaOf(i, D8).toFixed(3)}`} />
@@ -597,13 +594,13 @@ function RecapScene() {
   const c = Math.floor(lerp(0, 30, seg(t, 0.5, 8)));
   return (
     <group>
-      <PairDials m={M0 + c} n={N0 + c} y={0.9} r={1.2} />
+      <PairDials m={M0 + c} n={N0 + c} />
       <Label position={[0, 2.38, 0]} size={0.17} color="#334155">{`red at ${M0 + c}, blue at ${N0 + c}: both shifted by ${c}`}</Label>
-      <Lines x={0} y={-0.85} lines={[
+      <Lines x={0} y={-1.35} lines={[
         [`RoPE score = ${f3(ropeScore(M0 + c, N0 + c))}  (fixed: it depends only on m − n = −3)`, '#b45309', 0.2],
         [`added sine positions would give ${f2(addScore(M0 + c, N0 + c))} here`, '#dc2626', 0.16],
-      ]} gap={0.4} />
-      <Lines x={0} y={-1.85} lines={[['rotate q and k pair by pair by p·θᵢ → dot product sees only the angle between them', GR, 0.15]]} />
+      ]} gap={0.36} />
+      <Lines x={0} y={-2.3} lines={[['rotate q and k pair by pair by p·θᵢ → dot product sees only the angle between them', GR, 0.15]]} />
     </group>
   );
 }
