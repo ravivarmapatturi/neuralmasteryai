@@ -63,7 +63,7 @@ function Item({ i, y, val, gold, w = 2.8, hl }: { i: number; y: number; val: str
 function Column({ x, title, order, vals, gold, n = 6, t0, t, col }: { x: number; title: string; order: number[]; vals: (i: number) => string; gold: number; n?: number; t0: number; t: number; col: string }) {
   return (
     <group position={[x, 1.75, 0]}>
-      <Label position={[0, 0.4, 0]} size={0.14} color={col}>{title}</Label>
+      <Label position={[0, 0.3, 0]} size={0.14} color={col}>{title}</Label>
       {order.slice(0, n).map((i, r) => <group key={i} scale={[1, Math.max(0.001, seg(t, t0 + r * 0.12, t0 + 0.3 + r * 0.12)), 1]}><Item i={i} y={-r * 0.44} val={vals(i)} gold={i === gold} /></group>)}
     </group>
   );
@@ -76,7 +76,7 @@ function HybridScene({ qi }: { qi: number }) {
   const rk = (l: number[], i: number) => (l.indexOf(i) >= 0 ? l.indexOf(i) + 1 : 0);
   return (
     <group>
-      <Label position={[0, 2.3, 0]} size={0.14} color="#b91c1c">{`question: "${Q.q}"`}</Label>
+      <Label position={[0, 2.45, 0]} size={0.14} color="#b91c1c">{`question: "${Q.q}"`}</Label>
       <Column x={-3.05} title="BM25 (keywords)" order={fs.rb} vals={(i) => f2(fs.b[i])} gold={Q.gold} t0={0.2} t={t} col="#c2410c" />
       <Column x={0} title="dense cosine (meaning)" order={fs.rd} vals={(i) => f2(fs.d[i])} gold={Q.gold} t0={0.8} t={t} col="#1d4ed8" />
       <Column x={3.05} title="RRF fused, k = 60" order={fs.rr} vals={(i) => (fs.r[i] * 1000).toFixed(1)} gold={Q.gold} t0={1.5} t={t} col="#6d28d9" />
@@ -105,7 +105,7 @@ function RerankScene({ qi }: { qi: number }) {
   const mv = seg(t, 1.2, 2.2);
   return (
     <group>
-      <Label position={[0, 2.3, 0]} size={0.14} color="#b91c1c">{`question: "${r.Q.q}"`}</Label>
+      <Label position={[0, 2.45, 0]} size={0.14} color="#b91c1c">{`question: "${r.Q.q}"`}</Label>
       <Label position={[-2.6, 1.95, 0]} size={0.14} color="#6d28d9">RRF shortlist (top 5)</Label>
       <Label position={[2.0, 1.95, 0]} size={0.14} color="#15803d">after re-ranking</Label>
       {r.short.map((i, k) => {
