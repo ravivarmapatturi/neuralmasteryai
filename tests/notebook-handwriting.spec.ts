@@ -71,7 +71,7 @@ test.describe('White notebook: one handwritten face everywhere', () => {
   test('no computer text in the open menu', async ({ page }) => {
     await open(page, '/');
     await page.locator('.nm-navbar-primary-toggle').click();
-    await expect(page.getByRole('link', { name: 'Study plans' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Glossary' }).first()).toBeVisible();
     expect(await fontOffenders(page)).toEqual([]);
   });
 
