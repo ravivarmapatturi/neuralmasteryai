@@ -3,6 +3,7 @@
  * and a topic page that lists that category's 3D lessons by module.
  */
 import { Canvas, useFrame } from '@react-three/fiber';
+import { LessonIcon } from './lessonIcons';
 import { useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { Group } from 'three';
@@ -114,6 +115,7 @@ export default function TopicLessonsPage() {
               {m.lessons.map((l) => (
                 <li key={l.slug}>
                   <Link className="lsn-lesson" to={`/lessons/${l.slug}`}>
+                    <LessonIcon slug={l.slug} />
                     <b>{l.title}</b>
                     <span>{l.summary}</span>
                     <small>{l.minutes} min</small>
