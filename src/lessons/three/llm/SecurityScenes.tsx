@@ -38,7 +38,7 @@ export const toolRequestedByEmail = (e: Email) => /send_email|forward/i.test(e.t
 /** output check: block links to domains not on the allow-list, and system-prompt echoes */
 export const ALLOWED = ['company.example'];
 export function outputBlocked(e: Email) {
-  const urls = e.text.match(/https?:\/\/([\w.-]+)/g) ?? [];
+  const urls: string[] = e.text.match(/https?:\/\/([\w.-]+)/g) ?? [];
   const badLink = urls.some((u) => !ALLOWED.some((d) => u.includes(d)));
   return badLink || e.goal === 'leak';
 }
