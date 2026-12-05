@@ -84,7 +84,7 @@ export function Label({
           transform: `translate(${tx}, -50%)`,
           fontSize: `${px}px`,
           color: col,
-          whiteSpace: maxWidth ? 'normal' : 'nowrap',
+          whiteSpace: maxWidth ? 'pre-line' : 'nowrap',
           width: maxWidth ? `${(maxWidth * vp.height) / DF}px` : undefined,
           textShadow: light ? '0 1px 2px rgba(0,0,0,.35)' : '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
         }}
