@@ -20,15 +20,11 @@ export const NAV_GROUPS = [
       { to: '/playground', label: 'Playground', note: 'Interactive visualizers across every section' },
       { to: '/focus', label: 'Focus', note: 'Your screen time on Neural Mastery' },
       { to: '/interview', label: 'Interview', note: 'Spoken mock interview and question bank' },
-      { to: '/research', label: 'Research', note: 'Papers built step by step' },
-      { to: '/projects', label: 'Projects', note: 'Larger builds' },
-      { to: '/atlas', label: 'Atlas', note: 'Maps of techniques by year' },
     ],
   },
   {
     title: 'Resources',
     items: [
-      { to: '/blog', label: 'Blog', note: 'Explainers and analysis' },
       { to: '/glossary', label: 'Glossary', note: 'Terms in plain English' },
       { to: '/leaderboard', label: 'Leaderboard', note: 'Weekly and all-time' },
       { to: '/progress', label: 'Progress', note: 'What you have finished' },
@@ -195,13 +191,6 @@ export default function Navbar({
           </Link>
           <Link to="/lessons" className="nm-nav-link">3D Lessons</Link>
           <Link to="/interview" className="nm-nav-link">Interview</Link>
-          <Link
-            to="/blog"
-            className="nm-navbar-blog-link"
-            style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}
-          >
-            Blog
-          </Link>
           <FocusMusicControl />
           <FocusTimerControl />
           <button

@@ -14,8 +14,8 @@ describe('Navbar menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const products = screen.getByRole('region', { name: 'Products' });
     const resources = screen.getByRole('region', { name: 'Resources' });
-    for (const name of ['Learn', 'Playground', 'Interview', 'Research', 'Projects', 'Atlas']) expect(within(products).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
-    for (const name of ['Blog', 'Glossary', 'Leaderboard', 'Progress', 'Changelog', 'About']) expect(within(resources).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    for (const name of ['Learn', 'Playground', 'Interview']) expect(within(products).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    for (const name of ['Glossary', 'Leaderboard', 'Progress', 'Changelog', 'About']) expect(within(resources).getByRole('link', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
   });
 
   it('keeps Labs and Study plans out of the top navigation bar (disabled for now)', () => {
@@ -23,6 +23,6 @@ describe('Navbar menu', () => {
     const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.nm-navbar-nav a')).map((a) => a.textContent?.trim());
     expect(navLinks).not.toContain('Labs');
     expect(navLinks).not.toContain('Study plans');
-    expect(navLinks).toEqual(expect.arrayContaining(['Interview', 'Blog']));
+    expect(navLinks).toEqual(expect.arrayContaining(['Interview']));
   });
 });
