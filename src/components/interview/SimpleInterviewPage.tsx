@@ -6,13 +6,14 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useDocumentMeta } from '../../lib/useDocumentMeta';
 import { correctInterviewTerms } from '../../lib/interviewRoom/dialogue';
-import { canUseHighEndSpeech, rememberedSpeechModel, rememberSpeechModel, type SpeechModelChoice } from '../../lib/interviewRoom/speechDevice';
+import { canUseHighEndSpeech, rememberSpeechModel, type SpeechModelChoice } from '../../lib/interviewRoom/speechDevice';
 import { createASREngineForQuality, QUALITY_PROFILES } from '../../lib/interviewRoom/qualitySettings';
 import { INTERVIEW_AUDIO_CONSTRAINTS } from '../../lib/speechTest/audioPreparation';
 import { questionSpeechPrompt } from '../../lib/interviewRoom/speechPrompt';
 import { useFocusMusic } from '../../contexts/FocusMusicContext';
 import type { SingleThreadASREngine } from '../../lib/speechTest/engines';
 import practice from '../../data/interviewPractice.json';
+import interviewOrder from '../../data/interviewOrder.json';
 import { LearnLinks } from './LearnLinks';
 import { SpokenText } from './SpokenText';
 import { InterviewGraph } from './InterviewGraph';
@@ -71,13 +72,18 @@ const LEVELS: Record<string, string> = {
   staff: 'Staff',
 };
 
-const topics = practice.topics as {
+const ORDER = interviewOrder as Record<string, string[]>;
+const topics = (practice.topics as {
   id: string;
   title: string;
   group: string;
   about: string;
   questions: PracticeQuestion[];
-}[];
+}[]).map((t) => {
+  // Basic to advanced within each topic (src/data/interviewOrder.json; unknown ids keep their place at the end).
+  const rank = new Map((ORDER[t.id] ?? []).map((id, i) => [id, i]));
+  return { ...t, questions: [...t.questions].sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9)) };
+});
 const baseGraphTopics = topics.map((t) => ({ id: t.id, title: t.title, group: t.group, count: t.questions.length }));
 const totalQuestions = baseGraphTopics.reduce((sum, t) => sum + t.count, 0);
 const firstTopic = Math.max(0, topics.findIndex((t) => t.id === 'rag'));
@@ -339,7 +345,6 @@ export default function SimpleInterviewPage() {
   );
   const [speechChoice, setSpeechChoice] = useState<SpeechModelChoice>('default');
   const speechChoiceRef = useRef<SpeechModelChoice>('default');
-  const [highEndEligible, setHighEndEligible] = useState(false);
   const [speechLoading, setSpeechLoading] = useState(false);
   const [speechProgress, setSpeechProgress] = useState(0);
   const [speechReady, setSpeechReady] = useState(false);
@@ -349,11 +354,8 @@ export default function SimpleInterviewPage() {
     let active = true;
     void canUseHighEndSpeech().then(eligible => {
       if (!active) return;
-      setHighEndEligible(eligible);
-      if (eligible && !enginePromiseRef.current) {
-        const choice = rememberedSpeechModel();
-        speechChoiceRef.current = choice; setSpeechChoice(choice);
-      }
+      // Capable devices always get the most accurate model; there is no manual choice.
+      if (eligible && !enginePromiseRef.current) { speechChoiceRef.current = 'turbo'; setSpeechChoice('turbo'); }
     });
     return () => { active = false; };
   }, []);
@@ -597,17 +599,6 @@ export default function SimpleInterviewPage() {
     if (resumeFocusRef.current) { resumeFocusRef.current = false; void playFocusMusic().catch(() => undefined); }
   };
 
-  const switchSpeechModel = async (choice: SpeechModelChoice) => {
-    if (answeringRef.current || transcribing) return;
-    speechChoiceRef.current = choice; setSpeechChoice(choice); rememberSpeechModel(choice);
-    setSpeechNotice('');
-    speechGeneration.current++;
-    setSpeechReady(false);
-    setSpeechProgress(0);
-    engineRef.current?.destroy(); engineRef.current = null; enginePromiseRef.current = null;
-    // Selecting the optional model explicitly authorizes its background download.
-    void prepareEngine().catch(() => setSpeechNotice('Speech recognition unavailable. You can type your answer.'));
-  };
 
   const startAnswering = useCallback(async (promptQuestion?: string, forceSpeech = false) => {
     setStep('answering');
@@ -991,21 +982,10 @@ export default function SimpleInterviewPage() {
     <div className={`interview-room-wrap simple-interview${isRoomStep ? ' si-room-active' : ''}`}>
       <div className={`si-card${step === 'topics' ? ' si-card-wide' : ' si-card-stage'}`}>
         {step === 'topics' && (
-          highEndEligible ? (
-            <div className="si-speech-model">
-              <label htmlFor="speech-model">Speech model</label>
-              <select id="speech-model" value={speechChoice} disabled={transcribing || followUpActive} onChange={event => void switchSpeechModel(event.target.value as SpeechModelChoice)}>
-                <option value="default">Standard</option>
-                <option value="turbo">High accuracy · {QUALITY_PROFILES.best.downloadSizeMB}</option>
-              </select>
-              <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
-            </div>
-          ) : (
-            <div className="si-speech-model">
-              Speech model: Standard
-              <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
-            </div>
-          )
+          <div className="si-speech-model">
+            Speech recognition: {speechChoice === 'turbo' ? QUALITY_PROFILES.best.modelName : QUALITY_PROFILES.better.modelName}
+            <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
+          </div>
         )}
         {speechNotice && (
           <div className="si-notice-banner" role="status">
@@ -1329,26 +1309,10 @@ export default function SimpleInterviewPage() {
                       </div>
                       <div className="si-settings-body">
                         <label htmlFor="speech-model-room">Speech model</label>
-                        {highEndEligible ? (
-                          <div className="si-speech-model-picker">
-                            <select
-                              id="speech-model-room"
-                              aria-label="Speech model"
-                              value={speechChoice}
-                              disabled={step === 'answering' || transcribing || followUpActive}
-                              onChange={(event) => void switchSpeechModel(event.target.value as SpeechModelChoice)}
-                            >
-                              <option value="default">Standard</option>
-                              <option value="turbo">High accuracy · {QUALITY_PROFILES.best.downloadSizeMB}</option>
-                            </select>
-                            <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
-                          </div>
-                        ) : (
-                          <div className="si-speech-model-fixed">
-                            <span>Standard</span>
-                            <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
-                          </div>
-                        )}
+                        <div className="si-speech-model-fixed">
+                          <span>{speechChoice === 'turbo' ? QUALITY_PROFILES.best.modelName : QUALITY_PROFILES.better.modelName}</span>
+                          <SpeechModelStatus ready={speechReady} loading={speechLoading} progress={speechProgress} />
+                        </div>
                       </div>
                     </div>
                   )}

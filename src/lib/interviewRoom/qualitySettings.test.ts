@@ -10,15 +10,15 @@ describe('qualitySettings', () => {
   it('uses a small live model and sequential final check only for Standard', () => {
     expect(createASREngineForQuality('fast').finalModelId).toBeUndefined();
     const engine = createASREngineForQuality('better');
-    expect(engine.modelId).toBe('onnx-community/moonshine-tiny-ONNX');
-    expect(engine.finalModelId).toBe('onnx-community/whisper-base.en');
-    expect(engine.expectedDownloadBytes).toBe(32079632);
+    expect(engine.modelId).toBe('onnx-community/moonshine-base-ONNX');
+    expect(engine.finalModelId).toBe('onnx-community/whisper-small.en');
+    expect(engine.expectedDownloadBytes).toBe(62000000);
   });
   it('keeps Turbo opt-in and preloads the selected final model before microphone acquisition', () => {
     const standard = createASREngineForQuality('better');
     const high = createASREngineForQuality('best');
-    expect(standard.finalModelId).toBe('onnx-community/whisper-base.en');
-    expect(high.finalModelId).toBe('onnx-community/whisper-large-v3-turbo');
+    expect(standard.finalModelId).toBe('onnx-community/whisper-small.en');
+    expect(high.finalModelId).toBe('onnx-community/distil-large-v3.5-ONNX');
     expect(QUALITY_PROFILES.better.downloadBytes).toBeLessThan(400000000);
   });
   it('has profiles for fast, better, and hidden best', () => {
@@ -27,7 +27,7 @@ describe('qualitySettings', () => {
     expect(QUALITY_PROFILES.fast.werPct).toBeNull();
 
     expect(QUALITY_PROFILES.better.label).toBe('Standard');
-    expect(QUALITY_PROFILES.better.downloadSizeMB).toBe('112 to 240 MB + runtime');
+    expect(QUALITY_PROFILES.better.downloadSizeMB).toBe('~310 MB + runtime');
     expect(QUALITY_PROFILES.better.werPct).toBeNull();
 
     // High accuracy is exposed only by the capability-gated control.

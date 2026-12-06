@@ -44,7 +44,7 @@ async function initialize(nextModel = modelId, nextDevice = requestedDevice, nex
   try {
     transcriber = await pipeline('automatic-speech-recognition', modelId, { revision: ASR_MODEL_REVISIONS[modelId] ?? 'main', dtype: dtypeFor(actualDevice), device: actualDevice, progress_callback: progress } as any);
   } catch (error) {
-    if (actualDevice !== 'webgpu' || nextModel.includes('large-v3-turbo')) throw error;
+    if (actualDevice !== 'webgpu' || /large-v3/.test(nextModel)) throw error;
     actualDevice = 'wasm';
     transcriber = await pipeline('automatic-speech-recognition', modelId, { revision: ASR_MODEL_REVISIONS[modelId] ?? 'main', dtype: dtypeFor('wasm'), device: 'wasm', progress_callback: progress } as any);
   }

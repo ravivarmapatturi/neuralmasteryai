@@ -25,18 +25,18 @@ export const QUALITY_PROFILES: Record<QualityOption, QualityProfile> = {
   better: {
     id: 'better',
     label: 'Standard',
-    downloadSizeMB: '112 to 240 MB + runtime',
-    downloadBytes: 111666188,
+    downloadSizeMB: '~310 MB + runtime',
+    downloadBytes: 311000000,
     werPct: null,
-    modelName: 'Moonshine Tiny + Whisper Base.en final check',
+    modelName: 'Moonshine Base + Whisper small.en final check',
   },
   best: {
     id: 'best',
     label: 'High accuracy',
-    downloadSizeMB: '794 MB + runtime',
-    downloadBytes: 793938658,
+    downloadSizeMB: '~790 MB + runtime',
+    downloadBytes: 788000000,
     werPct: null,
-    modelName: 'Moonshine Tiny + Whisper Large v3 Turbo final check',
+    modelName: 'Moonshine Base + Distil-Whisper large-v3.5 final check',
     hidden: true, // Offered by the capability-gated control on /interview, never the legacy ungated picker.
   },
 };
@@ -137,20 +137,22 @@ export function shouldWarnBeforeDownload(
 }
 
 export function createASREngineForQuality(quality: QualityOption): SingleThreadASREngine {
-  const finalModel = quality === 'best' ? 'onnx-community/whisper-large-v3-turbo' : 'onnx-community/whisper-base.en';
+  // Live words: Moonshine Base (Tiny only on low-memory phones). Final transcript: the most accurate
+  // English model the device can hold. best = Distil-Whisper large-v3.5, better = Whisper small.en.
+  const finalModel = quality === 'best' ? 'onnx-community/distil-large-v3.5-ONNX' : 'onnx-community/whisper-small.en';
   return new SingleThreadASREngine({
     id: quality === 'fast' ? 'moonshine-single' : 'moonshine-whisper',
-    name: quality === 'best' ? 'High accuracy' : quality === 'better' ? 'Standard' : 'Moonshine Tiny',
-    downloadBytes: 32079632,
+    name: quality === 'best' ? 'Distil-Whisper large-v3.5' : quality === 'better' ? 'Whisper small.en' : 'Moonshine Tiny',
+    modelId: quality === 'fast' ? 'onnx-community/moonshine-tiny-ONNX' : 'onnx-community/moonshine-base-ONNX',
+    downloadBytes: quality === 'fast' ? 32079632 : 62000000,
     normalizeAudio: true,
     captureDrainMs: 300,
     ...(quality !== 'fast' ? {
       finalModelId: finalModel,
       finalDevice: 'webgpu' as const,
-      // On WebGPU, Whisper Base runs with a full-precision encoder; WASM keeps 8-bit weights.
-      finalDtype: quality === 'best' ? 'q4' : { webgpu: { encoder_model: 'fp32', decoder_model_merged: 'q4' }, wasm: 'q8' },
-      finalDownloadBytes: quality === 'best' ? 761859026 : 79586556,
-      fallbackModelId: quality === 'best' ? 'onnx-community/whisper-base.en' : undefined,
+      finalDtype: quality === 'best' ? 'q4' : { webgpu: { encoder_model: 'fp16', decoder_model_merged: 'q4' }, wasm: 'q8' },
+      finalDownloadBytes: quality === 'best' ? 726000000 : 249000000,
+      fallbackModelId: quality === 'best' ? 'onnx-community/whisper-small.en' : 'onnx-community/whisper-base.en',
       preloadFinal: true,
     } : {}),
   });
