@@ -1,18 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from './layout/Navbar';
-import PlaygroundShowcase from './home/PlaygroundShowcase';
+import { BookOpen, Box, MessageSquareText } from 'lucide-react';
+import { ALL_LESSONS } from '../data/lessonsCatalog';
 import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
-import { SketchUnderline } from './notebook/RoughShape';
 import { getFlatPages, getPracticeProblems } from '../lib/contentTree';
 import { SECTION_META, SECTION_ORDER, groupLandingRoute, groupPageRoutes } from '../data/sectionMeta';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { useProgress } from '../contexts/ProgressContext';
 import interviewCounts from '../data/interviewCounts.generated.json';
-import playgroundCatalog from '../data/playgroundCatalog.json';
 import './home/home.css';
 
 function Arrow() {
@@ -59,55 +58,56 @@ export default function ChooserPage() {
   const completed = countWithin(routes);
   const root = useScrollReveal();
 
-  const tools = playgroundCatalog.tools as { slug: string; title: string; whatYouTry: string; sectionLabel: string }[];
+  const lessonCount = ALL_LESSONS.filter((l) => l.load).length;
   return (
     <div className="nb-theme nm-home">
       <Navbar />
       <LiveStatsTicker pages={pages.length} problems={problems.length} />
       <main ref={root}>
-        {/* Hero: headline + live playground carousel */}
-        <section className="nm-home-hero nb-ruled">
-          <div className="nm-landing-shell nm-home-hero-grid">
-            <div className="nm-home-hero-copy">
-              <p className="nm-home-eyebrow">A hands-on AI engineering notebook</p>
-              <h1 className="nb-heading nm-home-title">
-                <span className="nm-home-write" style={{ ['--w' as string]: '0ms' }}>Learn AI from</span>
-                <br />
-                <span className="nm-home-title-accent">
-                  <span className="nm-home-write" style={{ ['--w' as string]: '650ms' }}>First Principles</span>
-                  <svg viewBox="0 0 320 16" width="100%" aria-hidden="true">
-                    <SketchUnderline x={4} y={8} width={300} color="var(--nb-teal)" id="hero-underline" />
-                  </svg>
-                </span>
+        {/* Hero */}
+        <section className="nm-hero2" aria-labelledby="hero-title">
+          <div className="nm-landing-shell nm-hero2-grid">
+            <div className="nm-hero2-copy">
+              <p className="nm-hero2-eyebrow">AI engineering, from first principles</p>
+              <h1 id="hero-title" className="nm-hero2-title">
+                See how AI works.<br /><span>Then build it.</span>
               </h1>
-              <p className="nb-body nm-home-lede">
-                See how each concept works, play with it live, then build it yourself.
+              <p className="nm-hero2-lede">
+                Every topic starts with a 3D lesson you can play step by step, with real numbers computed on screen,
+                followed by the full written notes and interview questions to test yourself.
               </p>
-              <div className="nm-hero-actions">
-                <Link className="nm-button nm-button-primary" to={completed ? '/progress' : '/learn'} style={{ background: 'var(--nb-cobalt)' }}>
+              <div className="nm-hero2-actions">
+                <Link className="nm-hero2-btn nm-hero2-btn--primary" to={completed ? '/progress' : '/learn'}>
                   {completed ? 'Continue learning' : 'Start learning'} <Arrow />
                 </Link>
-                <Link className="nm-button nm-button-secondary nm-home-ghost" to="/playground">
-                  Open the Playground <Arrow />
-                </Link>
+                <Link className="nm-hero2-btn" to="/interview">Practise interviews <Arrow /></Link>
               </div>
-              <ul className="nm-home-counts" aria-label="What is on the site">
-                <li><Link to="/learn"><strong>{pages.length}</strong> Learn pages</Link></li>
-                <li><Link to="/playground"><strong>{tools.length}</strong> live playgrounds</Link></li>
-                <li><Link to="/labs"><strong>{problems.length}</strong> practice problems</Link></li>
-                <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong> interview questions</Link></li>
+              <ul className="nm-hero2-stats" aria-label="What is on the site">
+                <li><Link to="/learn"><strong>{pages.length}</strong><span>Learn pages</span></Link></li>
+                <li><Link to="/lessons"><strong>{lessonCount}</strong><span>3D lessons</span></Link></li>
+                <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong><span>interview questions</span></Link></li>
+                <li><Link to="/labs"><strong>{problems.length}</strong><span>practice problems</span></Link></li>
               </ul>
             </div>
-            <div className="nm-home-hero-side">
-              <p className="nm-home-pen-note" aria-hidden="true">
-                play with it, change it, see what happens
-                <svg viewBox="0 0 60 40"><path d="M4 6 C 22 4, 40 12, 50 32 M42 28 L51 34 L54 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </p>
-              <div className="nm-home-hero-demo">
-                <span className="nm-home-tape nm-home-tape--l" aria-hidden="true" />
-                <span className="nm-home-tape nm-home-tape--r" aria-hidden="true" />
-                <PlaygroundShowcase />
-              </div>
+            <div className="nm-hero2-side" aria-label="How a topic is taught">
+              <Link to="/docs/deep-learning/attention-transformers?step=3" className="nm-hero2-card c1">
+                <span className="nm-hero2-ico"><Box size={22} /></span>
+                <span className="nm-hero2-step">1 · Watch it work</span>
+                <b>3D lesson</b>
+                <span>Self-attention computed one number at a time: Q = X·W<sub>Q</sub>, scores, softmax, output.</span>
+              </Link>
+              <Link to="/docs/deep-learning/attention-transformers" className="nm-hero2-card c2">
+                <span className="nm-hero2-ico"><BookOpen size={22} /></span>
+                <span className="nm-hero2-step">2 · Read the notes</span>
+                <b>Learn page</b>
+                <span>The full derivation, code you can run in the browser, and the trade-offs behind each design.</span>
+              </Link>
+              <Link to="/interview" className="nm-hero2-card c3">
+                <span className="nm-hero2-ico"><MessageSquareText size={22} /></span>
+                <span className="nm-hero2-step">3 · Prove it</span>
+                <b>Interview practice</b>
+                <span>Spoken mock interviews and {interviewCounts.questions} questions across every topic.</span>
+              </Link>
             </div>
           </div>
         </section>
