@@ -1,50 +1,61 @@
 /**
- * Makes the two hero promises visible instead of static text:
- * "Learn AI from first principles" -> a topic that changes every few seconds;
- * "Stay ahead of the curve" -> the latest real additions with their dates.
+ * Hero motion: the headline appears word by word, and the Learn and Interview cards each cycle
+ * through topics ("Tokenization, step by step"; "RAG interview questions") with a timer bar.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { HERO_TOPICS, WHATS_NEW } from '../../data/whatsNew';
+import { Layers3, MessageSquareText } from 'lucide-react';
+import { HERO_INTERVIEW_TOPICS, HERO_TOPICS } from '../../data/whatsNew';
 
-const fmt = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-function daysAgo(d: string) {
-  const n = Math.round((Date.now() - new Date(`${d}T00:00:00`).getTime()) / 86400000);
-  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+const STEP_MS = 2600;
+
+/** Each word fades and rises in, one after another. */
+export function Words({ text, start = 0, gap = 110 }: { text: string; start?: number; gap?: number }) {
+  return (
+    <>
+      {text.split(' ').map((w, i, all) => (
+        <span key={i} className="nm-word" style={{ animationDelay: `${start + i * gap}ms` }}>
+          {w}{i < all.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+    </>
+  );
 }
 
-function useCycle(n: number, ms: number) {
+function useCycle(n: number, offset = 0) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const t = window.setInterval(() => setI((x) => (x + 1) % n), ms);
-    return () => window.clearInterval(t);
-  }, [n, ms]);
+    let iv = 0;
+    const t = window.setTimeout(() => { setI((x) => (x + 1) % n); iv = window.setInterval(() => setI((x) => (x + 1) % n), STEP_MS); }, STEP_MS + offset);
+    return () => { window.clearTimeout(t); window.clearInterval(iv); };
+  }, [n, offset]);
   return i;
 }
 
-export function HeroTopic() {
-  const i = useCycle(HERO_TOPICS.length, 2200);
-  const t = HERO_TOPICS[i];
+function RotatingCard({ cls, icon, label, items, suffix, text, offset }: {
+  cls: string; icon: ReactNode; label: string; items: { title: string; href: string }[]; suffix: string; text: string; offset?: number;
+}) {
+  const i = useCycle(items.length, offset);
+  const t = items[i];
+  const cap = t.title.charAt(0).toUpperCase() + t.title.slice(1);
   return (
-    <p className="nm-hero2-live">
-      <span className="nm-hero2-live-k">Learn</span>
-      <Link key={t.title} to={t.href} className="nm-hero2-rot">{t.title}</Link>
-      <span className="nm-hero2-live-rest">step by step, with every number computed in front of you</span>
-    </p>
+    <Link to={t.href} className={`nm-hero2-card ${cls} nm-hero2-rotcard`}>
+      <span className="nm-hero2-ico">{icon}</span>
+      <span className="nm-hero2-step">{label}</span>
+      <b className="nm-hero2-learn-title"><span key={t.title} className="nm-hero2-swap">{cap}</span>{suffix}</b>
+      <span className="nm-hero2-text">{text}</span>
+      <span className="nm-hero2-timer" aria-hidden="true"><i key={i} style={{ animationDuration: `${STEP_MS}ms` }} /></span>
+    </Link>
   );
 }
 
-export function HeroLatest() {
-  const i = useCycle(WHATS_NEW.length, 3200);
-  const n = WHATS_NEW[i];
-  return (
-    <p className="nm-hero2-live nm-hero2-live--new">
-      <span className="nm-hero2-pulse" aria-hidden="true" />
-      <span className="nm-hero2-live-k">Updated {daysAgo(WHATS_NEW[0].date)}</span>
-      <Link key={n.title} to={n.href} className="nm-hero2-rot nm-hero2-rot--new">
-        <span className="nm-hero2-date">{fmt(n.date)}</span>{n.title}
-      </Link>
-    </p>
-  );
+export function HeroLearnCard() {
+  return <RotatingCard cls="c1" icon={<Layers3 size={22} />} label="Learn" items={HERO_TOPICS} suffix=", step by step"
+    text="Clear explanations with 3D visuals that compute every number in front of you." />;
+}
+
+export function HeroInterviewCard({ total }: { total: number }) {
+  return <RotatingCard cls="c3" icon={<MessageSquareText size={22} />} label="Interview" items={HERO_INTERVIEW_TOPICS} suffix=" interview questions"
+    text={`Spoken mock interviews and ${total} questions, with model answers to check yourself.`} offset={1300} />;
 }

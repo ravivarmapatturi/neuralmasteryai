@@ -2,8 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from './layout/Navbar';
 import IntroSplash from './home/IntroSplash';
-import { HeroLatest, HeroTopic } from './home/HeroLive';
-import { Layers3, MessageSquareText, TrendingUp } from 'lucide-react';
+import { HeroInterviewCard, HeroLearnCard, Words } from './home/HeroLive';
 import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
@@ -71,12 +70,9 @@ export default function ChooserPage() {
             <div className="nm-hero2-copy">
               <p className="nm-hero2-eyebrow">Neural Mastery</p>
               <h1 id="hero-title" className="nm-hero2-title">
-                Learn AI from first principles.<br /><span>Stay ahead of the curve.</span>
+                <Words text="Learn AI from first principles." start={250} /><br />
+                <span className="nm-hero2-l2"><Words text="Stay ahead of the curve." start={1250} /></span>
               </h1>
-              <div className="nm-hero2-proof">
-                <HeroTopic />
-                <HeroLatest />
-              </div>
               <p className="nm-hero2-lede">
                 New topics are added as AI moves, and every one ends with interview questions so you can prove you know it.
               </p>
@@ -93,24 +89,8 @@ export default function ChooserPage() {
               </ul>
             </div>
             <div className="nm-hero2-side" aria-label="What Neural Mastery gives you">
-              <Link to="/docs/deep-learning/attention-transformers?step=3" className="nm-hero2-card c1">
-                <span className="nm-hero2-ico"><Layers3 size={22} /></span>
-                <span className="nm-hero2-step">Learn</span>
-                <b>Step by step, from first principles</b>
-                <span>Clear explanations with 3D visuals: watch self-attention compute Q = X·W<sub>Q</sub>, scores and softmax one number at a time.</span>
-              </Link>
-              <Link to="/blog" className="nm-hero2-card c2">
-                <span className="nm-hero2-ico"><TrendingUp size={22} /></span>
-                <span className="nm-hero2-step">Stay ahead</span>
-                <b>The latest in AI, explained</b>
-                <span>New models, methods and papers broken down from first principles as they appear, so you always know what changed and why.</span>
-              </Link>
-              <Link to="/interview" className="nm-hero2-card c3">
-                <span className="nm-hero2-ico"><MessageSquareText size={22} /></span>
-                <span className="nm-hero2-step">Practise</span>
-                <b>Interview practice</b>
-                <span>Spoken mock interviews and {interviewCounts.questions} questions across every topic.</span>
-              </Link>
+              <HeroLearnCard />
+              <HeroInterviewCard total={interviewCounts.questions} />
             </div>
           </div>
         </section>

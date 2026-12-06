@@ -26,3 +26,15 @@ export const HERO_TOPICS: { title: string; href: string }[] = [
   { title: 'vector search', href: '/docs/search-ranking-recommendations/semantic-and-hybrid-search' },
   { title: 'LLM serving', href: '/docs/mlops/llm-inference-engines' },
 ];
+
+/** Interview topics cycled in the hero's Interview card (ids match /interview?topic=). */
+export const HERO_INTERVIEW_TOPICS: { title: string; href: string }[] = [
+  { title: 'RAG', href: '/interview?topic=rag' },
+  { title: 'transformers', href: '/interview?topic=transformers' },
+  { title: 'AI system design', href: '/interview?topic=system-design' },
+  { title: 'agents', href: '/interview?topic=agents' },
+  { title: 'fine-tuning', href: '/interview?topic=post-training' },
+  { title: 'LLM serving', href: '/interview?topic=inference-serving' },
+  { title: 'coding', href: '/interview?topic=coding' },
+  { title: 'behavioral', href: '/interview?topic=behavioral' },
+];
