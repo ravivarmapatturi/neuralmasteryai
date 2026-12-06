@@ -40,7 +40,7 @@ test.describe('Stage 1 Audit Fixes', () => {
     expect(mockDesc?.toLowerCase()).toContain('interview');
   });
 
-  test('B2 & B12: No audio without user choice, model answer never auto-read, and Done button has one accessible name', async ({ page }) => {
+  test('B2 & B12: No audio on entry, model answer read aloud after Done (owner request 2026-12-06), and Done button has one accessible name', async ({ page }) => {
     let playedAudio = false;
     await page.addInitScript(() => {
       window.Audio = class extends Audio {
@@ -89,10 +89,8 @@ test.describe('Stage 1 Audit Fixes', () => {
     await doneBtn.click();
     await page.waitForSelector('.si-answer-stage');
 
-    // Wait a brief moment to ensure model answer is not auto-read
-    await page.waitForTimeout(500);
-    const audioPlayedOnReview = await page.evaluate(() => Boolean((window as any).playedAudio));
-    expect(audioPlayedOnReview).toBe(false);
+    // Pressing Done starts reading the model answer aloud
+    await expect.poll(() => page.evaluate(() => Boolean((window as any).playedAudio))).toBe(true);
   });
 
   test('A12 & E3: banned fine print removed and checking key points text cleaned', async ({ page }) => {
