@@ -27,7 +27,7 @@ function renderChooser() {
 describe('ChooserPage', () => {
   it('introduces the product, says how a page works, and routes to both real destinations', () => {
     renderChooser()
-    expect(screen.getByRole('heading', { name: /See how AI works\.\s*Then build it\./i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Learn AI from first principles\.\s*Stay ahead of the curve\./i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Practice interview questions/i })).toBeInTheDocument()
     const learnLink = screen.getAllByRole('link', { name: /Start learning/i })[0]
     const interviewLink = screen.getByRole('link', { name: /Practise interviews/i })
@@ -38,7 +38,7 @@ describe('ChooserPage', () => {
   it('states exact page and problem counts, with no inflating "+"', () => {
     renderChooser()
     const counts = screen.getByRole('list', { name: 'What is on the site' })
-    for (const label of ['Learn pages', '3D lessons', 'practice problems', 'interview questions']) {
+    for (const label of ['step-by-step topics', 'practice problems', 'interview questions']) {
       expect(counts.textContent).toMatch(new RegExp(`\\d+ ?${label}`))
     }
     expect(screen.getByRole('link', { name: /interview questions/ })).toHaveAttribute('href', '/interview/questions')

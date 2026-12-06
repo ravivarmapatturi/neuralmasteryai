@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from './layout/Navbar';
-import { BookOpen, Box, MessageSquareText } from 'lucide-react';
-import { ALL_LESSONS } from '../data/lessonsCatalog';
+import IntroSplash from './home/IntroSplash';
+import { Layers3, MessageSquareText, TrendingUp } from 'lucide-react';
 import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
@@ -58,9 +58,9 @@ export default function ChooserPage() {
   const completed = countWithin(routes);
   const root = useScrollReveal();
 
-  const lessonCount = ALL_LESSONS.filter((l) => l.load).length;
   return (
     <div className="nb-theme nm-home">
+      <IntroSplash />
       <Navbar />
       <LiveStatsTicker pages={pages.length} problems={problems.length} />
       <main ref={root}>
@@ -68,13 +68,13 @@ export default function ChooserPage() {
         <section className="nm-hero2" aria-labelledby="hero-title">
           <div className="nm-landing-shell nm-hero2-grid">
             <div className="nm-hero2-copy">
-              <p className="nm-hero2-eyebrow">AI engineering, from first principles</p>
+              <p className="nm-hero2-eyebrow">Neural Mastery</p>
               <h1 id="hero-title" className="nm-hero2-title">
-                See how AI works.<br /><span>Then build it.</span>
+                Learn AI from first principles.<br /><span>Stay ahead of the curve.</span>
               </h1>
               <p className="nm-hero2-lede">
-                Every topic starts with a 3D lesson you can play step by step, with real numbers computed on screen,
-                followed by the full written notes and interview questions to test yourself.
+                Every topic is explained step by step, with 3D visuals that compute the real numbers in front of you.
+                We keep adding the newest ideas in AI as they land, and you can test yourself with interview practice.
               </p>
               <div className="nm-hero2-actions">
                 <Link className="nm-hero2-btn nm-hero2-btn--primary" to={completed ? '/progress' : '/learn'}>
@@ -83,28 +83,27 @@ export default function ChooserPage() {
                 <Link className="nm-hero2-btn" to="/interview">Practise interviews <Arrow /></Link>
               </div>
               <ul className="nm-hero2-stats" aria-label="What is on the site">
-                <li><Link to="/learn"><strong>{pages.length}</strong><span>Learn pages</span></Link></li>
-                <li><Link to="/lessons"><strong>{lessonCount}</strong><span>3D lessons</span></Link></li>
+                <li><Link to="/learn"><strong>{pages.length}</strong><span>step-by-step topics</span></Link></li>
                 <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong><span>interview questions</span></Link></li>
                 <li><Link to="/labs"><strong>{problems.length}</strong><span>practice problems</span></Link></li>
               </ul>
             </div>
-            <div className="nm-hero2-side" aria-label="How a topic is taught">
+            <div className="nm-hero2-side" aria-label="What Neural Mastery gives you">
               <Link to="/docs/deep-learning/attention-transformers?step=3" className="nm-hero2-card c1">
-                <span className="nm-hero2-ico"><Box size={22} /></span>
-                <span className="nm-hero2-step">1 · Watch it work</span>
-                <b>3D lesson</b>
-                <span>Self-attention computed one number at a time: Q = X·W<sub>Q</sub>, scores, softmax, output.</span>
+                <span className="nm-hero2-ico"><Layers3 size={22} /></span>
+                <span className="nm-hero2-step">Learn</span>
+                <b>Step by step, from first principles</b>
+                <span>Clear explanations with 3D visuals: watch self-attention compute Q = X·W<sub>Q</sub>, scores and softmax one number at a time.</span>
               </Link>
-              <Link to="/docs/deep-learning/attention-transformers" className="nm-hero2-card c2">
-                <span className="nm-hero2-ico"><BookOpen size={22} /></span>
-                <span className="nm-hero2-step">2 · Read the notes</span>
-                <b>Learn page</b>
-                <span>The full derivation, code you can run in the browser, and the trade-offs behind each design.</span>
+              <Link to="/blog" className="nm-hero2-card c2">
+                <span className="nm-hero2-ico"><TrendingUp size={22} /></span>
+                <span className="nm-hero2-step">Stay ahead</span>
+                <b>The latest in AI, explained</b>
+                <span>New models, methods and papers broken down from first principles as they appear, so you always know what changed and why.</span>
               </Link>
               <Link to="/interview" className="nm-hero2-card c3">
                 <span className="nm-hero2-ico"><MessageSquareText size={22} /></span>
-                <span className="nm-hero2-step">3 · Prove it</span>
+                <span className="nm-hero2-step">Practise</span>
                 <b>Interview practice</b>
                 <span>Spoken mock interviews and {interviewCounts.questions} questions across every topic.</span>
               </Link>
