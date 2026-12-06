@@ -15,7 +15,10 @@ export default function DocLesson3D({ route }: { route: string }) {
   const fromUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lesson') : null;
   const [slug, setSlug] = useState(() => (fromUrl && slugs.includes(fromUrl) ? fromUrl : slugs[0]));
   const Lesson = slug ? getLazyLesson(slug) : undefined;
-  if (!slug || !Lesson) return null;
+  // Automated browsers (search prerender, smoke tests) skip the WebGL lesson: it adds nothing to the
+  // search index and its software-rendered canvas can stall the page past the prerender timeout.
+  const automated = typeof navigator !== 'undefined' && navigator.webdriver;
+  if (!slug || !Lesson || automated) return null;
   const pick = (s: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set('lesson', s);
