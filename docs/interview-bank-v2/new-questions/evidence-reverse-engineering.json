@@ -1,0 +1,155 @@
+{
+  "topicId": "evidence-reverse-engineering",
+  "questions": [
+    {
+      "id": "v2:evidence-reverse-engineering:what-is-reverse-engineering-a-binary",
+      "title": "What is reverse engineering a binary?",
+      "answer": "Reverse engineering a binary means working out what a compiled program does without its source code: its functions, data, control flow and behaviour. It is used in security research, malware analysis, interoperability and verifying what software actually ships. Tools include disassemblers and decompilers such as Ghidra, IDA Pro and Binary Ninja.",
+      "keyPoints": [
+        "Understand compiled code without source.",
+        "Security, malware analysis, interoperability.",
+        "Ghidra, IDA, Binary Ninja."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/web_crawler/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Security",
+        "similarity": 0.16,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md"
+    },
+    {
+      "id": "v2:evidence-reverse-engineering:what-are-elf-files-and-symbols",
+      "title": "What are ELF files and symbols?",
+      "answer": "ELF (Executable and Linkable Format) is the standard binary format on Linux. It contains headers, sections (code, data, read-only data) and optionally a symbol table that maps names to addresses of functions and variables. Stripped binaries remove most symbols, which makes analysis harder. Tools like readelf, nm and objdump inspect them.",
+      "keyPoints": [
+        "Linux binary format.",
+        "Sections plus symbol table.",
+        "Stripped binaries lack names."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How to debug binaries?",
+        "similarity": 0.2,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    },
+    {
+      "id": "v2:evidence-reverse-engineering:what-is-the-difference-between-disassembly-and-decompilation",
+      "title": "What is the difference between disassembly and decompilation?",
+      "answer": "Disassembly translates machine code into assembly instructions one to one and is exact. Decompilation tries to rebuild higher-level, C-like code from those instructions. It is much easier to read, but it is a guess: variable types, names and control structures may be wrong. Confirm important conclusions against the disassembly.",
+      "keyPoints": [
+        "Disassembly: exact assembly.",
+        "Decompilation: readable but approximate.",
+        "Verify against disassembly."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/python-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/python-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Code Example: Disassembly of Bytecode",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "disassembly"
+        ],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/python-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evidence-reverse-engineering:what-are-function-boundaries-and-a-call-graph",
+      "title": "What are function boundaries and a call graph?",
+      "answer": "Function boundaries are where each function starts and ends in the binary, which tools infer from symbols, calling conventions and code patterns, sometimes wrongly. A call graph shows which functions call which. Together they give the program's structure, which you need before reasoning about behaviour.",
+      "keyPoints": [
+        "Where functions begin and end.",
+        "Which function calls which.",
+        "Structure before behaviour."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/microservices-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/microservices-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Context Boundaries",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "boundaries"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/microservices-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evidence-reverse-engineering:why-keep-an-evidence-record-when-analysing-a-binary",
+      "title": "Why keep an evidence record when analysing a binary?",
+      "answer": "Each claim about what the binary does should link to concrete evidence: the address, the instructions or bytes, the tool and version used, and how it was checked. This makes findings reproducible, lets others review them, and separates verified facts from guesses, which matters when an AI agent produces the analysis.",
+      "keyPoints": [
+        "Every claim tied to addresses and bytes.",
+        "Record tool, version, method.",
+        "Reproducible and reviewable."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/dns/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/dns/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a A record?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "record"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/dns/README.md"
+    },
+    {
+      "id": "v2:evidence-reverse-engineering:how-can-you-prove-a-reconstructed-program-matches-the-origin",
+      "title": "How can you prove a reconstructed program matches the original?",
+      "answer": "Rebuild the reconstructed source and compare the result with the original binary, byte for byte or function by function where the compiler and flags can be matched. Where exact matching is impossible, compare behaviour with tests that feed the same inputs to both and check the outputs. Record the comparison as proof.",
+      "keyPoints": [
+        "Rebuild and compare binaries.",
+        "Otherwise compare behaviour on tests.",
+        "Keep the comparison as proof."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How to debug binaries?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    }
+  ]
+}

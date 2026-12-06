@@ -6,7 +6,7 @@ P = '/home/ravivarma/Documents/DREAM_PROJECT/neuralmastery/platform-vite-pilot';
 audit = json.load(open(f'{H}/audit.json')); stats = json.load(open(f'{H}/stats.json'))
 bank = json.load(open(f'{P}/src/data/interviewPractice.json'))
 v2 = collections.defaultdict(list)
-for f in glob.glob(f'{OUT}/*/*.json'):
+for f in glob.glob(f'{OUT}/new-questions/*.json') + glob.glob(f'{OUT}/disciplines/*.json'):
     d = json.load(open(f)); v2[d.get('topicId') or d['id']] += d['questions']
 allq = [q for v in v2.values() for q in v]
 docs = [q['title'] + ' ' + ' '.join(q['keyPoints']) for q in allq]

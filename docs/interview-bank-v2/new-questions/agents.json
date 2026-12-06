@@ -13,16 +13,19 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "llmgenai/LLMInterviewQuestions",
-        "path": "README.md",
-        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
-        "licence": "no licence file",
-        "use": "unverified-match",
-        "sourceQuestion": "Agent-Based System",
-        "similarity": 0.07,
-        "sharedTerms": []
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/cicd/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a Workflow in GitHub Actions?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "workflow"
+        ],
+        "matchQuality": "weak"
       },
-      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md"
     },
     {
       "id": "v2:agents:what-is-tool-function-calling",
@@ -42,12 +45,13 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "1. Function Calling and Tool Use",
-        "similarity": 0.31,
+        "similarity": 0.35,
         "sharedTerms": [
           "calling",
           "function",
           "tool"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -63,18 +67,17 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
-        "path": "Interview_QA/QA_85-87.md",
-        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md",
-        "licence": "Apache-2.0",
-        "use": "adapted",
-        "sourceQuestion": "📌 Q87: Explain the purpose of ReAct prompting in AI Agents.",
-        "similarity": 0.12,
-        "sharedTerms": [
-          "react"
-        ]
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/data-structure.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a loop?",
+        "similarity": 0.18,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
-      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md"
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md"
     },
     {
       "id": "v2:agents:what-kinds-of-memory-do-agents-use",
@@ -88,16 +91,196 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
-        "path": "Interview_QA/QA_52-54.md",
-        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md",
-        "licence": "Apache-2.0",
-        "use": "unverified-match",
-        "sourceQuestion": "📌 Q53: What is the role of the context window during LLM inference?",
-        "similarity": 0.17,
-        "sharedTerms": []
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is term?",
+        "similarity": 0.23,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
-      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md"
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:agents:what-is-tool-calling-in-simple-terms",
+      "title": "What is tool calling, in simple terms?",
+      "answer": "Tool calling lets an LLM ask your code to do something it can't do alone, such as search, run a query or send a message. You describe the tools; the model replies with the tool name and arguments in a structured format; your code runs it and returns the result; the model uses the result in its next step.",
+      "keyPoints": [
+        "Model requests a tool with arguments.",
+        "Your code executes it.",
+        "The result feeds the next step."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Code Example: Agentic Tool Calling (Python 3.14+)",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "calling",
+          "tool"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:agents:what-is-plan-and-execute",
+      "title": "What is plan-and-execute?",
+      "answer": "Instead of deciding one step at a time, the agent first writes a plan of steps for the whole task, then executes them, possibly with a cheaper model, and replans if a step fails or new information appears. It suits long multi-step tasks, makes progress easy to follow, and saves calls to the planner. Fixed plans can go stale, so replanning matters.",
+      "keyPoints": [
+        "Plan the whole task first.",
+        "Execute steps, replan on surprises.",
+        "Good for long tasks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "AGENTS.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/AGENTS.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Execute",
+        "similarity": 0.26,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/AGENTS.md"
+    },
+    {
+      "id": "v2:agents:what-is-reflection-in-agents",
+      "title": "What is reflection in agents?",
+      "answer": "Reflection means the agent reviews its own output or trajectory, finds mistakes and tries again, for example checking an answer against the question, running tests on generated code, or writing a lesson after a failure and using it next time. It improves quality on tasks with checkable outcomes, at the cost of more calls. External checks such as tests or validators work better than self-critique alone.",
+      "keyPoints": [
+        "Agent critiques its own work.",
+        "Retry with the critique.",
+        "Works best with external checks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/flume.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "What is an Agent?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md"
+    },
+    {
+      "id": "v2:agents:why-must-agent-actions-be-idempotent",
+      "title": "Why must agent actions be idempotent?",
+      "answer": "Agents retry: tools time out, the model repeats a step, or the workflow restarts after a crash. If an action like \"charge the card\" or \"send the email\" runs twice, the damage is real. Make actions idempotent with idempotency keys, check before acting, and keep a record of completed side effects so a retry does nothing harmful.",
+      "keyPoints": [
+        "Retries repeat actions.",
+        "Duplicate side effects cause harm.",
+        "Idempotency keys and action records."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/cicd/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Action in GitHub Actions?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "actions"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md"
+    },
+    {
+      "id": "v2:agents:when-should-an-agent-ask-a-human-for-approval",
+      "title": "When should an agent ask a human for approval?",
+      "answer": "Ask before any action that is irreversible, costly or affects others: sending messages, payments, deleting data, changing permissions, deploying code. Read-only and easily reversed actions can run automatically. Show the person exactly what will happen, and let them approve, edit or reject it. Least-privilege tools reduce how often approval is needed.",
+      "keyPoints": [
+        "Irreversible or external actions need approval.",
+        "Read-only actions can run freely.",
+        "Show exactly what will happen."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/microservices-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/microservices-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Code Example: Loan Approval Microservice",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "approval"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/microservices-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:agents:how-do-you-evaluate-an-agent",
+      "title": "How do you evaluate an agent?",
+      "answer": "Check outcomes and trajectories. Outcome: did it complete the task correctly on a fixed set of realistic tasks? Trajectory: did it pick the right tools with valid arguments, avoid unnecessary steps, stay within budgets and avoid unsafe actions? Also track cost, latency and the number of steps. Use sandboxed replicas of tools so runs are repeatable, and rerun the suite on every change.",
+      "keyPoints": [
+        "Task success on a fixed set.",
+        "Tool choice, steps, safety.",
+        "Sandboxed, repeatable runs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/flume.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Agent?",
+        "similarity": 0.16,
+        "sharedTerms": [
+          "agent"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md"
+    },
+    {
+      "id": "v2:agents:what-is-a-coding-agent-harness",
+      "title": "What is a coding-agent harness?",
+      "answer": "A harness is everything around the model that turns it into a working coding agent: the loop, tools to read and edit files and run commands, the instructions file (such as AGENTS.md or CLAUDE.md), context management, permission and sandbox rules, and verification by running tests. The same model performs very differently depending on its harness.",
+      "keyPoints": [
+        "Loop, tools, instructions, permissions.",
+        "Verification by running tests.",
+        "Harness quality drives results."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain test harness?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "harness"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     }
   ]
 }

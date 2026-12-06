@@ -1,0 +1,207 @@
+{
+  "topicId": "cost-capacity",
+  "questions": [
+    {
+      "id": "v2:cost-capacity:what-drives-the-cost-of-an-llm-application",
+      "title": "What drives the cost of an LLM application?",
+      "answer": "Mainly tokens: input tokens (prompts, retrieved context, history, tool definitions) times their price, plus output tokens, which cost more per token and take longer. Then the number of calls per user request, especially in agents, which can make dozens. For self-hosting, cost is GPU hours, driven by throughput and utilisation. Measure cost per request and per successful task, not just per token.",
+      "keyPoints": [
+        "Input and output tokens times price.",
+        "Calls per request, especially agents.",
+        "Self-hosting: GPU hours and utilisation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a GPU?",
+        "similarity": 0.19,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:when-should-you-use-a-batch-api-instead-of-real-time-calls",
+      "title": "When should you use a batch API instead of real-time calls?",
+      "answer": "Use batch APIs when results aren't needed immediately, such as nightly document processing, evaluations, backfills or large classification jobs. Providers typically charge about half price and allow higher throughput in exchange for results within hours. Keep real-time calls for user-facing requests.",
+      "keyPoints": [
+        "Non-urgent, large jobs.",
+        "About half price, results within hours.",
+        "Real-time only for interactive use."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/computer-vision-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/computer-vision-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Real-Time Applications",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "real-time"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/computer-vision-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:how-does-caching-reduce-llm-costs",
+      "title": "How does caching reduce LLM costs?",
+      "answer": "Prompt or prefix caching reuses already-processed shared prompt prefixes, giving discounted input tokens and lower latency. Response caching returns a stored answer for an identical request, and semantic caching does so for very similar requests, avoiding the call entirely. The savings depend on how often requests repeat, so measure the hit rate, and guard semantic caches against returning wrong answers.",
+      "keyPoints": [
+        "Prefix caching: cheaper input.",
+        "Response or semantic caching: skip calls.",
+        "Savings depend on hit rate."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/redis-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/redis-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Caching",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "caching"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/redis-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:how-does-model-routing-save-money",
+      "title": "How does model routing save money?",
+      "answer": "Many requests are simple and a small, cheap model answers them as well as a large one. A router, which can be rules, a classifier or a small LLM, sends easy requests to the cheap model and hard ones to the expensive model, sometimes escalating when the cheap answer fails a check. This can cut costs substantially if quality is checked with evals on real traffic.",
+      "keyPoints": [
+        "Cheap model for easy requests.",
+        "Router by rules, classifier or LLM.",
+        "Verify quality with evals."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "ashishps1/awesome-system-design-resources",
+        "path": "README.md",
+        "url": "https://github.com/ashishps1/awesome-system-design-resources/blob/HEAD/README.md",
+        "licence": "GPL-3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Easy",
+        "similarity": 0.13,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/ashishps1/awesome-system-design-resources/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:what-is-a-cold-start-and-why-does-it-matter-for-gpu-serving",
+      "title": "What is a cold start, and why does it matter for GPU serving?",
+      "answer": "A cold start is the delay when a new server instance must start up, pull a large container image and load gigabytes of model weights onto the GPU before handling requests, which can take minutes. It makes autoscaling slow to react to traffic spikes. Reduce it by keeping warm spare capacity, caching weights on local disks, using smaller images, and scaling on leading signals like queue length.",
+      "keyPoints": [
+        "Startup plus loading weights.",
+        "Can take minutes for big models.",
+        "Warm capacity, cached weights, early scaling."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/deep-learning-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/deep-learning-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Weights",
+        "similarity": 0.24,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/deep-learning-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:what-does-capacity-planning-for-an-llm-service-involve",
+      "title": "What does capacity planning for an LLM service involve?",
+      "answer": "Estimate peak requests and their token lengths, benchmark how many requests one GPU replica serves while meeting latency targets, then divide to get the number of replicas, plus headroom for spikes and failures. Include KV-cache memory limits and model load time. Revisit as traffic, prompts and models change.",
+      "keyPoints": [
+        "Peak load and token profile.",
+        "Benchmark per-replica capacity.",
+        "Add headroom and redundancy."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/aws/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "True or False? EFS requires the user to perform capacity planning as it doesn't scales automatically",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "capacity",
+          "planning"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:what-are-mig-and-mps-on-nvidia-gpus",
+      "title": "What are MIG and MPS on NVIDIA GPUs?",
+      "answer": "Both let several workloads share one GPU. MIG (Multi-Instance GPU, on A100/H100-class cards) splits the GPU into isolated slices with their own memory and compute, giving predictable performance. MPS (Multi-Process Service) lets processes share the GPU's compute concurrently without hard isolation. They suit small models or light workloads that would waste a whole GPU.",
+      "keyPoints": [
+        "Ways to share one GPU.",
+        "MIG: hard-isolated slices.",
+        "MPS: concurrent sharing, no isolation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a GPU?",
+        "similarity": 0.21,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cost-capacity:what-are-spot-instances-and-when-are-they-safe-to-use",
+      "title": "What are spot instances, and when are they safe to use?",
+      "answer": "Spot (preemptible) instances are spare cloud capacity sold at a large discount that the provider can take back with short notice. They suit fault-tolerant work such as batch inference, training with frequent checkpoints and evaluations. Avoid them for latency-critical serving unless you mix them with on-demand capacity and handle interruptions gracefully.",
+      "keyPoints": [
+        "Discounted, can be reclaimed anytime.",
+        "Good for batch and checkpointed training.",
+        "Risky for real-time serving alone."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/aws/exercises/create_spot_instances/exercise.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/exercises/create_spot_instances/exercise.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "AWS EC2 - Spot Instances",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "instances",
+          "spot"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/exercises/create_spot_instances/exercise.md"
+    }
+  ]
+}

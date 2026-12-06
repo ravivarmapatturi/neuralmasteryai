@@ -17,10 +17,11 @@
         "path": "README.md",
         "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
         "licence": "no licence file",
-        "use": "unverified-match",
+        "use": "topic-reference",
         "sourceQuestion": "4. KV Cache Compression",
-        "similarity": 0.21,
-        "sharedTerms": []
+        "similarity": 0.24,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -36,16 +37,19 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
-        "path": "Interview_QA/QA_70-72.md",
-        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md",
-        "licence": "Apache-2.0",
-        "use": "unverified-match",
-        "sourceQuestion": "✅ Answer",
-        "similarity": 0.08,
-        "sharedTerms": []
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is throughput?",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "throughput"
+        ],
+        "matchQuality": "weak"
       },
-      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md"
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
     {
       "id": "v2:inference-serving:what-is-the-kv-cache-and-why-does-it-speed-up-generation",
@@ -65,10 +69,11 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "4. KV Cache Compression",
-        "similarity": 0.22,
+        "similarity": 0.26,
         "sharedTerms": [
           "cache"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -90,11 +95,12 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q65: What is continuous batching, and how does it differ from static batching?",
-        "similarity": 0.41,
+        "similarity": 0.44,
         "sharedTerms": [
           "batching",
           "continuous"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
     },
@@ -116,8 +122,9 @@
         "licence": "Apache-2.0",
         "use": "unverified-match",
         "sourceQuestion": "📌 Q65: What is continuous batching, and how does it differ from static batching?",
-        "similarity": 0.09,
-        "sharedTerms": []
+        "similarity": 0.13,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
     },
@@ -139,12 +146,13 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q71: What are the different LLM inference engines available? Which one do you prefer?",
-        "similarity": 0.27,
+        "similarity": 0.31,
         "sharedTerms": [
           "engines",
           "inference",
           "llm"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md"
     },
@@ -166,11 +174,12 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "Speculative Decoding",
-        "similarity": 0.4,
+        "similarity": 0.44,
         "sharedTerms": [
           "decoding",
           "speculative"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -190,12 +199,111 @@
         "path": "README.md",
         "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
         "licence": "no licence file",
-        "use": "unverified-match",
+        "use": "topic-reference",
         "sourceQuestion": "4. KV Cache Compression",
-        "similarity": 0.19,
-        "sharedTerms": []
+        "similarity": 0.24,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-pagedattention-in-simple-terms",
+      "title": "What is PagedAttention, in simple terms?",
+      "answer": "PagedAttention stores each request's KV cache in small fixed-size blocks instead of one large reserved chunk, the way an operating system pages memory. Requests only use the blocks they need, so far less GPU memory is wasted and many more requests fit at once. It was introduced by vLLM.",
+      "keyPoints": [
+        "KV cache in small blocks.",
+        "Less wasted memory.",
+        "More concurrent requests."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.32,
+        "sharedTerms": [],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-prefix-caching",
+      "title": "What is prefix caching?",
+      "answer": "Many requests share the same beginning, such as a long system prompt or the same document. Prefix caching keeps the KV cache for that shared prefix and reuses it, so the server skips recomputing it. This cuts time to first token and compute cost. vLLM and SGLang do it automatically, and API providers offer it as discounted cached input tokens.",
+      "keyPoints": [
+        "Reuse the KV cache of a shared prompt start.",
+        "Lower TTFT and cost.",
+        "Built into vLLM, SGLang and APIs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.29,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-are-tensor-parallelism-and-pipeline-parallelism",
+      "title": "What are tensor parallelism and pipeline parallelism?",
+      "answer": "When a model is too big for one GPU, you split it. Tensor parallelism splits each layer's weight matrices across GPUs, which needs fast interconnect such as NVLink because GPUs exchange results inside every layer. Pipeline parallelism puts different layers on different GPUs and passes activations between them, which is easier across machines but can leave GPUs idle unless micro-batches keep the pipeline full.",
+      "keyPoints": [
+        "Tensor: split each layer.",
+        "Pipeline: split the layer stack.",
+        "Tensor needs fast links; pipeline risks idle GPUs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/linear-algebra-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/linear-algebra-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Tensor Basics",
+        "similarity": 0.2,
+        "sharedTerms": [
+          "tensor"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/linear-algebra-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:why-do-llm-applications-use-model-routing-and-fallbacks",
+      "title": "Why do LLM applications use model routing and fallbacks?",
+      "answer": "Routing sends each request to the cheapest model that can handle it, for example a small model for simple queries and a large one for hard ones, which cuts cost and latency. Fallbacks retry on another model or provider when the first one errors, times out or is rate-limited, which keeps the service available. Both need evaluation to make sure quality holds.",
+      "keyPoints": [
+        "Route by difficulty to save cost.",
+        "Fall back on errors or limits.",
+        "Evaluate to keep quality."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/openshift/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/openshift/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a Route?",
+        "similarity": 0.16,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/openshift/README.md"
     }
   ]
 }

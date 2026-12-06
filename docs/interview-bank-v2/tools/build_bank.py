@@ -41,7 +41,7 @@ LLM = ['KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub', 'llmgenai/LLMInte
 vec = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), sublinear_tf=True).fit([c['q'] for c in cat])
 CV = vec.transform([c['q'] for c in cat])
 
-LIC = {'alexeygrigorev/data-science-interviews':'CC BY 4.0','KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub':'Apache-2.0','donnemartin/system-design-primer':'CC BY 4.0',
+LIC = {'jwasham/coding-interview-university':'CC BY-SA 4.0','alexeygrigorev/data-science-interviews':'CC BY 4.0','KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub':'Apache-2.0','donnemartin/system-design-primer':'CC BY 4.0',
  'yangshun/tech-interview-handbook':'MIT','bregman-arie/devops-exercises':'CC BY-NC-ND 3.0','ashishps1/awesome-low-level-design':'GPL-3.0','ashishps1/awesome-system-design-resources':'GPL-3.0'}
 SEC=[]
 for d in glob.glob(f'{R}/*/'):
@@ -59,9 +59,11 @@ SM=SV.transform([x['head']+' '+x['text'] for x in SEC])
 SH=SV.transform([x['head'] for x in SEC])
 def source(topic, title, kps=''):
     repos=set(PREF.get(topic, LLM))
-    idx=[i for i,x in enumerate(SEC) if x['repo'] in repos]
+    idx=list(range(len(SEC)))
     q=SV.transform([title+' '+kps])
-    s=0.6*cosine_similarity(q,SH[idx])[0]+0.4*cosine_similarity(q,SM[idx])[0]
+    import numpy as _np
+    bonus=_np.array([0.04 if SEC[i]['repo'] in repos else 0.0 for i in idx])
+    s=0.6*cosine_similarity(q,SH)[0]+0.4*cosine_similarity(q,SM)[0]+bonus
     j=idx[s.argmax()]; x=SEC[j]; sim=float(s.max())
     lic=LIC.get(x['repo'],'no licence file')
     stop={'what','which','when','with','your','does','from','into','that','this','and','the','how','why','are','for','use','would','you','difference','between','explain','compare','its'}
@@ -70,7 +72,7 @@ def source(topic, title, kps=''):
     overlap=sorted(tw&hw)
     if len(overlap)>=1 and sim>=0.08: sim=max(sim,0.22)
     use=('adapted' if lic in ('CC BY 4.0','Apache-2.0','MIT') else 'topic-reference') if sim>=0.22 else 'unverified-match'
-    return dict(repo=x['repo'],path=x['path'],url=f"https://github.com/{x['repo']}/blob/HEAD/{x['path']}",licence=lic,use=use,sourceQuestion=x['head'],similarity=round(float(s.max()),2),sharedTerms=overlap)
+    return dict(repo=x['repo'],path=x['path'],url=f"https://github.com/{x['repo']}/blob/HEAD/{x['path']}",licence=lic,use=use,sourceQuestion=x['head'],similarity=round(float(s.max()),2),sharedTerms=overlap,matchQuality=('strong' if float(s.max())>=0.3 else 'weak' if use!='unverified-match' else 'none'))
 
 def _old_source(topic, title):
     repos = PREF.get(topic, LLM)
@@ -93,14 +95,17 @@ def parse(path):
         out[topic].append(dict(id=f'v2:{topic}:{slug}', title=title, answer=ans, keyPoints=[k.strip() for k in kps.split(' ; ')],
                                level=LEVEL[d], difficulty=d, source=src, sourceUrl=src['url']))
     return out
-new = parse(f'{H}/q_existing.txt')
-disc = {}
-for f in ['q_new1.txt', 'q_new2.txt']:
-    for k, v in parse(f'{H}/{f}').items(): disc[k] = v
 existing_ids = {t['id'] for t in bank['topics']}
+new = collections.defaultdict(list); disc = collections.defaultdict(list)
+for f in ['q_existing.txt', 'q_new1.txt', 'q_new2.txt', 'q_fill1.txt', 'q_fill2.txt']:
+    for k, v in parse(f'{H}/{f}').items():
+        (new if k in existing_ids else disc)[k].extend(v)
+# drop duplicate ids within a topic (keep first)
+for d in (new, disc):
+    for k in d:
+        seen=set(); d[k]=[q for q in d[k] if not (q['id'] in seen or seen.add(q['id']))]
 # 1. new questions for existing topics
 for t, qs in new.items():
-    assert t in existing_ids, t
     json.dump({'topicId': t, 'questions': qs}, open(f'{OUT}/new-questions/{t}.json', 'w'), indent=2, ensure_ascii=False)
 # 2. new discipline topic objects
 META = {

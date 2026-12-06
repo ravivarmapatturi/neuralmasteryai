@@ -13,16 +13,17 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "Devinterview-io/llms-interview-questions",
+        "repo": "bregman-arie/devops-exercises",
         "path": "README.md",
-        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
-        "licence": "no licence file",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
         "use": "unverified-match",
-        "sourceQuestion": "Ethical Considerations and Safety",
-        "similarity": 0.04,
-        "sharedTerms": []
+        "sourceQuestion": "What is A/B testing?",
+        "similarity": 0.15,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
-      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
     {
       "id": "v2:safety:what-is-the-difference-between-a-jailbreak-and-a-prompt-inje",
@@ -36,18 +37,147 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
-        "path": "Interview_QA/QA_79-81.md",
-        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_79-81.md",
-        "licence": "Apache-2.0",
-        "use": "adapted",
-        "sourceQuestion": "📌 Q81: What is a system prompt, and how does it differ from a user prompt?",
-        "similarity": 0.12,
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is sql injection?",
+        "similarity": 0.23,
         "sharedTerms": [
-          "prompt"
-        ]
+          "injection"
+        ],
+        "matchQuality": "weak"
       },
-      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_79-81.md"
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:safety:how-do-you-protect-personal-data-pii-in-an-llm-application",
+      "title": "How do you protect personal data (PII) in an LLM application?",
+      "answer": "Detect and redact or mask PII such as names, phone numbers, IDs and health details before it reaches logs, prompts sent to third parties, or training data, using tools like Microsoft Presidio. Send only what the task needs, use providers with zero-retention agreements where required, encrypt stored data, restrict who can see transcripts, and check outputs so the model doesn't reveal other users' data.",
+      "keyPoints": [
+        "Detect and redact PII.",
+        "Minimise what you send and store.",
+        "Retention agreements, encryption, output checks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/greenplum.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/greenplum.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How does Greenplum handle data encryption for sensitive information like personally identifiable information (PII)?",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "data",
+          "pii"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/greenplum.md"
+    },
+    {
+      "id": "v2:safety:what-are-guardrails-in-an-llm-system",
+      "title": "What are guardrails in an LLM system?",
+      "answer": "Guardrails are checks around the model that enforce rules the model alone can't guarantee. Input checks catch injection attempts, off-topic or harmful requests. Output checks catch PII, unsafe content, invalid formats or unsupported claims. Action checks require approval for risky tool calls. They are built with classifiers, rules and validators, for example NeMo Guardrails, Guardrails AI or Llama Guard.",
+      "keyPoints": [
+        "Checks on inputs, outputs and actions.",
+        "Classifiers, rules, validators.",
+        "NeMo Guardrails, Guardrails AI, Llama Guard."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/terraform/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/terraform/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How do modules handle inputs, outputs, locals and validation effectively?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/terraform/README.md"
+    },
+    {
+      "id": "v2:safety:why-can-t-you-rely-on-the-system-prompt-to-keep-tenant-data-",
+      "title": "Why can't you rely on the system prompt to keep tenant data separate in RAG?",
+      "answer": "A prompt instruction like \"only use this customer's documents\" can be ignored or overridden by injected text, so if other tenants' documents reach the model, they can leak. Separation has to happen before the model: filter retrieval by tenant and permissions, or keep separate indexes per tenant, and audit which sources each answer used.",
+      "keyPoints": [
+        "Prompts can be overridden.",
+        "Filter or separate data before retrieval.",
+        "Audit sources per answer."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/looker.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/looker.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Can Looker handle multi-tenant data environments?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "can",
+          "data"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/looker.md"
+    },
+    {
+      "id": "v2:safety:what-is-alignment-training-at-a-high-level",
+      "title": "What is alignment training, at a high level?",
+      "answer": "Alignment training shapes a pretrained model to be helpful, honest and harmless. It usually combines supervised fine-tuning on good example responses, preference training such as RLHF or DPO using human or AI judgements, and approaches like Constitutional AI, where the model critiques its outputs against written principles. Safety evaluations and red-teaming check the result.",
+      "keyPoints": [
+        "SFT on good examples.",
+        "Preference training: RLHF, DPO.",
+        "Principles-based methods; safety evals."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Preference Alignment (RLHF/DPO)",
+        "similarity": 0.5,
+        "sharedTerms": [
+          "alignment"
+        ],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:safety:how-do-you-evaluate-whether-a-model-refuses-correctly",
+      "title": "How do you evaluate whether a model refuses correctly?",
+      "answer": "Measure both sides. Harmful requests should be refused, so count unsafe completions on a red-team set. Harmless requests that only look sensitive, such as \"how do I kill a Python process\", should be answered, so count over-refusals on a benign set. Track both rates, because tightening safety usually raises over-refusal.",
+      "keyPoints": [
+        "Refusal rate on harmful prompts.",
+        "Over-refusal rate on benign look-alikes.",
+        "Balance the two."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_82-84.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_82-84.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q84: Why is context important in designing prompts?",
+        "similarity": 0.12,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_82-84.md"
     }
   ]
 }

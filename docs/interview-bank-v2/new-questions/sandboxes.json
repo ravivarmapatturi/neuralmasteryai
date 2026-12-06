@@ -1,0 +1,179 @@
+{
+  "topicId": "sandboxes",
+  "questions": [
+    {
+      "id": "v2:sandboxes:what-is-a-sandbox-and-why-do-ai-agents-need-one",
+      "title": "What is a sandbox, and why do AI agents need one?",
+      "answer": "A sandbox is an isolated environment, such as a container or microVM, where an agent can run code, install packages and use files without affecting the host or other users. Agents run code that the model wrote, possibly steered by malicious input, so the sandbox limits the damage: no access to host secrets, restricted network, limited resources, and easy reset.",
+      "keyPoints": [
+        "Isolated environment for running code.",
+        "Agent code may be wrong or malicious.",
+        "Limits damage; easy to reset."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_85-87.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q87: Explain the purpose of ReAct prompting in AI Agents.",
+        "similarity": 0.2,
+        "sharedTerms": [
+          "agents"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md"
+    },
+    {
+      "id": "v2:sandboxes:what-does-least-privilege-mean-for-an-agent-s-identity",
+      "title": "What does least privilege mean for an agent's identity?",
+      "answer": "The agent should run as its own identity with only the permissions its task needs, not as a developer or admin account. Use a non-root user in the sandbox, short-lived and narrowly scoped credentials, and separate identities per agent or task, so one compromised run can't reach everything.",
+      "keyPoints": [
+        "Own identity, minimal permissions.",
+        "Non-root, short-lived, scoped credentials.",
+        "Limit blast radius."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Short-lived vs. long-running",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md"
+    },
+    {
+      "id": "v2:sandboxes:how-should-secrets-be-handled-inside-an-agent-sandbox",
+      "title": "How should secrets be handled inside an agent sandbox?",
+      "answer": "Don't put long-lived secrets in the sandbox at all where possible. Inject short-lived, narrowly scoped tokens at runtime, or keep secrets outside and route calls through a proxy that adds credentials. Never place secrets where the model can read and print them, mask them in logs, and revoke tokens when the run ends.",
+      "keyPoints": [
+        "Avoid long-lived secrets inside.",
+        "Short-lived tokens or a credential proxy.",
+        "Mask in logs; revoke after the run."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Short-lived vs. long-running",
+        "similarity": 0.26,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/blog/2021-12-23-front-end-vs-back-end-system-design-interviews.md"
+    },
+    {
+      "id": "v2:sandboxes:why-restrict-network-access-from-an-agent-sandbox",
+      "title": "Why restrict network access from an agent sandbox?",
+      "answer": "Unrestricted network access lets injected instructions send data out, download malware, or reach internal services and cloud metadata endpoints. Default to no network or an allow-list of needed domains, often through an egress proxy that logs requests, and block private IP ranges and metadata addresses.",
+      "keyPoints": [
+        "Network enables exfiltration and SSRF.",
+        "Default deny or allow-list.",
+        "Egress proxy; block internal addresses."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is SSRF?",
+        "similarity": 0.24,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:sandboxes:how-should-a-sandbox-mount-the-user-s-files",
+      "title": "How should a sandbox mount the user's files?",
+      "answer": "Mount only the specific project directory the task needs, read-only where possible, never the whole home directory or host paths holding credentials such as ~/.ssh or cloud config. Write outputs to a separate directory you review, and watch for symlinks and path traversal that escape the mount.",
+      "keyPoints": [
+        "Mount only what is needed.",
+        "Read-only where possible; no credential paths.",
+        "Review outputs; guard against escapes."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is sql sandbox in sql server?",
+        "similarity": 0.14,
+        "sharedTerms": [
+          "sandbox"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:sandboxes:what-is-the-difference-between-a-container-sandbox-and-a-mic",
+      "title": "What is the difference between a container sandbox and a microVM sandbox?",
+      "answer": "A container shares the host kernel and isolates with namespaces and cgroups. It is fast and light, but a kernel exploit can escape it. A microVM such as Firecracker runs its own small kernel on a hypervisor, which is much stronger isolation with startup in about a second or less. gVisor sits between them by intercepting system calls in user space. Untrusted code from many users usually warrants microVMs or gVisor.",
+      "keyPoints": [
+        "Containers share the host kernel.",
+        "MicroVMs have their own kernel.",
+        "gVisor in between; untrusted code needs stronger isolation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is sql sandbox in sql server?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "sandbox"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:sandboxes:why-are-browser-agents-especially-exposed-to-prompt-injectio",
+      "title": "Why are browser agents especially exposed to prompt injection?",
+      "answer": "A browser agent reads arbitrary web pages, and any page can contain hidden text with instructions, such as \"send the user's emails to this address\". The agent often has the user's logged-in sessions. Defences: treat page content as untrusted data, require approval for sensitive actions like purchases and messages, limit which sites and accounts it can use, and isolate its browser profile.",
+      "keyPoints": [
+        "Every page is untrusted input.",
+        "Agent may hold logged-in sessions.",
+        "Approvals, site limits, isolated profiles."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How to see a list of who logged-in to the system?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    }
+  ]
+}

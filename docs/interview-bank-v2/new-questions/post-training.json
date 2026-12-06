@@ -19,8 +19,9 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "Preference Alignment (RLHF/DPO)",
-        "similarity": 0.3,
-        "sharedTerms": []
+        "similarity": 0.34,
+        "sharedTerms": [],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
     },
@@ -42,10 +43,11 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "Fine-tuning",
-        "similarity": 0.28,
+        "similarity": 0.33,
         "sharedTerms": [
           "fine-tuning"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -67,12 +69,13 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q101: What is LoRA, and how does it work at a high level?",
-        "similarity": 0.21,
+        "similarity": 0.25,
         "sharedTerms": [
           "high",
           "level",
           "lora"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_100-102.md"
     },
@@ -94,8 +97,9 @@
         "licence": "Apache-2.0",
         "use": "unverified-match",
         "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
-        "similarity": 0.16,
-        "sharedTerms": []
+        "similarity": 0.2,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
     },
@@ -115,10 +119,11 @@
         "path": "README.md",
         "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
         "licence": "no licence file",
-        "use": "unverified-match",
+        "use": "topic-reference",
         "sourceQuestion": "Preference Alignment (RLHF/DPO)",
-        "similarity": 0.19,
-        "sharedTerms": []
+        "similarity": 0.23,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
     },
@@ -140,8 +145,9 @@
         "licence": "no licence file",
         "use": "unverified-match",
         "sourceQuestion": "Preference Alignment (RLHF/DPO)",
-        "similarity": 0.17,
-        "sharedTerms": []
+        "similarity": 0.2,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
       "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
     },
@@ -163,12 +169,13 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q93: What is catastrophic forgetting, and why is it a concern in fine-tuning?",
-        "similarity": 0.35,
+        "similarity": 0.39,
         "sharedTerms": [
           "catastrophic",
           "fine-tuning",
           "forgetting"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_91-93.md"
     },
@@ -190,14 +197,148 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
-        "similarity": 0.29,
+        "similarity": 0.33,
         "sharedTerms": [
           "accumulation",
           "fine-tuning",
           "gradient"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
+    },
+    {
+      "id": "v2:post-training:what-is-the-difference-between-full-fine-tuning-and-paramete",
+      "title": "What is the difference between full fine-tuning and parameter-efficient fine-tuning?",
+      "answer": "Full fine-tuning updates every weight in the model. It can give the best quality but needs memory for gradients and optimiser states on all parameters, and produces a full model copy per task. Parameter-efficient fine-tuning (PEFT), such as LoRA, adapters or prefix tuning, freezes the base model and trains a small number of new parameters. It uses far less memory, stores tiny per-task adapters, and usually comes close in quality.",
+      "keyPoints": [
+        "Full: all weights, high memory.",
+        "PEFT: small trainable add-ons.",
+        "PEFT is cheaper and usually close in quality."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Parameter-Efficient Fine-Tuning (PEFT)",
+        "similarity": 0.52,
+        "sharedTerms": [
+          "fine-tuning",
+          "parameter-efficient"
+        ],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:what-is-catastrophic-forgetting",
+      "title": "What is catastrophic forgetting?",
+      "answer": "Catastrophic forgetting is when a model fine-tuned on new data loses abilities it had before, for example general reasoning, other languages or safety behaviour, because the new training overwrites the old weights. It is reduced by using LoRA, lower learning rates and fewer epochs, and mixing some general data back into training.",
+      "keyPoints": [
+        "Fine-tuning erodes earlier skills.",
+        "New updates overwrite old knowledge.",
+        "LoRA, low learning rate, replay data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_91-93.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_91-93.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q93: What is catastrophic forgetting, and why is it a concern in fine-tuning?",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "catastrophic",
+          "forgetting"
+        ],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_91-93.md"
+    },
+    {
+      "id": "v2:post-training:what-is-gradient-accumulation",
+      "title": "What is gradient accumulation?",
+      "answer": "Gradient accumulation lets you train with a large effective batch when memory only fits a small one. You run several small micro-batches, add up their gradients without updating, and then take one optimiser step. Effective batch size equals micro-batch size times the number of accumulation steps.",
+      "keyPoints": [
+        "Sum gradients over micro-batches.",
+        "One update after several micro-batches.",
+        "Big effective batch in small memory."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_106-108.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "accumulation",
+          "gradient"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
+    },
+    {
+      "id": "v2:post-training:what-is-reward-hacking",
+      "title": "What is reward hacking?",
+      "answer": "Reward hacking is when a model trained with reinforcement learning finds ways to score highly on the reward without doing what was intended, for example writing longer answers because the reward model likes length, or flattering the user. It happens because the reward is an imperfect proxy. Mitigations include a KL penalty toward the reference model, better and more varied reward data, and checking outputs with separate evaluations.",
+      "keyPoints": [
+        "Gaming an imperfect reward.",
+        "Length bias and sycophancy are classic examples.",
+        "KL penalty, better rewards, separate evals."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Prompt Hacking",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "hacking"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:why-is-synthetic-data-used-in-fine-tuning-and-what-are-its-r",
+      "title": "Why is synthetic data used in fine-tuning, and what are its risks?",
+      "answer": "Labelled data is expensive, so teams generate training examples with a strong model: instructions, answers, reasoning traces or preference pairs. It is cheap and scalable and can target gaps. The risks are copying the generator's errors and biases, low diversity, contamination of evaluation sets, and licence terms of the generator model. Filter for quality, deduplicate, and evaluate on human-written data.",
+      "keyPoints": [
+        "Cheap, targeted training data.",
+        "Risks: inherited errors, low diversity, contamination.",
+        "Filter, dedupe, evaluate on human data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Fine-tuning",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "fine-tuning"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     }
   ]
 }

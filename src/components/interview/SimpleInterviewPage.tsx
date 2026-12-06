@@ -67,6 +67,7 @@ const ROLES: Record<string, string> = {
   'ai-developer-relations-engineer': 'Developer relations engineer',
 };
 const LEVELS: Record<string, string> = {
+  junior: 'Junior',
   mid: 'Mid-level',
   senior: 'Senior',
   staff: 'Staff',

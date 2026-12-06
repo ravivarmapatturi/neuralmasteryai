@@ -22,10 +22,11 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "Observability",
-        "similarity": 0.2,
+        "similarity": 0.24,
         "sharedTerms": [
           "observability"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/observability/README.md"
     },
@@ -47,8 +48,9 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is an Error Budget?",
-        "similarity": 0.34,
-        "sharedTerms": []
+        "similarity": 0.38,
+        "sharedTerms": [],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md"
     },
@@ -70,10 +72,11 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is an Alert?",
-        "similarity": 0.29,
+        "similarity": 0.31,
         "sharedTerms": [
           "alert"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
@@ -95,10 +98,11 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is latency?",
-        "similarity": 0.13,
+        "similarity": 0.18,
         "sharedTerms": [
           "latency"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
@@ -120,11 +124,12 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is Distributed Tracing?",
-        "similarity": 0.45,
+        "similarity": 0.48,
         "sharedTerms": [
           "distributed",
           "tracing"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
     },
@@ -146,10 +151,11 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is a postmortem ?",
-        "similarity": 0.29,
+        "similarity": 0.33,
         "sharedTerms": [
           "postmortem"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
     },
@@ -171,8 +177,9 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "unverified-match",
         "sourceQuestion": "What other considerations (except latency and throughput) are there when forwarding requests?",
-        "similarity": 0.17,
-        "sharedTerms": []
+        "similarity": 0.22,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
@@ -194,8 +201,9 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is a postmortem ?",
-        "similarity": 0.29,
-        "sharedTerms": []
+        "similarity": 0.33,
+        "sharedTerms": [],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
     },
@@ -217,11 +225,12 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is an Error Budget?",
-        "similarity": 0.48,
+        "similarity": 0.5,
         "sharedTerms": [
           "budget",
           "error"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md"
     },
@@ -243,12 +252,138 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is a GPU?",
-        "similarity": 0.19,
+        "similarity": 0.23,
         "sharedTerms": [
           "gpu"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-are-the-basic-steps-of-incident-response",
+      "title": "What are the basic steps of incident response?",
+      "answer": "Detect the problem through alerts or reports. Declare an incident and assign roles: an incident commander to coordinate and someone to communicate. Mitigate first, for example roll back, fail over or turn off a feature, to stop user impact, and only then dig into root cause. Keep stakeholders updated, and write a blameless postmortem afterwards.",
+      "keyPoints": [
+        "Detect and declare.",
+        "Assign roles; mitigate first.",
+        "Communicate; postmortem."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/devops/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a postmortem ?",
+        "similarity": 0.32,
+        "sharedTerms": [],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-extra-things-do-you-monitor-for-an-llm-service-compared",
+      "title": "What extra things do you monitor for an LLM service compared with a normal API?",
+      "answer": "As well as request rate, errors and latency, track time to first token and tokens per second, input and output token counts, cost per request, cache hit rate, GPU utilisation and memory if self-hosted, rate-limit errors from providers, and quality signals such as user feedback, refusals, guardrail triggers and online eval scores.",
+      "keyPoints": [
+        "Token-level latency and counts.",
+        "Cost and cache hit rate.",
+        "Quality signals and guardrails."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/query_cache/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/query_cache/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Use case: User sends a request resulting in a cache hit",
+        "similarity": 0.21,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/query_cache/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-is-capacity-planning",
+      "title": "What is capacity planning?",
+      "answer": "Capacity planning makes sure a system has enough resources for expected load plus headroom. Forecast peak traffic, measure how much one server or replica can handle while meeting latency targets, calculate how many you need, and add a margin for spikes and failures. Revisit it regularly as usage grows.",
+      "keyPoints": [
+        "Forecast peak load.",
+        "Measure per-server capacity.",
+        "Add headroom; revisit."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/aws/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "True or False? EFS requires the user to perform capacity planning as it doesn't scales automatically",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "capacity",
+          "planning"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-is-structured-logging-and-why-use-it",
+      "title": "What is structured logging, and why use it?",
+      "answer": "Structured logging writes each log entry as machine-readable fields, usually JSON, such as timestamp, level, service, request_id, user_id and message, instead of free-form text. Logs can then be searched, filtered and aggregated reliably, for example all errors for one request across services. Always include a request or trace ID.",
+      "keyPoints": [
+        "Logs as fields, usually JSON.",
+        "Easy to search and aggregate.",
+        "Include request and trace IDs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mongodb-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mongodb-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Logging",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "logging"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mongodb-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-are-the-red-and-use-methods",
+      "title": "What are the RED and USE methods?",
+      "answer": "RED is for request-driven services: Rate (requests per second), Errors (failed requests) and Duration (latency distribution). USE is for resources like CPU, memory, disks and GPUs: Utilisation, Saturation (queued work) and Errors. Building dashboards around them quickly shows whether a service or a resource is the problem.",
+      "keyPoints": [
+        "RED: rate, errors, duration for services.",
+        "USE: utilisation, saturation, errors for resources.",
+        "Standard dashboard layout."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "certificates/aws-solutions-architect-associate.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/certificates/aws-solutions-architect-associate.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is AWS WAF? Give an example of how it can used and describe what resources or services you can use it with",
+        "similarity": 0.22,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/certificates/aws-solutions-architect-associate.md"
     }
   ]
 }

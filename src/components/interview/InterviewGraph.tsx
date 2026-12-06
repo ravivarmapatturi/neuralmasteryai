@@ -13,13 +13,14 @@ export interface GraphTopic {
   done?: number;
 }
 
-const GROUP_ORDER = ['foundations', 'models', 'applications', 'agents', 'production', 'rounds'];
+const GROUP_ORDER = ['foundations', 'models', 'applications', 'agents', 'production', 'engineering', 'rounds'];
 const GROUP_LABELS: Record<string, string> = {
   foundations: 'Foundations',
   models: 'Models',
   applications: 'Applications',
   agents: 'Agents',
   production: 'Production',
+  engineering: 'Engineering',
   rounds: 'Rounds',
 };
 const GROUP_COLOURS_LIGHT: Record<string, string> = {
@@ -28,6 +29,7 @@ const GROUP_COLOURS_LIGHT: Record<string, string> = {
   applications: '#935e06',
   agents: '#6d3fb8',
   production: '#1b7856',
+  engineering: '#3b5bdb',
   rounds: '#ad3427',
 };
 const GROUP_COLOURS_DARK: Record<string, string> = {
@@ -36,6 +38,7 @@ const GROUP_COLOURS_DARK: Record<string, string> = {
   applications: '#e7b65c',
   agents: '#bda2ff',
   production: '#6fd3a8',
+  engineering: '#91a7ff',
   rounds: '#f39a8e',
 };
 const SHORT_TITLES: Record<string, string> = {
@@ -52,6 +55,17 @@ const SHORT_TITLES: Record<string, string> = {
   'production-mlops': 'MLOps',
   'cost-capacity': 'Cost',
   debug: 'Debug',
+  'architecture-decisions': 'Architecture',
+  'cloud-infrastructure': 'Cloud',
+  'cs-fundamentals': 'CS fundamentals',
+  'data-engineering': 'Data engineering',
+  'distributed-systems': 'Distributed systems',
+  dsa: 'DSA',
+  mathematics: 'Mathematics',
+  'observability-sre': 'Observability & SRE',
+  'performance-engineering': 'Performance',
+  'security-engineering': 'Security',
+  'software-engineering': 'Software engineering',
 };
 // One small line icon per topic, drawn on a 24 by 24 grid.
 const ICONS: Record<string, string> = {
@@ -78,6 +92,17 @@ const ICONS: Record<string, string> = {
   coding: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   behavioral: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
   debug: 'M3 12h4l2-6 4 12 2-6h6',
+  'architecture-decisions': 'M4 20h16M6 20V9l6-5 6 5v11M10 20v-5h4v5',
+  'cloud-infrastructure': 'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.3A4.5 4.5 0 0 1 17 18zM9 14h6',
+  'cs-fundamentals': 'M4 5h16v10H4zM8 19h8M12 15v4',
+  'data-engineering': 'M4 6h16M4 12h10M4 18h6M17 14l3 3-3 3',
+  'distributed-systems': 'M12 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 8l-6 8M12 8l6 8M7 18h10',
+  dsa: 'M12 4v4M12 8l-5 5M12 8l5 5M5 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
+  mathematics: 'M5 6h14M8 6v12M16 6c0 4-1 12 3 12M5 12h4',
+  'observability-sre': 'M3 12h4l2-5 4 10 2-5h6M3 4v16h18',
+  'performance-engineering': 'M12 14l4-4M4 18a8 8 0 1 1 16 0',
+  'security-engineering': 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
+  'software-engineering': 'M8 7l-5 5 5 5M16 7l5 5-5 5M13 5l-2 14',
 };
 const FALLBACK_ICON = 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z';
 export function InterviewGraph({

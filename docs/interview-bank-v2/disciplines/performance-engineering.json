@@ -22,11 +22,12 @@
         "licence": "CC BY 4.0",
         "use": "adapted",
         "sourceQuestion": "Latency vs throughput",
-        "similarity": 0.29,
+        "similarity": 0.32,
         "sharedTerms": [
           "latency",
           "throughput"
-        ]
+        ],
+        "matchQuality": "strong"
       },
       "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
     },
@@ -42,16 +43,20 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "donnemartin/system-design-primer",
-        "path": "README.md",
-        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
-        "licence": "CC BY 4.0",
-        "use": "unverified-match",
-        "sourceQuestion": "Cache",
-        "similarity": 0.14,
-        "sharedTerms": []
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/python.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/python.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How do you profile and optimize slow Python code?",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "python",
+          "slow"
+        ],
+        "matchQuality": "strong"
       },
-      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/python.md"
     },
     {
       "id": "v2:performance-engineering:what-is-load-testing-and-how-do-you-do-it",
@@ -71,10 +76,11 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "topic-reference",
         "sourceQuestion": "What is A/B testing?",
-        "similarity": 0.19,
+        "similarity": 0.23,
         "sharedTerms": [
           "testing"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     },
@@ -94,10 +100,11 @@
         "path": "topics/ansible/README.md",
         "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md",
         "licence": "CC BY-NC-ND 3.0",
-        "use": "unverified-match",
+        "use": "topic-reference",
         "sourceQuestion": "What the serial keyword is used for?",
-        "similarity": 0.22,
-        "sharedTerms": []
+        "similarity": 0.26,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md"
     },
@@ -113,16 +120,17 @@
       "level": "mid",
       "difficulty": "medium",
       "source": {
-        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
-        "path": "Interview_QA/QA_61-63.md",
-        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_61-63.md",
-        "licence": "Apache-2.0",
-        "use": "adapted",
-        "sourceQuestion": "📌 Q61: What is speculative decoding, and when would you use it?",
-        "similarity": 0.25,
-        "sharedTerms": []
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Speculative Decoding",
+        "similarity": 0.31,
+        "sharedTerms": [],
+        "matchQuality": "strong"
       },
-      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_61-63.md"
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
     {
       "id": "v2:performance-engineering:what-is-the-difference-between-compute-bound-and-memory-boun",
@@ -142,10 +150,161 @@
         "licence": "CC BY-NC-ND 3.0",
         "use": "unverified-match",
         "sourceQuestion": "How to list all the components that bound to a namespace?",
-        "similarity": 0.13,
-        "sharedTerms": []
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
       },
       "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-is-amdahl-s-law-in-simple-terms",
+      "title": "What is Amdahl's law, in simple terms?",
+      "answer": "If part of a job can't be sped up, that part limits the total speedup no matter how much you optimise the rest. If 10% of the time is serial, the best possible speedup is 10x. Measure where time goes and attack the biggest slow part first.",
+      "keyPoints": [
+        "The serial part limits speedup.",
+        "10% serial → at most 10x.",
+        "Find and fix the biggest bottleneck."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/ansible/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What the serial keyword is used for?",
+        "similarity": 0.26,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:when-does-async-programming-improve-performance",
+      "title": "When does async programming improve performance?",
+      "answer": "Async helps when a program spends most of its time waiting on I/O, such as network calls to APIs, databases or LLMs. While one request waits, the event loop runs others, so one process handles many concurrent requests. It doesn't speed up CPU-heavy work, and one blocking call inside async code stalls everything.",
+      "keyPoints": [
+        "Good for I/O-bound waiting.",
+        "One process, many concurrent requests.",
+        "No help for CPU work; avoid blocking calls."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a CPU?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-is-a-memory-leak-and-how-do-you-find-one-in-python",
+      "title": "What is a memory leak, and how do you find one in Python?",
+      "answer": "A memory leak is memory that keeps growing because objects stay referenced and are never freed, for example an ever-growing cache, global list or reference cycle. Watch memory over time, then use tracemalloc to compare snapshots and see which code allocated the growing memory, or tools like memray and objgraph. Fix by bounding caches and releasing references.",
+      "keyPoints": [
+        "Memory grows and isn't freed.",
+        "Compare tracemalloc snapshots.",
+        "Bound caches, release references."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a memory leak?",
+        "similarity": 0.42,
+        "sharedTerms": [
+          "leak",
+          "memory"
+        ],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-does-memory-bound-mean-compared-with-compute-bound",
+      "title": "What does memory-bound mean, compared with compute-bound?",
+      "answer": "A compute-bound task is limited by how fast the processor can do arithmetic. A memory-bound task is limited by how fast data can be moved from memory to the processor. LLM text generation is mostly memory-bound, because each new token needs reading all the model weights while doing relatively little maths, so faster memory and smaller weights help more than more compute.",
+      "keyPoints": [
+        "Compute-bound: arithmetic is the limit.",
+        "Memory-bound: data movement is the limit.",
+        "LLM decoding is memory-bound."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How to list all the components that bound to a namespace?",
+        "similarity": 0.2,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:how-can-you-make-an-llm-feature-respond-faster",
+      "title": "How can you make an LLM feature respond faster?",
+      "answer": "Stream the output so users see text immediately. Send shorter prompts and ask for shorter answers. Cache repeated prompt prefixes and answers. Use a smaller or faster model where quality allows. Run retrieval and tool calls in parallel, and keep connections warm. Measure each step to know where the time goes.",
+      "keyPoints": [
+        "Stream output.",
+        "Shorter prompts, caching, smaller models.",
+        "Parallel steps; measure first."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/web_crawler/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Caching",
+        "similarity": 0.2,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:how-do-you-speed-up-a-slow-database-query",
+      "title": "How do you speed up a slow database query?",
+      "answer": "Run EXPLAIN (or EXPLAIN ANALYZE) to see the query plan. Look for full table scans and add indexes on the columns used in WHERE, JOIN and ORDER BY. Select only the columns you need, avoid N+1 query patterns in application code, add pagination, and cache frequent results. Check again with EXPLAIN after each change.",
+      "keyPoints": [
+        "Read the query plan.",
+        "Add indexes; avoid N+1 queries.",
+        "Fetch less; cache; re-check."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Caching at the database query level",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "database",
+          "query"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
     }
   ]
 }

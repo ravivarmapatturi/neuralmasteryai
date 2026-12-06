@@ -593,7 +593,7 @@ test('level filter filters questions by mid, senior, staff and Previous/Next res
   await controlledRoom(page);
   const levelFilter = page.getByLabel('Experience level', { exact: true });
   await expect(levelFilter).toBeVisible();
-  await expect(levelFilter.locator('option')).toHaveText(['All levels', 'Mid-level', 'Senior', 'Staff']);
+  await expect(levelFilter.locator('option')).toHaveText(['All levels', 'Junior', 'Mid-level', 'Senior', 'Staff']);
 
   // Filter by Senior
   await levelFilter.selectOption('senior');

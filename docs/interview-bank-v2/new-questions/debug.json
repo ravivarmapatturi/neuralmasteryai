@@ -1,0 +1,203 @@
+{
+  "topicId": "debug",
+  "questions": [
+    {
+      "id": "v2:debug:how-do-you-approach-debugging-an-ml-model-that-isn-t-working",
+      "title": "How do you approach debugging an ML model that isn't working?",
+      "answer": "Reproduce the problem with a fixed seed and a small setup. Check the data first: labels, shapes, preprocessing and leakage. Overfit a tiny batch to confirm the model and training loop can learn. Compare against a simple baseline. Then change one thing at a time while logging metrics, and inspect actual predictions and errors, not just the summary numbers.",
+      "keyPoints": [
+        "Reproduce with fixed seeds.",
+        "Check data, overfit a tiny batch.",
+        "Baselines; one change at a time; look at errors."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Troubleshooting and Debugging",
+        "similarity": 0.1,
+        "sharedTerms": [
+          "debugging"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    },
+    {
+      "id": "v2:debug:your-training-loss-isn-t-going-down-what-do-you-check",
+      "title": "Your training loss isn't going down. What do you check?",
+      "answer": "Check that the loss starts near the expected value (for example log of the number of classes for cross-entropy). Then: the learning rate (try a range), that gradients are non-zero and that optimizer.zero_grad and step are called, that labels match inputs and aren't shuffled separately, that inputs are normalised, and that the model can overfit a few examples. If it can't overfit one batch, the bug is in the code or data.",
+      "keyPoints": [
+        "Expected initial loss.",
+        "Learning rate, gradients, optimiser calls.",
+        "Labels, normalisation; overfit a batch."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Define Learning Rate.",
+        "similarity": 0.27,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:debug:your-loss-suddenly-becomes-nan-what-are-the-usual-causes",
+      "title": "Your loss suddenly becomes NaN. What are the usual causes?",
+      "answer": "Too high a learning rate or exploding gradients; log or division of zero, such as log(0) in a hand-written loss; FP16 overflow without loss scaling; bad input values like NaN or inf in the data; or unstable operations like softmax without max subtraction. Fix with gradient clipping, a lower learning rate, BF16 or loss scaling, epsilons in logs, and data checks. Find the first step where it appears.",
+      "keyPoints": [
+        "High learning rate, exploding gradients.",
+        "log(0), FP16 overflow, bad data.",
+        "Clip, lower LR, BF16, epsilons, data checks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Define Learning Rate.",
+        "similarity": 0.21,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:debug:offline-metrics-are-great-but-the-model-performs-badly-in-pr",
+      "title": "Offline metrics are great but the model performs badly in production. Why?",
+      "answer": "Common reasons: training-serving skew (features computed differently online), data leakage that inflated offline results, a test set that doesn't match real traffic, distribution drift since training, or the offline metric not matching the business outcome. Compare feature values logged in production with training data, and re-evaluate on recent real samples.",
+      "keyPoints": [
+        "Training-serving skew.",
+        "Leakage or unrepresentative test set.",
+        "Drift; wrong offline metric."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Why do we need a validation set and test set? What is the difference between them?",
+        "similarity": 0.13,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:debug:your-rag-system-returns-wrong-chunks-how-do-you-debug-it",
+      "title": "Your RAG system returns wrong chunks. How do you debug it?",
+      "answer": "Collect failing questions and look at what was retrieved. Check whether the right document is indexed at all and parsed correctly, whether chunking split the answer apart, whether the query wording differs from the document's wording (try hybrid search or query rewriting), whether metadata filters excluded it, and whether a reranker would fix the order. Measure recall@k on a labelled set after each change.",
+      "keyPoints": [
+        "Inspect real failures.",
+        "Parsing, chunking, wording, filters.",
+        "Measure recall@k after each fix."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is Recall?",
+        "similarity": 0.23,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:debug:accuracy-dropped-after-quantizing-a-model-what-do-you-check",
+      "title": "Accuracy dropped after quantizing a model. What do you check?",
+      "answer": "Compare outputs on a fixed eval set before and after. Try a higher bit-width or a better method (AWQ or GPTQ instead of naive rounding), a better calibration set that matches real inputs, keeping sensitive layers such as embeddings and the output head in higher precision, and per-channel or per-group scales. Check that the right kernels and dtypes are used at inference.",
+      "keyPoints": [
+        "Same eval set before and after.",
+        "Better method or more bits; good calibration data.",
+        "Keep sensitive layers high precision."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/data-structure.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "What is precision?",
+        "similarity": 0.17,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md"
+    },
+    {
+      "id": "v2:debug:your-llm-endpoint-s-latency-suddenly-spiked-where-do-you-loo",
+      "title": "Your LLM endpoint's latency suddenly spiked. Where do you look?",
+      "answer": "Check the traffic and queue depth first, since a spike in load or very long prompts raise waiting time. Then TTFT vs per-token time: a high TTFT points to queueing or prefill load, while slow tokens point to GPU contention or larger batches. Check GPU memory and KV-cache use, recent deployments or configuration changes, provider status if using an API, and slow tools or retrieval in the trace.",
+      "keyPoints": [
+        "Traffic, queue, prompt lengths.",
+        "TTFT vs per-token latency.",
+        "GPU and KV usage, deploys, upstream."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is latency?",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "latency"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:debug:your-agent-keeps-looping-on-the-same-action-how-do-you-fix-i",
+      "title": "Your agent keeps looping on the same action. How do you fix it?",
+      "answer": "Look at the trace to see why it repeats: the tool may return an unclear error, the result may not be added to the context, or the instructions may not say when to stop. Fix the tool's error messages and results, add a stop condition and a maximum number of steps, detect repeated identical calls, and give the model a way to report that it can't finish.",
+      "keyPoints": [
+        "Read the trace.",
+        "Clear tool errors and results.",
+        "Step limits, repeat detection, explicit stop."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/flume.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Agent?",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "agent"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flume.md"
+    }
+  ]
+}

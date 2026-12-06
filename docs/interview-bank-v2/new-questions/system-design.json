@@ -13,19 +13,146 @@
       "level": "junior",
       "difficulty": "easy",
       "source": {
-        "repo": "khangich/machine-learning-interview",
-        "path": "design.md",
-        "url": "https://github.com/khangich/machine-learning-interview/blob/HEAD/design.md",
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
         "licence": "no licence file",
         "use": "topic-reference",
-        "sourceQuestion": "ML system design usecases",
-        "similarity": 0.19,
+        "sourceQuestion": "Model Serving",
+        "similarity": 0.29,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:system-design:how-do-you-do-a-quick-capacity-estimate-in-a-design-intervie",
+      "title": "How do you do a quick capacity estimate in a design interview?",
+      "answer": "Start from users and usage: daily active users × requests per user ÷ 86,400 seconds gives average requests per second, then multiply by 2-10 for peak. Multiply by the size of each request or record to get bandwidth and storage per day and per year. For LLM systems, also estimate tokens per request and the GPUs needed. Round numbers aggressively and state assumptions out loud.",
+      "keyPoints": [
+        "Users × requests ÷ seconds per day.",
+        "Peak multiplier; storage and bandwidth.",
+        "State assumptions; round."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/scaling_aws/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/scaling_aws/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "State assumptions",
+        "similarity": 0.34,
+        "sharedTerms": [],
+        "matchQuality": "strong"
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/scaling_aws/README.md"
+    },
+    {
+      "id": "v2:system-design:how-does-a-basic-recommender-system-work",
+      "title": "How does a basic recommender system work?",
+      "answer": "Most production recommenders have two stages. Candidate generation quickly picks a few hundred items from millions, using collaborative filtering, embeddings with nearest-neighbour search, or simple rules like popularity. Ranking then scores those candidates with a richer model using user, item and context features, optimised for clicks, watch time or purchases, followed by business rules for diversity and freshness.",
+      "keyPoints": [
+        "Candidate generation, then ranking.",
+        "Embeddings or collaborative filtering for candidates.",
+        "Ranking model plus business rules."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Ranking and search",
+        "similarity": 0.22,
+        "sharedTerms": [],
+        "matchQuality": "none"
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:system-design:how-does-a-search-ranking-system-work",
+      "title": "How does a search ranking system work?",
+      "answer": "A query first retrieves candidate documents fast, using keyword search (BM25), embeddings, or both. A learning-to-rank model then reorders them using features such as text relevance, freshness, popularity and personalisation, trained from clicks and human relevance labels. It is evaluated offline with nDCG and MRR, and online with click-through and success rate.",
+      "keyPoints": [
+        "Retrieve candidates, then rank.",
+        "Learning to rank on many features.",
+        "nDCG offline; clicks online."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Ranking and search",
+        "similarity": 0.24,
+        "sharedTerms": [
+          "ranking",
+          "search"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:system-design:how-would-you-design-a-fraud-detection-system-at-a-high-leve",
+      "title": "How would you design a fraud detection system at a high level?",
+      "answer": "Score each transaction in real time with a model, often gradient boosting, using features like amount, device, location and the user's recent behaviour from a fast feature store. Combine the score with rules, and block, allow or send cases to review based on thresholds tuned for cost. Labels arrive late through chargebacks, so retrain regularly, watch drift, and handle heavy class imbalance.",
+      "keyPoints": [
+        "Real-time scoring with behavioural features.",
+        "Model plus rules and review queue.",
+        "Delayed labels, imbalance, drift."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/web_crawler/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Step 2: Create a high level design",
+        "similarity": 0.2,
         "sharedTerms": [
           "design",
-          "system"
-        ]
+          "high",
+          "level"
+        ],
+        "matchQuality": "weak"
       },
-      "sourceUrl": "https://github.com/khangich/machine-learning-interview/blob/HEAD/design.md"
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md"
+    },
+    {
+      "id": "v2:system-design:what-are-the-main-components-of-a-production-rag-system",
+      "title": "What are the main components of a production RAG system?",
+      "answer": "An ingestion pipeline (connectors, parsing, chunking, embedding, indexing with metadata and permissions); a query path (query rewriting, hybrid retrieval, reranking, prompt assembly, LLM generation with citations); guardrails; caching; evaluation and monitoring (retrieval and answer quality, latency, cost, feedback); and jobs to keep indexes fresh and re-embed when models change.",
+      "keyPoints": [
+        "Ingestion and indexing.",
+        "Retrieval, reranking, generation with citations.",
+        "Guardrails, evals, monitoring, freshness."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Retrieval Augmented Generation (RAG)",
+        "similarity": 0.2,
+        "sharedTerms": [
+          "rag"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
     }
   ]
 }

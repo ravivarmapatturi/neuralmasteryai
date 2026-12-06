@@ -17,10 +17,11 @@
         "path": "README.md",
         "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
         "licence": "no licence file",
-        "use": "unverified-match",
+        "use": "topic-reference",
         "sourceQuestion": "4. KV Cache Compression",
-        "similarity": 0.19,
-        "sharedTerms": []
+        "similarity": 0.23,
+        "sharedTerms": [],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
     },
@@ -42,10 +43,11 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
-        "similarity": 0.13,
+        "similarity": 0.18,
         "sharedTerms": [
           "help"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
     },
@@ -67,10 +69,11 @@
         "licence": "Apache-2.0",
         "use": "adapted",
         "sourceQuestion": "📌 Q66: What is mixed precision (e.g., FP16) and why is it used during inference?",
-        "similarity": 0.21,
+        "similarity": 0.25,
         "sharedTerms": [
           "fp16"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
     },
@@ -92,12 +95,63 @@
         "licence": "no licence file",
         "use": "topic-reference",
         "sourceQuestion": "Training Approach",
-        "similarity": 0.14,
+        "similarity": 0.17,
         "sharedTerms": [
           "training"
-        ]
+        ],
+        "matchQuality": "weak"
       },
       "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:gpu-memory-quantization:why-are-activation-outliers-a-problem-for-quantization",
+      "title": "Why are activation outliers a problem for quantization?",
+      "answer": "LLM activations contain a few channels with values far larger than the rest. If you quantize with one scale for a whole tensor, that scale must cover the outliers, so all the normal values get crushed into a few levels and accuracy drops. Methods like LLM.int8() keep outliers in higher precision, and SmoothQuant and AWQ move the difficulty into the weights or protect important channels.",
+      "keyPoints": [
+        "A few huge activation values.",
+        "One scale crushes the normal values.",
+        "Mixed precision, SmoothQuant, AWQ."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_64-66.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q66: What is mixed precision (e.g., FP16) and why is it used during inference?",
+        "similarity": 0.29,
+        "sharedTerms": [],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
+    },
+    {
+      "id": "v2:gpu-memory-quantization:a-70b-model-in-bf16-doesn-t-fit-on-one-80-gb-gpu-what-are-yo",
+      "title": "A 70B model in BF16 doesn't fit on one 80 GB GPU. What are your options?",
+      "answer": "The weights alone need about 140 GB. Options: quantize to 8-bit (about 70 GB, tight with the KV cache) or 4-bit (about 35-40 GB, fits with room for cache); split the model across two or more GPUs with tensor parallelism; or use a smaller or distilled model. Choose based on the quality you can afford to lose and on your latency and throughput needs.",
+      "keyPoints": [
+        "70B × 2 bytes ≈ 140 GB.",
+        "Quantize to 8 or 4 bits.",
+        "Or shard across GPUs, or use a smaller model."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a GPU?",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "gpu"
+        ],
+        "matchQuality": "weak"
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
     }
   ]
 }
