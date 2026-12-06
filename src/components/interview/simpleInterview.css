@@ -2439,3 +2439,25 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .si-board .si-tile.is-complete .si-label-pct { color: var(--gc); }
 .si-board .si-tile.is-complete .si-bar i { background: var(--gc); }
 .si-board .si-bar, .si-board .si-group-bar { border: 0 !important; box-shadow: none !important; }
+
+/* ---- Right panel, reorganised: topic first, then search + one filter row, then clean rows ---- */
+.si-map > .si-panel { min-width: 0; overflow: hidden; padding-left: 20px; }
+.si-panel .si-panel-head { padding: 16px; margin-bottom: 14px; border: 1.5px solid var(--line, #e2e8f0); border-radius: 14px; background: color-mix(in srgb, var(--accent, #4338ca) 4%, var(--bg, #fff)); }
+.si-panel .si-panel-head .si-topic-widget { margin: 0 0 12px !important; }
+.si-panel .si-panel-head .si-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.si-panel .si-panel-head .si-primary { width: 100%; }
+.si-panel .si-search-wrap { margin-bottom: 8px; }
+.si-panel .si-filters { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; }
+.si-panel .si-filters select { min-width: 0; width: 100%; padding: 6px 8px; font-size: 12.5px; border-radius: 8px; }
+.si-panel .si-topic-select { display: none; }
+.si-panel .si-count { margin: 4px 0 6px; font-size: 12.5px; color: var(--soft, #64748b); }
+.si-panel .si-list { border: 1.5px solid var(--line, #e2e8f0); border-radius: 12px; overflow: auto; padding: 0; }
+.si-panel .si-list .si-list-item { border: 0; border-bottom: 1px solid var(--line, #e2e8f0); padding: 0 4px 0 0; align-items: center; }
+.si-panel .si-list .si-list-item:last-child { border-bottom: 0; }
+.si-panel .si-list .si-list-item:hover { background: color-mix(in srgb, var(--accent, #4338ca) 5%, transparent); }
+.si-panel .si-list .si-question-btn { border: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: none !important; padding: 10px 12px !important; font-size: 14px; }
+.si-panel .si-list .si-level-tag { margin-right: 6px; vertical-align: 1px; }
+.si-panel .si-list .si-bookmark-btn { border: 0 !important; box-shadow: none !important; width: 36px; min-width: 36px; height: 36px; min-height: 36px; flex-basis: 36px; }
+@media (max-width: 1200px) { .si-panel .si-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.si-map > .si-panel { padding-right: 3px; }
+.si-graph.si-board button.si-group-head { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }

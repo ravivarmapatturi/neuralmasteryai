@@ -1031,6 +1031,58 @@ export default function SimpleInterviewPage() {
                 }}
               />
               <aside className="si-panel" aria-live="polite">
+                <div className="si-panel-head">
+                <div className="si-topic-widget" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', margin: '0.85rem 0' }}>
+                  <div className="nm-category-widget-visual" aria-hidden="true" style={{ width: 68, height: 48, flexShrink: 0 }}>
+                    <CategoryVisual topic={topicFilter === 'all' ? (topics[0]?.id ?? 'rag') : topic.id} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{topicFilter === 'all' ? 'All topics' : topic.title}</h2>
+                    <p className="si-lede" style={{ margin: '0.25rem 0 0', fontSize: '0.88rem' }}>
+                      {topicFilter === 'all' ? `Search and practice across all ${totalQuestions} AI engineering interview questions.` : topic.about}
+                    </p>
+                  </div>
+                </div>
+
+                {linkedHere && (
+                  <p className="si-linked">
+                    <strong>{topic.questions[linkedHere.question].title}</strong>
+                  </p>
+                )}
+
+                <div className="si-actions">
+                  <button
+                    type="button"
+                    className="si-primary"
+                    id="start-topic"
+                    disabled={filteredList.length === 0 && !linkedHere}
+                    onClick={() => {
+                      setLinked(null);
+                      if (linkedHere) {
+                        startQuestion(linkedHere.question);
+                      } else if (filteredList.length > 0) {
+                        const nextUnsolved = filteredList.find(({ q }) => !isDone(q.id)) ?? filteredList[0];
+                        startQuestionFromItem(nextUnsolved);
+                      }
+                    }}
+                  >
+                    {linkedHere
+                      ? (resuming ? 'Resume where you left off' : 'Start the linked question')
+                      : filteredList.some(({ q }) => isDone(q.id))
+                        ? 'Next unsolved question'
+                        : topicFilter === 'all'
+                          ? 'Start practicing'
+                          : 'Start this topic'}
+                  </button>
+                  {topicFilter !== 'all' && topic.questions.every((q) => isDone(q.id)) && (
+                    <button type="button" onClick={shareTopic}>
+                      Share this topic
+                    </button>
+                  )}
+                  {shareStatus && <span className="si-done" role="status">{shareStatus}</span>}
+                </div>
+
+                </div>
                 <div className="si-search-wrap">
                   <label htmlFor="interview-search" className="sr-only">Search all questions</label>
                   <div className="si-search-input-box">
@@ -1156,56 +1208,6 @@ export default function SimpleInterviewPage() {
                   {filteredList.filter(({ q }) => isDone(q.id)).length} completed ·{' '}
                   {filteredList.filter(({ q }) => bookmarks.has(q.id)).length} bookmarked
                 </p>
-
-                <div className="si-topic-widget" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', margin: '0.85rem 0' }}>
-                  <div className="nm-category-widget-visual" aria-hidden="true" style={{ width: 68, height: 48, flexShrink: 0 }}>
-                    <CategoryVisual topic={topicFilter === 'all' ? (topics[0]?.id ?? 'rag') : topic.id} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{topicFilter === 'all' ? 'All topics' : topic.title}</h2>
-                    <p className="si-lede" style={{ margin: '0.25rem 0 0', fontSize: '0.88rem' }}>
-                      {topicFilter === 'all' ? `Search and practice across all ${totalQuestions} AI engineering interview questions.` : topic.about}
-                    </p>
-                  </div>
-                </div>
-
-                {linkedHere && (
-                  <p className="si-linked">
-                    <strong>{topic.questions[linkedHere.question].title}</strong>
-                  </p>
-                )}
-
-                <div className="si-actions">
-                  <button
-                    type="button"
-                    className="si-primary"
-                    id="start-topic"
-                    disabled={filteredList.length === 0 && !linkedHere}
-                    onClick={() => {
-                      setLinked(null);
-                      if (linkedHere) {
-                        startQuestion(linkedHere.question);
-                      } else if (filteredList.length > 0) {
-                        const nextUnsolved = filteredList.find(({ q }) => !isDone(q.id)) ?? filteredList[0];
-                        startQuestionFromItem(nextUnsolved);
-                      }
-                    }}
-                  >
-                    {linkedHere
-                      ? (resuming ? 'Resume where you left off' : 'Start the linked question')
-                      : filteredList.some(({ q }) => isDone(q.id))
-                        ? 'Next unsolved question'
-                        : topicFilter === 'all'
-                          ? 'Start practicing'
-                          : 'Start this topic'}
-                  </button>
-                  {topicFilter !== 'all' && topic.questions.every((q) => isDone(q.id)) && (
-                    <button type="button" onClick={shareTopic}>
-                      Share this topic
-                    </button>
-                  )}
-                  {shareStatus && <span className="si-done" role="status">{shareStatus}</span>}
-                </div>
 
                 <ol className="si-list">
                   {filteredList.length === 0 && (
