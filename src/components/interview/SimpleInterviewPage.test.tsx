@@ -105,7 +105,7 @@ it('supports text search across questions and filters by level and status', asyn
   fireEvent.change(searchInput, { target: { value: 'RoPE' } });
 
   // Count updates to show matching questions
-  const count = await screen.findByText(/questions ·/i, { selector: '.si-count' });
+  const count = await screen.findByText(/More filters · \d+ questions?/i, { selector: 'summary' });
   expect(count).toBeInTheDocument();
 
   // Filter by level "senior"

@@ -30,7 +30,6 @@ import { useInterviewAttempts } from '../../contexts/InterviewAttemptsContext';
 import { compareAttempts, type InterviewAttempt } from '../../lib/interviewAttempts';
 import { useGamification } from '../../contexts/GamificationContext';
 import { INTERVIEW_COMPLETED_POINTS, INTERVIEW_RATING_POINTS, hasAward } from '../../lib/gamification';
-import { CategoryVisual } from '../widgets/CategoryVisual';
 import './interviewRoom.css';
 import './simpleInterview.css';
 
@@ -1032,23 +1031,19 @@ export default function SimpleInterviewPage() {
               />
               <aside className="si-panel" aria-live="polite">
                 <div className="si-panel-head">
-                <div className="si-topic-widget" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', margin: '0.85rem 0' }}>
-                  <div className="nm-category-widget-visual" aria-hidden="true" style={{ width: 68, height: 48, flexShrink: 0 }}>
-                    <CategoryVisual topic={topicFilter === 'all' ? (topics[0]?.id ?? 'rag') : topic.id} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{topicFilter === 'all' ? 'All topics' : topic.title}</h2>
-                    <p className="si-lede" style={{ margin: '0.25rem 0 0', fontSize: '0.88rem' }}>
-                      {topicFilter === 'all' ? `Search and practice across all ${totalQuestions} AI engineering interview questions.` : topic.about}
-                    </p>
-                  </div>
-                </div>
-
-                {linkedHere && (
-                  <p className="si-linked">
-                    <strong>{topic.questions[linkedHere.question].title}</strong>
-                  </p>
-                )}
+                <h2 className="si-ph-title">{topicFilter === 'all' ? 'All topics' : topic.title}</h2>
+                <p className="si-ph-about">{topicFilter === 'all' ? `Practise across all ${totalQuestions} AI engineering interview questions.` : topic.about}</p>
+                {(() => {
+                  const pool = topicFilter === 'all' ? filteredList.map(({ q }) => q) : topic.questions;
+                  const done = pool.filter((q) => isDone(q.id)).length;
+                  const pct = pool.length ? Math.round((done / pool.length) * 100) : 0;
+                  return (
+                    <div className="si-ph-progress">
+                      <span>{done} of {pool.length} done</span>
+                      <span className="si-ph-bar"><i style={{ width: `${pct}%` }} /></span>
+                    </div>
+                  );
+                })()}
 
                 <div className="si-actions">
                   <button
@@ -1144,6 +1139,13 @@ export default function SimpleInterviewPage() {
                   ))}
                 </select>
 
+                <div className="si-level-chips" role="group" aria-label="Filter by level">
+                  {[['', 'All'], ...Object.entries(LEVELS)].map(([id, label]) => (
+                    <button key={id || 'all'} type="button" aria-pressed={level === id} onClick={() => { setLevel(id); updateUrlFilters({ level: id }); }}>{label}</button>
+                  ))}
+                </div>
+                <details className="si-more">
+                  <summary>More filters · {filteredList.length} question{filteredList.length === 1 ? '' : 's'}, {filteredList.filter(({ q }) => isDone(q.id)).length} done, {filteredList.filter(({ q }) => bookmarks.has(q.id)).length} bookmarked</summary>
                 <div className="si-filters">
                   <select
                     aria-label="Question status"
@@ -1203,11 +1205,7 @@ export default function SimpleInterviewPage() {
                   </select>
                 </div>
 
-                <p className="si-count">
-                  {filteredList.length} question{filteredList.length === 1 ? '' : 's'} ·{' '}
-                  {filteredList.filter(({ q }) => isDone(q.id)).length} completed ·{' '}
-                  {filteredList.filter(({ q }) => bookmarks.has(q.id)).length} bookmarked
-                </p>
+                </details>
 
                 <ol className="si-list">
                   {filteredList.length === 0 && (
@@ -1223,8 +1221,8 @@ export default function SimpleInterviewPage() {
                         {isDone(item.q.id) && <span className="si-tick">Completed</span>}
                         {item.q.problemId && <span className="si-coding-pill">Python</span>}
                         {topicFilter === 'all' && <span className="si-topic-tag">{item.topicTitle}</span>}
-                        {item.q.level && <span className={`si-level-tag si-level-${item.q.level}`}>{LEVELS[item.q.level] ?? item.q.level}</span>}
                         <span className="si-q-text">{item.q.title}</span>
+                        {item.q.level && <span className={`si-q-level si-level-${item.q.level}`}>{LEVELS[item.q.level] ?? item.q.level}</span>}
                       </button>
                       <button
                         type="button"

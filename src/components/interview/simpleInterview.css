@@ -2461,3 +2461,30 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 @media (max-width: 1200px) { .si-panel .si-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .si-map > .si-panel { padding-right: 3px; }
 .si-graph.si-board button.si-group-head { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }
+
+/* ---- Right panel v3: simple header, level chips, collapsed filters, clean numbered list ---- */
+.si-panel .si-panel-head { padding: 18px 18px 16px; }
+.si-panel .si-ph-title { margin: 0; font-size: 1.3rem; line-height: 1.25; }
+.si-panel .si-ph-about { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: var(--soft, #64748b); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.si-panel .si-ph-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font-size: 12.5px; color: var(--soft, #64748b); white-space: nowrap; }
+.si-panel .si-ph-bar { flex: 1; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--accent, #4338ca) 12%, transparent); overflow: hidden; }
+.si-panel .si-ph-bar i { display: block; height: 100%; background: var(--accent, #4338ca); border-radius: 99px; }
+.si-panel .si-primary { padding: 12px 16px; font-size: 15px; border-radius: 10px; }
+.si-panel .si-level-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.si-panel .si-level-chips button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid var(--line, #e2e8f0) !important; background: var(--bg, #fff) !important; color: var(--fg); cursor: pointer; box-shadow: none !important; min-height: 0; }
+.si-panel .si-level-chips button[aria-pressed="true"] { border-color: var(--accent, #4338ca) !important; background: color-mix(in srgb, var(--accent, #4338ca) 10%, var(--bg, #fff)) !important; color: var(--accent, #4338ca); font-weight: 600; }
+.si-panel .si-more { margin: 0 0 10px; font-size: 12.5px; color: var(--soft, #64748b); }
+.si-panel .si-more > summary { cursor: pointer; list-style: none; padding: 4px 0; }
+.si-panel .si-more > summary::-webkit-details-marker { display: none; }
+.si-panel .si-more > summary::before { content: '▸ '; }
+.si-panel .si-more[open] > summary::before { content: '▾ '; }
+.si-panel .si-more .si-filters { margin-top: 6px; }
+.si-panel .si-list { counter-reset: q; }
+.si-panel .si-list .si-question-btn { display: grid !important; grid-template-columns: 26px 1fr auto; align-items: baseline; column-gap: 6px; }
+.si-panel .si-list .si-list-item { counter-increment: q; }
+.si-panel .si-list .si-question-btn::before { content: counter(q) '.'; color: var(--soft, #94a3b8); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.si-panel .si-list .si-q-text { grid-column: 2; }
+.si-panel .si-list .si-q-level { grid-column: 3; font-size: 11.5px; color: var(--soft, #64748b); white-space: nowrap; padding-left: 6px; }
+.si-panel .si-list .si-tick, .si-panel .si-list .si-coding-pill, .si-panel .si-list .si-topic-tag { grid-column: 2; justify-self: start; margin-bottom: 2px; }
+.si-panel .si-list .si-question-btn { grid-template-columns: 24px 1fr !important; }
+.si-panel .si-list .si-q-level { grid-column: 2 !important; padding-left: 0 !important; margin-top: 2px; }
