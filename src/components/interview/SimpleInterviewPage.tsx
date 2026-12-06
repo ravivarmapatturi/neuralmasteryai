@@ -801,6 +801,14 @@ export default function SimpleInterviewPage() {
     setAttemptId(draft.id);
     setStep('answer');
     setCheck(null);
+    // Read the model answer aloud right away (still inside the submit click, so the browser allows audio).
+    // Focus music stays paused until it finishes, so the voice is never drowned out.
+    const resumeMusicAfter = resumeFocusRef.current;
+    resumeFocusRef.current = false;
+    pauseFocusMusic();
+    play(`${current.id}_a`, () => {
+      if (resumeMusicAfter) void playFocusMusic().catch(() => undefined);
+    }, current.answer);
     setTranscribing(Boolean(engine));
     setTranscript(correctInterviewTerms(liveText, current.id, current.title));
 
