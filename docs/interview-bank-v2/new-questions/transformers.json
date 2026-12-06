@@ -266,7 +266,7 @@
     {
       "id": "v2:transformers:what-is-a-mixture-of-experts-moe-layer",
       "title": "What is a mixture-of-experts (MoE) layer?",
-      "answer": "An MoE layer replaces the single feed-forward block with many expert MLPs and a router that sends each token to its top 1 or 2 experts. The model has many more parameters but uses only a fraction per token, so quality rises without matching compute. The costs: all experts must sit in memory, routing needs load-balancing losses, and serving needs expert parallelism and all-to-all communication.",
+      "answer": "An MoE layer replaces the single feed-forward block with many expert MLPs and a router that sends each token to its top-k experts (k is 1 or 2 in Switch and Mixtral, up to 8 small experts in DeepSeek-V3). The model has many more parameters but uses only a fraction per token, so quality rises without matching compute. The costs: all experts must sit in memory, routing needs load-balancing losses, and serving needs expert parallelism and all-to-all communication.",
       "keyPoints": [
         "Router picks the top-k experts per token.",
         "Big parameter count, small active compute.",
@@ -446,7 +446,7 @@
     {
       "id": "v2:transformers:what-is-a-mixture-of-experts-model",
       "title": "What is a mixture-of-experts model?",
-      "answer": "A mixture-of-experts model replaces the single feed-forward layer in each block with many expert layers plus a small router. For each token the router picks a few experts (often 2) to run. The model can have a very large total parameter count while each token uses only a fraction of it, which gives more capacity at similar compute per token. Mixtral and DeepSeek models use this design.",
+      "answer": "A mixture-of-experts model replaces the single feed-forward layer in each block with many expert layers plus a small router. For each token the router picks a few experts (2 in Mixtral, 8 of 256 in DeepSeek-V3) to run. The model can have a very large total parameter count while each token uses only a fraction of it, which gives more capacity at similar compute per token. Mixtral and DeepSeek models use this design.",
       "keyPoints": [
         "Many experts plus a router.",
         "Each token uses only a few experts.",

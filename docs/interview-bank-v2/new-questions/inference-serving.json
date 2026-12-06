@@ -54,7 +54,7 @@
     {
       "id": "v2:inference-serving:what-is-the-kv-cache-and-why-does-it-speed-up-generation",
       "title": "What is the KV cache, and why does it speed up generation?",
-      "answer": "During decoding, each new token needs attention over all previous tokens' keys and values. Without a cache you would recompute them for the whole sequence at every step. The KV cache stores them once, so each step only computes the new token's values. The cost is memory that grows with batch size × sequence length × layers × heads × head size, and it often limits how many requests fit on a GPU.",
+      "answer": "During decoding, each new token needs attention over all previous tokens' keys and values. Without a cache you would recompute them for the whole sequence at every step. The KV cache stores them once, so each step only computes the new token's key and value. The cost is memory of about 2 (K and V) × batch size × sequence length × layers × KV heads × head size × bytes per value, and it often limits how many requests fit on a GPU.",
       "keyPoints": [
         "Store past keys and values.",
         "Each step computes only the new token.",
@@ -159,10 +159,10 @@
     {
       "id": "v2:inference-serving:what-is-speculative-decoding",
       "title": "What is speculative decoding?",
-      "answer": "A small, fast draft model proposes several tokens ahead. The large target model checks them all in one parallel forward pass and accepts the longest prefix that matches what it would have produced, using a rejection-sampling rule that keeps the output distribution identical. When the draft is often right, you get 2-3x faster decoding with no quality loss. Variants such as Medusa and EAGLE use extra heads instead of a separate draft model.",
+      "answer": "A small, fast draft model proposes several tokens ahead. The large target model checks them all in one parallel forward pass and accepts each drafted token with probability min(1, p_target/p_draft), stopping at the first rejection and resampling that token from a corrected distribution. This rejection-sampling rule keeps the output distribution identical to the target model, and each pass yields at least one token. When the draft is often right, you get 2-3x faster decoding with no quality loss. Variants such as Medusa and EAGLE use extra heads instead of a separate draft model.",
       "keyPoints": [
         "Draft proposes, target verifies in parallel.",
-        "Output distribution stays the same.",
+        "Rejection sampling keeps the output distribution the same.",
         "Speedup depends on how often drafts are accepted."
       ],
       "level": "mid",

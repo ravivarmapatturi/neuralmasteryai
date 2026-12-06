@@ -54,7 +54,7 @@
     {
       "id": "v2:protocols:how-do-remote-mcp-servers-handle-authentication",
       "title": "How do remote MCP servers handle authentication?",
-      "answer": "Local MCP servers over stdio run as the user's own process. Remote servers over HTTP use OAuth 2.1: the client discovers the server's authorisation server, the user logs in and consents, and the client sends a bearer token with each request. Servers should validate tokens and scopes, and must not pass a client's token straight through to other APIs.",
+      "answer": "Local MCP servers over stdio run as the user's own process and get credentials from the environment. For remote servers over HTTP, the MCP authorization spec (optional, but the standard way) is based on OAuth 2.1: the client discovers the server's authorisation server from its protected-resource metadata, the user logs in and consents, and the client sends a bearer token with each request. Servers should validate tokens and scopes, and must not pass a client's token straight through to other APIs.",
       "keyPoints": [
         "Local stdio runs as the user.",
         "Remote HTTP uses OAuth 2.1 tokens.",

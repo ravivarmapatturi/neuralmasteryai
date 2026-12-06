@@ -396,7 +396,7 @@
     {
       "id": "v2:distributed-systems:how-would-you-design-a-url-shortener",
       "title": "How would you design a URL shortener?",
-      "answer": "Requirements: shorten a URL, redirect fast, very read-heavy, possibly with analytics. Generate short codes with base62 encoding of a unique ID from a counter or ID service (Snowflake-style), or a hash with collision checks. Store code→URL in a key-value store. Cache hot codes in Redis and serve redirects through a CDN or edge. Estimate scale (e.g. 100M URLs is about 7 base62 characters), add rate limiting against abuse, and stream click events to analytics asynchronously.",
+      "answer": "Requirements: shorten a URL, redirect fast, very read-heavy, possibly with analytics. Generate short codes with base62 encoding of a unique ID from a counter or ID service (Snowflake-style), or a hash with collision checks. Store code→URL in a key-value store. Cache hot codes in Redis and serve redirects through a CDN or edge. Estimate scale (62^6 is about 57 billion, so 6-7 base62 characters cover billions of URLs; 100M needs only 5), add rate limiting against abuse, and stream click events to analytics asynchronously.",
       "keyPoints": [
         "Base62 IDs from a unique counter.",
         "KV store plus cache for reads.",

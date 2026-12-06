@@ -54,7 +54,7 @@
     {
       "id": "v2:gpu-memory-quantization:what-is-the-difference-between-fp32-fp16-and-bf16",
       "title": "What is the difference between FP32, FP16 and BF16?",
-      "answer": "FP32 uses 32 bits: 8 exponent and 23 mantissa. FP16 uses 16 bits: 5 exponent and 10 mantissa, so it is precise but has a small range and overflows easily, which needs loss scaling. BF16 uses 16 bits with 8 exponent bits, the same range as FP32, but only 7 mantissa bits. It rarely overflows, so it's the standard for training LLMs on modern GPUs.",
+      "answer": "FP32 uses 32 bits: 8 exponent and 23 mantissa. FP16 uses 16 bits: 5 exponent and 10 mantissa, so it is more precise than BF16 but has a small range: small gradients underflow to zero and large values overflow, which is why FP16 training needs loss scaling. BF16 uses 16 bits with 8 exponent bits, the same range as FP32, but only 7 mantissa bits. It rarely overflows or underflows, so it's the standard for training LLMs on modern GPUs.",
       "keyPoints": [
         "FP16: more precision, small range.",
         "BF16: FP32 range, less precision.",

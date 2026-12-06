@@ -622,7 +622,7 @@
     {
       "id": "v2:dsa:how-do-you-solve-interval-problems-such-as-merging-overlappi",
       "title": "How do you solve interval problems such as merging overlapping meetings?",
-      "answer": "Sort the intervals by start time, then walk through them. If the current interval starts before the previous one ends, merge them by extending the end; otherwise start a new interval. This takes O(n log n) for the sort. Related problems, such as the minimum meeting rooms, use a min-heap of end times or sorted start and end arrays.",
+      "answer": "Sort the intervals by start time, then walk through them. If the current interval starts at or before the end of the previous one, merge them by extending the end; otherwise start a new interval. This takes O(n log n) for the sort. Related problems, such as the minimum meeting rooms, use a min-heap of end times or sorted start and end arrays.",
       "keyPoints": [
         "Sort by start.",
         "Merge when overlapping.",

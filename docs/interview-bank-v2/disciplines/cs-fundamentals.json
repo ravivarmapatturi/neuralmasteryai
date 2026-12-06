@@ -352,7 +352,7 @@
     {
       "id": "v2:cs-fundamentals:what-is-a-b-tree-and-why-do-databases-use-it-instead-of-a-bi",
       "title": "What is a B-tree, and why do databases use it instead of a binary search tree?",
-      "answer": "A B-tree is a balanced tree where each node holds many keys and children, sized to a disk page. Because the tree is wide and shallow, finding a key among millions takes only 3-4 page reads, which matters when each read is a disk or SSD access. Leaves are linked, which helps range scans. Write-heavy stores often use LSM trees instead, which batch writes and compact them later.",
+      "answer": "A B-tree is a balanced tree where each node holds many keys and children, sized to a disk page. Because the tree is wide and shallow, finding a key among millions takes only 3-4 page reads, which matters when each read is a disk or SSD access. Most databases use the B+ tree variant, which keeps all rows or pointers in the leaves and links them, so range scans are fast. Write-heavy stores often use LSM trees instead, which batch writes and compact them later.",
       "keyPoints": [
         "Wide nodes sized to disk pages.",
         "Shallow tree, few I/Os, good range scans.",

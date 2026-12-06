@@ -207,7 +207,7 @@
     {
       "id": "v2:performance-engineering:what-is-a-memory-leak-and-how-do-you-find-one-in-python",
       "title": "What is a memory leak, and how do you find one in Python?",
-      "answer": "A memory leak is memory that keeps growing because objects stay referenced and are never freed, for example an ever-growing cache, global list or reference cycle. Watch memory over time, then use tracemalloc to compare snapshots and see which code allocated the growing memory, or tools like memray and objgraph. Fix by bounding caches and releasing references.",
+      "answer": "A memory leak is memory that keeps growing because objects stay referenced and are never freed, for example an ever-growing cache, global list, or objects kept alive by lingering callbacks or closures (Python's garbage collector does free unreachable reference cycles). Watch memory over time, then use tracemalloc to compare snapshots and see which code allocated the growing memory, or tools like memray and objgraph. Fix by bounding caches and releasing references.",
       "keyPoints": [
         "Memory grows and isn't freed.",
         "Compare tracemalloc snapshots.",

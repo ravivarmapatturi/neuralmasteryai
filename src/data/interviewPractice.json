@@ -1568,7 +1568,7 @@
         {
           "id": "v2:math-classical-ml:what-is-the-bias-variance-trade-off",
           "title": "What is the bias-variance trade-off?",
-          "answer": "Expected error splits into bias (error from wrong assumptions, so the model is too simple), variance (sensitivity to the particular training sample, so it is too complex) and irreducible noise. Making a model more flexible lowers bias but raises variance. The goal is the complexity that minimises total validation error, controlled with model choice, regularisation and more data.",
+          "answer": "Expected squared error splits into bias squared (error from wrong assumptions, so the model is too simple), variance (sensitivity to the particular training sample, so it is too complex) and irreducible noise. Making a model more flexible lowers bias but raises variance. The goal is the complexity that minimises total validation error, controlled with model choice, regularisation and more data.",
           "keyPoints": [
             "Error = bias² + variance + noise.",
             "Simple models: high bias; complex models: high variance.",
@@ -3251,7 +3251,7 @@
         {
           "id": "v2:deep-learning:why-do-we-need-activation-functions-what-happens-without-the",
           "title": "Why do we need activation functions? What happens without them?",
-          "answer": "Without a non-linear activation, every layer is a linear transform, and a stack of linear transforms collapses into one linear transform. A 50-layer network would be no more expressive than logistic regression. Non-linear activations such as ReLU, tanh or GELU let the network bend its decision boundary and approximate complex functions.",
+          "answer": "Without a non-linear activation, every layer is a linear transform, and a stack of linear transforms collapses into one linear transform. A 50-layer network would be no more expressive than a single linear layer. Non-linear activations such as ReLU, tanh or GELU let the network bend its decision boundary and approximate complex functions.",
           "keyPoints": [
             "Stacked linear layers collapse into one linear layer.",
             "Non-linearity gives expressive power.",
@@ -5033,7 +5033,7 @@
         {
           "id": "v2:transformers:what-is-a-mixture-of-experts-moe-layer",
           "title": "What is a mixture-of-experts (MoE) layer?",
-          "answer": "An MoE layer replaces the single feed-forward block with many expert MLPs and a router that sends each token to its top 1 or 2 experts. The model has many more parameters but uses only a fraction per token, so quality rises without matching compute. The costs: all experts must sit in memory, routing needs load-balancing losses, and serving needs expert parallelism and all-to-all communication.",
+          "answer": "An MoE layer replaces the single feed-forward block with many expert MLPs and a router that sends each token to its top-k experts (k is 1 or 2 in Switch and Mixtral, up to 8 small experts in DeepSeek-V3). The model has many more parameters but uses only a fraction per token, so quality rises without matching compute. The costs: all experts must sit in memory, routing needs load-balancing losses, and serving needs expert parallelism and all-to-all communication.",
           "keyPoints": [
             "Router picks the top-k experts per token.",
             "Big parameter count, small active compute.",
@@ -5159,7 +5159,7 @@
         {
           "id": "v2:transformers:what-is-a-mixture-of-experts-model",
           "title": "What is a mixture-of-experts model?",
-          "answer": "A mixture-of-experts model replaces the single feed-forward layer in each block with many expert layers plus a small router. For each token the router picks a few experts (often 2) to run. The model can have a very large total parameter count while each token uses only a fraction of it, which gives more capacity at similar compute per token. Mixtral and DeepSeek models use this design.",
+          "answer": "A mixture-of-experts model replaces the single feed-forward layer in each block with many expert layers plus a small router. For each token the router picks a few experts (2 in Mixtral, 8 of 256 in DeepSeek-V3) to run. The model can have a very large total parameter count while each token uses only a fraction of it, which gives more capacity at similar compute per token. Mixtral and DeepSeek models use this design.",
           "keyPoints": [
             "Many experts plus a router.",
             "Each token uses only a few experts.",
@@ -7147,7 +7147,7 @@
         {
           "id": "v2:post-training:what-is-dpo-and-why-is-it-popular",
           "title": "What is DPO, and why is it popular?",
-          "answer": "Direct preference optimisation skips the separate reward model and the RL loop. It trains the policy directly on pairs of preferred and rejected answers, with a loss that raises the likelihood of the preferred answer relative to a frozen reference model. It's simpler, more stable and cheaper than PPO-based RLHF, and works well for many alignment tasks. Online RL methods can still win when rewards can be checked automatically.",
+          "answer": "Direct preference optimisation skips the separate reward model and the RL loop. It trains the policy directly on pairs of preferred and rejected answers, with a loss that raises the likelihood of the preferred answer and lowers that of the rejected one, each measured relative to a frozen reference model. It's simpler, more stable and cheaper than PPO-based RLHF, and works well for many alignment tasks. Online RL methods can still win when rewards can be checked automatically.",
           "keyPoints": [
             "Learns from preference pairs directly.",
             "No reward model or RL loop.",
@@ -8967,7 +8967,7 @@
         {
           "id": "v2:inference-serving:what-is-the-kv-cache-and-why-does-it-speed-up-generation",
           "title": "What is the KV cache, and why does it speed up generation?",
-          "answer": "During decoding, each new token needs attention over all previous tokens' keys and values. Without a cache you would recompute them for the whole sequence at every step. The KV cache stores them once, so each step only computes the new token's values. The cost is memory that grows with batch size × sequence length × layers × heads × head size, and it often limits how many requests fit on a GPU.",
+          "answer": "During decoding, each new token needs attention over all previous tokens' keys and values. Without a cache you would recompute them for the whole sequence at every step. The KV cache stores them once, so each step only computes the new token's key and value. The cost is memory of about 2 (K and V) × batch size × sequence length × layers × KV heads × head size × bytes per value, and it often limits how many requests fit on a GPU.",
           "keyPoints": [
             "Store past keys and values.",
             "Each step computes only the new token.",
@@ -9039,10 +9039,10 @@
         {
           "id": "v2:inference-serving:what-is-speculative-decoding",
           "title": "What is speculative decoding?",
-          "answer": "A small, fast draft model proposes several tokens ahead. The large target model checks them all in one parallel forward pass and accepts the longest prefix that matches what it would have produced, using a rejection-sampling rule that keeps the output distribution identical. When the draft is often right, you get 2-3x faster decoding with no quality loss. Variants such as Medusa and EAGLE use extra heads instead of a separate draft model.",
+          "answer": "A small, fast draft model proposes several tokens ahead. The large target model checks them all in one parallel forward pass and accepts each drafted token with probability min(1, p_target/p_draft), stopping at the first rejection and resampling that token from a corrected distribution. This rejection-sampling rule keeps the output distribution identical to the target model, and each pass yields at least one token. When the draft is often right, you get 2-3x faster decoding with no quality loss. Variants such as Medusa and EAGLE use extra heads instead of a separate draft model.",
           "keyPoints": [
             "Draft proposes, target verifies in parallel.",
-            "Output distribution stays the same.",
+            "Rejection sampling keeps the output distribution the same.",
             "Speedup depends on how often drafts are accepted."
           ],
           "level": "mid",
@@ -9813,7 +9813,7 @@
         {
           "id": "v2:gpu-memory-quantization:what-is-the-difference-between-fp32-fp16-and-bf16",
           "title": "What is the difference between FP32, FP16 and BF16?",
-          "answer": "FP32 uses 32 bits: 8 exponent and 23 mantissa. FP16 uses 16 bits: 5 exponent and 10 mantissa, so it is precise but has a small range and overflows easily, which needs loss scaling. BF16 uses 16 bits with 8 exponent bits, the same range as FP32, but only 7 mantissa bits. It rarely overflows, so it's the standard for training LLMs on modern GPUs.",
+          "answer": "FP32 uses 32 bits: 8 exponent and 23 mantissa. FP16 uses 16 bits: 5 exponent and 10 mantissa, so it is more precise than BF16 but has a small range: small gradients underflow to zero and large values overflow, which is why FP16 training needs loss scaling. BF16 uses 16 bits with 8 exponent bits, the same range as FP32, but only 7 mantissa bits. It rarely overflows or underflows, so it's the standard for training LLMs on modern GPUs.",
           "keyPoints": [
             "FP16: more precision, small range.",
             "BF16: FP32 range, less precision.",
@@ -12209,7 +12209,7 @@
         {
           "id": "v2:rag:what-is-hybrid-search",
           "title": "What is hybrid search?",
-          "answer": "Hybrid search combines keyword (sparse) retrieval such as BM25 with dense embedding retrieval, then merges the two ranked lists, often with reciprocal rank fusion. BM25 is strong on exact terms, codes, names and IDs; dense retrieval is strong on paraphrases and meaning. Together they almost always beat either alone in production.",
+          "answer": "Hybrid search combines keyword (sparse) retrieval such as BM25 with dense embedding retrieval, then merges the two ranked lists, often with reciprocal rank fusion. BM25 is strong on exact terms, codes, names and IDs; dense retrieval is strong on paraphrases and meaning. Together they usually beat either one alone, so hybrid is a common production default.",
           "keyPoints": [
             "BM25 plus dense retrieval.",
             "Merge with reciprocal rank fusion.",
@@ -14654,7 +14654,7 @@
         {
           "id": "v2:evaluation:what-are-bleu-rouge-and-exact-match",
           "title": "What are BLEU, ROUGE and exact match?",
-          "answer": "They are reference-based metrics that compare output text with a correct answer. Exact match checks whether the output equals the reference, which suits short factual answers. BLEU counts overlapping n-grams, precision-oriented, and is mostly used for translation. ROUGE counts overlap recall-oriented and is used for summarisation. They are cheap and reproducible but miss paraphrases and say little about factual correctness.",
+          "answer": "They are reference-based metrics that compare output text with a correct answer. Exact match checks whether the output equals the reference, which suits short factual answers. BLEU measures n-gram precision (with a brevity penalty) and is mostly used for translation. ROUGE measures n-gram or longest-common-subsequence overlap with a recall focus and is used for summarisation. They are cheap and reproducible but miss paraphrases and say little about factual correctness.",
           "keyPoints": [
             "Compare with a reference answer.",
             "EM for short answers; BLEU translation; ROUGE summaries.",
@@ -18583,7 +18583,7 @@
         {
           "id": "v2:protocols:how-do-remote-mcp-servers-handle-authentication",
           "title": "How do remote MCP servers handle authentication?",
-          "answer": "Local MCP servers over stdio run as the user's own process. Remote servers over HTTP use OAuth 2.1: the client discovers the server's authorisation server, the user logs in and consents, and the client sends a bearer token with each request. Servers should validate tokens and scopes, and must not pass a client's token straight through to other APIs.",
+          "answer": "Local MCP servers over stdio run as the user's own process and get credentials from the environment. For remote servers over HTTP, the MCP authorization spec (optional, but the standard way) is based on OAuth 2.1: the client discovers the server's authorisation server from its protected-resource metadata, the user logs in and consents, and the client sends a bearer token with each request. Servers should validate tokens and scopes, and must not pass a client's token straight through to other APIs.",
           "keyPoints": [
             "Local stdio runs as the user.",
             "Remote HTTP uses OAuth 2.1 tokens.",
@@ -22328,24 +22328,6 @@
           }
         },
         {
-          "id": "v2:production-mlops:what-is-the-difference-between-batch-and-online-model-servin",
-          "title": "What is the difference between batch and online model serving?",
-          "answer": "Batch serving runs predictions on a schedule for many records and stores the results, for example nightly scores. It is simple and cheap but the results can be stale. Online serving answers each request in real time through an API, which is fresh but needs low latency, scaling and high availability.",
-          "keyPoints": [
-            "Batch: scheduled, stored results.",
-            "Online: real-time API.",
-            "Freshness versus cost and complexity."
-          ],
-          "level": "junior",
-          "difficulty": "easy",
-          "source": {
-            "repo": "Devinterview-io/mlops-interview-questions",
-            "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
-            "licence": "no licence file",
-            "use": "topic-reference"
-          }
-        },
-        {
           "id": "v2:production-mlops:what-are-shadow-and-canary-deployments-for-models",
           "title": "What are shadow and canary deployments for models?",
           "answer": "In a shadow deployment the new model receives a copy of live traffic and its predictions are logged but not used, so you can compare it with the current model safely. In a canary deployment the new model serves a small share of real traffic, and you widen it gradually if metrics stay healthy. Shadow carries no user risk; canary measures real impact.",
@@ -23624,11 +23606,11 @@
         {
           "id": "v2:cost-capacity:what-are-mig-and-mps-on-nvidia-gpus",
           "title": "What are MIG and MPS on NVIDIA GPUs?",
-          "answer": "Both let several workloads share one GPU. MIG (Multi-Instance GPU, on A100/H100-class cards) splits the GPU into isolated slices with their own memory and compute, giving predictable performance. MPS (Multi-Process Service) lets processes share the GPU's compute concurrently without hard isolation. They suit small models or light workloads that would waste a whole GPU.",
+          "answer": "Both let several workloads share one GPU. MIG (Multi-Instance GPU, on A100/H100-class cards) splits the GPU into isolated slices with their own memory and compute, giving predictable performance. MPS (Multi-Process Service) lets processes share the GPU's compute concurrently with only limited isolation: no fixed memory or fault isolation between clients. They suit small models or light workloads that would waste a whole GPU.",
           "keyPoints": [
             "Ways to share one GPU.",
             "MIG: hard-isolated slices.",
-            "MPS: concurrent sharing, no isolation."
+            "MPS: concurrent sharing, limited isolation."
           ],
           "level": "junior",
           "difficulty": "easy",
@@ -29715,7 +29697,7 @@
         {
           "id": "v2:cloud-infrastructure:what-is-the-difference-between-a-container-and-a-virtual-mac",
           "title": "What is the difference between a container and a virtual machine?",
-          "answer": "A virtual machine runs a full guest operating system on a hypervisor, so it is heavily isolated but large and slow to start (minutes, gigabytes). A container shares the host's kernel and isolates processes with namespaces and cgroups, so it is lightweight, starts in seconds and packs densely. Containers package an app with its dependencies so it runs the same everywhere. VMs remain stronger isolation boundaries.",
+          "answer": "A virtual machine runs a full guest operating system on a hypervisor, so it is heavily isolated but large (gigabytes) and slower to start (tens of seconds to minutes). A container shares the host's kernel and isolates processes with namespaces and cgroups, so it is lightweight, starts in about a second or less and packs densely. Containers package an app with its dependencies so it runs the same everywhere. VMs remain stronger isolation boundaries.",
           "keyPoints": [
             "VM: full guest OS on a hypervisor.",
             "Container: shared kernel, namespaces and cgroups.",
@@ -30335,7 +30317,7 @@
         {
           "id": "v2:cs-fundamentals:what-is-a-b-tree-and-why-do-databases-use-it-instead-of-a-bi",
           "title": "What is a B-tree, and why do databases use it instead of a binary search tree?",
-          "answer": "A B-tree is a balanced tree where each node holds many keys and children, sized to a disk page. Because the tree is wide and shallow, finding a key among millions takes only 3-4 page reads, which matters when each read is a disk or SSD access. Leaves are linked, which helps range scans. Write-heavy stores often use LSM trees instead, which batch writes and compact them later.",
+          "answer": "A B-tree is a balanced tree where each node holds many keys and children, sized to a disk page. Because the tree is wide and shallow, finding a key among millions takes only 3-4 page reads, which matters when each read is a disk or SSD access. Most databases use the B+ tree variant, which keeps all rows or pointers in the leaves and links them, so range scans are fast. Write-heavy stores often use LSM trees instead, which batch writes and compact them later.",
           "keyPoints": [
             "Wide nodes sized to disk pages.",
             "Shallow tree, few I/Os, good range scans.",
@@ -31071,7 +31053,7 @@
         {
           "id": "v2:distributed-systems:how-would-you-design-a-url-shortener",
           "title": "How would you design a URL shortener?",
-          "answer": "Requirements: shorten a URL, redirect fast, very read-heavy, possibly with analytics. Generate short codes with base62 encoding of a unique ID from a counter or ID service (Snowflake-style), or a hash with collision checks. Store code→URL in a key-value store. Cache hot codes in Redis and serve redirects through a CDN or edge. Estimate scale (e.g. 100M URLs is about 7 base62 characters), add rate limiting against abuse, and stream click events to analytics asynchronously.",
+          "answer": "Requirements: shorten a URL, redirect fast, very read-heavy, possibly with analytics. Generate short codes with base62 encoding of a unique ID from a counter or ID service (Snowflake-style), or a hash with collision checks. Store code→URL in a key-value store. Cache hot codes in Redis and serve redirects through a CDN or edge. Estimate scale (62^6 is about 57 billion, so 6-7 base62 characters cover billions of URLs; 100M needs only 5), add rate limiting against abuse, and stream click events to analytics asynchronously.",
           "keyPoints": [
             "Base62 IDs from a unique counter.",
             "KV store plus cache for reads.",
@@ -31691,7 +31673,7 @@
         {
           "id": "v2:dsa:how-do-you-solve-interval-problems-such-as-merging-overlappi",
           "title": "How do you solve interval problems such as merging overlapping meetings?",
-          "answer": "Sort the intervals by start time, then walk through them. If the current interval starts before the previous one ends, merge them by extending the end; otherwise start a new interval. This takes O(n log n) for the sort. Related problems, such as the minimum meeting rooms, use a min-heap of end times or sorted start and end arrays.",
+          "answer": "Sort the intervals by start time, then walk through them. If the current interval starts at or before the end of the previous one, merge them by extending the end; otherwise start a new interval. This takes O(n log n) for the sort. Related problems, such as the minimum meeting rooms, use a min-heap of end times or sorted start and end arrays.",
           "keyPoints": [
             "Sort by start.",
             "Merge when overlapping.",
@@ -32399,7 +32381,7 @@
         {
           "id": "v2:performance-engineering:what-is-a-memory-leak-and-how-do-you-find-one-in-python",
           "title": "What is a memory leak, and how do you find one in Python?",
-          "answer": "A memory leak is memory that keeps growing because objects stay referenced and are never freed, for example an ever-growing cache, global list or reference cycle. Watch memory over time, then use tracemalloc to compare snapshots and see which code allocated the growing memory, or tools like memray and objgraph. Fix by bounding caches and releasing references.",
+          "answer": "A memory leak is memory that keeps growing because objects stay referenced and are never freed, for example an ever-growing cache, global list, or objects kept alive by lingering callbacks or closures (Python's garbage collector does free unreachable reference cycles). Watch memory over time, then use tracemalloc to compare snapshots and see which code allocated the growing memory, or tools like memray and objgraph. Fix by bounding caches and releasing references.",
           "keyPoints": [
             "Memory grows and isn't freed.",
             "Compare tracemalloc snapshots.",

@@ -130,7 +130,7 @@
     {
       "id": "v2:post-training:what-is-dpo-and-why-is-it-popular",
       "title": "What is DPO, and why is it popular?",
-      "answer": "Direct preference optimisation skips the separate reward model and the RL loop. It trains the policy directly on pairs of preferred and rejected answers, with a loss that raises the likelihood of the preferred answer relative to a frozen reference model. It's simpler, more stable and cheaper than PPO-based RLHF, and works well for many alignment tasks. Online RL methods can still win when rewards can be checked automatically.",
+      "answer": "Direct preference optimisation skips the separate reward model and the RL loop. It trains the policy directly on pairs of preferred and rejected answers, with a loss that raises the likelihood of the preferred answer and lowers that of the rejected one, each measured relative to a frozen reference model. It's simpler, more stable and cheaper than PPO-based RLHF, and works well for many alignment tasks. Online RL methods can still win when rewards can be checked automatically.",
       "keyPoints": [
         "Learns from preference pairs directly.",
         "No reward model or RL loop.",

@@ -155,11 +155,11 @@
     {
       "id": "v2:cost-capacity:what-are-mig-and-mps-on-nvidia-gpus",
       "title": "What are MIG and MPS on NVIDIA GPUs?",
-      "answer": "Both let several workloads share one GPU. MIG (Multi-Instance GPU, on A100/H100-class cards) splits the GPU into isolated slices with their own memory and compute, giving predictable performance. MPS (Multi-Process Service) lets processes share the GPU's compute concurrently without hard isolation. They suit small models or light workloads that would waste a whole GPU.",
+      "answer": "Both let several workloads share one GPU. MIG (Multi-Instance GPU, on A100/H100-class cards) splits the GPU into isolated slices with their own memory and compute, giving predictable performance. MPS (Multi-Process Service) lets processes share the GPU's compute concurrently with only limited isolation: no fixed memory or fault isolation between clients. They suit small models or light workloads that would waste a whole GPU.",
       "keyPoints": [
         "Ways to share one GPU.",
         "MIG: hard-isolated slices.",
-        "MPS: concurrent sharing, no isolation."
+        "MPS: concurrent sharing, limited isolation."
       ],
       "level": "junior",
       "difficulty": "easy",
