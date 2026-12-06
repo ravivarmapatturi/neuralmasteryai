@@ -86,7 +86,7 @@ test.describe('Focus Screen Time & Distraction-Free Mode E2E', () => {
 
   test('distraction-free mode hides navbar extras, sidebars, TOC, footer, and exit button restores them', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/docs/deep-learning/attention-transformers');
+    await page.goto('/docs/deep-learning/optimizers');
     await page.waitForLoadState('domcontentloaded');
 
     // Verify default layout elements are visible

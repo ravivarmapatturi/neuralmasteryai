@@ -17,7 +17,7 @@ test.describe('Stage 1 Audit Fixes', () => {
     // 3. With ?topic handling
     await page.goto(`http://localhost:${PORT}/interview?topic=evaluation`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('h1')).toHaveText('Interview practice');
-    await expect(page.locator('.si-topic-widget h2')).toHaveText('Evaluation');
+    await expect(page.locator('.si-ph-title')).toHaveText('Evaluation');
   });
 
   test('D4: document.title and meta description for question, topic, and mock page', async ({ page }) => {

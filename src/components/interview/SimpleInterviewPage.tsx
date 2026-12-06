@@ -1132,8 +1132,8 @@ export default function SimpleInterviewPage() {
                     <button key={id || 'all'} type="button" aria-pressed={level === id} onClick={() => { setLevel(id); updateUrlFilters({ level: id }); }}>{label}</button>
                   ))}
                 </div>
-                <details className="si-more">
-                  <summary>More filters · {filteredList.length} question{filteredList.length === 1 ? '' : 's'}, {filteredList.filter(({ q }) => isDone(q.id)).length} done, {filteredList.filter(({ q }) => bookmarks.has(q.id)).length} bookmarked</summary>
+                <details className="si-more" open>
+                  <summary>Filters · <span className="si-count">{filteredList.length} question{filteredList.length === 1 ? '' : 's'} · {filteredList.filter(({ q }) => isDone(q.id)).length} completed · {filteredList.filter(({ q }) => bookmarks.has(q.id)).length} bookmarked</span></summary>
                 <div className="si-filters">
                   <select
                     aria-label="Question status"

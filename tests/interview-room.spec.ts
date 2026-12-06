@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import practice from '../src/data/interviewPractice.json' with { type: 'json' };
+import interviewOrder from '../src/data/interviewOrder.json' with { type: 'json' };
 import type { Page } from '@playwright/test';
 
 const PORT = process.env.TEST_PORT ? Number(process.env.TEST_PORT) : process.env.CI ? 4173 : 5173;
@@ -118,7 +119,12 @@ async function controlledRoom(page: Page, settings: {memory:number;gpu:boolean;f
   return externalRequests;
 }
 
-const navigationTopic = practice.topics.find(t => t.id === 'evaluation')!;
+const navigationTopic = (() => {
+  // The page shows questions basic to advanced (src/data/interviewOrder.json).
+  const t = practice.topics.find(t => t.id === 'evaluation')!;
+  const rank = new Map(((interviewOrder as Record<string, string[]>)[t.id] ?? []).map((id, i) => [id, i]));
+  return { ...t, questions: [...t.questions].sort((a, b) => (rank.get(a.id) ?? 1e9) - (rank.get(b.id) ?? 1e9)) };
+})();
 async function atQuestion(page: Page, index: number) {
   const question = navigationTopic.questions[index];
   await expect(page.locator('.si-counter')).toHaveText(`${index + 1} / ${navigationTopic.questions.length}`);
@@ -328,38 +334,10 @@ test.describe('Interview Room (/interview/room)', () => {
 });
 
 
-test('Standard is the default, and High accuracy is opt-in, remembered, and reversible', async ({ page }) => {
-  const requests = await controlledRoom(page, { memory:8, gpu:false, failTurbo:false });
-  const control=page.getByLabel('Speech model', {exact:true});
-  await expect(control).toHaveValue('default');
-  await expect(control.locator('option')).toHaveText(['Standard', 'High accuracy · 794 MB + runtime']);
-  expect(await page.evaluate(()=>(window as any).speechLoads)).toHaveLength(0);
-  await control.selectOption('turbo');
-  await expect(control).toBeEnabled();
-  expect(await page.evaluate(()=>(window as any).speechLoads.at(-1).preloadModelId)).toContain('large-v3-turbo');
-  await page.reload();
-  await expect(control).toHaveValue('turbo');
-  // Remembered opt-in does not start downloads merely by opening the page.
-  expect(await page.evaluate(()=>(window as any).speechLoads)).toHaveLength(0);
-  await control.selectOption('default');
-  await expect(control).toBeEnabled();
-  expect(await page.evaluate(()=>(window as any).speechLoads.at(-1).preloadModelId)).toBe('onnx-community/whisper-base.en');
-  expect(requests).toHaveLength(0);
-});
-
-test('High accuracy load failure falls back to Standard', async ({page})=>{
-  const requests=await controlledRoom(page,{memory:4,gpu:true,failTurbo:true});
-  const control=page.getByLabel('Speech model',{exact:true});
-  await control.selectOption('turbo');
-  await expect(control).toHaveValue('default');
-  await expect(page.getByRole('status').filter({hasText:'High accuracy unavailable. Using Standard.'})).toBeVisible();
-  expect(await page.evaluate(()=>(window as any).speechLoads.at(-1).preloadModelId)).toBe('onnx-community/whisper-base.en');
-  expect(requests).toHaveLength(0);
-});
-
-test('a 4 GB device without WebGPU has no high-end download control',async({page})=>{
-  await controlledRoom(page);
-  await expect(page.getByLabel('Speech model',{exact:true})).toHaveCount(0);
+test('speech model is chosen automatically: no manual picker', async ({ page }) => {
+  await controlledRoom(page, { memory: 8, gpu: false, failTurbo: false });
+  await expect(page.getByLabel('Speech model', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.si-speech-model')).toContainText('Whisper small.en');
 });
 
 test('Use microphone resumes capture after typing instead',async({page})=>{
@@ -371,37 +349,6 @@ test('Use microphone resumes capture after typing instead',async({page})=>{
   await page.getByRole('button',{name:'Use microphone',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).micTracks.length)).toBeGreaterThan(before);
   await expect(page.locator('.si-status')).toContainText('Listening.');
-});
-
-test('speech model control fits both themes at mobile and desktop widths',async({page},testInfo)=>{
-  const errors:string[]=[];
-  page.on('pageerror',error=>errors.push(error.message));
-  await controlledRoom(page,{memory:8,gpu:false,failTurbo:false});
-  for(const width of [375,1440])for(const theme of ['light','dark']){
-    await page.setViewportSize({width,height:900});
-    await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
-    await page.evaluate(()=>window.scrollTo(0,0));
-    await page.evaluate(()=>new Promise(requestAnimationFrame));
-    await expect(page.getByLabel('Speech model',{exact:true})).toBeVisible();
-    const startButton=await page.locator('#start-topic').boundingBox();
-    expect(startButton!.x+startButton!.width).toBeLessThanOrEqual(width);
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    await page.screenshot({path:testInfo.outputPath(`speech-${width}-${theme}.png`),fullPage:true});
-  }
-  expect(errors).toEqual([]);
-});
-
-
-test('switching back cancels a pending High accuracy load and ignores its late reply',async({page})=>{
-  await controlledRoom(page,{memory:8,gpu:false,failTurbo:false,deferTurbo:true});
-  const control=page.getByLabel('Speech model',{exact:true});
-  await control.selectOption('turbo');
-  await expect(page.getByRole('status').filter({hasText:'Loading'})).toBeVisible();
-  await control.selectOption('default');
-  await expect(control).toHaveValue('default');
-  expect(await page.evaluate(()=>(window as any).terminatedSpeechWorkers)).toBeGreaterThan(0);
-  await page.evaluate(()=>(window as any).releaseTurbo());
-  await expect(control).toHaveValue('default');
 });
 
 test('rubric hits, history and improvement survive reload', async ({ page }) => {
@@ -669,7 +616,7 @@ test('Debug this topic is available and contains 30 production debug questions',
   await controlledRoom(page);
   await page.locator('.si-node').filter({ hasText: 'Debug' }).click();
 
-  await expect(page.locator('.si-topic-widget h2')).toHaveText('Debug this');
+  await expect(page.locator('.si-ph-title')).toHaveText('Debug this');
   await expect(page.locator('.si-count')).toContainText('30 questions');
 });
 
