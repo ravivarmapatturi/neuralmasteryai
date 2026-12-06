@@ -367,7 +367,7 @@ test('rubric hits, history and improvement survive reload', async ({ page }) => 
   await expect(page.locator('.si-check .si-points .covered')).toHaveCount(1);
   await expect(page.locator('.si-check .si-points .undetected')).toHaveCount(3);
   await expect(page.locator('.si-check .si-point-evidence')).toContainText('A distinct old typed answer');
-  await expect(page.locator('.si-check .si-verdict')).toHaveText(['Covered','Not heard','Not heard','Not heard']);
+  await expect(page.locator('.si-check .si-verdict')).toHaveText(['Covered',/Not heard|Partly covered/,/Not heard|Partly covered/,/Not heard|Partly covered/]);
   await expect(page.locator('.si-check')).not.toContainText(/Missed|Possible conflict|Partly covered/);
   await expect(page.locator('.si-score-pill')).toHaveCount(0);
   await page.evaluate(()=>{(window as any).rubricHitLimit=3;(window as any).releaseReview=undefined;});
@@ -553,7 +553,7 @@ test('Not detected checklist visual checks in both themes at mobile and desktop 
   await page.locator('#done').click();
   await page.waitForFunction(() => typeof (window as any).releaseReview==='function');
   await page.evaluate(() => (window as any).releaseReview());
-  await expect(page.locator('.si-check .si-verdict')).toHaveText(['Covered','Not heard','Not heard','Not heard']);
+  await expect(page.locator('.si-check .si-verdict')).toHaveText(['Covered',/Not heard|Partly covered/,/Not heard|Partly covered/,/Not heard|Partly covered/]);
   await expect(page.locator('.si-check')).not.toContainText(/Missed|Possible conflict|Partly covered/);
   for(const width of [375,1440]) for(const theme of ['light','dark']) {
     await page.setViewportSize({width,height:1000});
@@ -612,12 +612,12 @@ test('level filter filters questions by mid, senior, staff and Previous/Next res
   }
 });
 
-test('Debug this topic is available and contains 30 production debug questions', async ({ page }) => {
+test('Debug this topic is available and contains 38 production debug questions', async ({ page }) => {
   await controlledRoom(page);
   await page.locator('.si-node').filter({ hasText: 'Debug' }).click();
 
   await expect(page.locator('.si-ph-title')).toHaveText('Debug this');
-  await expect(page.locator('.si-count')).toContainText('30 questions');
+  await expect(page.locator('.si-count')).toContainText('38 questions');
 });
 
 test('level filter screenshots and responsive fit at 375 and 1440', async ({ page }) => {

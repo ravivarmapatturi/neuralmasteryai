@@ -1768,7 +1768,7 @@ export default function SimpleInterviewPage() {
                     <h3>Key points</h3>
                     {SHOW_COVERAGE_SCORE && <span className="si-score-pill">{check.score}% coverage</span>}
                     {check.relevancy !== undefined && (
-                      <span className="si-score-pill" title="Cosine similarity between your whole answer and the model answer">
+                      <span className="si-relevance-pill" title="Cosine similarity between your whole answer and the model answer">
                         Relevance to model answer: {check.relevancy}%
                       </span>
                     )}
@@ -1804,7 +1804,7 @@ export default function SimpleInterviewPage() {
                           {check.points
                             .filter((p) => p.verdict !== 'covered')
                             .map((p) => (
-                              <li key={p.point} className={p.verdict === 'partial' ? 'partial' : 'undetected'}>
+                              <li key={p.point} className={p.verdict === 'partial' ? 'undetected partial' : 'undetected'}>
                                 <span className="si-verdict">{p.verdict === 'partial' ? 'Partly covered' : 'Not heard'}</span>
                                 <span className="si-point-title">{p.point}</span>
                                 {p.verdict === 'partial' && p.evidence && (
