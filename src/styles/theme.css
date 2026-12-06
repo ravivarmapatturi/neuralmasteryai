@@ -2028,3 +2028,11 @@ html.nm-teaching .nm-signin-nudge, html.nm-teaching .nm-love-nudge { display: no
 .nm-doc-lesson3d-tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1.5px solid #7c3aed; color: #5b21b6; background: #ede9fe; }
 .nm-doc-lesson3d-hint { font-size: 13px; color: var(--nm-text-muted, #64748b); }
 .nm-doc-lesson3d .lsn-shell { width: 100%; max-width: none; margin: 0; padding: 0; }
+.nm-doc-lesson3d-pick { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nm-doc-lesson3d-pick button { display: inline-flex; align-items: center; gap: .35rem; font: inherit; font-size: 13px; padding: 3px 10px 3px 4px; border-radius: 999px; border: 1.5px solid var(--nm-border, #cbd5e1); background: var(--nm-bg); color: var(--nm-text-primary); cursor: pointer; }
+.nm-doc-lesson3d-pick button[aria-selected="true"] { border-color: #7c3aed; background: #ede9fe; color: #4c1d95; }
+.nm-doc-lesson3d-pick .lsn-lesson-icon { width: 24px; height: 24px; margin: 0; border-radius: 999px; }
+.nm-doc-lesson3d-pick .lsn-lesson-icon svg { width: 14px; height: 14px; }
+
+/* per-lesson topic logo on lesson cards */
+.lsn-lesson-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 10px; border: 1.5px solid var(--c, #2563eb); background: color-mix(in srgb, var(--c, #2563eb) 12%, white); color: var(--c, #2563eb); }

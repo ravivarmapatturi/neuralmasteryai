@@ -16,7 +16,6 @@ export const NAV_GROUPS = [
     title: 'Products',
     items: [
       { to: '/learn', label: 'Learn', note: 'Lessons with diagrams and live code' },
-      { to: '/lessons', label: '3D Lessons', note: 'Animated step-by-step lessons' },
       { to: '/playground', label: 'Playground', note: 'Interactive visualizers across every section' },
       { to: '/focus', label: 'Focus', note: 'Your screen time on Neural Mastery' },
       { to: '/interview', label: 'Interview', note: 'Spoken mock interview and question bank' },
@@ -189,7 +188,6 @@ export default function Navbar({
           <Link to={learnDestination} className="nm-navbar-learn-link" style={{ color: 'var(--nm-text-primary)', textDecoration: 'none', fontSize: 14, fontFamily: "'Itim', 'Comic Sans MS', cursive" }}>
             Learn
           </Link>
-          <Link to="/lessons" className="nm-nav-link">3D Lessons</Link>
           <Link to="/interview" className="nm-nav-link">Interview</Link>
           <FocusMusicControl />
           <FocusTimerControl />

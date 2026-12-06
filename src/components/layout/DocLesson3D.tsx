@@ -1,29 +1,45 @@
 /**
- * A Learn page's matching 3D lesson, shown above the written (2D) notebook content.
- * Steps are deep-linkable with ?step=N (LessonShell syncs the URL).
+ * A Learn page's matching 3D lesson(s), shown full width above the written (2D) notes.
+ * Pairs come from scripts/build-doc-lesson-pairs.mjs. Steps deep-link with ?step=N (LessonShell syncs the URL);
+ * when a page has several lessons, ?lesson=<slug> picks one.
  */
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
+import pairs from '../../data/docLessonPairs.generated.json';
 import { getLazyLesson, getLesson } from '../../data/lessonsCatalog';
+import { LessonIcon } from '../../lessons/topics/lessonIcons';
 
-/** Learn route -> 3D lesson slug. Pilot: one page first; extend as pages are paired. */
-export const DOC_LESSON_3D: Record<string, string> = {
-  '/docs/deep-learning/attention-transformers': 'llm-self-attention',
-};
+const PAIRS = pairs as Record<string, string[]>;
 
 export default function DocLesson3D({ route }: { route: string }) {
-  const slug = DOC_LESSON_3D[route.replace(/\/$/, '')];
+  const slugs = (PAIRS[route.replace(/\/$/, '')] ?? []).filter((s) => getLesson(s)?.load);
+  const fromUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lesson') : null;
+  const [slug, setSlug] = useState(() => (fromUrl && slugs.includes(fromUrl) ? fromUrl : slugs[0]));
   const Lesson = slug ? getLazyLesson(slug) : undefined;
   if (!slug || !Lesson) return null;
-  const meta = getLesson(slug);
+  const pick = (s: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('lesson', s);
+    url.searchParams.delete('step');
+    window.history.replaceState(null, '', url);
+    setSlug(s);
+  };
   return (
     <section className="nm-doc-lesson3d" aria-label="3D lesson">
       <div className="nm-doc-lesson3d-head">
         <span className="nm-doc-lesson3d-tag">3D lesson</span>
-        <b>{meta?.title ?? 'Interactive lesson'}</b>
+        {slugs.length > 1 ? (
+          <div className="nm-doc-lesson3d-pick" role="tablist" aria-label="3D lessons for this page">
+            {slugs.map((s) => (
+              <button key={s} type="button" role="tab" aria-selected={s === slug} onClick={() => pick(s)}>
+                <LessonIcon slug={s} />{getLesson(s)?.title ?? s}
+              </button>
+            ))}
+          </div>
+        ) : <b>{getLesson(slug)?.title}</b>}
         <span className="nm-doc-lesson3d-hint">play each step, then read the full notes below ↓</span>
       </div>
       <Suspense fallback={<p role="status" style={{ padding: '2rem', textAlign: 'center' }}>Loading 3D lesson…</p>}>
-        <Lesson />
+        <Lesson key={slug} />
       </Suspense>
     </section>
   );
