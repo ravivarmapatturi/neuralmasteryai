@@ -4,6 +4,7 @@ import ErrorBoundary from '../ErrorBoundary';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import TableOfContents from './TableOfContents';
+import DocLesson3D from './DocLesson3D';
 import MobileNavDrawer from './MobileNavDrawer';
 import PrevNext from './PrevNext';
 import MarkUnderstoodButton from './MarkUnderstoodButton';
@@ -107,6 +108,7 @@ export default function DocLayout() {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--nm-bg)' }}>
       <Navbar onMenuClick={() => setNavOpen(true)} menuButtonRef={menuButtonRef} />
+      <ErrorBoundary level="route"><DocLesson3D route={page.route} /></ErrorBoundary>
       <div className="nm-doc-row" style={{ display: 'flex', maxWidth: 1800, margin: '0 auto' }}>
         <div className="nm-sidebar-wrap" style={{ position: 'relative', flexShrink: 0 }}>
           {!sidebarCollapsed && <Sidebar />}
