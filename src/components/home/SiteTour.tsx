@@ -5,12 +5,11 @@ import './siteTour.css';
 const SEEN_KEY = 'nm-site-tour-seen';
 
 const STEPS = [
-  { title: 'Welcome to Neural Mastery', to: '/', body: 'This short tour opens each main area of the site. Press Next to go to the first one, or skip it at any time.' },
-  { title: 'Learn', to: '/learn', body: 'Start here if you are building your foundations. Lessons run in reading order, from the maths through LLMs and agents, with visualizations you can change.' },
-  { title: 'Labs', to: '/labs', body: 'Practise what you read. Write and run Python in the browser, and test your work against real exercises.' },
-  { title: 'Interview', to: '/interview', body: 'Prepare for AI engineering interviews with question banks, or speak your answers in a mock interview and get a report.' },
-  { title: 'Blog', to: '/blog', body: 'Read explanations of what is changing in AI engineering and how real systems work.' },
-  { title: 'Progress', to: '/progress', body: 'Mark lessons as understood, then come back here to continue and see what is due for review.' },
+  { title: 'Welcome to Neural Mastery', to: '/', body: 'Learn AI from first principles and stay ahead of the curve. This short tour shows the three things you will use most. Press Next, or skip it at any time.' },
+  { title: 'Learn, step by step', to: '/learn', body: 'Every topic in one place, in reading order: from the maths, through transformers, to LLMs, RAG and agents.' },
+  { title: 'A topic page', to: '/docs/deep-learning/attention-transformers', body: 'Each topic opens with a 3D lesson at the top: play it step by step and watch every number get computed. Scroll down for the full written notes, code you can run, and the trade-offs.' },
+  { title: 'Interview practice', to: '/interview', body: 'Pick a topic card on the left, then press Start on the right. Answer out loud in a mock interview, or work through the questions and bookmark the ones to revisit.' },
+  { title: 'Your progress', to: '/progress', body: 'Mark topics as understood and come back here to continue where you left off and see what is due for review.' },
 ];
 
 function hasSeenTour() {

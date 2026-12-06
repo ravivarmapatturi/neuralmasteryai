@@ -12,13 +12,13 @@ describe('SiteTour', () => {
   it('opens each page as the visitor presses Next and Back', () => {
     show();
     expect(screen.getByRole('heading', { name: /Welcome/ })).toBeInTheDocument();
-    for (const [name, path] of [['Learn', '/learn'], ['Labs', '/labs'], ['Interview', '/interview'], ['Blog', '/blog'], ['Progress', '/progress']]) {
+    for (const [name, path] of [['Learn, step by step', '/learn'], ['A topic page', '/docs/deep-learning/attention-transformers'], ['Interview practice', '/interview'], ['Your progress', '/progress']]) {
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       expect(screen.getByRole('heading', { name })).toBeInTheDocument();
       expect(screen.getByRole('status')).toHaveTextContent(path);
     }
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByRole('status')).toHaveTextContent('/blog');
+    expect(screen.getByRole('status')).toHaveTextContent('/interview');
   });
 
   it('does not interrupt a visitor landing on a lesson', () => {
