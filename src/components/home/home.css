@@ -233,3 +233,15 @@
 @keyframes nm-intro-draw { to { stroke-dashoffset: 0; } }
 @keyframes nm-intro-dot { to { transform: scale(1); } }
 @keyframes nm-intro-fade { to { opacity: 1; } }
+
+/* ---- Hero proof lines: rotating topic + latest additions ---- */
+.nm-hero2-proof { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+.nm-hero2-live { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 15px; color: var(--nm-text-secondary, #475569); }
+.nm-hero2-live-k { font-weight: 600; color: var(--nm-text-primary); }
+.nm-hero2-rot { display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 8px; font-weight: 600; text-decoration: none; color: var(--nb-cobalt, #312e81); background: color-mix(in srgb, var(--nb-cobalt, #312e81) 9%, transparent); animation: nm-rot-in .45s cubic-bezier(.2,.8,.2,1); }
+.nm-hero2-rot--new { color: #9a3412; background: #ffedd5; font-weight: 500; }
+.nm-hero2-date { font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #fdba74; color: #7c2d12; }
+.nm-hero2-pulse { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 0 rgba(22,163,74,.5); animation: nm-pulse 1.8s infinite; }
+@keyframes nm-rot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes nm-pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 70% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+@media (prefers-reduced-motion: reduce) { .nm-hero2-rot, .nm-hero2-pulse { animation: none; } }

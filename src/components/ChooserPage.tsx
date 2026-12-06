@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from './layout/Navbar';
 import IntroSplash from './home/IntroSplash';
+import { HeroLatest, HeroTopic } from './home/HeroLive';
 import { Layers3, MessageSquareText, TrendingUp } from 'lucide-react';
 import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
@@ -72,9 +73,12 @@ export default function ChooserPage() {
               <h1 id="hero-title" className="nm-hero2-title">
                 Learn AI from first principles.<br /><span>Stay ahead of the curve.</span>
               </h1>
+              <div className="nm-hero2-proof">
+                <HeroTopic />
+                <HeroLatest />
+              </div>
               <p className="nm-hero2-lede">
-                Every topic is explained step by step, with 3D visuals that compute the real numbers in front of you.
-                We keep adding the newest ideas in AI as they land, and you can test yourself with interview practice.
+                New topics are added as AI moves, and every one ends with interview questions so you can prove you know it.
               </p>
               <div className="nm-hero2-actions">
                 <Link className="nm-hero2-btn nm-hero2-btn--primary" to={completed ? '/progress' : '/learn'}>
