@@ -1,0 +1,512 @@
+{
+  "topicId": "deep-learning",
+  "questions": [
+    {
+      "id": "v2:deep-learning:what-is-a-perceptron-and-what-can-a-single-perceptron-not-le",
+      "title": "What is a perceptron, and what can a single perceptron not learn?",
+      "answer": "A perceptron takes a weighted sum of its inputs, adds a bias, and passes the result through a step function to output 0 or 1. It draws one straight line (a hyperplane) through the input space, so it can only learn classes that a single line separates. The classic counter-example is XOR, where no single line puts (0,1) and (1,0) on one side and (0,0) and (1,1) on the other. Stacking perceptrons into layers with a non-linearity between them fixes this.",
+      "keyPoints": [
+        "Weighted sum plus bias, then a threshold.",
+        "Learns only linearly separable classes.",
+        "Cannot learn XOR; needs a hidden layer."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q11: Why Sigmoid or Tanh is not preferred to be used as the activation function in the hidden layer of the neural network?",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "not"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-a-neural-network-and-how-does-a-forward-pass-work",
+      "title": "What is a neural network, and how does a forward pass work?",
+      "answer": "A neural network is layers of neurons. Each neuron computes a weighted sum of the previous layer's outputs plus a bias, then applies an activation function. In a forward pass the input goes into the first layer, each layer's output becomes the next layer's input, and the last layer produces the prediction, such as class probabilities through softmax. Training then adjusts the weights so these predictions match the labels.",
+      "keyPoints": [
+        "Layers of weighted sums plus activations.",
+        "Each layer's output feeds the next.",
+        "The last layer gives the prediction."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How does a neural network work?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "network",
+          "neural",
+          "work"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:why-do-we-need-activation-functions-what-happens-without-the",
+      "title": "Why do we need activation functions? What happens without them?",
+      "answer": "Without a non-linear activation, every layer is a linear transform, and a stack of linear transforms collapses into one linear transform. A 50-layer network would be no more expressive than logistic regression. Non-linear activations such as ReLU, tanh or GELU let the network bend its decision boundary and approximate complex functions.",
+      "keyPoints": [
+        "Stacked linear layers collapse into one linear layer.",
+        "Non-linearity gives expressive power.",
+        "Common choices: ReLU, GELU, tanh."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q2: What is an activation function and discuss the use of an activation function? Explain three different types of activation functions?",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "activation",
+          "functions"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:compare-sigmoid-tanh-and-relu-why-is-relu-the-default-in-hid",
+      "title": "Compare sigmoid, tanh and ReLU. Why is ReLU the default in hidden layers?",
+      "answer": "Sigmoid squashes to (0,1) and tanh to (-1,1). Both saturate at large inputs, where the gradient is nearly zero, so deep stacks of them suffer vanishing gradients. Sigmoid is also not zero-centred. ReLU is max(0, x): its gradient is 1 for positive inputs, it's cheap to compute, and it trains deep networks faster. Its weakness is \"dead\" units that output zero for every input, which Leaky ReLU and GELU soften.",
+      "keyPoints": [
+        "Sigmoid and tanh saturate, so gradients vanish.",
+        "ReLU has gradient 1 for positive inputs and is cheap.",
+        "Dead ReLUs exist; Leaky ReLU and GELU soften this."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q11: Why Sigmoid or Tanh is not preferred to be used as the activation function in the hidden layer of the neural network?",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "hidden",
+          "sigmoid",
+          "tanh"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-backpropagation",
+      "title": "What is backpropagation?",
+      "answer": "Backpropagation computes the gradient of the loss with respect to every weight by applying the chain rule from the output layer back to the input. The forward pass stores each layer's intermediate values. The backward pass multiplies local derivatives layer by layer, reusing those stored values, so all gradients cost about as much as one more forward pass. An optimiser such as SGD or Adam then uses the gradients to update the weights.",
+      "keyPoints": [
+        "Chain rule from the loss back through the layers.",
+        "Reuses values stored during the forward pass.",
+        "Produces gradients; the optimiser updates the weights."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Q5: How to know whether your model is suffering from the problem of Exploding Gradients?",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-the-learning-rate-and-what-happens-if-it-is-too-larg",
+      "title": "What is the learning rate, and what happens if it is too large or too small?",
+      "answer": "The learning rate scales how far each update moves the weights along the negative gradient. Too large, and the loss oscillates or diverges to NaN because updates overshoot the minimum. Too small, and training crawls or stalls in a poor region. In practice you pick it with a range test or a sweep, and use a schedule such as warmup followed by cosine decay.",
+      "keyPoints": [
+        "Step size of each weight update.",
+        "Too big diverges; too small is slow.",
+        "Use a learning-rate finder and a schedule."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Define Learning Rate.",
+        "similarity": 0.39,
+        "sharedTerms": [
+          "learning",
+          "rate"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-the-difference-between-batch-mini-batch-and-stochast",
+      "title": "What is the difference between batch, mini-batch and stochastic gradient descent?",
+      "answer": "Batch gradient descent computes the gradient on the full dataset per step: accurate but slow and memory-hungry. Stochastic gradient descent uses one example per step: fast but very noisy. Mini-batch, typically 32 to a few thousand examples, is the practical middle ground. It uses GPU parallelism well, and its noise helps escape sharp minima. When people say \"SGD\" in deep learning they usually mean mini-batch.",
+      "keyPoints": [
+        "Full data vs one example vs a small batch.",
+        "Mini-batch balances noise, speed and hardware use.",
+        "\"SGD\" in practice means mini-batch."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between Batch Gradient Descent and Stochastic Gradient Descent?",
+        "similarity": 0.37,
+        "sharedTerms": [
+          "batch",
+          "descent",
+          "gradient",
+          "stochastic"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-an-epoch-a-batch-and-an-iteration",
+      "title": "What is an epoch, a batch and an iteration?",
+      "answer": "An epoch is one full pass over the training set. A batch is the group of examples processed together in one forward and backward pass. An iteration (step) is one weight update. With 10,000 examples and a batch size of 100, one epoch is 100 iterations.",
+      "keyPoints": [
+        "Epoch = full pass over the data.",
+        "Batch = examples per step.",
+        "Iterations per epoch = dataset size / batch size."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Epoch vs. Batch vs. Iteration.",
+        "similarity": 0.38,
+        "sharedTerms": [
+          "batch",
+          "epoch",
+          "iteration"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-overfitting-in-a-neural-network-and-how-do-you-spot-",
+      "title": "What is overfitting in a neural network, and how do you spot it?",
+      "answer": "Overfitting means the network memorises the training data, noise included, and fails to generalise. You spot it when training loss keeps falling while validation loss flattens and then rises. The fixes are more or augmented data, regularisation (dropout, weight decay), a smaller model, and early stopping on validation loss.",
+      "keyPoints": [
+        "Train loss falls while validation loss rises.",
+        "Memorising noise instead of patterns.",
+        "Fixes: data, augmentation, dropout, weight decay, early stopping."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "What is data augmentation? Can you give some examples?",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-dropout-and-why-is-it-turned-off-at-inference",
+      "title": "What is dropout, and why is it turned off at inference?",
+      "answer": "During training, dropout zeroes each activation with probability p, so the network cannot rely on any single unit and learns redundant features. It acts like training an ensemble of thinned networks. At inference all units are kept. With inverted dropout, which is what frameworks use, the surviving activations are scaled up by 1/(1-p) during training, so nothing needs rescaling at inference. That is why you must call model.eval().",
+      "keyPoints": [
+        "Randomly zero units during training.",
+        "Acts like an ensemble and reduces co-adaptation.",
+        "Off at inference; inverted dropout handles the scaling."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q20: What is the effect of dropout on the training and prediction speed of your deep learning model?",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "dropout"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:why-can-t-you-initialise-all-weights-to-zero",
+      "title": "Why can't you initialise all weights to zero?",
+      "answer": "If every weight in a layer starts equal, every neuron computes the same output and receives the same gradient. They stay identical forever, so the layer behaves like a single neuron. This is the symmetry problem. Random initialisation breaks the symmetry, and schemes like Xavier/Glorot (for tanh) and He/Kaiming (for ReLU) scale the random values so activations neither explode nor vanish across layers.",
+      "keyPoints": [
+        "Equal weights get equal gradients, so symmetry never breaks.",
+        "Random initialisation is required.",
+        "Xavier for tanh, He for ReLU."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Q11: Why Sigmoid or Tanh is not preferred to be used as the activation function in the hidden layer of the neural network?",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-a-convolutional-layer-and-why-use-it-for-images-inst",
+      "title": "What is a convolutional layer, and why use it for images instead of fully connected layers?",
+      "answer": "A convolutional layer slides small learned filters (e.g. 3x3) across the image and computes a dot product at each position, producing feature maps. It uses far fewer parameters than a dense layer because weights are shared across positions. It keeps spatial structure, and it detects a pattern wherever it appears. A dense layer on a 224x224x3 image would need about 150,000 weights per neuron and would ignore locality.",
+      "keyPoints": [
+        "Small filters slide over the image with shared weights.",
+        "Far fewer parameters; respects locality.",
+        "Detects patterns anywhere in the image."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q8: Describe the architecture of a typical Convolutional Neural Network (CNN)?",
+        "similarity": 0.1,
+        "sharedTerms": [
+          "convolutional"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-pooling-in-a-cnn",
+      "title": "What is pooling in a CNN?",
+      "answer": "Pooling downsamples a feature map by summarising small windows, for example taking the maximum of each 2x2 block (max pooling) or the average (average pooling). It reduces compute, enlarges the receptive field of later layers, and adds a little robustness to small shifts. Many modern networks use strided convolutions or global average pooling instead.",
+      "keyPoints": [
+        "Downsamples feature maps.",
+        "Max or average over small windows.",
+        "Cuts compute and adds small translation robustness."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Why do we have max-pooling in classification CNNs?",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-transfer-learning",
+      "title": "What is transfer learning?",
+      "answer": "Transfer learning starts from a model pre-trained on a large dataset, such as ImageNet or a large text corpus, and adapts it to your task. You either freeze the backbone and train a new head, or fine-tune some or all layers with a small learning rate. It works because early layers learn general features (edges, syntax) that carry over, and it needs far less labelled data.",
+      "keyPoints": [
+        "Start from a pre-trained model.",
+        "Freeze and train a head, or fine-tune.",
+        "Saves data and compute."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q33: Explain the concept of transfer learning and how it can be applied to transformers.",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "learning",
+          "transfer"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-data-augmentation-give-examples",
+      "title": "What is data augmentation? Give examples.",
+      "answer": "Data augmentation creates modified copies of training examples that keep the label, so the model sees more variety and overfits less. For images: flips, crops, rotations, colour jitter, mixup, cutout. For text: back-translation, synonym swaps, paraphrasing with an LLM. For audio: noise, time shift, speed change. Choose transforms that don't change the meaning, so no vertical flips for digits like 6 and 9.",
+      "keyPoints": [
+        "Label-preserving transformations.",
+        "Image, text and audio examples.",
+        "Must not change the meaning of the label."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is data augmentation? Can you give some examples?",
+        "similarity": 0.47,
+        "sharedTerms": [
+          "augmentation",
+          "data",
+          "examples",
+          "give"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-batch-normalisation-and-how-does-it-differ-from-laye",
+      "title": "What is batch normalisation, and how does it differ from layer normalisation?",
+      "answer": "Batch norm normalises each feature using the mean and variance across the batch, then applies a learned scale and shift. It keeps running statistics for inference. It stabilises and speeds up training in CNNs, but behaves badly with small batches and variable-length sequences. Layer norm normalises across the features of each single example, so it doesn't depend on batch size and behaves the same in training and inference. That is why transformers use layer norm or RMSNorm.",
+      "keyPoints": [
+        "Batch norm: statistics across the batch, per feature.",
+        "Layer norm: statistics across features, per example.",
+        "Transformers use layer norm or RMSNorm."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q37: What is object detection, and how does it differ from image classification?",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "differ"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-are-vanishing-and-exploding-gradients-and-what-are-the-",
+      "title": "What are vanishing and exploding gradients, and what are the main fixes?",
+      "answer": "In a deep network the gradient is a product of many per-layer factors. If they are mostly below 1 the gradient shrinks towards zero and early layers stop learning; if above 1 it blows up and training diverges. Fixes: ReLU-family activations, careful initialisation (He or Xavier), normalisation layers, residual connections that give gradients a shortcut, gradient clipping for exploding gradients, and gated units (LSTM/GRU) in recurrent networks.",
+      "keyPoints": [
+        "Gradients are products of per-layer factors.",
+        "Vanishing stalls early layers; exploding diverges.",
+        "Fixes: ReLU, init, norm, residuals, clipping, gating."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Deep Learning Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q5: How to know whether your model is suffering from the problem of Exploding Gradients?",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "exploding",
+          "gradients"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Deep Learning Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:deep-learning:what-is-adam-and-how-does-it-differ-from-sgd-with-momentum",
+      "title": "What is Adam, and how does it differ from SGD with momentum?",
+      "answer": "SGD with momentum keeps a running average of past gradients and steps along it, using one global learning rate. Adam also keeps that first moment, plus a running average of squared gradients (the second moment), and divides each parameter's step by the square root of that, giving every parameter its own adaptive step size. It includes bias correction for the early steps. Adam converges quickly with little tuning. Well-tuned SGD can generalise slightly better on some vision tasks. AdamW decouples weight decay and is the default for transformers.",
+      "keyPoints": [
+        "Momentum: averaged gradient, one learning rate.",
+        "Adam: per-parameter steps from the second moment.",
+        "AdamW is the transformer default."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Define Learning Rate.",
+        "similarity": 0.21,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:how-does-an-lstm-fix-the-problems-of-a-plain-rnn",
+      "title": "How does an LSTM fix the problems of a plain RNN?",
+      "answer": "A plain RNN multiplies by the same recurrent matrix at every time step, so gradients vanish or explode over long sequences, and it forgets distant context. An LSTM adds a cell state that is updated mostly by addition, controlled by input, forget and output gates. That additive path lets gradients flow over many steps, and the gates learn what to keep, write and expose. A GRU is a lighter variant with two gates.",
+      "keyPoints": [
+        "Plain RNN gradients vanish over long sequences.",
+        "Additive cell state plus gates.",
+        "GRU is a lighter variant."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "List the variants of RNN.",
+        "similarity": 0.16,
+        "sharedTerms": [
+          "rnn"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:deep-learning:why-do-residual-connections-make-very-deep-networks-trainabl",
+      "title": "Why do residual connections make very deep networks trainable?",
+      "answer": "A residual block outputs x + F(x), so each block only has to learn a correction to the identity. In the backward pass the gradient has a direct path through the \"+ x\" term, so it reaches early layers without being multiplied by every layer's Jacobian. That is why 100+ layer ResNets and deep transformers train, whereas plain deep stacks degrade even on training data. Pre-norm placement, normalising before F, keeps that identity path clean in transformers.",
+      "keyPoints": [
+        "Block learns a correction: x + F(x).",
+        "Identity path carries gradients to early layers.",
+        "Pre-norm keeps the path clean in transformers."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the significance of Residual Networks?",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "networks",
+          "residual"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    }
+  ]
+}

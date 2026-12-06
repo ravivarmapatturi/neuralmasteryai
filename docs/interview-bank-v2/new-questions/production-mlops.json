@@ -1,0 +1,158 @@
+{
+  "topicId": "production-mlops",
+  "questions": [
+    {
+      "id": "v2:production-mlops:what-is-mlops-and-how-is-it-different-from-devops",
+      "title": "What is MLOps, and how is it different from DevOps?",
+      "answer": "MLOps applies DevOps practices (automation, CI/CD, monitoring, reproducibility) to machine learning. ML adds things DevOps doesn't have: behaviour depends on data as well as code, so you version data and models too; models degrade silently as data drifts; training is experimental and needs tracking; and testing includes model quality, not just code correctness.",
+      "keyPoints": [
+        "DevOps practices applied to ML.",
+        "Version data and models as well as code.",
+        "Monitor for drift; test model quality."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Key Differences between DevOps and MLOps",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "devops",
+          "mlops"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:production-mlops:what-are-the-stages-of-the-ml-lifecycle",
+      "title": "What are the stages of the ML lifecycle?",
+      "answer": "Problem framing and metrics; data collection and labelling; data validation and feature engineering; training and experiment tracking; evaluation against baselines; packaging and registry; deployment (batch, online or edge); monitoring of data, predictions and business metrics; and retraining when performance drops. Each stage should be automated and reproducible.",
+      "keyPoints": [
+        "Frame, data, train, evaluate.",
+        "Register, deploy, monitor.",
+        "Retrain in a loop; automate every stage."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Build and train model",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:production-mlops:what-is-a-model-registry",
+      "title": "What is a model registry?",
+      "answer": "A model registry is a central catalogue of trained model versions with their metadata: training data version, code commit, parameters, metrics and lineage. It also records each version's stage (staging, production, archived). It gives one source of truth for what is deployed, supports approvals and rollback, and connects training to deployment. MLflow Model Registry and SageMaker Model Registry are examples.",
+      "keyPoints": [
+        "Catalogue of model versions with metadata.",
+        "Stages, approvals, rollback.",
+        "Links training to deployment."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Why Do You Need a Model Registry?",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "model",
+          "registry"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:production-mlops:what-is-data-drift-versus-concept-drift",
+      "title": "What is data drift versus concept drift?",
+      "answer": "Data drift (covariate shift) means the input distribution changes, for example new user demographics or a new device type. Concept drift means the relationship between inputs and the target changes, for example fraud patterns adapting. Detect data drift by comparing feature distributions (PSI, KS test). Detecting concept drift needs labels or proxy metrics. Both call for alerts and retraining.",
+      "keyPoints": [
+        "Data drift: inputs change.",
+        "Concept drift: the input-to-label mapping changes.",
+        "PSI/KS for inputs; labels for concept drift."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Handling Feedback and Data Drift",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "data",
+          "drift"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:production-mlops:what-is-experiment-tracking-and-why-does-it-matter",
+      "title": "What is experiment tracking, and why does it matter?",
+      "answer": "Experiment tracking records every training run's code version, data version, hyperparameters, metrics, artefacts and environment, in tools like MLflow or Weights & Biases. It lets you compare runs, reproduce a result months later, and explain why a model was chosen. Without it, teams lose track of what produced the model in production.",
+      "keyPoints": [
+        "Log code, data, parameters, metrics, artefacts.",
+        "Compare and reproduce runs.",
+        "Traceability for production models."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Notebooks and Experiment Tracking",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "experiment",
+          "tracking"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:production-mlops:compare-batch-online-and-streaming-model-serving",
+      "title": "Compare batch, online and streaming model serving.",
+      "answer": "Batch serving scores large datasets on a schedule and stores the results (nightly churn scores): cheap and simple, but stale. Online serving answers requests in real time behind an API (fraud checks at checkout), which needs low latency and high availability. Streaming serving scores events from a stream such as Kafka as they arrive, which suits near-real-time features and alerts. Choose by freshness needs, latency, cost and traffic pattern.",
+      "keyPoints": [
+        "Batch: scheduled, cheap, stale.",
+        "Online: request-time, low latency.",
+        "Streaming: event-driven, near real time."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/mlops-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Model Serving",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "model",
+          "serving"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/mlops-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "topicId": "transformers",
+  "questions": [
+    {
+      "id": "v2:transformers:what-is-a-transformer-and-why-did-it-replace-rnns",
+      "title": "What is a transformer, and why did it replace RNNs?",
+      "answer": "A transformer processes a whole sequence at once using self-attention, where every token directly looks at every other token, instead of reading tokens one by one as an RNN does. That gives two big wins. Training parallelises across the sequence on GPUs, and long-range dependencies are one attention step away instead of many recurrent steps. It stacks attention and feed-forward blocks with residual connections and layer norm.",
+      "keyPoints": [
+        "Self-attention over the whole sequence.",
+        "Parallel training on GPUs.",
+        "Long-range links in one step."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_13-15.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_13-15.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q15: What is the role of self-attention in the Transformer model, and why is it called “self-attention”?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "transformer"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_13-15.md"
+    },
+    {
+      "id": "v2:transformers:what-is-self-attention-in-plain-terms",
+      "title": "What is self-attention, in plain terms?",
+      "answer": "Each token is turned into a query, a key and a value vector. A token's query is compared with every token's key using dot products. After scaling and a softmax, these scores become weights, and the token's new representation is the weighted sum of all value vectors. Each word builds its meaning from the words most relevant to it, such as \"it\" attending to the noun it refers to.",
+      "keyPoints": [
+        "Query, key and value per token.",
+        "Weights = softmax of scaled query-key dot products.",
+        "Output = weighted sum of values."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Core Vectors: Query, Key, and Value",
+        "similarity": 0.28,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:transformers:why-do-transformers-need-positional-encodings",
+      "title": "Why do transformers need positional encodings?",
+      "answer": "Self-attention treats the input as a set: shuffling the tokens shuffles the outputs the same way, so the model can't tell \"dog bites man\" from \"man bites dog\". Positional information is added to fix this. Options are fixed sinusoidal encodings, learned position embeddings, or rotary embeddings (RoPE), which rotate the query and key vectors so attention depends on relative position. Modern LLMs mostly use RoPE.",
+      "keyPoints": [
+        "Attention alone ignores order.",
+        "Add sinusoidal, learned or rotary positions.",
+        "RoPE encodes relative position and is common in LLMs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Rotary Positional Embeddings (RoPE)",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "positional"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:transformers:why-is-attention-scaled-by-the-square-root-of-the-key-dimens",
+      "title": "Why is attention scaled by the square root of the key dimension?",
+      "answer": "The dot product of two random vectors with d dimensions has a variance that grows with d. With large d the scores become large, the softmax becomes nearly one-hot, and its gradients become tiny, which slows learning. Dividing by √d keeps the scores at unit scale so the softmax stays in a range where gradients flow.",
+      "keyPoints": [
+        "Dot-product variance grows with d.",
+        "Large scores saturate the softmax.",
+        "Scaling by √d keeps gradients healthy."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Scaled Dot-Product Attention",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "attention",
+          "scaled"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:transformers:what-is-multi-head-attention",
+      "title": "What is multi-head attention?",
+      "answer": "Instead of one attention over the full model dimension, the model runs several smaller attention heads in parallel, each with its own query, key and value projections. Their outputs are concatenated and projected back. Different heads can specialise, for example in syntax, coreference or nearby tokens, at about the same cost as one big head.",
+      "keyPoints": [
+        "Several attention heads in parallel.",
+        "Each head has its own projections.",
+        "Outputs are concatenated and projected back."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_19-21.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_19-21.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q21: How are the outputs of multiple heads combined and projected back in the multi-head attention in the Transformer model?",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "attention",
+          "multi-head"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_19-21.md"
+    },
+    {
+      "id": "v2:transformers:what-does-the-feed-forward-mlp-block-do-in-a-transformer",
+      "title": "What does the feed-forward (MLP) block do in a transformer?",
+      "answer": "After attention mixes information across tokens, the position-wise feed-forward network processes each token independently. It is two linear layers with a non-linearity (GELU or SwiGLU), usually expanding to about 4x the model width and back. It holds most of the parameters and is thought to store much of the model's factual knowledge. Attention moves information between tokens; the MLP transforms it within each token.",
+      "keyPoints": [
+        "Applied to each token independently.",
+        "Expand about 4x, activate, project back.",
+        "Holds most of the parameters."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_34-36.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_34-36.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q35: What is the purpose of the position-wise feed-forward sublayer in the Transformer model?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "feed-forward",
+          "transformer"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_34-36.md"
+    },
+    {
+      "id": "v2:transformers:what-is-the-difference-between-encoder-only-decoder-only-and",
+      "title": "What is the difference between encoder-only, decoder-only and encoder-decoder models?",
+      "answer": "Encoder-only models like BERT see the whole input with bidirectional attention and suit understanding tasks such as classification and embeddings. Decoder-only models like GPT and Llama use causal masking and generate text one token at a time, and today they are the main choice for LLMs. Encoder-decoder models like T5 and the original transformer encode the input, then decode an output while attending to it through cross-attention. They suit translation and summarisation.",
+      "keyPoints": [
+        "Encoder: bidirectional, for understanding.",
+        "Decoder: causal, for generation.",
+        "Encoder-decoder: cross-attention, for sequence to sequence."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_16-18.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_16-18.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q18: How does the encoder-decoder structure work at a high level in the Transformer model?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "encoder-decoder"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_16-18.md"
+    },
+    {
+      "id": "v2:transformers:what-is-causal-masked-self-attention",
+      "title": "What is causal (masked) self-attention?",
+      "answer": "In a decoder, each position must not see future tokens, otherwise training on next-token prediction would be cheating. A causal mask sets the attention scores for future positions to minus infinity before the softmax, so their weights become zero. This lets the model train on every position of a sequence in parallel while still behaving like left-to-right generation.",
+      "keyPoints": [
+        "Block attention to future positions.",
+        "Mask with -inf before the softmax.",
+        "Lets all positions train in parallel."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_22-24.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_22-24.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q22: How does masked self-attention differ from regular self-attention, and where is it used in a Transformer?",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "masked",
+          "self-attention"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_22-24.md"
+    },
+    {
+      "id": "v2:transformers:what-is-the-computational-cost-of-self-attention-and-why-doe",
+      "title": "What is the computational cost of self-attention, and why does it matter for long context?",
+      "answer": "For a sequence of n tokens and width d, computing all pairwise scores costs O(n²·d) time, and the attention matrix needs O(n²) memory. Doubling the context quadruples attention cost. This is why long context is expensive. It motivates FlashAttention (which avoids storing the full matrix), sliding-window and sparse attention, and KV-cache tricks at inference.",
+      "keyPoints": [
+        "Quadratic in sequence length.",
+        "Memory for the n×n score matrix.",
+        "Motivates FlashAttention and sparse or windowed attention."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Complexity and Self-Attention",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "self-attention"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:transformers:what-are-residual-connections-and-layer-norm-doing-inside-a-",
+      "title": "What are residual connections and layer norm doing inside a transformer block?",
+      "answer": "Each sub-layer (attention, then MLP) adds its output back to its input (the residual), so information and gradients flow straight through dozens of layers. Layer norm (or RMSNorm) keeps activation scales stable. Modern LLMs use pre-norm, normalising before each sub-layer, which trains more stably at depth than the original post-norm design.",
+      "keyPoints": [
+        "Residual: output = x + sublayer(x).",
+        "Norm keeps activation scales stable.",
+        "Pre-norm is more stable for deep models."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_28-30.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_28-30.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q28: What is the purpose of residual (skip) connections in Transformer model layers?",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "connections",
+          "residual",
+          "transformer"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_28-30.md"
+    },
+    {
+      "id": "v2:transformers:what-is-a-mixture-of-experts-moe-layer",
+      "title": "What is a mixture-of-experts (MoE) layer?",
+      "answer": "An MoE layer replaces the single feed-forward block with many expert MLPs and a router that sends each token to its top 1 or 2 experts. The model has many more parameters but uses only a fraction per token, so quality rises without matching compute. The costs: all experts must sit in memory, routing needs load-balancing losses, and serving needs expert parallelism and all-to-all communication.",
+      "keyPoints": [
+        "Router picks the top-k experts per token.",
+        "Big parameter count, small active compute.",
+        "Memory, load balancing and communication are the costs."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_40-42.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_40-42.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q41: How can techniques like mixture-of-experts (MoE) optimize inference efficiency?",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "mixture-of-experts",
+          "moe"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_40-42.md"
+    },
+    {
+      "id": "v2:transformers:what-are-scaling-laws-and-what-did-chinchilla-change",
+      "title": "What are scaling laws, and what did Chinchilla change?",
+      "answer": "Scaling laws are empirical power laws showing that loss falls predictably as you increase parameters, data and compute. Early work (Kaplan et al.) suggested growing model size faster than data. Chinchilla (Hoffmann et al., 2022) found that for a fixed compute budget you should scale parameters and tokens about equally, roughly 20 tokens per parameter, so many earlier models were under-trained. Today's models often train on far more tokens than that, because a smaller, longer-trained model is cheaper to serve.",
+      "keyPoints": [
+        "Loss follows power laws in parameters, data and compute.",
+        "Chinchilla: about 20 tokens per parameter for compute-optimal training.",
+        "Serving cost pushes towards over-training smaller models."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Pre-training",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

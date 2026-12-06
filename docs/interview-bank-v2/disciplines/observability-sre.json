@@ -1,0 +1,254 @@
+{
+  "id": "observability-sre",
+  "title": "Observability and SRE",
+  "group": "engineering",
+  "about": "Logs, metrics, traces, SLOs, alerting, incidents and capacity planning.",
+  "questions": [
+    {
+      "id": "v2:observability-sre:what-are-the-three-pillars-of-observability",
+      "title": "What are the three pillars of observability?",
+      "answer": "Logs are timestamped records of discrete events, best as structured JSON with request IDs. Metrics are numeric time series such as request rate, error rate, latency percentiles and GPU use, which are cheap to store and good for alerts. Traces follow a single request across services as spans, showing where time is spent. Together they answer \"is something wrong?\", \"where?\" and \"why?\".",
+      "keyPoints": [
+        "Logs: events.",
+        "Metrics: numbers over time.",
+        "Traces: request paths across services."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/observability/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/observability/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Observability",
+        "similarity": 0.2,
+        "sharedTerms": [
+          "observability"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/observability/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-are-slis-slos-and-slas",
+      "title": "What are SLIs, SLOs and SLAs?",
+      "answer": "An SLI (service level indicator) is a measured quantity, for example the fraction of requests under 500 ms. An SLO (objective) is the internal target for it, for example 99.9% over 30 days. An SLA (agreement) is a contract with customers, with penalties, and is usually looser than the SLO. The gap between 100% and the SLO is the error budget, which balances shipping speed against reliability.",
+      "keyPoints": [
+        "SLI: measurement.",
+        "SLO: target; SLA: contract.",
+        "Error budget = 100% minus the SLO."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/sre/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Error Budget?",
+        "similarity": 0.34,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-should-you-alert-on",
+      "title": "What should you alert on?",
+      "answer": "Alert on symptoms users feel: SLO burn rate, error rates, latency and saturation. Avoid alerting on every internal cause, which leads to alert fatigue. Every page should be urgent, actionable and linked to a runbook. Lower-priority signals go to tickets or dashboards. Google SRE's four golden signals are latency, traffic, errors and saturation.",
+      "keyPoints": [
+        "Alert on user-facing symptoms.",
+        "Actionable, with runbooks.",
+        "Golden signals: latency, traffic, errors, saturation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Alert?",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "alert"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:observability-sre:why-look-at-p95-p99-latency-rather-than-the-average",
+      "title": "Why look at p95/p99 latency rather than the average?",
+      "answer": "Averages hide the tail. A service averaging 200 ms can have 1% of requests taking 5 seconds, and in a system with many service calls per page, most users hit at least one slow call. Percentiles like p95 and p99 show what the slowest users experience, so SLOs and alerts usually target them. Compute them from histograms, because you can't average percentiles across servers.",
+      "keyPoints": [
+        "Averages hide slow requests.",
+        "Tails compound across service calls.",
+        "Use histograms; don't average percentiles."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is latency?",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "latency"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-is-distributed-tracing-and-how-does-opentelemetry-help",
+      "title": "What is distributed tracing, and how does OpenTelemetry help?",
+      "answer": "A trace follows one request across services as a tree of timed spans, linked by a trace ID passed in request headers. It shows which hop is slow or failing. OpenTelemetry is the vendor-neutral standard and SDK for producing traces, metrics and logs, which you can export to Jaeger, Tempo, Datadog and others. For LLM apps, spans capture each retrieval, LLM call and tool call, with token counts and costs.",
+      "keyPoints": [
+        "Trace ID across services; spans show timing.",
+        "OpenTelemetry is the open standard.",
+        "LLM spans: retrieval, model calls, tools, tokens."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/devops/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is Distributed Tracing?",
+        "similarity": 0.45,
+        "sharedTerms": [
+          "distributed",
+          "tracing"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-is-a-blameless-postmortem",
+      "title": "What is a blameless postmortem?",
+      "answer": "After an incident, the team writes up what happened: timeline, impact, root causes and contributing factors, what went well, and action items with owners. It focuses on how the system and process allowed the failure, not on blaming a person, so people share information honestly. The action items, such as better alerts, safeguards and runbooks, are tracked to completion.",
+      "keyPoints": [
+        "Timeline, impact, causes, actions.",
+        "Blame systems, not people.",
+        "Track action items to done."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/devops/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a postmortem ?",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "postmortem"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-would-you-monitor-for-a-production-llm-service",
+      "title": "What would you monitor for a production LLM service?",
+      "answer": "System metrics: request rate, errors, TTFT and TPOT percentiles, throughput, queue depth, GPU use and memory, KV-cache use. Cost metrics: tokens in and out, cost per request and per user, cache hit rate. Quality metrics: online eval scores, refusal and fallback rates, user feedback, hallucination flags, guardrail triggers. Drift: changes in input topics and lengths. Trace each request end to end, with prompt and model versions attached.",
+      "keyPoints": [
+        "Latency, throughput, GPU, queue.",
+        "Tokens, cost, cache hit rate.",
+        "Quality, feedback, guardrails, drift."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What other considerations (except latency and throughput) are there when forwarding requests?",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:observability-sre:how-do-you-run-incident-response",
+      "title": "How do you run incident response?",
+      "answer": "Detect it with alerts, then assign an incident commander and a communicator, and open a channel and a timeline. Mitigate first, by rolling back, failing over, shedding load or disabling the feature, before hunting for the root cause. Communicate status to stakeholders at regular intervals. Once stable, investigate, write a blameless postmortem and track the fixes. Practise with game days.",
+      "keyPoints": [
+        "Assign roles; mitigate first.",
+        "Regular status updates.",
+        "Postmortem and follow-up fixes."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/devops/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a postmortem ?",
+        "similarity": 0.29,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
+    },
+    {
+      "id": "v2:observability-sre:what-is-an-error-budget-and-how-is-it-used",
+      "title": "What is an error budget, and how is it used?",
+      "answer": "With a 99.9% SLO, the error budget is 0.1% unreliability, about 43 minutes a month. If the team is within budget, it can ship features and take risks. If the budget is spent, priority moves to reliability work and releases may freeze. Burn-rate alerts fire when the budget is being consumed too fast. It turns arguments about reliability versus speed into a shared, measurable rule.",
+      "keyPoints": [
+        "Allowed unreliability = 100% minus the SLO.",
+        "Spent budget means reliability work first.",
+        "Alert on burn rate."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/sre/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an Error Budget?",
+        "similarity": 0.48,
+        "sharedTerms": [
+          "budget",
+          "error"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/sre/README.md"
+    },
+    {
+      "id": "v2:observability-sre:how-do-you-do-capacity-planning-for-a-gpu-inference-service",
+      "title": "How do you do capacity planning for a GPU inference service?",
+      "answer": "Start from expected traffic: peak requests per second, input and output token distributions, and latency SLOs. Benchmark one replica with your real prompt mix to find the highest throughput that still meets p95 TTFT and TPOT at different concurrency levels. Divide peak load by per-replica capacity, then add headroom (30-50%) and N+1 redundancy. Account for KV-cache memory limits, cold-start time and scaling lag, and revisit the plan as traffic and models change.",
+      "keyPoints": [
+        "Peak load and token profile.",
+        "Benchmark per-replica capacity under the SLO.",
+        "Add headroom and redundancy; revisit often."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a GPU?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "gpu"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    }
+  ]
+}

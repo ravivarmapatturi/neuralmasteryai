@@ -1,0 +1,103 @@
+{
+  "topicId": "gpu-memory-quantization",
+  "questions": [
+    {
+      "id": "v2:gpu-memory-quantization:how-much-gpu-memory-do-a-model-s-weights-need",
+      "title": "How much GPU memory do a model's weights need?",
+      "answer": "Multiply the parameter count by the bytes per parameter. A 7B model needs about 28 GB in FP32, 14 GB in FP16/BF16, 7 GB in INT8 and about 3.5 GB in 4-bit. For inference also budget the KV cache and activations. For training add gradients and optimiser states: Adam in mixed precision needs about 16 bytes per parameter in total.",
+      "keyPoints": [
+        "Parameters × bytes per parameter.",
+        "7B: 14 GB in FP16, about 3.5 GB in 4-bit.",
+        "Add KV cache, or optimiser states for training."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:gpu-memory-quantization:what-is-quantization-and-why-does-it-help",
+      "title": "What is quantization, and why does it help?",
+      "answer": "Quantization stores weights (and sometimes activations or the KV cache) in fewer bits, for example INT8 or 4-bit instead of FP16, with scale factors to map back to real values. It cuts memory, so bigger models or batches fit, and it speeds up the memory-bound decode phase, at a small accuracy cost. Common methods are GPTQ, AWQ and bitsandbytes for GPUs, and GGUF for llama.cpp.",
+      "keyPoints": [
+        "Fewer bits per value plus scales.",
+        "Less memory, faster decode.",
+        "GPTQ, AWQ, bitsandbytes, GGUF."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_106-108.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "help"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
+    },
+    {
+      "id": "v2:gpu-memory-quantization:what-is-the-difference-between-fp32-fp16-and-bf16",
+      "title": "What is the difference between FP32, FP16 and BF16?",
+      "answer": "FP32 uses 32 bits: 8 exponent and 23 mantissa. FP16 uses 16 bits: 5 exponent and 10 mantissa, so it is precise but has a small range and overflows easily, which needs loss scaling. BF16 uses 16 bits with 8 exponent bits, the same range as FP32, but only 7 mantissa bits. It rarely overflows, so it's the standard for training LLMs on modern GPUs.",
+      "keyPoints": [
+        "FP16: more precision, small range.",
+        "BF16: FP32 range, less precision.",
+        "BF16 is the training default."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_64-66.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q66: What is mixed precision (e.g., FP16) and why is it used during inference?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "fp16"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
+    },
+    {
+      "id": "v2:gpu-memory-quantization:what-is-the-difference-between-post-training-quantization-an",
+      "title": "What is the difference between post-training quantization and quantization-aware training?",
+      "answer": "Post-training quantization (PTQ) quantizes a trained model, often with a small calibration set to choose scales. GPTQ and AWQ are PTQ methods. It's fast and needs no retraining, but very low bit-widths can lose accuracy. Quantization-aware training (QAT) simulates quantization during training or fine-tuning, so the model learns to tolerate it. It gives better accuracy at 4 bits or below, but costs a training run.",
+      "keyPoints": [
+        "PTQ: after training, with calibration data.",
+        "QAT: simulated during training.",
+        "QAT holds accuracy better at low bits."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Training Approach",
+        "similarity": 0.14,
+        "sharedTerms": [
+          "training"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

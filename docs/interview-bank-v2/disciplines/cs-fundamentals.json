@@ -1,0 +1,394 @@
+{
+  "id": "cs-fundamentals",
+  "title": "CS fundamentals",
+  "group": "engineering",
+  "about": "Operating systems, networking and databases: what happens under the code.",
+  "questions": [
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-a-process-and-a-thread",
+      "title": "What is the difference between a process and a thread?",
+      "answer": "A process is a running program with its own memory space, file handles and resources, isolated from other processes. A thread is a unit of execution inside a process. Threads share the process's memory, so they are cheaper to create and to switch between, and they communicate easily, but they need synchronisation to avoid race conditions. A crash in one thread can take down the whole process.",
+      "keyPoints": [
+        "Process: own memory, isolated.",
+        "Thread: shares the process's memory.",
+        "Threads are cheaper but need locks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between a process and a thread?",
+        "similarity": 0.57,
+        "sharedTerms": [
+          "process",
+          "thread"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-a-deadlock-and-what-conditions-cause-it",
+      "title": "What is a deadlock, and what conditions cause it?",
+      "answer": "A deadlock is when two or more threads wait forever for resources the others hold. It needs four conditions together: mutual exclusion, hold-and-wait, no preemption, and circular wait. Prevent it by breaking one of them, most commonly by always acquiring locks in a fixed global order, or by using timeouts and try-lock.",
+      "keyPoints": [
+        "Threads waiting on each other forever.",
+        "Four conditions, including circular wait.",
+        "Fixed lock order or timeouts."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a deadlock?",
+        "similarity": 0.24,
+        "sharedTerms": [
+          "deadlock"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-virtual-memory",
+      "title": "What is virtual memory?",
+      "answer": "Virtual memory gives each process its own large, contiguous address space, which the OS and the MMU map to physical memory in pages. It isolates processes from each other, lets programs use more memory than is physically present by swapping pages to disk, and allows sharing and memory-mapped files. A page fault happens when an accessed page isn't in RAM, and heavy swapping (thrashing) slows the system badly.",
+      "keyPoints": [
+        "Per-process address space mapped by pages.",
+        "Isolation, swapping, sharing.",
+        "Page faults; thrashing is costly."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is \"virtual memory\" and what purpose does serve?",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "memory",
+          "virtual"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-happens-when-you-type-a-url-in-the-browser-and-press-en",
+      "title": "What happens when you type a URL in the browser and press enter?",
+      "answer": "The browser resolves the domain to an IP address via DNS (checking caches, then resolvers). It opens a TCP connection (or QUIC for HTTP/3) and does a TLS handshake for HTTPS. It sends an HTTP request, which may pass through load balancers, CDNs and reverse proxies to an application server, which may query databases and caches. The response returns, and the browser parses HTML and fetches CSS, JS and images (often in parallel), then renders the page.",
+      "keyPoints": [
+        "DNS lookup, then TCP/TLS.",
+        "HTTP request through proxies to servers.",
+        "Response, then parse, fetch assets, render."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What happens when you type in a URL in an address bar in a browser?",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "browser",
+          "happens",
+          "type",
+          "url"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-tcp-and-udp",
+      "title": "What is the difference between TCP and UDP?",
+      "answer": "TCP is connection-oriented and reliable. It does a handshake, delivers bytes in order, retransmits lost packets, and controls flow and congestion. It is used for HTTP, databases and file transfer. UDP is connectionless and best-effort, with no ordering or retransmission, so it has lower overhead and latency. It is used for DNS, video calls, gaming, and QUIC, which builds reliability on top of UDP.",
+      "keyPoints": [
+        "TCP: reliable, ordered, connection-based.",
+        "UDP: fast, best-effort.",
+        "QUIC (HTTP/3) runs on UDP."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between TCP and UDP?",
+        "similarity": 0.53,
+        "sharedTerms": [
+          "tcp",
+          "udp"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-does-dns-do",
+      "title": "What does DNS do?",
+      "answer": "DNS translates human-readable domain names into IP addresses. A resolver checks its cache, then queries the root servers, the TLD servers (such as .com) and the domain's authoritative name server, caching answers for their TTL. Record types include A/AAAA (IP addresses), CNAME (alias), MX (mail) and TXT. DNS is also used for load balancing and failover.",
+      "keyPoints": [
+        "Name to IP lookup.",
+        "Root, TLD, authoritative; cached by TTL.",
+        "A, CNAME, MX, TXT records."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/aws/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What it means that \"Route 53 is an Authoritative DNS\"?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "dns"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-http-and-https",
+      "title": "What is the difference between HTTP and HTTPS?",
+      "answer": "HTTPS is HTTP over TLS. TLS encrypts traffic so eavesdroppers can't read it, protects integrity so it can't be altered in transit, and authenticates the server using certificates signed by trusted certificate authorities. The TLS handshake agrees session keys using asymmetric cryptography, and the data itself is then encrypted with fast symmetric keys. HTTPS is now the default everywhere.",
+      "keyPoints": [
+        "HTTPS = HTTP + TLS.",
+        "Encryption, integrity, server authentication.",
+        "Asymmetric handshake, symmetric data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is HTTPS?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "https"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-a-database-index-and-what-does-it-cost",
+      "title": "What is a database index, and what does it cost?",
+      "answer": "An index is an extra data structure, usually a B-tree, that lets the database find rows by a column without scanning the whole table, turning O(n) scans into O(log n) lookups for WHERE, JOIN and ORDER BY. The costs are extra storage and slower writes, because every insert or update must also update the indexes. Index the columns you filter and join on, and check query plans with EXPLAIN.",
+      "keyPoints": [
+        "B-tree for fast lookups.",
+        "Speeds reads, slows writes.",
+        "Index filter and join columns; use EXPLAIN."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an index?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "index"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-are-the-acid-properties",
+      "title": "What are the ACID properties?",
+      "answer": "Atomicity: a transaction applies completely or not at all. Consistency: it moves the database from one valid state to another, respecting constraints. Isolation: concurrent transactions don't interfere, according to the isolation level. Durability: once committed, changes survive crashes (through the write-ahead log). Relational databases such as Postgres provide ACID. Many NoSQL systems relax some of these properties to scale.",
+      "keyPoints": [
+        "Atomicity, consistency, isolation, durability.",
+        "WAL provides durability.",
+        "NoSQL often relaxes some for scale."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a transaction and what are acid properties?",
+        "similarity": 0.37,
+        "sharedTerms": [
+          "acid",
+          "properties"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-sql-and-nosql-databases",
+      "title": "What is the difference between SQL and NoSQL databases?",
+      "answer": "SQL (relational) databases store data in tables with a fixed schema, support joins and ACID transactions, and scale up well. Examples: Postgres, MySQL. NoSQL databases (document, key-value, wide-column, graph) have flexible schemas and are designed to scale out horizontally, often trading strong consistency or joins for that. Examples: MongoDB, Redis, Cassandra, DynamoDB. Choose by data shape, query patterns, consistency needs and scale.",
+      "keyPoints": [
+        "SQL: schema, joins, ACID.",
+        "NoSQL: flexible schema, horizontal scale.",
+        "Choose by access pattern and consistency needs."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between SQL and NoSQL?",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "nosql",
+          "sql"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:explain-the-main-transaction-isolation-levels-and-the-anomal",
+      "title": "Explain the main transaction isolation levels and the anomalies each prevents.",
+      "answer": "Read uncommitted allows dirty reads. Read committed (the Postgres default) prevents dirty reads, but a row can change between two reads in one transaction (non-repeatable reads). Repeatable read prevents that, though phantoms are possible in some databases. Serializable makes transactions behave as if they ran one at a time, preventing all anomalies, at the cost of more locking or aborts. Pick the weakest level that keeps your invariants safe.",
+      "keyPoints": [
+        "Dirty reads, non-repeatable reads, phantoms.",
+        "Read committed is a common default.",
+        "Serializable is safest and slowest."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/sql.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain different isolation levels?",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "isolation",
+          "levels"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/sql.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-concurrency-and-parallelism-a",
+      "title": "What is the difference between concurrency and parallelism, and what is the GIL?",
+      "answer": "Concurrency is structuring a program to make progress on many tasks at once by interleaving them; parallelism is running tasks at literally the same time on multiple cores. In CPython the Global Interpreter Lock lets only one thread run Python bytecode at a time. Threads therefore help I/O-bound work (which waits on the network or disk) but not CPU-bound pure Python. Use multiprocessing, native extensions (NumPy, PyTorch), or asyncio for high-concurrency I/O.",
+      "keyPoints": [
+        "Concurrency: interleaving; parallelism: simultaneous.",
+        "GIL blocks parallel Python bytecode.",
+        "Threads or asyncio for I/O, processes for CPU."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/python.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/python.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the GIL and why does it matter?",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "gil"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/python.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-rest-and-grpc",
+      "title": "What is the difference between REST and gRPC?",
+      "answer": "REST uses HTTP verbs on resources, usually with JSON: human-readable, universally supported, easy to cache and debug. gRPC uses HTTP/2 and Protocol Buffers with strongly typed contracts. It is faster and smaller on the wire, supports streaming in both directions, and generates client code, but it is harder to call from browsers and harder to inspect. Use REST for public APIs, gRPC for internal service-to-service and streaming.",
+      "keyPoints": [
+        "REST: JSON over HTTP, simple, cacheable.",
+        "gRPC: protobuf over HTTP/2, fast, streaming.",
+        "Public APIs vs internal services."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/hbase.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/hbase.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is REST?",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "rest"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/hbase.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-a-b-tree-and-why-do-databases-use-it-instead-of-a-bi",
+      "title": "What is a B-tree, and why do databases use it instead of a binary search tree?",
+      "answer": "A B-tree is a balanced tree where each node holds many keys and children, sized to a disk page. Because the tree is wide and shallow, finding a key among millions takes only 3-4 page reads, which matters when each read is a disk or SSD access. Leaves are linked, which helps range scans. Write-heavy stores often use LSM trees instead, which batch writes and compact them later.",
+      "keyPoints": [
+        "Wide nodes sized to disk pages.",
+        "Shallow tree, few I/Os, good range scans.",
+        "LSM trees suit write-heavy loads."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/data-structure.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Define a binary search tree?",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "binary",
+          "search",
+          "tree"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-structure.md"
+    },
+    {
+      "id": "v2:cs-fundamentals:what-is-the-difference-between-a-mutex-a-semaphore-and-a-con",
+      "title": "What is the difference between a mutex, a semaphore and a condition variable?",
+      "answer": "A mutex lets only one thread into a critical section at a time, and only its owner can unlock it. A semaphore holds a counter that allows up to N concurrent holders, for example limiting connections to 10, and can be signalled by any thread. A condition variable lets threads sleep until some condition holds, always used with a mutex and re-checked in a loop because of spurious wake-ups. The classic example is a producer-consumer queue.",
+      "keyPoints": [
+        "Mutex: one owner at a time.",
+        "Semaphore: N permits.",
+        "Condition variable: wait for a condition, re-check in a loop."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain what Semaphore is and what its role in operating systems.",
+        "similarity": 0.2,
+        "sharedTerms": [
+          "semaphore"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    }
+  ]
+}

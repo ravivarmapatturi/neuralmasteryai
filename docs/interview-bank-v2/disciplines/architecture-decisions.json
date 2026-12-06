@@ -1,0 +1,178 @@
+{
+  "id": "architecture-decisions",
+  "title": "Architecture and technical decisions",
+  "group": "engineering",
+  "about": "Trade-offs, ADRs and choosing between real alternatives.",
+  "questions": [
+    {
+      "id": "v2:architecture-decisions:what-is-an-architecture-decision-record-adr",
+      "title": "What is an Architecture Decision Record (ADR)?",
+      "answer": "An ADR is a short document recording one significant decision: the context, the options considered, the decision, and its consequences and trade-offs. ADRs are kept in the repository and never rewritten. A change gets a new ADR that supersedes the old one. They explain why the system looks the way it does, help new engineers, and stop teams from re-arguing settled choices.",
+      "keyPoints": [
+        "Context, options, decision, consequences.",
+        "Kept in the repo; superseded, not edited.",
+        "Preserves the reasons behind decisions."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_73-75.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_73-75.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q73: What are the possible options for accelerating LLM inference?",
+        "similarity": 0.05,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_73-75.md"
+    },
+    {
+      "id": "v2:architecture-decisions:how-do-you-choose-between-building-on-an-llm-api-and-self-ho",
+      "title": "How do you choose between building on an LLM API and self-hosting a model?",
+      "answer": "APIs give top quality, no infrastructure, and fast iteration. The costs are per-token pricing at scale, data leaving your network, rate limits and vendor changes. Self-hosting open models gives control over data, latency and cost at high steady volume, and the option to fine-tune, but you need GPU and serving expertise and usually accept lower quality than frontier models. Many teams start on APIs and self-host high-volume, narrow tasks later.",
+      "keyPoints": [
+        "API: quality and speed, per-token cost, data leaves.",
+        "Self-host: control and cost at scale, needs operations skill.",
+        "Start on APIs; self-host narrow, high-volume tasks."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_13-15.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_13-15.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q15: What is the role of self-attention in the Transformer model, and why is it called “self-attention”?",
+        "similarity": 0.09,
+        "sharedTerms": [
+          "model"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_13-15.md"
+    },
+    {
+      "id": "v2:architecture-decisions:rag-or-fine-tuning-how-do-you-decide",
+      "title": "RAG or fine-tuning? How do you decide?",
+      "answer": "Use RAG when the model needs knowledge that changes, is private, or must be cited and access-controlled. Use fine-tuning when you need consistent behaviour, format, tone or domain language, or want a smaller, cheaper model for a narrow task. They combine well: fine-tune for behaviour, retrieve for facts. Try prompting first, and decide using evals on your own data.",
+      "keyPoints": [
+        "RAG for changing, private, citable knowledge.",
+        "Fine-tune for behaviour, format, cost.",
+        "Combine them; decide with evals."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_97-99.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_97-99.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q97: When should you use fine-tuning vs. RAG?",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "fine-tuning",
+          "rag"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_97-99.md"
+    },
+    {
+      "id": "v2:architecture-decisions:single-agent-or-multi-agent-how-do-you-decide",
+      "title": "Single agent or multi-agent? How do you decide?",
+      "answer": "Default to a single agent, or a fixed workflow, with good tools. It is cheaper, faster and easier to debug. Move to multi-agent only when there is evidence: subtasks that can run in parallel, contexts too large for one window, different permissions or tools that need isolation, or separate ownership. Measure the gain with evals, because multi-agent systems add tokens, latency and coordination failures.",
+      "keyPoints": [
+        "Default to one agent or a workflow.",
+        "Multi-agent for parallelism, isolation, context limits.",
+        "Prove the gain with evals."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Agent-Based System",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:architecture-decisions:postgres-with-pgvector-or-a-dedicated-vector-database",
+      "title": "Postgres with pgvector or a dedicated vector database?",
+      "answer": "Postgres with pgvector is enough for many workloads up to several million vectors. It keeps vectors next to relational data and access-control metadata, supports transactions and joins, and is one less system to run. A dedicated vector database (Qdrant, Weaviate, Pinecone, Milvus) makes sense for very large or fast-growing collections, high query rates, advanced filtering and hybrid search, or managed scaling. Benchmark on your own data, filters and latency targets.",
+      "keyPoints": [
+        "pgvector: simple, transactional, close to the data.",
+        "Dedicated DB: scale, speed, features.",
+        "Benchmark with real filters and load."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Internal Working of Vector Databases",
+        "similarity": 0.1,
+        "sharedTerms": [
+          "vector"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:architecture-decisions:how-do-you-present-an-architecture-trade-off-to-leadership",
+      "title": "How do you present an architecture trade-off to leadership?",
+      "answer": "Start with the business goal and constraints (cost, timeline, risk, compliance). Present two or three realistic options, each with benefits, costs (build and run), risks, reversibility and what it rules out later. Make a clear recommendation, explain why, and say what would change your mind. Back it with numbers (latency, cost per request, effort), and propose a small spike or pilot to reduce the biggest uncertainty first.",
+      "keyPoints": [
+        "Goal and constraints first.",
+        "Two or three options with cost, risk, reversibility.",
+        "Clear recommendation; pilot the biggest unknown."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_46-48.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_46-48.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q48: Discuss the primary trade-off between the computational cost and the output quality when comparing Greedy Search and Beam Search.",
+        "similarity": 0.07,
+        "sharedTerms": [
+          "trade-off"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_46-48.md"
+    },
+    {
+      "id": "v2:architecture-decisions:how-would-you-evolve-an-architecture-from-a-prototype-to-a-p",
+      "title": "How would you evolve an architecture from a prototype to a production platform serving many teams?",
+      "answer": "Keep the prototype's working core but harden it in steps. Add evals and observability first, so you can change things safely. Separate the parts that change at different speeds (prompts, models, retrieval, tools) behind clear interfaces. Add multi-tenancy, authentication, rate limits and cost attribution. Then extract shared services (a model gateway, retrieval service and eval platform) as reuse demand appears. Document decisions as ADRs and avoid a big-bang rewrite.",
+      "keyPoints": [
+        "Evals and observability first.",
+        "Clear interfaces between parts that change at different speeds.",
+        "Extract shared platform pieces as demand appears."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/scaling_aws/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/scaling_aws/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "We'll scope the problem to handle only the following use cases",
+        "similarity": 0.05,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/scaling_aws/README.md"
+    }
+  ]
+}

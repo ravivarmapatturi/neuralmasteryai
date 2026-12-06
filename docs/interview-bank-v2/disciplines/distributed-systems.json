@@ -1,0 +1,421 @@
+{
+  "id": "distributed-systems",
+  "title": "Distributed systems and system design",
+  "group": "engineering",
+  "about": "Scaling, caching, queues, consistency, replication, sharding and classic designs.",
+  "questions": [
+    {
+      "id": "v2:distributed-systems:what-is-the-difference-between-vertical-and-horizontal-scali",
+      "title": "What is the difference between vertical and horizontal scaling?",
+      "answer": "Vertical scaling (scale up) adds CPU, RAM or GPUs to one machine. It is simple but hits hardware limits and leaves a single point of failure. Horizontal scaling (scale out) adds more machines behind a load balancer. It scales much further and survives individual failures, but needs stateless services or partitioned data and adds distributed-systems complexity.",
+      "keyPoints": [
+        "Vertical: bigger machine.",
+        "Horizontal: more machines.",
+        "Scaling out needs statelessness or partitioning."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Horizontal scaling",
+        "similarity": 0.48,
+        "sharedTerms": [
+          "horizontal",
+          "scaling"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-a-load-balancer-and-which-algorithms-does-it-use",
+      "title": "What is a load balancer, and which algorithms does it use?",
+      "answer": "A load balancer spreads incoming requests across multiple servers, health-checks them and removes failed ones, enabling horizontal scaling and high availability. Algorithms include round robin, least connections, weighted, and consistent hashing (for session or cache affinity). Layer 4 balancers route on IP and port; layer 7 balancers route on HTTP content such as paths and headers.",
+      "keyPoints": [
+        "Spread traffic and health-check servers.",
+        "Round robin, least connections, hashing.",
+        "L4 vs L7 routing."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Load balancer",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "balancer",
+          "load"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-caching-and-what-are-the-common-caching-strategies",
+      "title": "What is caching, and what are the common caching strategies?",
+      "answer": "A cache keeps frequently read data in fast storage, such as Redis or memory, to cut latency and load. Cache-aside: the app reads the cache, and on a miss loads from the database and fills the cache. Write-through: writes go to the cache and the database together. Write-back: writes go to the cache first and reach the database later. Set eviction (LRU) and TTLs, and plan for invalidation, the hard part, and for stampedes when hot keys expire.",
+      "keyPoints": [
+        "Fast copies of hot data.",
+        "Cache-aside, write-through, write-back.",
+        "TTL, eviction, invalidation, stampedes."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Write-behind (write-back)",
+        "similarity": 0.28,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-a-cdn",
+      "title": "What is a CDN?",
+      "answer": "A content delivery network caches static content (images, JS, CSS, video) on edge servers close to users, so requests are served nearby instead of from the origin. This cuts latency and origin load and absorbs traffic spikes and some attacks. Push CDNs upload content ahead of time; pull CDNs fetch from the origin on the first request and cache by TTL.",
+      "keyPoints": [
+        "Edge caches near users.",
+        "Lower latency and origin load.",
+        "Push vs pull."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "CDN caching",
+        "similarity": 0.12,
+        "sharedTerms": [
+          "cdn"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-a-message-queue-and-why-use-one",
+      "title": "What is a message queue, and why use one?",
+      "answer": "A message queue (RabbitMQ, SQS, Kafka) lets producers send messages that consumers process later. It decouples services, smooths traffic spikes, enables retries and background work (sending emails, running LLM jobs), and lets each side scale independently. You need to design for at-least-once delivery (idempotent consumers), ordering where needed, dead-letter queues and monitoring queue depth.",
+      "keyPoints": [
+        "Asynchronous producer-to-consumer messages.",
+        "Decoupling, buffering, retries.",
+        "Idempotency, DLQs, queue depth."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Message queues",
+        "similarity": 0.09,
+        "sharedTerms": [
+          "message"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-the-cap-theorem",
+      "title": "What is the CAP theorem?",
+      "answer": "CAP says that when a network partition happens, a distributed data store must choose between consistency (every read sees the latest write) and availability (every request gets a response). You can't have both during a partition. CP systems refuse or delay some requests; AP systems answer but may return stale data. PACELC adds that even without partitions, you trade latency against consistency.",
+      "keyPoints": [
+        "During a partition: consistency or availability.",
+        "CP vs AP systems.",
+        "PACELC adds latency vs consistency."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "CAP theorem",
+        "similarity": 0.37,
+        "sharedTerms": [
+          "cap",
+          "theorem"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-database-replication",
+      "title": "What is database replication?",
+      "answer": "Replication keeps copies of data on several nodes. Leader-follower: writes go to the leader, which streams changes to read replicas. This scales reads and gives failover, but replicas can lag, so reads may be stale. Multi-leader and leaderless (quorum) designs allow writes in several places at the cost of conflict resolution. Synchronous replication is safer; asynchronous is faster.",
+      "keyPoints": [
+        "Copies of data on multiple nodes.",
+        "Leader-follower scales reads; replication lag.",
+        "Sync safer, async faster."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Master-master replication",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "replication"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-sharding",
+      "title": "What is sharding?",
+      "answer": "Sharding splits a dataset horizontally across databases by a shard key, for example by user ID, so each node holds part of the data and the system scales writes and storage. Range sharding keeps ranges together but risks hot spots; hash sharding spreads load evenly but makes range queries harder. Cross-shard joins and transactions become hard, and resharding needs planning, often with consistent hashing.",
+      "keyPoints": [
+        "Split data across nodes by a key.",
+        "Range vs hash sharding.",
+        "Hot spots, cross-shard queries, resharding."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Sharding",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "sharding"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-rate-limiting-and-how-is-it-implemented",
+      "title": "What is rate limiting, and how is it implemented?",
+      "answer": "Rate limiting caps how many requests a client can make in a time window, to protect services and share capacity fairly. Common algorithms: token bucket (refills at a steady rate, allows bursts), leaky bucket (smooths output), fixed window and sliding window counters. In a distributed system the counters usually live in Redis, and the limiter returns HTTP 429 with a retry-after header.",
+      "keyPoints": [
+        "Cap requests per client per window.",
+        "Token bucket, leaky bucket, sliding window.",
+        "Redis counters; return 429 with retry-after."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "CAP theorem",
+        "similarity": 0.1,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-idempotency-and-why-does-it-matter-in-distributed-sy",
+      "title": "What is idempotency, and why does it matter in distributed systems?",
+      "answer": "An operation is idempotent if doing it several times has the same effect as doing it once. Networks fail and clients retry, and queues deliver at least once, so non-idempotent writes such as \"charge $100\" can run twice. Use idempotency keys stored with the result, upserts instead of inserts, and deduplication on message IDs. It is essential for payments and for agents that take actions.",
+      "keyPoints": [
+        "Repeat equals once.",
+        "Retries and at-least-once delivery cause duplicates.",
+        "Idempotency keys, upserts, dedupe."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "solutions/system_design/web_crawler/README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Handling duplicates",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/solutions/system_design/web_crawler/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-the-difference-between-strong-and-eventual-consisten",
+      "title": "What is the difference between strong and eventual consistency?",
+      "answer": "With strong consistency every read returns the most recent committed write, as if there were one copy. It is simple for developers but needs coordination, which adds latency and reduces availability. With eventual consistency replicas may briefly disagree but converge if writes stop. It is faster and more available but needs app-level handling of stale reads. Many systems offer middle grounds such as read-your-writes or causal consistency.",
+      "keyPoints": [
+        "Strong: always the latest write.",
+        "Eventual: converges over time.",
+        "Middle grounds: read-your-writes, causal."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Eventual consistency",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "consistency",
+          "eventual"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-consistent-hashing",
+      "title": "What is consistent hashing?",
+      "answer": "Consistent hashing places both nodes and keys on a hash ring, and each key belongs to the next node clockwise. When a node joins or leaves, only about 1/N of the keys move, instead of almost all of them as with hash mod N. Virtual nodes spread the load evenly. It is used in distributed caches, Dynamo-style databases, sharded services and some load balancers.",
+      "keyPoints": [
+        "Nodes and keys on a ring.",
+        "Adding or removing a node moves few keys.",
+        "Virtual nodes balance the load."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Load balancer",
+        "similarity": 0.06,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-are-circuit-breakers-and-retries-with-backoff",
+      "title": "What are circuit breakers and retries with backoff?",
+      "answer": "Retries with exponential backoff and jitter re-attempt failed calls while spacing them out, so you don't hammer a struggling service in lockstep. A circuit breaker tracks failures to a dependency, and after a threshold it opens and fails fast for a cool-down period. It then half-opens to test recovery. Together with timeouts and fallbacks they stop one failing service from cascading through the system.",
+      "keyPoints": [
+        "Exponential backoff with jitter.",
+        "Circuit breaker fails fast when a dependency is broken.",
+        "Timeouts and fallbacks prevent cascades."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Back pressure",
+        "similarity": 0.03,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-the-difference-between-microservices-and-a-monolith",
+      "title": "What is the difference between microservices and a monolith?",
+      "answer": "A monolith is one deployable application. It is simpler to build, test and run, with in-process calls and one database, which is usually right for small teams. Microservices split the system into independently deployable services owned by separate teams. They scale and deploy separately, but add network calls, distributed data, observability and operations overhead. Many teams start with a modular monolith and split out services only when there is clear pressure to.",
+      "keyPoints": [
+        "Monolith: simple, one deploy.",
+        "Microservices: independent deploys, more complexity.",
+        "Start modular; split when needed."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Microservices",
+        "similarity": 0.37,
+        "sharedTerms": [
+          "microservices"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:how-do-distributed-systems-agree-on-a-leader-or-a-value-cons",
+      "title": "How do distributed systems agree on a leader or a value (consensus)?",
+      "answer": "Consensus algorithms such as Raft and Paxos let a cluster agree on an ordered log of values despite node failures, as long as a majority (quorum) is up. Raft elects a leader using terms and votes. The leader replicates log entries to followers and commits an entry once a majority acknowledges it. Systems like etcd, ZooKeeper and Consul provide this as a service, used for configuration, leader election and locks, so applications rarely implement it themselves.",
+      "keyPoints": [
+        "Agreement on an ordered log despite failures.",
+        "Majority quorum; Raft elects a leader.",
+        "Use etcd or ZooKeeper rather than building it."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Key-value store",
+        "similarity": 0.03,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:how-would-you-design-a-url-shortener",
+      "title": "How would you design a URL shortener?",
+      "answer": "Requirements: shorten a URL, redirect fast, very read-heavy, possibly with analytics. Generate short codes with base62 encoding of a unique ID from a counter or ID service (Snowflake-style), or a hash with collision checks. Store code→URL in a key-value store. Cache hot codes in Redis and serve redirects through a CDN or edge. Estimate scale (e.g. 100M URLs is about 7 base62 characters), add rate limiting against abuse, and stream click events to analytics asynchronously.",
+      "keyPoints": [
+        "Base62 IDs from a unique counter.",
+        "KV store plus cache for reads.",
+        "Capacity estimate, abuse limits, async analytics."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Cache",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:distributed-systems:what-is-the-outbox-pattern-and-what-problem-does-it-solve",
+      "title": "What is the outbox pattern, and what problem does it solve?",
+      "answer": "When a service must update its database and publish an event (e.g. \"claim approved\"), doing both separately can leave them out of sync if one fails. The outbox pattern writes the event into an outbox table in the same database transaction as the business change. A separate relay, polling or change data capture (CDC), then publishes outbox rows to the message broker and marks them sent. This gives reliable at-least-once publishing, so consumers must be idempotent.",
+      "keyPoints": [
+        "Dual-write problem between database and broker.",
+        "Write the event in the same transaction.",
+        "Relay or CDC publishes; consumers stay idempotent."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Write-through",
+        "similarity": 0.14,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    }
+  ]
+}

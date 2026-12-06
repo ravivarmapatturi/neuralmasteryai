@@ -1,0 +1,395 @@
+{
+  "id": "cloud-infrastructure",
+  "title": "Cloud and infrastructure",
+  "group": "engineering",
+  "about": "Containers, Kubernetes, CI/CD, infrastructure as code, IAM and deploying model services.",
+  "questions": [
+    {
+      "id": "v2:cloud-infrastructure:what-is-the-difference-between-a-container-and-a-virtual-mac",
+      "title": "What is the difference between a container and a virtual machine?",
+      "answer": "A virtual machine runs a full guest operating system on a hypervisor, so it is heavily isolated but large and slow to start (minutes, gigabytes). A container shares the host's kernel and isolates processes with namespaces and cgroups, so it is lightweight, starts in seconds and packs densely. Containers package an app with its dependencies so it runs the same everywhere. VMs remain stronger isolation boundaries.",
+      "keyPoints": [
+        "VM: full guest OS on a hypervisor.",
+        "Container: shared kernel, namespaces and cgroups.",
+        "Containers are lighter; VMs isolate more strongly."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/linux/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What are cgroups?",
+        "similarity": 0.21,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/linux/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-a-docker-image-versus-a-container-and-what-is-a-dock",
+      "title": "What is a Docker image versus a container, and what is a Dockerfile?",
+      "answer": "A Dockerfile is a recipe of instructions (FROM, COPY, RUN, CMD) for building an image. An image is a read-only, layered template containing the app and its dependencies, stored in a registry. A container is a running instance of an image with a thin writable layer on top. Layers are cached, so order instructions from least to most frequently changing to keep builds fast.",
+      "keyPoints": [
+        "Dockerfile, then image, then container.",
+        "Images are layered and cached.",
+        "Order instructions for cache hits."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/containers/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/containers/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is a container image?",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "container",
+          "image"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/containers/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-a-multi-stage-docker-build-and-why-use-it",
+      "title": "What is a multi-stage Docker build, and why use it?",
+      "answer": "A multi-stage build uses several FROM stages in one Dockerfile. You compile or install dependencies in a large builder image, then copy only the final artefacts into a small runtime image. The result is much smaller, with fewer packages and vulnerabilities and faster pulls. For Python ML services it keeps compilers and build tools out of production images.",
+      "keyPoints": [
+        "Build in one stage, run from a slim one.",
+        "Copy only the artefacts.",
+        "Smaller, safer, faster images."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/containers/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/containers/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain Multi-stage builds",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "multi-stage"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/containers/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-are-a-kubernetes-pod-deployment-and-service",
+      "title": "What are a Kubernetes Pod, Deployment and Service?",
+      "answer": "A Pod is the smallest deployable unit: one or more containers sharing network and storage. A Deployment declares the desired number of identical pod replicas and manages rolling updates and rollbacks. A Service gives a stable virtual IP and DNS name that load-balances across the matching pods, whose IPs change as they come and go. Ingress exposes HTTP routes from outside the cluster.",
+      "keyPoints": [
+        "Pod: containers scheduled together.",
+        "Deployment: replicas, rolling updates.",
+        "Service: stable endpoint; Ingress for external HTTP."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "How to scale a deployment to 8 replicas?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "deployment"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-are-configmaps-and-secrets-in-kubernetes",
+      "title": "What are ConfigMaps and Secrets in Kubernetes?",
+      "answer": "ConfigMaps hold non-sensitive configuration (environment variables, config files) separately from images, so the same image runs in every environment. Secrets hold sensitive values like API keys and passwords. By default they are only base64-encoded, so enable encryption at rest, restrict access with RBAC, and consider external secret stores such as Vault or a cloud secrets manager.",
+      "keyPoints": [
+        "ConfigMap: plain config.",
+        "Secret: sensitive values, base64 by default.",
+        "Encrypt at rest; RBAC; external stores."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "How to use ConfigMaps?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "configmaps"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-ci-cd",
+      "title": "What is CI/CD?",
+      "answer": "Continuous integration means every change is merged often and automatically built, linted and tested, so problems surface quickly. Continuous delivery keeps the main branch always deployable, with automated release pipelines. Continuous deployment pushes every passing change to production automatically. Tools include GitHub Actions, GitLab CI, Jenkins, and Argo CD for GitOps on Kubernetes. For LLM apps, add evals as a pipeline gate.",
+      "keyPoints": [
+        "CI: build and test every change.",
+        "CD: always releasable or auto-deployed.",
+        "Add eval gates for LLM apps."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/cicd/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "CI/CD Exercises",
+        "similarity": 0.26,
+        "sharedTerms": [
+          "ci/cd"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/cicd/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-infrastructure-as-code-iac",
+      "title": "What is infrastructure as code (IaC)?",
+      "answer": "IaC defines servers, networks, databases and permissions in versioned code (Terraform, Pulumi, CloudFormation) instead of clicking in a console. It makes environments reproducible, reviewable through pull requests and easy to recreate. Terraform plans changes against stored state, then applies them. Keep state remote and locked, use modules, and never hand-edit resources that Terraform manages.",
+      "keyPoints": [
+        "Infrastructure defined in versioned code.",
+        "Reproducible and reviewable.",
+        "Terraform plan/apply with remote, locked state."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/devops/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is \"infrastructure as code\"? What implementation of IAC are you familiar with?",
+        "similarity": 0.32,
+        "sharedTerms": [
+          "code",
+          "iac",
+          "infrastructure"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/devops/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-iam-and-what-is-the-principle-of-least-privilege",
+      "title": "What is IAM, and what is the principle of least privilege?",
+      "answer": "Identity and access management controls who (users, roles, service accounts) can do what on which resources, through policies. Least privilege means granting only the permissions a task needs, for the shortest time. Use roles instead of long-lived access keys, separate production from development accounts, and audit permissions regularly. Over-broad IAM is one of the most common causes of cloud breaches.",
+      "keyPoints": [
+        "IAM: who can do what on which resources.",
+        "Grant the minimum needed.",
+        "Roles not keys; audit regularly."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain the principle of least privilege",
+        "similarity": 0.36,
+        "sharedTerms": [
+          "least",
+          "principle",
+          "privilege"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-are-the-basic-aws-building-blocks-for-deploying-an-ml-s",
+      "title": "What are the basic AWS building blocks for deploying an ML service?",
+      "answer": "Compute: EC2 (including GPU instances), ECS or EKS for containers, Lambda for small serverless jobs, SageMaker for managed training and endpoints. Storage: S3 for data and models, EBS for disks. Networking: VPC with subnets, security groups, load balancers. Plus IAM for access, CloudWatch for logs and metrics, ECR for images, and Secrets Manager. GCP and Azure have equivalents for each.",
+      "keyPoints": [
+        "Compute: EC2, EKS, Lambda, SageMaker.",
+        "S3, VPC, load balancers, IAM.",
+        "CloudWatch, ECR, Secrets Manager."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Load Balancers - Load Balancing Algorithms",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-are-blue-green-and-canary-deployments",
+      "title": "What are blue-green and canary deployments?",
+      "answer": "Blue-green runs two identical environments. You deploy to the idle one (green), test it, switch traffic over all at once, and roll back by switching back. A canary deployment sends a small slice of traffic, say 5%, to the new version, watches error rates, latency and quality, and increases traffic gradually if it is healthy. Canaries limit the blast radius, which suits model and prompt changes.",
+      "keyPoints": [
+        "Blue-green: switch all traffic between two environments.",
+        "Canary: gradual percentage rollout.",
+        "Monitor and roll back quickly."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain Blue/Green deployments/rollouts in detail",
+        "similarity": 0.32,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:how-does-kubernetes-autoscaling-work",
+      "title": "How does Kubernetes autoscaling work?",
+      "answer": "The Horizontal Pod Autoscaler adds or removes pod replicas based on metrics such as CPU or custom metrics (queue depth, requests per second, GPU use). The Vertical Pod Autoscaler adjusts resource requests. The Cluster Autoscaler or Karpenter adds or removes nodes when pods can't be scheduled. For LLM serving, scale on queue length or tokens in flight rather than CPU, and plan for slow GPU cold starts.",
+      "keyPoints": [
+        "HPA scales pods on metrics.",
+        "Cluster Autoscaler or Karpenter scales nodes.",
+        "LLMs: scale on queue or tokens; GPU cold starts."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a GPU?",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-are-resource-requests-and-limits-in-kubernetes",
+      "title": "What are resource requests and limits in Kubernetes?",
+      "answer": "A request is what the scheduler reserves for a container (CPU, memory, GPUs), so it determines which node the pod lands on. A limit is the ceiling. A container over its CPU limit is throttled; over its memory limit it is OOM-killed. Setting requests too low causes noisy neighbours and evictions; too high wastes money. GPUs are requested as whole devices (nvidia.com/gpu) unless you use MIG or time slicing.",
+      "keyPoints": [
+        "Requests are for scheduling; limits are caps.",
+        "Over CPU: throttled; over memory: OOM-killed.",
+        "GPUs are whole units unless shared."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a CPU?",
+        "similarity": 0.16,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:how-do-you-deploy-a-gpu-model-server-on-kubernetes",
+      "title": "How do you deploy a GPU model server on Kubernetes?",
+      "answer": "Use GPU node pools with the NVIDIA device plugin or GPU operator. Build an image with the right CUDA and driver compatibility, and request nvidia.com/gpu in the pod spec. Add readiness probes that wait for the model to load, and store weights on fast volumes or cache them on nodes to cut cold starts. Autoscale on queue depth, use taints and tolerations to keep other workloads off GPU nodes, and monitor GPU use with DCGM.",
+      "keyPoints": [
+        "GPU node pools plus device plugin.",
+        "Readiness probes for model load; cache weights.",
+        "Scale on queue depth; taints; DCGM metrics."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain readiness probes",
+        "similarity": 0.32,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-gitops",
+      "title": "What is GitOps?",
+      "answer": "GitOps uses a Git repository as the single source of truth for the desired state of the system: Kubernetes manifests, Helm values, configuration. An agent in the cluster, such as Argo CD or Flux, continuously reconciles the live state to match Git. Deployments become pull requests, every change is auditable, and rollback is a git revert. It also detects drift when someone changes the cluster by hand.",
+      "keyPoints": [
+        "Git holds the desired state.",
+        "Argo CD or Flux reconciles the cluster.",
+        "Changes and rollbacks are pull requests."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/argo/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is Argo CD?",
+        "similarity": 0.38,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:how-would-you-design-a-ci-cd-pipeline-for-an-llm-application",
+      "title": "How would you design a CI/CD pipeline for an LLM application?",
+      "answer": "On every pull request: lint, type-check, unit tests, and a fast eval suite on a golden set with thresholds for quality, faithfulness, latency and cost. Prompts and model versions are reviewed like code. Build an image, scan it for vulnerabilities, and push it to the registry. Deploy to staging, run the fuller evals and red-team checks, then canary to production while watching online metrics and user feedback. Roll back automatically on regressions. Version prompts, models, datasets and eval results together.",
+      "keyPoints": [
+        "Unit tests plus golden-set eval gates.",
+        "Scan, stage, canary.",
+        "Version prompts, models and evals; automatic rollback."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What are unit tests?",
+        "similarity": 0.28,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:cloud-infrastructure:what-is-a-vpc-and-how-would-you-secure-network-access-for-a-",
+      "title": "What is a VPC, and how would you secure network access for a model service?",
+      "answer": "A virtual private cloud is your isolated network in the cloud, split into public and private subnets with route tables. Put model servers and databases in private subnets with no public IPs. Expose only a load balancer or API gateway in public subnets, and let private resources reach the internet through NAT. Use security groups and network ACLs as firewalls, VPC endpoints for S3 and other cloud services, and private links to vendor APIs. Then add TLS, WAF and authentication at the edge.",
+      "keyPoints": [
+        "Private subnets for services and data.",
+        "Only the load balancer or gateway is public.",
+        "Security groups, VPC endpoints, TLS, WAF."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "certificates/aws-solutions-architect-associate.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/certificates/aws-solutions-architect-associate.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What are Security Groups?",
+        "similarity": 0.24,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/certificates/aws-solutions-architect-associate.md"
+    }
+  ]
+}

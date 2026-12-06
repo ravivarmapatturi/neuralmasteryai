@@ -1,0 +1,205 @@
+{
+  "topicId": "tokenization-decoding",
+  "questions": [
+    {
+      "id": "v2:tokenization-decoding:what-is-a-token-and-why-do-llms-tokenize-text",
+      "title": "What is a token, and why do LLMs tokenize text?",
+      "answer": "A token is the unit the model reads and writes: a word, part of a word, a character or a byte sequence, mapped to an integer ID. Models need a fixed, finite vocabulary to embed inputs and to compute a softmax over outputs. Tokenization converts raw text into those IDs. It also sets costs, because context limits, latency and API prices are counted in tokens.",
+      "keyPoints": [
+        "Unit of text mapped to an integer ID.",
+        "Fixed vocabulary for embeddings and softmax.",
+        "Costs and limits are counted in tokens."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_109-111.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_109-111.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q111: How do LLMs handle out-of-vocabulary (OOV) words?",
+        "similarity": 0.12,
+        "sharedTerms": [
+          "llms"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_109-111.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:why-use-subword-tokenization-instead-of-words-or-characters",
+      "title": "Why use subword tokenization instead of words or characters?",
+      "answer": "A word vocabulary can't cover new words, typos or rich morphology, so it needs an unknown token and a huge vocabulary. Characters cover everything but make sequences very long and each token carries little meaning. Subwords (BPE, WordPiece, Unigram) keep frequent words whole and split rare ones into known pieces, giving full coverage with a manageable vocabulary of about 30k-200k.",
+      "keyPoints": [
+        "Words: out-of-vocabulary problems.",
+        "Characters: sequences too long.",
+        "Subwords balance coverage and length."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_7-9.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_7-9.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q7: Explain why subword tokenization is preferred over word-level tokenization in the Transformer model.",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "subword",
+          "tokenization"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_7-9.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:how-does-bpe-byte-pair-encoding-build-a-vocabulary",
+      "title": "How does BPE (byte-pair encoding) build a vocabulary?",
+      "answer": "Start with single characters or bytes. Count every adjacent pair in the training corpus, merge the most frequent pair into a new token, and repeat until the vocabulary reaches the target size. The learned merges are applied in the same order to tokenize new text. Byte-level BPE, as in GPT models, starts from the 256 byte values, so any input can be encoded.",
+      "keyPoints": [
+        "Start from characters or bytes.",
+        "Repeatedly merge the most frequent pair.",
+        "Byte-level BPE handles any input."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Input Processing",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:what-is-greedy-decoding-and-what-goes-wrong-with-it",
+      "title": "What is greedy decoding, and what goes wrong with it?",
+      "answer": "Greedy decoding picks the single most probable token at every step. It is fast and deterministic, but it often produces bland or repetitive text and can miss sequences that are better overall, because an early high-probability choice can lead to a poor continuation. Temperature 0 in most APIs means greedy decoding.",
+      "keyPoints": [
+        "Take the argmax token each step.",
+        "Fast and deterministic.",
+        "Repetitive; misses better whole sequences."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_52-54.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q52: Compare deterministic and stochastic decoding methods in LLMs.",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "decoding"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:what-do-temperature-top-k-and-top-p-do",
+      "title": "What do temperature, top-k and top-p do?",
+      "answer": "Temperature divides the logits before the softmax. Below 1 sharpens the distribution (more focused), above 1 flattens it (more random). Top-k samples only from the k most likely tokens. Top-p (nucleus) samples from the smallest set of tokens whose probabilities add up to p, so the candidate set adapts to how confident the model is. They are often combined, for example temperature 0.7 with top-p 0.9.",
+      "keyPoints": [
+        "Temperature reshapes the distribution.",
+        "Top-k keeps a fixed number of candidates.",
+        "Top-p keeps candidates up to a probability mass."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_49-51.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_49-51.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q49: When you set the temperature to 0.0, which decoding strategy are you using?",
+        "similarity": 0.14,
+        "sharedTerms": [
+          "temperature"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_49-51.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:what-is-beam-search-and-when-is-it-preferred-over-sampling",
+      "title": "What is beam search, and when is it preferred over sampling?",
+      "answer": "Beam search keeps the B best partial sequences at each step, ranked by cumulative log-probability, and returns the best finished one. It finds higher-likelihood outputs than greedy search. It suits tasks with one correct answer, such as translation, speech recognition and structured outputs. For open-ended chat it tends to give generic, repetitive text, so sampling is preferred there. It also costs about B times the compute.",
+      "keyPoints": [
+        "Keep the top-B partial sequences.",
+        "Good for translation and ASR.",
+        "Generic text in open-ended generation; B times the cost."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Beam Search",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "beam",
+          "search"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:what-are-the-trade-offs-of-a-large-vocabulary",
+      "title": "What are the trade-offs of a large vocabulary?",
+      "answer": "A larger vocabulary means fewer tokens per text: shorter sequences, faster inference, cheaper long context, and better coverage of other languages and code. The costs are bigger embedding and output matrices (more parameters and memory), a more expensive softmax, and rare tokens that get few training updates. Modern LLMs moved from about 32k to 100k-250k tokens, largely for multilingual efficiency.",
+      "keyPoints": [
+        "Large: shorter sequences, more parameters.",
+        "Rare tokens are under-trained.",
+        "Multilingual coverage pushes vocabularies up."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_7-9.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_7-9.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q8: Explain the trade-offs in using a large vocabulary in LLMs.",
+        "similarity": 0.35,
+        "sharedTerms": [
+          "large",
+          "trade-offs",
+          "vocabulary"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_7-9.md"
+    },
+    {
+      "id": "v2:tokenization-decoding:why-does-the-same-text-cost-more-tokens-in-telugu-or-hindi-t",
+      "title": "Why does the same text cost more tokens in Telugu or Hindi than in English?",
+      "answer": "Tokenizers are trained on corpora dominated by English, so English words often become one token, while scripts like Telugu split into many byte-level pieces. The same sentence can need 3-10x more tokens. That raises cost, uses up context faster, slows generation and can hurt quality. Fixes are tokenizers trained on balanced multilingual data and larger vocabularies.",
+      "keyPoints": [
+        "Tokenizer training data is English-heavy.",
+        "Other scripts split into many pieces.",
+        "Higher cost, less effective context; fix with multilingual tokenizers."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "3. Many-to-Many Multilingual Translation",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

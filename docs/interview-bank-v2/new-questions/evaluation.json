@@ -1,0 +1,126 @@
+{
+  "topicId": "evaluation",
+  "questions": [
+    {
+      "id": "v2:evaluation:why-is-evaluating-llms-harder-than-evaluating-a-classifier",
+      "title": "Why is evaluating LLMs harder than evaluating a classifier?",
+      "answer": "A classifier has one correct label, so accuracy is simple to measure. LLM outputs are open-ended text where many answers can be right, quality has several dimensions (correctness, faithfulness, helpfulness, tone, safety), and outputs vary between runs. So you combine exact checks where possible, reference-based metrics, LLM-as-judge calibrated against humans, and human review on samples.",
+      "keyPoints": [
+        "Many valid answers.",
+        "Several quality dimensions.",
+        "Mix checks, judges and humans."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "You can also find all 63 answers here 👉 [Devinterview.io - LLMs](https://devinterview.io/questions/machine-learning-and-data-science/llms-interview-questions)",
+        "similarity": 0.07,
+        "sharedTerms": [
+          "llms"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evaluation:what-is-a-golden-dataset",
+      "title": "What is a golden dataset?",
+      "answer": "A golden dataset is a fixed, curated set of realistic inputs with expected outputs or grading rubrics, reviewed by experts. You run every model, prompt or pipeline change against it to measure quality and catch regressions before release. Build it from real traffic, cover edge cases and known failures, keep it versioned, and keep it out of any training data.",
+      "keyPoints": [
+        "Curated inputs with expected answers.",
+        "Run on every change.",
+        "Real traffic, edge cases, versioned, never trained on."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "README.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/README.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "🚀 LLM Interview Questions and Answers Hub",
+        "similarity": 0.05,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evaluation:what-is-llm-as-a-judge-and-what-are-its-risks",
+      "title": "What is LLM-as-a-judge, and what are its risks?",
+      "answer": "LLM-as-a-judge uses a strong model to score or compare outputs against a rubric, making evaluation scale beyond human review. Its known biases are position (favouring the first answer), length (favouring longer answers) and self-preference, and it can be inconsistent. Mitigate by calibrating it against human labels, randomising order, using specific rubrics, and spot-checking.",
+      "keyPoints": [
+        "A model scores outputs with a rubric.",
+        "Position, length and self-preference bias.",
+        "Calibrate on human labels; randomise order."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "10. LLM-as-a-Judge (TQA)",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "llm-as-a-judge"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evaluation:what-is-hallucination-and-how-do-you-measure-it",
+      "title": "What is hallucination, and how do you measure it?",
+      "answer": "Hallucination is fluent output that is false or not supported by the given sources: invented facts, citations or numbers. Measure it with faithfulness checks that test whether each claim is supported by the retrieved context (NLI models or LLM judges), with citation checks, and with QA sets that have known answers. Reduce it with retrieval, grounding instructions, letting the model say \"I don't know\", and verification steps.",
+      "keyPoints": [
+        "Fluent but unsupported output.",
+        "Check claims against sources.",
+        "Ground, allow abstaining, verify."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Hallucination Control Techniques",
+        "similarity": 0.15,
+        "sharedTerms": [
+          "hallucination"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:evaluation:what-is-perplexity-and-why-isn-t-it-enough-to-evaluate-a-cha",
+      "title": "What is perplexity, and why isn't it enough to evaluate a chat model?",
+      "answer": "Perplexity is the exponential of the average negative log-likelihood per token. Lower means the model predicts held-out text better. It's useful for comparing language models on the same tokenizer and data. But it doesn't measure instruction following, factuality, helpfulness or safety, and it isn't comparable across different tokenizers. Chat models are judged on task benchmarks and human or judge preferences.",
+      "keyPoints": [
+        "exp(mean negative log-likelihood).",
+        "Good for comparing language modelling.",
+        "Misses helpfulness and factuality; tokenizer-dependent."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_46-48.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_46-48.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q48: Discuss the primary trade-off between the computational cost and the output quality when comparing Greedy Search and Beam Search.",
+        "similarity": 0.04,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_46-48.md"
+    }
+  ]
+}

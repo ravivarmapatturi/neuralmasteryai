@@ -1,0 +1,317 @@
+{
+  "id": "data-engineering",
+  "title": "Data engineering",
+  "group": "engineering",
+  "about": "Pipelines, warehouses, lakehouses, streaming, data quality and ingestion for RAG.",
+  "questions": [
+    {
+      "id": "v2:data-engineering:what-is-the-difference-between-etl-and-elt",
+      "title": "What is the difference between ETL and ELT?",
+      "answer": "ETL extracts data, transforms it in a separate processing engine, then loads clean results into the warehouse. That suited expensive warehouses. ELT loads raw data into a cheap, scalable warehouse or lakehouse first, then transforms it there with SQL tools like dbt. ELT is the modern default because it keeps raw data for reprocessing and uses the warehouse's compute.",
+      "keyPoints": [
+        "ETL: transform before loading.",
+        "ELT: load raw, transform in the warehouse.",
+        "ELT keeps raw data and is the modern default."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/dwha.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is Etl?",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "etl"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-the-difference-between-a-data-warehouse-a-data-lake-",
+      "title": "What is the difference between a data warehouse, a data lake and a lakehouse?",
+      "answer": "A data warehouse (Snowflake, BigQuery, Redshift) stores structured, modelled data for fast SQL analytics. A data lake stores raw files of any type cheaply in object storage (S3) but lacks transactions and governance. A lakehouse adds table formats such as Delta Lake, Iceberg or Hudi on top of the lake, giving ACID tables, schema enforcement and time travel, so one platform serves both BI and ML.",
+      "keyPoints": [
+        "Warehouse: structured, SQL-fast.",
+        "Lake: cheap raw files.",
+        "Lakehouse: lake plus ACID table formats."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/dwha.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between Enterprise Data Warehouse and Data Warehouse?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "data",
+          "warehouse"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-the-difference-between-oltp-and-olap",
+      "title": "What is the difference between OLTP and OLAP?",
+      "answer": "OLTP (online transaction processing) systems handle many small, fast reads and writes for applications, such as orders and logins. They are row-oriented and normalised (Postgres, MySQL). OLAP (online analytical processing) systems run large aggregations over historical data for reporting and ML. They are column-oriented and often denormalised (BigQuery, Snowflake, ClickHouse). You usually copy data from OLTP into OLAP.",
+      "keyPoints": [
+        "OLTP: many small transactions, row stores.",
+        "OLAP: big aggregations, column stores.",
+        "Copy data from OLTP to OLAP."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/dwha.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between Oltp and Olap?",
+        "similarity": 0.58,
+        "sharedTerms": [
+          "olap",
+          "oltp"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-batch-versus-stream-processing",
+      "title": "What is batch versus stream processing?",
+      "answer": "Batch processing handles a bounded chunk of data on a schedule, for example a nightly Spark job. It is simpler, cheaper and easy to rerun. Stream processing handles unbounded events continuously as they arrive (Kafka with Flink or Spark Streaming), giving low-latency results for fraud detection, live dashboards or real-time features, at the cost of complexity: late data, windowing, state and exactly-once processing.",
+      "keyPoints": [
+        "Batch: bounded, scheduled.",
+        "Stream: continuous, low latency.",
+        "Streaming adds windows, state, late data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/flink.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flink.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is the difference between stream processing and batch processing?",
+        "similarity": 0.33,
+        "sharedTerms": [
+          "batch",
+          "processing",
+          "stream"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/flink.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-apache-kafka",
+      "title": "What is Apache Kafka?",
+      "answer": "Kafka is a distributed, durable log for event streaming. Producers append messages to topics, which are split into ordered partitions and replicated across brokers. Consumers in consumer groups read partitions at their own pace, tracking offsets, and can replay history. It decouples systems at high throughput and is the backbone for streaming pipelines, change data capture and event-driven architectures.",
+      "keyPoints": [
+        "Distributed, replicated, partitioned log.",
+        "Consumer groups track offsets; replay is possible.",
+        "Backbone of streaming and CDC."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/kafka.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/kafka.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is Apache Kafka?",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "apache",
+          "kafka"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/kafka.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-a-star-schema",
+      "title": "What is a star schema?",
+      "answer": "A star schema is a dimensional model for analytics. A central fact table holds measurable events (sales amount, claim cost) with foreign keys to dimension tables that describe context (date, customer, product, provider). It makes queries simple and fast for BI tools. Slowly changing dimensions track history, such as a customer's changing address.",
+      "keyPoints": [
+        "Fact table plus dimension tables.",
+        "Simple, fast analytical queries.",
+        "Slowly changing dimensions track history."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/dwha.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What are Slowly Changing Dimensions?",
+        "similarity": 0.43,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/dwha.md"
+    },
+    {
+      "id": "v2:data-engineering:why-are-columnar-formats-like-parquet-used-for-analytics",
+      "title": "Why are columnar formats like Parquet used for analytics?",
+      "answer": "Parquet stores data column by column with compression and encoding. Analytical queries that read a few columns skip the rest entirely, and similar values compress very well, which cuts storage and I/O. It also keeps a schema and row-group statistics, so engines can skip blocks that don't match a filter (predicate pushdown). CSV has none of these benefits.",
+      "keyPoints": [
+        "Column-wise storage with compression.",
+        "Read only the needed columns.",
+        "Schema, statistics, predicate pushdown."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/greenplum.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/greenplum.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How does Greenplum handle data storage formats like Parquet or Avro?",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "formats",
+          "like",
+          "parquet"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/greenplum.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-apache-airflow-and-what-is-a-dag-in-that-context",
+      "title": "What is Apache Airflow, and what is a DAG in that context?",
+      "answer": "Airflow is a workflow orchestrator. Pipelines are defined in Python as DAGs (directed acyclic graphs) of tasks with dependencies, schedules, retries and alerts. The scheduler runs tasks in order across workers, and the UI shows runs and logs. Tasks should be idempotent and parameterised by run date so backfills and reruns are safe. Prefect and Dagster are newer alternatives.",
+      "keyPoints": [
+        "Python-defined DAGs of tasks.",
+        "Scheduling, retries, monitoring.",
+        "Idempotent, date-parameterised tasks."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/full.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/full.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Apache Airflow",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "airflow",
+          "apache"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/full.md"
+    },
+    {
+      "id": "v2:data-engineering:how-do-you-ensure-data-quality-in-pipelines",
+      "title": "How do you ensure data quality in pipelines?",
+      "answer": "Define expectations at each stage: schema, nulls, uniqueness, ranges, referential integrity, row-count changes and freshness. Check them with tools such as Great Expectations, dbt tests or Soda, failing or quarantining bad batches before they reach consumers. Add data contracts with upstream teams, lineage tracking, and alerts on anomalies. For ML also monitor feature distributions, because drift is a quality problem too.",
+      "keyPoints": [
+        "Expectations on schema, nulls, ranges, freshness.",
+        "Test with Great Expectations or dbt; quarantine bad data.",
+        "Contracts, lineage, anomaly alerts."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/data-quality.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-quality.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What are data contracts?",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "data"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-quality.md"
+    },
+    {
+      "id": "v2:data-engineering:what-is-change-data-capture-cdc",
+      "title": "What is change data capture (CDC)?",
+      "answer": "CDC captures every insert, update and delete from a database's transaction log (for example with Debezium reading the Postgres WAL) and streams them as events, often into Kafka. It keeps warehouses, search indexes, caches or vector stores in sync in near real time without heavy batch dumps or extra load on the source database. It's useful for keeping RAG indexes fresh.",
+      "keyPoints": [
+        "Stream database changes from the log.",
+        "Debezium into Kafka.",
+        "Keeps downstream systems and RAG indexes fresh."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/cdc.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/cdc.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Change Data Capture (CDC)",
+        "similarity": 0.41,
+        "sharedTerms": [
+          "capture",
+          "cdc",
+          "change",
+          "data"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/cdc.md"
+    },
+    {
+      "id": "v2:data-engineering:how-does-spark-process-large-data-and-what-is-a-shuffle",
+      "title": "How does Spark process large data, and what is a shuffle?",
+      "answer": "Spark splits data into partitions processed in parallel across a cluster. Transformations are lazy and built into a plan that the Catalyst optimiser improves, and actions trigger execution. Narrow operations (map, filter) work within a partition. Wide operations (groupBy, join) need a shuffle, which redistributes data across the network by key. Shuffles are the main cost, so minimise them and use broadcast joins for small tables.",
+      "keyPoints": [
+        "Parallel partitions; lazy, optimised plans.",
+        "A shuffle moves data across the network.",
+        "Minimise shuffles; broadcast small tables."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/spark.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/spark.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What does the Spark Engine do?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "spark"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/spark.md"
+    },
+    {
+      "id": "v2:data-engineering:how-would-you-design-a-document-ingestion-pipeline-for-an-en",
+      "title": "How would you design a document ingestion pipeline for an enterprise RAG system?",
+      "answer": "Connectors pull documents from sources (SharePoint, S3, Confluence), using CDC or change detection to process only new or changed files. Then: parse with layout-aware tools, including OCR and table extraction; clean, deduplicate and attach metadata (source, ACLs, dates); chunk by structure; embed in batches with a pinned model version; and upsert into the vector store and a keyword index. Run it as idempotent, retried jobs on a queue or orchestrator, with data-quality checks, dead-letter handling, lineage, and re-embedding jobs when the embedding model changes.",
+      "keyPoints": [
+        "Incremental connectors and layout-aware parsing.",
+        "Metadata, ACLs, structure-aware chunking, versioned embeddings.",
+        "Idempotent jobs, quality checks, re-embedding plan."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "OBenner/data-engineering-interview-questions",
+        "path": "content/data-quality.md",
+        "url": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-quality.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How do you design quality checks for incremental pipelines?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "design"
+        ]
+      },
+      "sourceUrl": "https://github.com/OBenner/data-engineering-interview-questions/blob/HEAD/content/data-quality.md"
+    }
+  ]
+}

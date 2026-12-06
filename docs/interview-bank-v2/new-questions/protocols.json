@@ -1,0 +1,53 @@
+{
+  "topicId": "protocols",
+  "questions": [
+    {
+      "id": "v2:protocols:what-is-the-model-context-protocol-mcp",
+      "title": "What is the Model Context Protocol (MCP)?",
+      "answer": "MCP is an open protocol, introduced by Anthropic, for connecting AI applications to tools and data. A host application runs MCP clients that connect to MCP servers. Servers expose tools (actions), resources (data) and prompts (templates) over JSON-RPC, via stdio locally or streamable HTTP remotely. Any MCP-compatible app can use any MCP server, instead of each app building custom integrations.",
+      "keyPoints": [
+        "Standard for connecting models to tools and data.",
+        "Host, client, server; tools, resources, prompts.",
+        "JSON-RPC over stdio or HTTP."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_82-84.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_82-84.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q84: Why is context important in designing prompts?",
+        "similarity": 0.1,
+        "sharedTerms": [
+          "context"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_82-84.md"
+    },
+    {
+      "id": "v2:protocols:how-is-a2a-different-from-mcp",
+      "title": "How is A2A different from MCP?",
+      "answer": "MCP connects an agent to tools and data. A2A (Agent2Agent, started by Google and now under the Linux Foundation) connects agents to other agents, which may come from different vendors or frameworks. In A2A, agents publish agent cards describing their skills and endpoint, and exchange tasks and messages with streaming and status updates. They complement each other: MCP for using tools, A2A for delegating to peer agents.",
+      "keyPoints": [
+        "MCP: agent to tools.",
+        "A2A: agent to agent.",
+        "Agent cards, tasks, messages."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Agent-Based System",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    }
+  ]
+}

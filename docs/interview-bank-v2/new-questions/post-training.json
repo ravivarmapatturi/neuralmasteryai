@@ -1,0 +1,203 @@
+{
+  "topicId": "post-training",
+  "questions": [
+    {
+      "id": "v2:post-training:what-are-the-stages-of-building-a-chat-llm",
+      "title": "What are the stages of building a chat LLM?",
+      "answer": "First, pretraining: next-token prediction on trillions of tokens, which gives broad knowledge but no instruction following. Second, supervised fine-tuning (SFT) on instruction-response pairs, which teaches the format and helpfulness. Third, preference alignment with RLHF, DPO or similar on human or AI preference data, to make answers more helpful, honest and safe. Many models now add reinforcement learning with verifiable rewards for reasoning.",
+      "keyPoints": [
+        "Pretrain on next-token prediction.",
+        "SFT on instruction data.",
+        "Preference alignment and RL for reasoning."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Preference Alignment (RLHF/DPO)",
+        "similarity": 0.3,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:what-is-fine-tuning-and-when-do-you-need-it-instead-of-promp",
+      "title": "What is fine-tuning, and when do you need it instead of prompting or RAG?",
+      "answer": "Fine-tuning updates a model's weights on your own examples. Use prompting first, because it is cheapest. Use RAG when the model needs fresh or private knowledge. Fine-tune when you need consistent behaviour, format or style that prompts can't reliably produce, domain language the base model handles poorly, or a smaller cheaper model that matches a big one on a narrow task. Fine-tuning is poor at adding facts that change often.",
+      "keyPoints": [
+        "Updates weights on your data.",
+        "Prompt first; RAG for knowledge.",
+        "Fine-tune for behaviour, format, domain or distillation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Fine-tuning",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "fine-tuning"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:what-is-lora-at-a-high-level",
+      "title": "What is LoRA, at a high level?",
+      "answer": "LoRA freezes the pretrained weights and adds a small trainable low-rank update to chosen weight matrices: W + BA, where A and B have rank r (e.g. 8-64), much smaller than the full matrix. Only A and B are trained, often under 1% of the parameters, so memory and storage drop sharply. The adapters can be merged into the weights for inference, or swapped per task.",
+      "keyPoints": [
+        "Freeze W; learn a low-rank BA update.",
+        "Train under about 1% of parameters.",
+        "Merge or swap adapters."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_100-102.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_100-102.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q101: What is LoRA, and how does it work at a high level?",
+        "similarity": 0.21,
+        "sharedTerms": [
+          "high",
+          "level",
+          "lora"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_100-102.md"
+    },
+    {
+      "id": "v2:post-training:what-is-qlora",
+      "title": "What is QLoRA?",
+      "answer": "QLoRA loads the frozen base model in 4-bit (NF4) quantization and trains LoRA adapters on top in higher precision. It adds double quantization and paged optimisers to save memory further. This lets you fine-tune a 65-70B model on a single 48GB GPU, or a 7-8B model on a consumer GPU, with quality close to 16-bit LoRA.",
+      "keyPoints": [
+        "4-bit frozen base plus LoRA adapters.",
+        "NF4, double quantization, paged optimisers.",
+        "Fine-tune large models on one GPU."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_106-108.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
+        "similarity": 0.16,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
+    },
+    {
+      "id": "v2:post-training:what-is-rlhf",
+      "title": "What is RLHF?",
+      "answer": "Reinforcement learning from human feedback has three steps. Collect human comparisons of model answers. Train a reward model to predict which answer people prefer. Optimise the language model with reinforcement learning (usually PPO) to maximise that reward, with a KL penalty that keeps it close to the SFT model so it doesn't drift into nonsense that fools the reward model. This is how ChatGPT-era models were aligned.",
+      "keyPoints": [
+        "Human preference pairs.",
+        "Train a reward model.",
+        "Optimise with PPO plus a KL penalty."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Preference Alignment (RLHF/DPO)",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:what-is-dpo-and-why-is-it-popular",
+      "title": "What is DPO, and why is it popular?",
+      "answer": "Direct preference optimisation skips the separate reward model and the RL loop. It trains the policy directly on pairs of preferred and rejected answers, with a loss that raises the likelihood of the preferred answer relative to a frozen reference model. It's simpler, more stable and cheaper than PPO-based RLHF, and works well for many alignment tasks. Online RL methods can still win when rewards can be checked automatically.",
+      "keyPoints": [
+        "Learns from preference pairs directly.",
+        "No reward model or RL loop.",
+        "Simpler and more stable than PPO."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Preference Alignment (RLHF/DPO)",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:post-training:what-is-catastrophic-forgetting-in-fine-tuning-and-how-do-yo",
+      "title": "What is catastrophic forgetting in fine-tuning, and how do you limit it?",
+      "answer": "When you fine-tune on a narrow dataset, the model can lose general abilities it had before, such as reasoning, other languages or safety behaviour. To limit it: use parameter-efficient methods like LoRA, a lower learning rate and fewer epochs, mix general or replay data into the training set, and evaluate on a broad benchmark suite as well as your task.",
+      "keyPoints": [
+        "Narrow tuning erodes general skills.",
+        "LoRA, low learning rate, few epochs.",
+        "Mix replay data; evaluate broadly."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_91-93.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_91-93.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q93: What is catastrophic forgetting, and why is it a concern in fine-tuning?",
+        "similarity": 0.35,
+        "sharedTerms": [
+          "catastrophic",
+          "fine-tuning",
+          "forgetting"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_91-93.md"
+    },
+    {
+      "id": "v2:post-training:what-is-gradient-accumulation-and-why-use-it-in-fine-tuning",
+      "title": "What is gradient accumulation, and why use it in fine-tuning?",
+      "answer": "Gradient accumulation runs several small micro-batches forward and backward, adding up their gradients, and applies one optimiser step afterwards. The effective batch size is micro-batch × accumulation steps. It lets you train with a large effective batch when GPU memory only fits a small one, at the cost of more time per step.",
+      "keyPoints": [
+        "Sum gradients over micro-batches, then step.",
+        "Effective batch = micro × steps.",
+        "Trades time for memory."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_106-108.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q107: What is gradient accumulation, and how does it help with fine-tuning large models?",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "accumulation",
+          "fine-tuning",
+          "gradient"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_106-108.md"
+    }
+  ]
+}

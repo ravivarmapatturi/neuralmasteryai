@@ -1,0 +1,201 @@
+{
+  "id": "mathematics",
+  "title": "Mathematics for ML",
+  "group": "engineering",
+  "about": "Linear algebra, calculus, probability, statistics and information theory behind models.",
+  "questions": [
+    {
+      "id": "v2:mathematics:what-is-a-vector-dot-product-and-why-does-it-matter-in-ml",
+      "title": "What is a vector dot product, and why does it matter in ML?",
+      "answer": "The dot product of two vectors multiplies matching elements and sums them. Geometrically it equals |a||b|cosθ, so it measures how aligned two vectors are. Neural network layers are many dot products between inputs and weights, attention scores are dot products of queries and keys, and cosine similarity between embeddings is a normalised dot product.",
+      "keyPoints": [
+        "Sum of element-wise products.",
+        "Measures alignment (cos θ).",
+        "Used in layers, attention and similarity search."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_22-24.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_22-24.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q22: How does masked self-attention differ from regular self-attention, and where is it used in a Transformer?",
+        "similarity": 0.06,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_22-24.md"
+    },
+    {
+      "id": "v2:mathematics:what-is-a-derivative-and-what-is-the-chain-rule",
+      "title": "What is a derivative, and what is the chain rule?",
+      "answer": "A derivative measures how fast a function's output changes as its input changes: the slope. A gradient collects partial derivatives for many inputs and points in the direction of steepest increase. The chain rule says the derivative of f(g(x)) is f'(g(x))·g'(x). Backpropagation is the chain rule applied layer by layer to get the loss gradient for every weight.",
+      "keyPoints": [
+        "Derivative = rate of change.",
+        "Gradient = vector of partial derivatives.",
+        "Chain rule underlies backpropagation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_73-75.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_73-75.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q74: What is Chain-of-Thought (CoT) prompting, and when is it most useful?",
+        "similarity": 0.1,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_73-75.md"
+    },
+    {
+      "id": "v2:mathematics:what-is-bayes-theorem-give-an-example",
+      "title": "What is Bayes' theorem? Give an example.",
+      "answer": "Bayes' theorem: P(A|B) = P(B|A)·P(A) / P(B). It updates a prior belief with evidence. Example: a disease affects 1% of people, and a test catches 99% of cases but has a 5% false positive rate. A positive result means only about 17% chance of disease, because healthy people far outnumber sick ones. Ignoring the low base rate is a classic mistake.",
+      "keyPoints": [
+        "Posterior = likelihood × prior / evidence.",
+        "Base rates matter a lot.",
+        "Basis of naive Bayes and Bayesian reasoning."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "What is the difference between Bayesian vs frequentist statistics?",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:mathematics:what-are-mean-median-variance-and-standard-deviation",
+      "title": "What are mean, median, variance and standard deviation?",
+      "answer": "The mean is the average. The median is the middle value, which resists outliers. Variance is the average squared distance from the mean, and the standard deviation is its square root, in the original units. For skewed data such as income or latency, report the median and percentiles, because the mean gets pulled by extreme values.",
+      "keyPoints": [
+        "Mean vs median (robust to outliers).",
+        "Variance and standard deviation measure spread.",
+        "Use the median or percentiles for skewed data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Statistics Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Statistics Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q14: Say you have two subsets of a dataset for which you know their means and standard deviations. How do you calculate the blended mean and standard deviation of the total dataset? Can you extend it ",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "deviation",
+          "mean",
+          "standard"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Statistics Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:mathematics:what-is-entropy-and-what-is-cross-entropy",
+      "title": "What is entropy, and what is cross-entropy?",
+      "answer": "Entropy measures the uncertainty of a distribution: H(p) = -Σ p log p. It is zero when one outcome is certain and highest when all are equally likely. Cross-entropy H(p, q) = -Σ p log q measures how well a predicted distribution q matches the true one p. Minimising it is the standard classification loss, and for one-hot labels it reduces to -log of the predicted probability for the true class.",
+      "keyPoints": [
+        "Entropy measures uncertainty.",
+        "Cross-entropy compares true and predicted distributions.",
+        "It is the standard classification and LLM loss."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_28-30.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_28-30.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q30: What is cross-entropy loss, and how is it applied during transformer training?",
+        "similarity": 0.39,
+        "sharedTerms": [
+          "cross-entropy"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_28-30.md"
+    },
+    {
+      "id": "v2:mathematics:what-is-kl-divergence-and-where-is-it-used",
+      "title": "What is KL divergence, and where is it used?",
+      "answer": "KL divergence, KL(p‖q) = Σ p log(p/q), measures how much a distribution q differs from a reference p. It is not symmetric and is always at least 0. It equals cross-entropy minus entropy. It appears in VAEs (keeping the latent distribution near a prior), in knowledge distillation, and in RLHF and DPO, where a KL penalty keeps the fine-tuned policy close to the reference model.",
+      "keyPoints": [
+        "KL(p‖q) = Σ p log(p/q).",
+        "Asymmetric and non-negative.",
+        "Used in VAEs, distillation, RLHF and DPO."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Implement non maximal suppression as efficiently as you can.",
+        "similarity": 0.03,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:mathematics:what-is-a-confidence-interval-and-how-is-it-used-in-a-b-test",
+      "title": "What is a confidence interval, and how is it used in A/B testing?",
+      "answer": "A 95% confidence interval is a range built so that, over many repeated experiments, 95% of such ranges would contain the true value. In an A/B test, if the interval for the difference in conversion rate excludes zero, the result is significant at the 5% level, and its width shows how precise the estimate is. Fix the sample size in advance with a power analysis, and don't stop the test early when it first looks significant.",
+      "keyPoints": [
+        "Range that captures the true value 95% of the time across repeats.",
+        "Excludes zero means significant.",
+        "Power analysis first; no early stopping."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Statistics Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Statistics Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q17: What is the difference between a confidence interval and a prediction interval, and how do you calculate them?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "confidence",
+          "interval"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Statistics Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:mathematics:what-are-eigenvalues-and-eigenvectors-and-where-do-they-show",
+      "title": "What are eigenvalues and eigenvectors, and where do they show up in ML?",
+      "answer": "An eigenvector of a square matrix A keeps its direction when A is applied, Av = λv, and λ is its eigenvalue, the scaling factor. In PCA, the eigenvectors of the covariance matrix are the principal directions and the eigenvalues are the variance along them. They also appear in spectral clustering, PageRank, the stability of recurrent networks (repeated multiplication explodes or vanishes depending on eigenvalues above or below 1), and the conditioning of optimisation problems.",
+      "keyPoints": [
+        "Av = λv.",
+        "PCA uses covariance eigenvectors.",
+        "Spectral methods, PageRank, RNN stability."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Q24: In what cases would you use vanilla PCA, Incremental PCA, Randomized PCA, or Kernel PCA?",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    }
+  ]
+}

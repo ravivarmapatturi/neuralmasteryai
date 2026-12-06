@@ -1,0 +1,506 @@
+{
+  "topicId": "math-classical-ml",
+  "questions": [
+    {
+      "id": "v2:math-classical-ml:what-is-the-difference-between-supervised-unsupervised-and-r",
+      "title": "What is the difference between supervised, unsupervised and reinforcement learning?",
+      "answer": "Supervised learning trains on inputs paired with labels, to predict labels for new inputs, as in classification and regression. Unsupervised learning finds structure in unlabelled data, as in clustering, dimensionality reduction and density estimation. Reinforcement learning has an agent that acts in an environment and learns from rewards rather than labels. Self-supervised learning, used to pretrain LLMs, creates labels from the data itself, such as the next token.",
+      "keyPoints": [
+        "Supervised: labelled examples.",
+        "Unsupervised: structure without labels.",
+        "RL: rewards from actions; self-supervised makes its own labels."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Can you explain the differences between supervised, unsupervised, and reinforcement learning?",
+        "similarity": 0.46,
+        "sharedTerms": [
+          "learning",
+          "reinforcement",
+          "supervised",
+          "unsupervised"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-linear-regression-and-what-are-its-main-assumptions",
+      "title": "What is linear regression, and what are its main assumptions?",
+      "answer": "Linear regression predicts a number as a weighted sum of features plus an intercept, fitted by minimising squared error. Its classic assumptions are: a linear relationship, independent errors, constant error variance (homoscedasticity), normally distributed errors (needed for confidence intervals, less so for prediction), and no strong multicollinearity between features.",
+      "keyPoints": [
+        "Weighted sum of features; minimise squared error.",
+        "Assumes linearity, independence, constant variance, normal errors.",
+        "Multicollinearity makes coefficients unstable."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Linear regression",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "linear",
+          "regression"
+        ]
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-logistic-regression-and-why-is-it-called-regression-",
+      "title": "What is logistic regression, and why is it called regression if it classifies?",
+      "answer": "Logistic regression models the log-odds of the positive class as a linear function of the features, then passes it through the sigmoid to get a probability between 0 and 1. It is trained by minimising log loss. It's called regression because it regresses the log-odds, a continuous value. You get a class only after choosing a threshold. Its decision boundary is linear.",
+      "keyPoints": [
+        "Linear model of the log-odds plus sigmoid.",
+        "Trained with log loss (cross-entropy).",
+        "Threshold the probability to classify."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain Linear Regression, Logistic Regression, Decision Tree and Random Forest?",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "logistic",
+          "regression"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-gradient-descent",
+      "title": "What is gradient descent?",
+      "answer": "Gradient descent minimises a loss by repeatedly moving the parameters a small step in the direction of the negative gradient, the direction of steepest decrease. The step size is the learning rate. For convex losses like linear regression it reaches the global minimum. For neural networks it finds a good local region. Variants differ in how much data each step uses (batch, mini-batch, stochastic) and in how they adapt the step (momentum, Adam).",
+      "keyPoints": [
+        "Step against the gradient to reduce the loss.",
+        "The learning rate controls the step size.",
+        "Variants: batch, mini-batch, stochastic, adaptive."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q8: Explain briefly batch gradient descent, stochastic gradient descent, and mini-batch gradient descent. and what are the pros and cons for each of them?",
+        "similarity": 0.42,
+        "sharedTerms": [
+          "descent",
+          "gradient"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-overfitting-and-underfitting",
+      "title": "What is overfitting and underfitting?",
+      "answer": "Underfitting means the model is too simple to capture the pattern, so error is high on both training and validation data (high bias). Overfitting means it fits noise in the training data, so training error is low but validation error is much higher (high variance). Check where you are by comparing training and validation error, then add capacity for underfitting, or add data and regularisation for overfitting.",
+      "keyPoints": [
+        "Underfit: both errors high.",
+        "Overfit: big train-validation gap.",
+        "Compare learning curves to diagnose."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Validation",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-a-confusion-matrix",
+      "title": "What is a confusion matrix?",
+      "answer": "For binary classification it is a 2x2 table of true positives, false positives, false negatives and true negatives, comparing predictions with actual labels. Precision, recall, specificity, accuracy and F1 are all computed from it. It shows which kind of mistake the model makes, which a single accuracy number hides.",
+      "keyPoints": [
+        "TP, FP, FN and TN counts.",
+        "Source of precision, recall, F1 and accuracy.",
+        "Shows which errors the model makes."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q12: Define Precision, recall, and F1 and discuss the trade-off between them?",
+        "similarity": 0.29,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-are-precision-recall-and-f1-and-when-do-you-prefer-each",
+      "title": "What are precision, recall and F1, and when do you prefer each?",
+      "answer": "Precision = TP/(TP+FP): of the items flagged positive, how many were right. Recall = TP/(TP+FN): of the real positives, how many were found. F1 is their harmonic mean. Prefer precision when false alarms are costly (spam filters), recall when misses are costly (cancer screening, fraud), and F1 when you need one balanced number on imbalanced data.",
+      "keyPoints": [
+        "Precision penalises false positives.",
+        "Recall penalises false negatives.",
+        "F1 balances the two."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q12: Define Precision, recall, and F1 and discuss the trade-off between them?",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "precision",
+          "recall"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:why-is-accuracy-misleading-on-imbalanced-data",
+      "title": "Why is accuracy misleading on imbalanced data?",
+      "answer": "If 99% of transactions are legitimate, a model that always predicts \"legitimate\" scores 99% accuracy and catches zero fraud. Accuracy is dominated by the majority class. Use precision, recall, F1, PR-AUC or a cost-weighted metric, and look at the confusion matrix.",
+      "keyPoints": [
+        "Majority-class baseline scores high accuracy.",
+        "Hides misses on the rare class.",
+        "Use precision/recall, F1, PR-AUC."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q12: Define Precision, recall, and F1 and discuss the trade-off between them?",
+        "similarity": 0.28,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-k-fold-cross-validation",
+      "title": "What is k-fold cross-validation?",
+      "answer": "Split the data into k equal folds. Train on k-1 folds and validate on the remaining one, rotating so each fold is used for validation once, then average the k scores. It gives a more reliable estimate than a single split and uses all the data. Common choices are k=5 or 10, stratified folds for imbalanced classes, and time-based splits for time series, where random folds leak the future.",
+      "keyPoints": [
+        "Rotate a validation fold k times and average.",
+        "More reliable than one split.",
+        "Stratify for imbalance; use time-ordered splits for time series."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What is stratified cross-validation and when should we use it?",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "cross-validation"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-regularisation-compare-l1-and-l2",
+      "title": "What is regularisation? Compare L1 and L2.",
+      "answer": "Regularisation adds a penalty on model complexity to the loss to reduce overfitting. L2 (ridge) adds the sum of squared weights and shrinks all weights smoothly towards zero. L1 (lasso) adds the sum of absolute weights and pushes many weights to exactly zero, so it also selects features. Elastic net combines both. The penalty strength is tuned by cross-validation.",
+      "keyPoints": [
+        "Penalty on weights reduces overfitting.",
+        "L2 shrinks smoothly; L1 makes weights sparse.",
+        "Tune the strength with cross-validation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q4: What are L1 and L2 regularization? What are the differences between the two?",
+        "similarity": 0.25,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:how-does-a-decision-tree-make-predictions-and-how-is-it-trai",
+      "title": "How does a decision tree make predictions, and how is it trained?",
+      "answer": "A decision tree asks a sequence of yes/no questions on features (e.g. \"age < 30?\") until it reaches a leaf that holds a prediction. Training is greedy: at each node it picks the feature and threshold that best separate the labels, measured by Gini impurity or entropy for classification and variance reduction for regression, then recurses. Depth limits and minimum leaf size stop it from memorising the data.",
+      "keyPoints": [
+        "Sequence of feature-threshold splits ending in leaves.",
+        "Greedy split choice by Gini, entropy or variance.",
+        "Depth and leaf limits control overfitting."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q29: What are the different methods to split a tree in a decision tree algorithm?",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "decision",
+          "tree"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-a-random-forest-and-why-does-it-beat-a-single-tree",
+      "title": "What is a random forest, and why does it beat a single tree?",
+      "answer": "A random forest trains many deep trees, each on a bootstrap sample of the rows and with a random subset of features considered at each split, then averages their predictions (or takes a vote). Each tree has high variance, but the randomisation makes their errors less correlated, so averaging cancels much of the variance. The result is more accurate and stable than one tree, with little tuning.",
+      "keyPoints": [
+        "Many trees on bootstrap samples with random features.",
+        "Averaging reduces variance.",
+        "Decorrelated trees make the averaging effective."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Random forest",
+        "similarity": 0.32,
+        "sharedTerms": [
+          "forest",
+          "random"
+        ]
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:math-classical-ml:how-does-k-means-clustering-work-and-how-do-you-choose-k",
+      "title": "How does k-means clustering work, and how do you choose k?",
+      "answer": "Pick k starting centroids (k-means++ spreads them out), assign each point to its nearest centroid, move each centroid to the mean of its points, and repeat until assignments stop changing. It minimises within-cluster squared distance and assumes roughly round, similar-sized clusters. Choose k with the elbow method on inertia, silhouette scores, or by what is useful for the business.",
+      "keyPoints": [
+        "Assign to nearest centroid, recompute means, repeat.",
+        "Assumes round, similar-sized clusters.",
+        "Choose k with elbow, silhouette or business need."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Clustering",
+        "similarity": 0.18,
+        "sharedTerms": [
+          "clustering"
+        ]
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-pca-and-when-would-you-use-it",
+      "title": "What is PCA, and when would you use it?",
+      "answer": "Principal component analysis finds orthogonal directions of maximum variance in the data, the eigenvectors of the covariance matrix, and projects the data onto the top few. Use it to reduce dimensions before modelling, remove correlated features, compress data, or visualise high-dimensional data in 2D. Standardise the features first, because PCA is scale-sensitive, and remember the components are linear and can be hard to interpret.",
+      "keyPoints": [
+        "Directions of maximum variance.",
+        "Project onto the top components.",
+        "Standardise first; components are linear."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "youssefHosni/Data-Science-Interview-Questions-Answers",
+        "path": "Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "url": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Q24: In what cases would you use vanilla PCA, Incremental PCA, Randomized PCA, or Kernel PCA?",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "pca"
+        ]
+      },
+      "sourceUrl": "https://github.com/youssefHosni/Data-Science-Interview-Questions-Answers/blob/HEAD/Machine Learning Interview Questions & Answers for Data Scientists.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-the-curse-of-dimensionality",
+      "title": "What is the curse of dimensionality?",
+      "answer": "As the number of features grows, the volume of the space grows exponentially, so data becomes sparse and distances between points become nearly equal. Distance-based methods like k-NN and clustering degrade, and you need much more data to cover the space. The remedies are feature selection, dimensionality reduction, and models with strong regularisation.",
+      "keyPoints": [
+        "Space grows exponentially with features.",
+        "Data gets sparse; distances lose meaning.",
+        "Reduce dimensions or regularise."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "How do you combat the curse of dimensionality?",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "curse",
+          "dimensionality"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-a-p-value",
+      "title": "What is a p-value?",
+      "answer": "A p-value is the probability of seeing a result at least as extreme as the one observed if the null hypothesis were true. A small p-value, say below 0.05, suggests the data are unlikely under the null, so you reject it. It is not the probability that the null is true, and it says nothing about the size or importance of the effect. Report confidence intervals alongside it.",
+      "keyPoints": [
+        "Probability of data this extreme under the null.",
+        "Not the probability the null is true.",
+        "Pair with effect size and confidence intervals."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "contrib/probability.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/contrib/probability.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Probability",
+        "similarity": 0.23,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/contrib/probability.md"
+    },
+    {
+      "id": "v2:math-classical-ml:explain-the-roc-curve-and-auc-when-is-pr-auc-better",
+      "title": "Explain the ROC curve and AUC. When is PR-AUC better?",
+      "answer": "The ROC curve plots the true positive rate against the false positive rate as the threshold sweeps from high to low. AUC is the area under it: the probability the model ranks a random positive above a random negative. A score of 0.5 is random and 1.0 is perfect. On heavily imbalanced data ROC-AUC can look great because the false positive rate stays small, so the precision-recall curve and PR-AUC give a more honest view of performance on the rare class.",
+      "keyPoints": [
+        "ROC: TPR vs FPR across thresholds.",
+        "AUC = ranking probability.",
+        "Prefer PR-AUC for rare positives."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain how a ROC curve works.",
+        "similarity": 0.38,
+        "sharedTerms": [
+          "curve",
+          "roc"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-is-the-difference-between-bagging-and-boosting",
+      "title": "What is the difference between bagging and boosting?",
+      "answer": "Bagging trains models independently on bootstrap samples and averages them, which reduces variance; random forest is the example. Boosting trains models in sequence, each fitting the errors (the gradient of the loss) of the ensemble so far. It mainly reduces bias. Examples are AdaBoost, gradient boosting, XGBoost and LightGBM. Boosting usually wins on tabular data but needs more tuning (learning rate, number of trees, depth) and can overfit noisy labels.",
+      "keyPoints": [
+        "Bagging: parallel, averaged, cuts variance.",
+        "Boosting: sequential, fits residuals, cuts bias.",
+        "Boosting usually wins on tabular data; tune carefully."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "What's the difference between boosting and bagging?",
+        "similarity": 0.38,
+        "sharedTerms": [
+          "bagging",
+          "boosting"
+        ]
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:how-do-you-handle-categorical-features",
+      "title": "How do you handle categorical features?",
+      "answer": "For low-cardinality categories use one-hot encoding. For ordered categories use ordinal encoding. For high-cardinality ones (zip code, user id) use target encoding with out-of-fold computation to avoid leakage, frequency encoding, hashing, or learned embeddings. Tree libraries like CatBoost and LightGBM can handle categories natively. Plan for categories that appear only at inference.",
+      "keyPoints": [
+        "One-hot for few categories, ordinal for ordered ones.",
+        "Target encoding out-of-fold for many categories.",
+        "Plan for unseen categories."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "andrewekhalel/MLQuestions",
+        "path": "README.md",
+        "url": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "When to use a Label Encoding vs. One Hot Encoding?",
+        "similarity": 0.2,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/andrewekhalel/MLQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:math-classical-ml:what-does-svd-do-and-how-is-it-used-in-machine-learning",
+      "title": "What does SVD do, and how is it used in machine learning?",
+      "answer": "Singular value decomposition factors any matrix as A = UΣVᵀ: orthogonal input directions V, scaling factors Σ, and output directions U. Keeping the top k singular values gives the best rank-k approximation of A. It underlies PCA (SVD of the centred data), latent semantic analysis on term-document matrices, matrix-factorisation recommenders, and low-rank compression of neural network weights, the same intuition behind LoRA.",
+      "keyPoints": [
+        "A = UΣVᵀ.",
+        "Truncation gives the best low-rank approximation.",
+        "Used in PCA, LSA, recommenders and low-rank weights."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "alexeygrigorev/data-science-interviews",
+        "path": "theory.md",
+        "url": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Supervised machine learning",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "learning",
+          "machine"
+        ]
+      },
+      "sourceUrl": "https://github.com/alexeygrigorev/data-science-interviews/blob/HEAD/theory.md"
+    }
+  ]
+}

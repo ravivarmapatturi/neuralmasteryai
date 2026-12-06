@@ -1,0 +1,201 @@
+{
+  "topicId": "inference-serving",
+  "questions": [
+    {
+      "id": "v2:inference-serving:what-happens-step-by-step-when-you-send-a-prompt-to-an-llm",
+      "title": "What happens, step by step, when you send a prompt to an LLM?",
+      "answer": "The text is tokenized into IDs. In the prefill phase the model processes all prompt tokens in parallel and stores their keys and values in the KV cache. In the decode phase it generates one token at a time: each step runs the model on the newest token only, reusing the cache, samples the next token from the output distribution, and appends it. This continues until a stop token or the length limit, and tokens are streamed back and detokenized.",
+      "keyPoints": [
+        "Tokenize, then prefill the prompt.",
+        "Decode one token at a time using the KV cache.",
+        "Sample, append, stream until stop."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.21,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-are-ttft-tpot-and-throughput",
+      "title": "What are TTFT, TPOT and throughput?",
+      "answer": "Time to first token (TTFT) is the wait before the first output token, dominated by queueing and prefill. Time per output token (TPOT), or inter-token latency, is the gap between later tokens and sets streaming speed. Throughput is total tokens (or requests) per second across all users. Batching raises throughput but can raise per-user latency, so you set targets for each, for example p95 TTFT under 500 ms.",
+      "keyPoints": [
+        "TTFT: wait for the first token.",
+        "TPOT: speed of each later token.",
+        "Throughput: system-wide tokens per second."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_70-72.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "✅ Answer",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-the-kv-cache-and-why-does-it-speed-up-generation",
+      "title": "What is the KV cache, and why does it speed up generation?",
+      "answer": "During decoding, each new token needs attention over all previous tokens' keys and values. Without a cache you would recompute them for the whole sequence at every step. The KV cache stores them once, so each step only computes the new token's values. The cost is memory that grows with batch size × sequence length × layers × heads × head size, and it often limits how many requests fit on a GPU.",
+      "keyPoints": [
+        "Store past keys and values.",
+        "Each step computes only the new token.",
+        "Memory grows with batch and context."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "cache"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-batching-in-llm-serving-and-what-is-continuous-batch",
+      "title": "What is batching in LLM serving, and what is continuous batching?",
+      "answer": "Batching runs several requests through the model together, so one pass over the weights serves many users and GPU use rises. Static batching waits for a whole batch to finish, so short requests wait for long ones. Continuous (in-flight) batching, used by vLLM and TGI, adds and removes requests at every decode step, which keeps the GPU busy and greatly increases throughput.",
+      "keyPoints": [
+        "Many requests share one weight pass.",
+        "Static batches wait for the slowest request.",
+        "Continuous batching swaps requests every step."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_64-66.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q65: What is continuous batching, and how does it differ from static batching?",
+        "similarity": 0.41,
+        "sharedTerms": [
+          "batching",
+          "continuous"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
+    },
+    {
+      "id": "v2:inference-serving:why-is-the-decode-phase-memory-bound-rather-than-compute-bou",
+      "title": "Why is the decode phase memory-bound rather than compute-bound?",
+      "answer": "During decoding each step processes one new token per request, but it must read every model weight and the whole KV cache from GPU memory. That is little arithmetic per byte moved, so speed is limited by memory bandwidth, not compute. Prefill processes many tokens at once and is compute-bound. Batching, quantization and smaller KV caches help decode.",
+      "keyPoints": [
+        "Decode reads all weights per token.",
+        "Low arithmetic per byte moved.",
+        "Batching and quantization help."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_64-66.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q65: What is continuous batching, and how does it differ from static batching?",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_64-66.md"
+    },
+    {
+      "id": "v2:inference-serving:name-common-llm-inference-engines-and-what-each-is-known-for",
+      "title": "Name common LLM inference engines and what each is known for.",
+      "answer": "vLLM: PagedAttention and continuous batching, the common open-source default. SGLang: fast structured generation and prefix (radix) caching. TensorRT-LLM: NVIDIA-optimised kernels for top performance on NVIDIA GPUs. Hugging Face TGI: production serving with simple deployment. llama.cpp and Ollama: CPU and laptop inference with GGUF quantization. Choose by hardware, model support, features like LoRA or structured output, and how easy it is to operate.",
+      "keyPoints": [
+        "vLLM, SGLang, TensorRT-LLM, TGI.",
+        "llama.cpp and Ollama for local use.",
+        "Choose by hardware, features, operations."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_70-72.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q71: What are the different LLM inference engines available? Which one do you prefer?",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "engines",
+          "inference",
+          "llm"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_70-72.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-speculative-decoding",
+      "title": "What is speculative decoding?",
+      "answer": "A small, fast draft model proposes several tokens ahead. The large target model checks them all in one parallel forward pass and accepts the longest prefix that matches what it would have produced, using a rejection-sampling rule that keeps the output distribution identical. When the draft is often right, you get 2-3x faster decoding with no quality loss. Variants such as Medusa and EAGLE use extra heads instead of a separate draft model.",
+      "keyPoints": [
+        "Draft proposes, target verifies in parallel.",
+        "Output distribution stays the same.",
+        "Speedup depends on how often drafts are accepted."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Speculative Decoding",
+        "similarity": 0.4,
+        "sharedTerms": [
+          "decoding",
+          "speculative"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:inference-serving:what-is-pagedattention",
+      "title": "What is PagedAttention?",
+      "answer": "PagedAttention, from vLLM, stores the KV cache in fixed-size blocks, like operating-system memory pages, instead of one contiguous buffer reserved for each request's maximum length. A block table maps each request's logical positions to physical blocks. This almost removes fragmentation and over-reservation, fits many more concurrent requests, and allows sharing blocks for common prefixes.",
+      "keyPoints": [
+        "KV cache in fixed-size blocks.",
+        "Block table maps logical to physical blocks.",
+        "Less waste, more concurrency, prefix sharing."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "4. KV Cache Compression",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

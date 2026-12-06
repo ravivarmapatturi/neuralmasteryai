@@ -1,0 +1,199 @@
+{
+  "topicId": "rag",
+  "questions": [
+    {
+      "id": "v2:rag:what-is-rag-and-what-problem-does-it-solve",
+      "title": "What is RAG, and what problem does it solve?",
+      "answer": "Retrieval-augmented generation fetches relevant documents from a knowledge source at query time and puts them in the prompt, so the LLM answers from that evidence. It gives the model fresh, private or domain knowledge without retraining, reduces hallucination, and lets you cite sources. The basic pipeline is: ingest and chunk documents, embed and index them, retrieve the top matches for a query, then generate with them as context.",
+      "keyPoints": [
+        "Retrieve evidence, then generate.",
+        "Fresh and private knowledge without retraining.",
+        "Fewer hallucinations, citable sources."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_85-87.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q85: Describe a strategy for reducing hallucinations via prompt design.",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md"
+    },
+    {
+      "id": "v2:rag:what-is-chunking-and-why-is-it-needed",
+      "title": "What is chunking, and why is it needed?",
+      "answer": "Documents are split into smaller pieces before embedding because embedding models and LLM context have size limits, and because retrieval is more precise when each piece is about one idea. Chunks that are too small lose context; chunks that are too large dilute relevance and waste tokens. Common strategies are fixed size with overlap, recursive splitting on headings and paragraphs, and semantic or structure-aware chunking.",
+      "keyPoints": [
+        "Split documents for embedding limits and precision.",
+        "Size trades context against precision.",
+        "Fixed, recursive, semantic or structure-aware."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Document digitization & Chunking",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "chunking"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:rag:what-is-an-embedding-and-how-is-it-used-for-search",
+      "title": "What is an embedding, and how is it used for search?",
+      "answer": "An embedding is a dense vector that represents the meaning of text, so similar texts have nearby vectors. For semantic search you embed every chunk once, embed the query at search time, and return the chunks with the highest cosine similarity or dot product. Unlike keyword search, it matches paraphrases such as \"car\" and \"automobile\".",
+      "keyPoints": [
+        "Vector that captures meaning.",
+        "Nearest neighbours by cosine similarity.",
+        "Matches paraphrases, not just keywords."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Embedding Models",
+        "similarity": 0.13,
+        "sharedTerms": [
+          "embedding"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:rag:what-is-a-vector-database",
+      "title": "What is a vector database?",
+      "answer": "A vector database stores embeddings with their metadata and answers nearest-neighbour queries quickly using approximate indexes such as HNSW or IVF, plus metadata filtering, updates and scaling. Examples are Pinecone, Weaviate, Qdrant and Milvus, and pgvector adds this to Postgres. For small corpora an in-memory index like FAISS is often enough.",
+      "keyPoints": [
+        "Stores vectors plus metadata.",
+        "Approximate nearest-neighbour indexes (HNSW, IVF).",
+        "Filtering, updates, scale."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Internal Working of Vector Databases",
+        "similarity": 0.11,
+        "sharedTerms": [
+          "vector"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:rag:what-is-hybrid-search",
+      "title": "What is hybrid search?",
+      "answer": "Hybrid search combines keyword (sparse) retrieval such as BM25 with dense embedding retrieval, then merges the two ranked lists, often with reciprocal rank fusion. BM25 is strong on exact terms, codes, names and IDs; dense retrieval is strong on paraphrases and meaning. Together they almost always beat either alone in production.",
+      "keyPoints": [
+        "BM25 plus dense retrieval.",
+        "Merge with reciprocal rank fusion.",
+        "Exact terms plus meaning."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Advanced Search Algorithms",
+        "similarity": 0.07,
+        "sharedTerms": [
+          "search"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:rag:what-is-a-reranker-and-why-add-one",
+      "title": "What is a reranker, and why add one?",
+      "answer": "A reranker is usually a cross-encoder that reads the query and each candidate chunk together and scores relevance more accurately than comparing embeddings. You retrieve broadly (say the top 50) with fast retrieval, then rerank and keep the top 5 for the prompt. It improves precision at the cost of some added latency.",
+      "keyPoints": [
+        "Cross-encoder scores query and chunk together.",
+        "Retrieve broadly, then rerank narrowly.",
+        "Better precision, some latency."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_25-27.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_25-27.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q26: Explain why self-attention in the decoder is referred to as cross-attention. How does it differ from self-attention in the encoder?",
+        "similarity": 0.1,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_25-27.md"
+    },
+    {
+      "id": "v2:rag:how-do-you-evaluate-a-rag-system",
+      "title": "How do you evaluate a RAG system?",
+      "answer": "Evaluate retrieval and generation separately. Retrieval: recall@k, MRR or nDCG against labelled relevant chunks. Generation: faithfulness (is the answer supported by the context?), answer relevance, and correctness against a golden answer, using LLM judges calibrated on human labels. Tools like Ragas and DeepEval automate the \"RAG triad\". Track all of it on a fixed golden set in CI and watch production feedback too.",
+      "keyPoints": [
+        "Score retrieval and generation separately.",
+        "Faithfulness, relevance, correctness.",
+        "Golden set in CI plus production signals."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "Retrieval Augmented Generation (RAG)",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "rag"
+        ]
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:rag:how-do-you-handle-tables-and-complex-pdfs-in-rag",
+      "title": "How do you handle tables and complex PDFs in RAG?",
+      "answer": "Naive text extraction scrambles tables and multi-column layouts. Use layout-aware parsers or vision models to pull tables as structured data such as Markdown, HTML or JSON. Keep each table, or each row group with its header, together as one chunk, and add a short summary for embedding. For numeric questions consider routing to a SQL or dataframe tool instead of relying on embeddings.",
+      "keyPoints": [
+        "Plain extraction breaks tables.",
+        "Layout-aware or vision parsing; keep headers with rows.",
+        "Route numeric queries to SQL tools."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "2. Contextual Entity Extraction",
+        "similarity": 0.07,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    }
+  ]
+}

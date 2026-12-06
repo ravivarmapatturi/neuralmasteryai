@@ -1,0 +1,279 @@
+{
+  "id": "software-engineering",
+  "title": "Software engineering",
+  "group": "engineering",
+  "about": "Design principles, patterns, testing, APIs, Python idioms and low-level design.",
+  "questions": [
+    {
+      "id": "v2:software-engineering:what-are-the-solid-principles",
+      "title": "What are the SOLID principles?",
+      "answer": "Single responsibility: a class has one reason to change. Open/closed: open for extension, closed for modification. Liskov substitution: subtypes must work wherever their base type is expected. Interface segregation: many small interfaces beat one big one. Dependency inversion: depend on abstractions, not concrete implementations. Together they keep code modular, testable and easy to change.",
+      "keyPoints": [
+        "Five principles for maintainable OO design.",
+        "Small responsibilities and interfaces.",
+        "Depend on abstractions."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "ashishps1/awesome-low-level-design",
+        "path": "README.md",
+        "url": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/README.md",
+        "licence": "GPL-3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "🧭 Design Principles",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "principles"
+        ]
+      },
+      "sourceUrl": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-is-the-difference-between-unit-integration-and-end-to-e",
+      "title": "What is the difference between unit, integration and end-to-end tests?",
+      "answer": "Unit tests check a single function or class in isolation, with dependencies mocked. They are fast and numerous. Integration tests check that components work together, for example a service with a real database. End-to-end tests run full user flows through the deployed system. They are slow and flaky but realistic. The testing pyramid says: many unit tests, fewer integration tests, a few end-to-end tests.",
+      "keyPoints": [
+        "Unit: isolated, fast.",
+        "Integration: components together.",
+        "E2E: full flows; keep them few."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What are unit tests?",
+        "similarity": 0.28,
+        "sharedTerms": [
+          "tests",
+          "unit"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-is-a-design-pattern-name-a-few-you-use",
+      "title": "What is a design pattern? Name a few you use.",
+      "answer": "A design pattern is a reusable solution to a recurring design problem. Factory creates objects without exposing the concrete class. Strategy swaps algorithms behind one interface, for example choosing an LLM provider. Adapter wraps an incompatible interface. Observer notifies subscribers of events. Decorator adds behaviour such as retries or caching. Singleton keeps one shared instance, but use it sparingly. Use patterns when they make code simpler, not for their own sake.",
+      "keyPoints": [
+        "Named reusable design solutions.",
+        "Factory, Strategy, Adapter, Observer, Decorator.",
+        "Use them only when they simplify."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "ashishps1/awesome-low-level-design",
+        "path": "design-patterns/python/README.md",
+        "url": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/design-patterns/python/README.md",
+        "licence": "GPL-3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Run adapter pattern demo",
+        "similarity": 0.16,
+        "sharedTerms": [
+          "pattern"
+        ]
+      },
+      "sourceUrl": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/design-patterns/python/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-is-the-difference-between-composition-and-inheritance",
+      "title": "What is the difference between composition and inheritance?",
+      "answer": "Inheritance creates an \"is-a\" relationship where a subclass reuses and overrides its parent. It couples classes tightly, and deep hierarchies become fragile. Composition builds objects from other objects (\"has-a\"), delegating behaviour to them. It is more flexible, easier to test, and lets you change parts at runtime. The common guidance is to favour composition and use inheritance for real subtype relationships.",
+      "keyPoints": [
+        "Inheritance: is-a, tight coupling.",
+        "Composition: has-a, flexible.",
+        "Favour composition."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "ashishps1/awesome-low-level-design",
+        "path": "oop/golang/composition/README.md",
+        "url": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/oop/golang/composition/README.md",
+        "licence": "GPL-3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Why Prefer Composition Over Inheritance?",
+        "similarity": 0.43,
+        "sharedTerms": [
+          "composition",
+          "inheritance"
+        ]
+      },
+      "sourceUrl": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/oop/golang/composition/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-makes-a-good-code-review",
+      "title": "What makes a good code review?",
+      "answer": "Review for correctness, clarity, tests, security, performance risks and fit with the existing design, not just style, which linters should handle. Keep pull requests small, explain the why in the description, ask questions instead of making demands, separate blocking issues from nits, and respond quickly. Reviews also spread knowledge across the team.",
+      "keyPoints": [
+        "Correctness, tests, design, security.",
+        "Small PRs; automate style.",
+        "Kind, specific, fast feedback."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/software_development/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/software_development/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What are your code-review best practices?",
+        "similarity": 0.2,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/software_development/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-are-python-decorators-generators-and-context-managers",
+      "title": "What are Python decorators, generators and context managers?",
+      "answer": "A decorator wraps a function to add behaviour such as logging, retries, caching or timing, using the @syntax. A generator uses yield to produce values lazily one at a time, which saves memory for streams and large files. A context manager (with statement, or __enter__/__exit__) guarantees setup and cleanup, for example closing files, releasing locks or committing transactions, even when errors occur.",
+      "keyPoints": [
+        "Decorators wrap behaviour.",
+        "Generators yield lazily.",
+        "Context managers guarantee cleanup."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/interviewer-cheatsheet.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/interviewer-cheatsheet.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Wrap up",
+        "similarity": 0.23,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/interviewer-cheatsheet.md"
+    },
+    {
+      "id": "v2:software-engineering:what-is-git-rebase-versus-merge",
+      "title": "What is Git rebase versus merge?",
+      "answer": "Merge joins two branches with a merge commit and keeps the true history, including parallel work. Rebase replays your commits on top of another branch, giving a linear history but rewriting commit hashes. Rebase local feature branches to keep history clean, but never rebase shared branches that others have pulled. Squash-merging pull requests is a common team compromise.",
+      "keyPoints": [
+        "Merge keeps history, adds a merge commit.",
+        "Rebase gives linear history and rewrites commits.",
+        "Never rebase shared branches."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/git/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/git/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "In what situations are you using git rebase?",
+        "similarity": 0.34,
+        "sharedTerms": [
+          "git",
+          "rebase"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/git/README.md"
+    },
+    {
+      "id": "v2:software-engineering:how-do-you-design-a-good-rest-api",
+      "title": "How do you design a good REST API?",
+      "answer": "Model resources as nouns with standard verbs (GET /claims/123, POST /claims). Use correct status codes, consistent naming and error formats. Paginate lists, version the API (/v1), and make writes idempotent with idempotency keys so retries are safe. Validate inputs, document with OpenAPI, and plan for authentication, rate limiting and backward compatibility from the start.",
+      "keyPoints": [
+        "Resources, verbs, status codes.",
+        "Pagination, versioning, idempotency.",
+        "Validation, OpenAPI, auth, rate limits."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Resources Limits - Commands",
+        "similarity": 0.11,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    },
+    {
+      "id": "v2:software-engineering:what-is-dependency-injection-and-why-does-it-help-testing",
+      "title": "What is dependency injection, and why does it help testing?",
+      "answer": "Dependency injection means a component receives its dependencies (database client, LLM client, clock) from outside, through constructor parameters or a container, instead of creating them itself. In tests you pass fakes or mocks, so tests are fast and deterministic. In production you can swap implementations through configuration. FastAPI's Depends is a common Python example.",
+      "keyPoints": [
+        "Pass dependencies in; don't create them inside.",
+        "Easy to substitute fakes in tests.",
+        "Swap implementations through config."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/software_development/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/software_development/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain Dependency Injection (DI)",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "dependency",
+          "injection"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/software_development/README.md"
+    },
+    {
+      "id": "v2:software-engineering:how-would-you-design-a-parking-lot-system-a-low-level-design",
+      "title": "How would you design a parking-lot system (a low-level design question)?",
+      "answer": "Clarify the scope: vehicle types, floors, spot sizes, payment, entry and exit gates. Identify classes: ParkingLot, Floor, Spot (with a size type), Vehicle subtypes, Ticket, Gate, Payment, and a strategy for allocating spots. Define the relationships and key methods (park, unpark, calculateFee), use enums for sizes and states, apply Strategy for pricing and allocation, and make concurrent spot allocation safe with locking or atomic updates.",
+      "keyPoints": [
+        "Clarify requirements and entities.",
+        "Classes, relationships, key methods.",
+        "Strategy for pricing; handle concurrency."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "ashishps1/awesome-low-level-design",
+        "path": "README.md",
+        "url": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/README.md",
+        "licence": "GPL-3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "💻 Low Level Design Interview Problems",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "design"
+        ]
+      },
+      "sourceUrl": "https://github.com/ashishps1/awesome-low-level-design/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:software-engineering:how-do-you-approach-refactoring-a-large-legacy-codebase-safe",
+      "title": "How do you approach refactoring a large legacy codebase safely?",
+      "answer": "Start by adding tests around the behaviour you will touch (characterisation tests), so you know you haven't broken anything. Make small, behaviour-preserving steps with frequent commits. Use the strangler-fig pattern to route functionality to new modules gradually instead of a big rewrite. Put new code behind feature flags, measure in production, and remove dead code last. Prioritise by how often code changes and how much pain it causes.",
+      "keyPoints": [
+        "Characterisation tests first.",
+        "Small steps; strangler fig, not a rewrite.",
+        "Feature flags; prioritise by pain."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/coding-interview-techniques.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/coding-interview-techniques.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Next Steps",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/coding-interview-techniques.md"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "id": "performance-engineering",
+  "title": "Performance engineering",
+  "group": "engineering",
+  "about": "Latency, throughput, profiling, load testing and the roofline model.",
+  "questions": [
+    {
+      "id": "v2:performance-engineering:what-is-the-difference-between-latency-and-throughput",
+      "title": "What is the difference between latency and throughput?",
+      "answer": "Latency is how long one request takes. Throughput is how many requests (or tokens) the system completes per unit of time. They often trade off: batching raises throughput but can raise per-request latency. Optimise for whatever the product needs, such as low TTFT for chat or high throughput for offline batch jobs, and measure both under realistic load.",
+      "keyPoints": [
+        "Latency: time per request.",
+        "Throughput: work per second.",
+        "Batching trades one for the other."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "adapted",
+        "sourceQuestion": "Latency vs throughput",
+        "similarity": 0.29,
+        "sharedTerms": [
+          "latency",
+          "throughput"
+        ]
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:how-do-you-find-what-s-slow-in-a-python-program",
+      "title": "How do you find what's slow in a Python program?",
+      "answer": "Measure, don't guess. Use cProfile or py-spy to see which functions take the most time, and view the result as a flame graph. Use line_profiler for hot functions and tracemalloc or memray for memory. In services, use tracing to find slow network hops. Typical fixes are better algorithms, vectorising with NumPy, caching, batching I/O, and async for I/O-bound waits.",
+      "keyPoints": [
+        "Profile with cProfile or py-spy.",
+        "Flame graphs show hot paths.",
+        "Fix algorithms, vectorise, cache, batch."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "donnemartin/system-design-primer",
+        "path": "README.md",
+        "url": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md",
+        "licence": "CC BY 4.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Cache",
+        "similarity": 0.14,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/donnemartin/system-design-primer/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-is-load-testing-and-how-do-you-do-it",
+      "title": "What is load testing, and how do you do it?",
+      "answer": "Load testing sends realistic traffic to a system to measure latency, throughput and errors at expected and peak load, and to find its breaking point. Tools include Locust, k6 and JMeter, and for LLM servers, benchmarks with real prompt and output lengths. Ramp up gradually, watch p95 and p99 latency and resource saturation, and test in an environment close to production.",
+      "keyPoints": [
+        "Realistic traffic at expected and peak load.",
+        "Locust, k6, LLM benchmarks.",
+        "Watch tail latency and saturation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is A/B testing?",
+        "similarity": 0.19,
+        "sharedTerms": [
+          "testing"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-is-amdahl-s-law",
+      "title": "What is Amdahl's law?",
+      "answer": "Amdahl's law says the speedup from parallelising is limited by the part that stays serial. If 10% of the work is serial, even infinite processors give at most a 10x speedup. It is a reminder to measure and shrink the serial bottleneck (a single database, a lock, a Python-side loop) instead of only adding hardware.",
+      "keyPoints": [
+        "Serial fraction caps the speedup.",
+        "10% serial means at most 10x.",
+        "Shrink bottlenecks before adding hardware."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/ansible/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What the serial keyword is used for?",
+        "similarity": 0.22,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/ansible/README.md"
+    },
+    {
+      "id": "v2:performance-engineering:how-would-you-reduce-the-latency-of-an-llm-powered-endpoint",
+      "title": "How would you reduce the latency of an LLM-powered endpoint?",
+      "answer": "Measure each stage with tracing first. Then: stream tokens; shorten prompts and outputs; cache prompt prefixes and repeated answers; use a smaller or quantized model for easy requests via routing; run retrieval and tool calls in parallel; pick a nearby region; keep connections warm; and for self-hosting, tune batching and use speculative decoding. Set SLOs on p95 TTFT and total time, not averages.",
+      "keyPoints": [
+        "Trace stages first.",
+        "Stream, shorten, cache, route.",
+        "Parallel calls; speculative decoding when self-hosting."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_61-63.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_61-63.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q61: What is speculative decoding, and when would you use it?",
+        "similarity": 0.25,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_61-63.md"
+    },
+    {
+      "id": "v2:performance-engineering:what-is-the-difference-between-compute-bound-and-memory-boun",
+      "title": "What is the difference between compute-bound and memory-bound workloads, and how does the roofline model help?",
+      "answer": "A workload is compute-bound when the processor's arithmetic units are the limit, and memory-bound when moving data from memory is. Arithmetic intensity (operations per byte moved) decides which. The roofline model plots achievable performance against arithmetic intensity: below a ridge point you are limited by bandwidth, above it by peak compute. LLM decode has low intensity (memory-bound), while prefill and large-batch matrix multiplies are compute-bound. That is why batching and quantization speed up decode.",
+      "keyPoints": [
+        "Arithmetic intensity decides the limit.",
+        "Roofline: bandwidth slope vs compute ceiling.",
+        "Decode is memory-bound; prefill is compute-bound."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/kubernetes/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "How to list all the components that bound to a namespace?",
+        "similarity": 0.13,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/kubernetes/README.md"
+    }
+  ]
+}

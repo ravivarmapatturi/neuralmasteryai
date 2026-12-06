@@ -1,0 +1,278 @@
+{
+  "id": "security-engineering",
+  "title": "Security engineering",
+  "group": "engineering",
+  "about": "Authentication, authorisation, secrets, web risks and LLM-specific security.",
+  "questions": [
+    {
+      "id": "v2:security-engineering:what-is-the-difference-between-authentication-and-authorisat",
+      "title": "What is the difference between authentication and authorisation?",
+      "answer": "Authentication checks who you are, with passwords, SSO, MFA or API keys. Authorisation checks what you are allowed to do, with roles, permissions and policies. A user can be authenticated but not authorised to view another tenant's records. Both must be enforced on the server for every request, never only in the UI.",
+      "keyPoints": [
+        "AuthN: identity.",
+        "AuthZ: permissions.",
+        "Enforce on the server, every request."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/dns/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/dns/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is a name server?",
+        "similarity": 0.19,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/dns/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-are-oauth-2-0-and-openid-connect",
+      "title": "What are OAuth 2.0 and OpenID Connect?",
+      "answer": "OAuth 2.0 is a framework for delegated authorisation. It lets an app get a limited access token to call an API on a user's behalf without seeing the user's password, through flows such as authorization code with PKCE or client credentials for services. OpenID Connect adds an identity layer on top: an ID token, as a JWT, that says who the user is. It powers \"Sign in with Google\".",
+      "keyPoints": [
+        "OAuth: delegated access tokens.",
+        "OIDC adds identity (ID token).",
+        "Auth code + PKCE for users, client credentials for services."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Explain OAuth",
+        "similarity": 0.32,
+        "sharedTerms": [
+          "oauth"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-a-jwt-and-what-are-its-pitfalls",
+      "title": "What is a JWT, and what are its pitfalls?",
+      "answer": "A JSON Web Token is a signed, base64-encoded set of claims (user ID, roles, expiry) that a server can verify without a database lookup. It is signed, not encrypted, so never put secrets in it. Pitfalls: accepting the \"none\" algorithm, not checking expiry or audience, long-lived tokens that can't be revoked, and storing them where XSS can steal them. Use short expiry with refresh tokens.",
+      "keyPoints": [
+        "Signed claims, verifiable without a lookup.",
+        "Signed, not encrypted.",
+        "Check algorithm, expiry, audience; keep them short-lived."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/argo/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "Ella, an engineer in your team, claims ArgoCD benefit is that it's an extension Kubernetes, it's part of the cluster. Sarah, also an engineer in your team, claims it's not a real benefit as Jenkins ca",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-encryption-at-rest-versus-in-transit",
+      "title": "What is encryption at rest versus in transit?",
+      "answer": "Encryption in transit protects data moving over networks, using TLS between clients, services and databases. Encryption at rest protects stored data on disks, databases, backups and object storage, usually with AES-256 and keys in a key management service (KMS). Healthcare and finance rules such as HIPAA and PCI expect both, plus key rotation and access logging.",
+      "keyPoints": [
+        "In transit: TLS.",
+        "At rest: AES with KMS keys.",
+        "Required for regulated data."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/aws/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Who or what manages the keys in the case of SSE-KMS encryption?",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "encryption"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/aws/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-sql-injection-and-how-do-you-prevent-it",
+      "title": "What is SQL injection, and how do you prevent it?",
+      "answer": "SQL injection happens when user input is concatenated into a SQL query, so an attacker can change the query, for example by entering ' OR 1=1 --. Prevent it with parameterised queries or prepared statements (or an ORM), never by string-building SQL. Also validate inputs and give the database user least privilege. The same idea applies to command injection and to LLM-generated SQL.",
+      "keyPoints": [
+        "User input changes the query.",
+        "Use parameterised queries.",
+        "Least privilege; treat LLM-written SQL the same way."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is an SQL injection? How to manage it?",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "injection",
+          "sql"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:security-engineering:how-should-secrets-like-api-keys-be-managed",
+      "title": "How should secrets like API keys be managed?",
+      "answer": "Never commit secrets to code or images. Store them in a secrets manager (Vault, AWS Secrets Manager, GCP Secret Manager) and inject them at runtime through environment variables or mounted files, with least-privilege access. Rotate them regularly, scan repositories for leaks (gitleaks, GitHub secret scanning), and prefer short-lived credentials such as workload identity or role-based tokens over static keys.",
+      "keyPoints": [
+        "Never in code or images.",
+        "Secrets manager, injected at runtime.",
+        "Rotate, scan, prefer short-lived credentials."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/argo/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "ArgoCD Secrets",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "secrets"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/argo/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-the-owasp-top-10",
+      "title": "What is the OWASP Top 10?",
+      "answer": "The OWASP Top 10 is a widely used list of the most critical web application security risks. It includes broken access control, cryptographic failures, injection, insecure design, security misconfiguration, vulnerable components, authentication failures, integrity failures, logging gaps and server-side request forgery (SSRF). OWASP also publishes a Top 10 for LLM applications, covering prompt injection, sensitive information disclosure, supply chain, excessive agency and more.",
+      "keyPoints": [
+        "Standard list of top web risks.",
+        "Access control and injection lead it.",
+        "There is a separate LLM Top 10."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Are you familiar with \"OWASP top 10\"?",
+        "similarity": 0.44,
+        "sharedTerms": [
+          "owasp",
+          "top"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-the-owasp-top-10-for-llm-applications",
+      "title": "What is the OWASP Top 10 for LLM applications?",
+      "answer": "It lists the main risks specific to LLM apps: prompt injection; sensitive information disclosure; supply-chain risks from models and data; data and model poisoning; improper output handling (passing LLM output unchecked into SQL, shells or HTML); excessive agency (agents with too many permissions); system prompt leakage; vector and embedding weaknesses; misinformation; and unbounded consumption (cost and denial of service). It is a useful checklist for reviewing any RAG or agent system.",
+      "keyPoints": [
+        "LLM-specific risk list.",
+        "Injection, data leakage, excessive agency.",
+        "Output handling, poisoning, cost abuse."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "Are you familiar with \"OWASP top 10\"?",
+        "similarity": 0.3,
+        "sharedTerms": [
+          "owasp",
+          "top"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:security-engineering:how-do-you-enforce-access-control-in-a-rag-system-with-sensi",
+      "title": "How do you enforce access control in a RAG system with sensitive documents?",
+      "answer": "Store each chunk with access metadata (tenant, document ACLs, roles), copied from the source system at ingestion and kept in sync. At query time, filter retrieval by the requesting user's identity before ranking, so the LLM never sees text the user can't access. Don't rely on the prompt to hide it. Audit which documents each answer used, and test for cross-tenant leakage.",
+      "keyPoints": [
+        "ACL metadata on every chunk.",
+        "Filter by user identity at retrieval.",
+        "Audit sources; test for leakage."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is Metadata?",
+        "similarity": 0.14,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:security-engineering:what-is-ssrf-and-why-does-it-matter-for-agents-with-web-tool",
+      "title": "What is SSRF, and why does it matter for agents with web tools?",
+      "answer": "Server-side request forgery is when an attacker makes your server send requests to places it shouldn't, such as internal services or the cloud metadata endpoint (169.254.169.254) that exposes credentials. Agents that fetch URLs or call tools are prime targets, because injected text can tell them to fetch internal addresses. Defend with allow-lists, blocking private IP ranges and metadata endpoints, network segmentation, and no credentials in reachable metadata (use IMDSv2).",
+      "keyPoints": [
+        "Server tricked into fetching internal URLs.",
+        "Agents with fetch tools are at risk.",
+        "Allow-lists, block private ranges, IMDSv2."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/security/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "topic-reference",
+        "sourceQuestion": "What is SSRF?",
+        "similarity": 0.25,
+        "sharedTerms": [
+          "ssrf"
+        ]
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/security/README.md"
+    },
+    {
+      "id": "v2:security-engineering:how-would-you-threat-model-an-llm-agent-that-can-send-emails",
+      "title": "How would you threat-model an LLM agent that can send emails and query a database?",
+      "answer": "List the assets (customer data, email reputation, the database), the entry points (user input, retrieved documents, tool outputs, emails it reads) and the trust boundaries. Walk through STRIDE-style threats: prompt injection causing data exfiltration by email, over-broad database queries, impersonation, and runaway cost. Mitigations: read-only, scoped database credentials and parameterised queries; allow-listed recipients and human approval for outbound email; separation between untrusted content and instructions; rate limits; full audit logs; and red-team tests for each threat.",
+      "keyPoints": [
+        "Assets, entry points, trust boundaries.",
+        "Injection-driven exfiltration is the top threat.",
+        "Least privilege, approval, allow-lists, audit, red team."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "bregman-arie/devops-exercises",
+        "path": "topics/azure/README.md",
+        "url": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/azure/README.md",
+        "licence": "CC BY-NC-ND 3.0",
+        "use": "unverified-match",
+        "sourceQuestion": "What is Azure Advanced Threat Protection?",
+        "similarity": 0.15,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/bregman-arie/devops-exercises/blob/HEAD/topics/azure/README.md"
+    }
+  ]
+}

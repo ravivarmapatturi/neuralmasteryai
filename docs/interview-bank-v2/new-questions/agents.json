@@ -1,0 +1,103 @@
+{
+  "topicId": "agents",
+  "questions": [
+    {
+      "id": "v2:agents:what-is-an-ai-agent-and-how-is-it-different-from-a-chatbot-o",
+      "title": "What is an AI agent, and how is it different from a chatbot or a fixed workflow?",
+      "answer": "An agent is an LLM in a loop: it decides which action or tool to use next, observes the result, and repeats until the goal is met or a limit is reached. A chatbot just replies. A fixed workflow runs steps that a developer hard-coded, even if those steps call an LLM. Agents handle open-ended tasks, at the cost of less predictability, so start with workflows and add autonomy only where needed.",
+      "keyPoints": [
+        "LLM chooses actions in a loop.",
+        "Workflow = fixed steps.",
+        "More flexibility, less predictability."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "llmgenai/LLMInterviewQuestions",
+        "path": "README.md",
+        "url": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "unverified-match",
+        "sourceQuestion": "Agent-Based System",
+        "similarity": 0.07,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/llmgenai/LLMInterviewQuestions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:agents:what-is-tool-function-calling",
+      "title": "What is tool (function) calling?",
+      "answer": "You describe tools to the model with names, descriptions and JSON-schema parameters. When a tool helps, the model returns a structured call instead of text. Your code runs the tool and sends the result back, and the model continues. This is how LLMs use search, databases, APIs and code execution. Clear descriptions and validation of the arguments matter a lot.",
+      "keyPoints": [
+        "Tools described with schemas.",
+        "Model emits a structured call; your code runs it.",
+        "Results go back into the conversation."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "Devinterview-io/llms-interview-questions",
+        "path": "README.md",
+        "url": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md",
+        "licence": "no licence file",
+        "use": "topic-reference",
+        "sourceQuestion": "1. Function Calling and Tool Use",
+        "similarity": 0.31,
+        "sharedTerms": [
+          "calling",
+          "function",
+          "tool"
+        ]
+      },
+      "sourceUrl": "https://github.com/Devinterview-io/llms-interview-questions/blob/HEAD/README.md"
+    },
+    {
+      "id": "v2:agents:what-is-the-react-pattern",
+      "title": "What is the ReAct pattern?",
+      "answer": "ReAct (reason + act) interleaves reasoning and actions. The model writes a thought about what to do, takes an action such as a tool call, reads the observation, and repeats. Grounding each reasoning step in real tool results reduces hallucination and makes the trace easy to debug. It is the basic loop behind most tool-using agents.",
+      "keyPoints": [
+        "Thought, action, observation, repeat.",
+        "Reasoning grounded in tool results.",
+        "The base loop of most agents."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_85-87.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md",
+        "licence": "Apache-2.0",
+        "use": "adapted",
+        "sourceQuestion": "📌 Q87: Explain the purpose of ReAct prompting in AI Agents.",
+        "similarity": 0.12,
+        "sharedTerms": [
+          "react"
+        ]
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_85-87.md"
+    },
+    {
+      "id": "v2:agents:what-kinds-of-memory-do-agents-use",
+      "title": "What kinds of memory do agents use?",
+      "answer": "Short-term memory is the current context window: the conversation and recent tool results. Long-term memory persists across sessions in a store, often a vector database or key-value records of facts, preferences and past episodes, retrieved when relevant. Some systems separate episodic (what happened), semantic (facts) and procedural (how to do things) memory. The hard parts are deciding what to save and summarising to stay within context limits.",
+      "keyPoints": [
+        "Short-term: the context window.",
+        "Long-term: external store, retrieved when needed.",
+        "Choosing what to save and summarising are the hard parts."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub",
+        "path": "Interview_QA/QA_52-54.md",
+        "url": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md",
+        "licence": "Apache-2.0",
+        "use": "unverified-match",
+        "sourceQuestion": "📌 Q53: What is the role of the context window during LLM inference?",
+        "similarity": 0.17,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/KalyanKS-NLP/LLM-Interview-Questions-and-Answers-Hub/blob/HEAD/Interview_QA/QA_52-54.md"
+    }
+  ]
+}

@@ -1,0 +1,470 @@
+{
+  "id": "dsa",
+  "title": "Data structures and algorithms",
+  "group": "engineering",
+  "about": "Arrays, hashing, trees, graphs, heaps, dynamic programming and the patterns coding rounds test.",
+  "questions": [
+    {
+      "id": "v2:dsa:what-is-big-o-notation-and-why-does-it-matter",
+      "title": "What is Big-O notation, and why does it matter?",
+      "answer": "Big-O describes how an algorithm's running time or memory grows with input size n, keeping only the dominant term and ignoring constants. O(1) is constant, O(log n) logarithmic (binary search), O(n) linear, O(n log n) good sorting, O(n²) nested loops. It predicts what happens at scale: an O(n²) step that is fine for 1,000 rows takes hours on 10 million.",
+      "keyPoints": [
+        "Growth rate as input grows.",
+        "Keep the dominant term only.",
+        "Predicts behaviour at scale."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/behavioral-interview-rubrics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/behavioral-interview-rubrics.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Growth",
+        "similarity": 0.16,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/behavioral-interview-rubrics.md"
+    },
+    {
+      "id": "v2:dsa:what-is-the-difference-between-an-array-and-a-linked-list",
+      "title": "What is the difference between an array and a linked list?",
+      "answer": "An array stores elements contiguously, so indexing is O(1) and it is cache-friendly, but inserting or deleting in the middle is O(n) because elements must shift. A linked list stores nodes with pointers, so inserting or deleting at a known node is O(1), but reaching the i-th element is O(n) and pointer chasing is cache-unfriendly. Arrays (and dynamic arrays) are the default in practice.",
+      "keyPoints": [
+        "Array: O(1) index, O(n) middle insert.",
+        "Linked list: O(1) insert at a node, O(n) access.",
+        "Arrays are more cache-friendly."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/linked-list.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/linked-list.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Singly linked list",
+        "similarity": 0.27,
+        "sharedTerms": [
+          "linked",
+          "list"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/linked-list.md"
+    },
+    {
+      "id": "v2:dsa:how-does-a-hash-table-work-and-what-is-its-time-complexity",
+      "title": "How does a hash table work, and what is its time complexity?",
+      "answer": "A hash table maps keys to buckets using a hash function. Insert, lookup and delete are O(1) on average. When two keys land in the same bucket (a collision), it uses chaining (a list per bucket) or open addressing (probe for another slot). It resizes when the load factor gets high to keep operations fast. The worst case is O(n) with many collisions, and it doesn't keep keys in order.",
+      "keyPoints": [
+        "Hash function maps keys to buckets.",
+        "O(1) average; O(n) worst case.",
+        "Handles collisions with chaining or probing."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/hash-table.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/hash-table.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Time complexity",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "complexity",
+          "time"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/hash-table.md"
+    },
+    {
+      "id": "v2:dsa:what-is-the-difference-between-a-stack-and-a-queue",
+      "title": "What is the difference between a stack and a queue?",
+      "answer": "A stack is last-in first-out: push and pop at the same end. It is used for function calls, undo, matching brackets and DFS. A queue is first-in first-out: add at the back, remove from the front. It is used for BFS, scheduling and buffering. Both offer O(1) operations. A deque supports both ends.",
+      "keyPoints": [
+        "Stack: LIFO.",
+        "Queue: FIFO.",
+        "DFS uses a stack, BFS a queue."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/behavioral-interview-questions.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/behavioral-interview-questions.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Stack Overflow Software Engineer behavioral interview questions",
+        "similarity": 0.08,
+        "sharedTerms": [
+          "stack"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/behavioral-interview-questions.md"
+    },
+    {
+      "id": "v2:dsa:how-does-binary-search-work-and-what-does-it-require",
+      "title": "How does binary search work, and what does it require?",
+      "answer": "Binary search finds a target in a sorted array by comparing it with the middle element and discarding the half that can't contain it, repeating until found or empty. It takes O(log n) time. It needs sorted data, or more generally a monotonic condition, which lets you binary-search on the answer, for example the smallest capacity that ships all packages in D days. Watch off-by-one errors in the bounds.",
+      "keyPoints": [
+        "Halve the search space each step.",
+        "O(log n); needs sorted or monotonic data.",
+        "Also works on the answer space."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/experimental/topics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Binary Search Trees",
+        "similarity": 0.22,
+        "sharedTerms": [
+          "binary",
+          "search"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md"
+    },
+    {
+      "id": "v2:dsa:what-is-the-two-pointer-technique",
+      "title": "What is the two-pointer technique?",
+      "answer": "Two pointers move through a sequence, often from both ends towards the middle or both forward at different speeds, to solve problems in O(n) instead of O(n²). Examples: pair sum in a sorted array, removing duplicates in place, checking palindromes, and fast/slow pointers to detect a linked-list cycle.",
+      "keyPoints": [
+        "Two indices moving through the data.",
+        "O(n) instead of nested loops.",
+        "Pair sum, deduplication, cycle detection."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/matrix.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/matrix.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Converting between 1D and 2D indices",
+        "similarity": 0.07,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/matrix.md"
+    },
+    {
+      "id": "v2:dsa:what-is-the-sliding-window-technique",
+      "title": "What is the sliding window technique?",
+      "answer": "Keep a window [left, right] over an array or string, expand the right end, and shrink the left end when a condition breaks, updating a running state (sum, counts) instead of recomputing it. It solves \"longest or shortest subarray or substring with property X\" in O(n), for example the longest substring without repeating characters.",
+      "keyPoints": [
+        "Grow right, shrink left.",
+        "Update state incrementally.",
+        "O(n) for subarray and substring problems."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/array.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/array.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Sliding window",
+        "similarity": 0.38,
+        "sharedTerms": [
+          "sliding",
+          "window"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/array.md"
+    },
+    {
+      "id": "v2:dsa:what-is-the-difference-between-bfs-and-dfs",
+      "title": "What is the difference between BFS and DFS?",
+      "answer": "Breadth-first search explores level by level using a queue and finds shortest paths in unweighted graphs. Depth-first search follows one path as deep as possible before backtracking, using recursion or a stack. It suits cycle detection, topological sort, connected components and exhaustive search. Both take O(V+E) time.",
+      "keyPoints": [
+        "BFS: queue, level order, shortest unweighted path.",
+        "DFS: stack or recursion, go deep.",
+        "Both O(V+E)."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/tree.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Use recursion",
+        "similarity": 0.12,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md"
+    },
+    {
+      "id": "v2:dsa:what-is-a-heap-and-what-is-it-used-for",
+      "title": "What is a heap, and what is it used for?",
+      "answer": "A binary heap is a complete binary tree where each parent is no larger (min-heap) or no smaller (max-heap) than its children, stored in an array. It gives O(1) access to the min or max and O(log n) insert and remove. It is used for priority queues, the top-k elements, merging k sorted lists, scheduling, and Dijkstra's algorithm.",
+      "keyPoints": [
+        "Parent ordered against its children.",
+        "O(1) peek, O(log n) push and pop.",
+        "Priority queues and top-k."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/experimental/topics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Heaps / Priority Queues",
+        "similarity": 0.28,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md"
+    },
+    {
+      "id": "v2:dsa:what-is-recursion-and-what-is-a-base-case",
+      "title": "What is recursion, and what is a base case?",
+      "answer": "A recursive function solves a problem by calling itself on smaller subproblems. The base case is the smallest input it answers directly, without recursing. Without it, recursion never stops. Each call uses stack space, so deep recursion can overflow; tail calls, iteration or an explicit stack avoid that. Recursion suits trees, divide and conquer, and backtracking.",
+      "keyPoints": [
+        "Function calls itself on smaller inputs.",
+        "Base case stops the recursion.",
+        "Watch stack depth."
+      ],
+      "level": "junior",
+      "difficulty": "easy",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/tree.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Use recursion",
+        "similarity": 0.23,
+        "sharedTerms": [
+          "recursion"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md"
+    },
+    {
+      "id": "v2:dsa:what-is-dynamic-programming-and-how-do-you-recognise-a-dp-pr",
+      "title": "What is dynamic programming, and how do you recognise a DP problem?",
+      "answer": "Dynamic programming solves problems with overlapping subproblems and optimal substructure by solving each subproblem once and storing its answer, either top-down with memoisation or bottom-up with a table. Clues: \"count the ways\", \"min/max cost\", \"is it possible\", and choices at each step where a brute-force recursion repeats work. Define the state, the transition and the base cases, then optimise space if possible.",
+      "keyPoints": [
+        "Overlapping subproblems plus optimal substructure.",
+        "Memoise top-down or tabulate bottom-up.",
+        "State, transition, base case."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/experimental/topics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Dynamic Programming",
+        "similarity": 0.33,
+        "sharedTerms": [
+          "dynamic",
+          "programming"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md"
+    },
+    {
+      "id": "v2:dsa:what-is-a-topological-sort-and-when-do-you-use-it",
+      "title": "What is a topological sort, and when do you use it?",
+      "answer": "A topological sort orders the nodes of a directed acyclic graph so every edge points forward: each task comes after its prerequisites. Use Kahn's algorithm (repeatedly remove nodes with in-degree 0 using a queue) or DFS post-order. If you can't order all nodes, the graph has a cycle. It is used for build systems, course schedules, DAG pipelines like Airflow, and package installation.",
+      "keyPoints": [
+        "Order a DAG so dependencies come first.",
+        "Kahn's algorithm or DFS.",
+        "Detects cycles."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/graph.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/graph.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Topological sorting",
+        "similarity": 0.17,
+        "sharedTerms": [
+          "topological"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/graph.md"
+    },
+    {
+      "id": "v2:dsa:how-does-dijkstra-s-algorithm-work-and-when-does-it-fail",
+      "title": "How does Dijkstra's algorithm work, and when does it fail?",
+      "answer": "Dijkstra finds shortest paths from one source in a graph with non-negative edge weights. It repeatedly takes the unvisited node with the smallest known distance from a min-heap and relaxes its edges. It runs in O((V+E) log V) with a heap. It fails with negative edge weights, which need Bellman-Ford. For unweighted graphs plain BFS is enough.",
+      "keyPoints": [
+        "Greedy expansion by smallest distance.",
+        "Min-heap, O((V+E) log V).",
+        "Non-negative weights only."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/geometry.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/geometry.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Distance between two points",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/geometry.md"
+    },
+    {
+      "id": "v2:dsa:what-is-a-trie-and-where-is-it-useful",
+      "title": "What is a trie, and where is it useful?",
+      "answer": "A trie (prefix tree) stores strings character by character along paths from the root, sharing common prefixes. Inserting and looking up a word takes O(length of word), and listing all words with a prefix is natural. It is used for autocomplete, spell checking, word-search games and IP routing. Its cost is memory per node.",
+      "keyPoints": [
+        "Tree of characters sharing prefixes.",
+        "O(length) insert and search.",
+        "Autocomplete and prefix queries."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/tree.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Binary search tree (BST)",
+        "similarity": 0.09,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md"
+    },
+    {
+      "id": "v2:dsa:what-is-union-find-disjoint-set-union",
+      "title": "What is union-find (disjoint set union)?",
+      "answer": "Union-find tracks which elements belong to the same group. find(x) returns a group's representative and union(a, b) merges two groups. With path compression and union by rank, operations are nearly O(1) amortised. It is used for connected components, detecting cycles in undirected graphs, Kruskal's minimum spanning tree, and grouping duplicate records.",
+      "keyPoints": [
+        "Track and merge groups.",
+        "Path compression plus union by rank.",
+        "Components, cycles, Kruskal."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/experimental/topics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Graphs",
+        "similarity": 0.05,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md"
+    },
+    {
+      "id": "v2:dsa:what-is-a-monotonic-stack-and-what-problems-does-it-solve",
+      "title": "What is a monotonic stack, and what problems does it solve?",
+      "answer": "A monotonic stack keeps elements in increasing or decreasing order by popping anything that breaks the order before pushing. Each element is pushed and popped once, so the whole pass is O(n). It solves \"next greater or smaller element\" problems, daily temperatures, the largest rectangle in a histogram, and stock span.",
+      "keyPoints": [
+        "Stack kept sorted by popping.",
+        "Each element pushed and popped once, O(n).",
+        "Next greater or smaller element problems."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/sorting-searching.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/sorting-searching.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Sorted inputs",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/sorting-searching.md"
+    },
+    {
+      "id": "v2:dsa:when-would-you-choose-a-bst-a-hash-map-or-a-sorted-array",
+      "title": "When would you choose a BST, a hash map or a sorted array?",
+      "answer": "A hash map gives O(1) average lookup but no ordering. A balanced BST (or TreeMap) gives O(log n) lookup with ordered iteration, range queries and floor/ceiling. A sorted array gives O(log n) search and very compact, cache-friendly storage, but O(n) inserts, so it suits read-mostly data. Choose based on whether you need order, range queries or frequent updates.",
+      "keyPoints": [
+        "Hash map: fast, unordered.",
+        "Balanced BST: ordered, range queries.",
+        "Sorted array: compact, read-mostly."
+      ],
+      "level": "mid",
+      "difficulty": "medium",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/algorithms/tree.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "Binary search tree (BST)",
+        "similarity": 0.16,
+        "sharedTerms": [
+          "bst"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/algorithms/tree.md"
+    },
+    {
+      "id": "v2:dsa:how-do-you-approach-an-unfamiliar-coding-problem-in-an-inter",
+      "title": "How do you approach an unfamiliar coding problem in an interview?",
+      "answer": "Restate the problem and ask about input size, edge cases and constraints. Work through a small example by hand. Say the brute-force solution and its complexity, then look for patterns that improve it (hashing, two pointers, sorting, heap, binary search, DP, graph search). Agree the approach before coding, write clean code with clear names, then test with normal and edge cases and analyse time and space. Talk through your reasoning the whole time.",
+      "keyPoints": [
+        "Clarify and work an example first.",
+        "Brute force, then optimise using patterns.",
+        "Code cleanly, test edges, state complexity."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/contents/interviewer-cheatsheet.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/interviewer-cheatsheet.md",
+        "licence": "MIT",
+        "use": "adapted",
+        "sourceQuestion": "After coding",
+        "similarity": 0.12,
+        "sharedTerms": [
+          "coding"
+        ]
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/contents/interviewer-cheatsheet.md"
+    },
+    {
+      "id": "v2:dsa:how-would-you-find-the-top-k-most-frequent-items-in-a-stream",
+      "title": "How would you find the top-k most frequent items in a stream too large for memory?",
+      "answer": "For an exact answer on one machine with enough memory, count with a hash map and keep a size-k min-heap: O(n log k). When the data doesn't fit, use approximate sketches. Count-Min Sketch estimates frequencies in fixed memory, and Space-Saving or Misra-Gries track heavy hitters directly. In a distributed setting, count per partition and merge the top candidates, accepting a bounded error.",
+      "keyPoints": [
+        "Exact: hash map plus size-k heap.",
+        "Too big: Count-Min Sketch or Space-Saving.",
+        "Distributed: merge partition counts."
+      ],
+      "level": "senior",
+      "difficulty": "hard",
+      "source": {
+        "repo": "yangshun/tech-interview-handbook",
+        "path": "apps/website/experimental/topics.md",
+        "url": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md",
+        "licence": "MIT",
+        "use": "unverified-match",
+        "sourceQuestion": "Hash tables",
+        "similarity": 0.08,
+        "sharedTerms": []
+      },
+      "sourceUrl": "https://github.com/yangshun/tech-interview-handbook/blob/HEAD/apps/website/experimental/topics.md"
+    }
+  ]
+}
