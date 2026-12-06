@@ -4,10 +4,10 @@ import Navbar from './layout/Navbar';
 import IntroSplash from './home/IntroSplash';
 import { HeroInterviewCard, HeroLearnCard, Words } from './home/HeroLive';
 import DailyInterviewQuestion from './home/DailyInterviewQuestion';
+import DailyLearnTopic from './home/DailyLearnTopic';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
 import { getFlatPages, getPracticeProblems } from '../lib/contentTree';
-import { SECTION_META, SECTION_ORDER, groupLandingRoute, groupPageRoutes } from '../data/sectionMeta';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { useProgress } from '../contexts/ProgressContext';
@@ -69,7 +69,7 @@ export default function ChooserPage() {
           <div className="nm-landing-shell nm-hero2-grid">
             <div className="nm-hero2-copy">
               <p className="nm-hero2-eyebrow">Neural Mastery</p>
-              <h1 id="hero-title" className="nm-hero2-title">
+              <h1 id="hero-title" className="nm-hero2-title" aria-label="Learn AI from first principles. Stay ahead of the curve.">
                 <Words text="Learn AI from first principles." start={250} /><br />
                 <span className="nm-hero2-l2"><Words text="Stay ahead of the curve." start={1250} /></span>
               </h1>
@@ -95,37 +95,8 @@ export default function ChooserPage() {
           </div>
         </section>
 
+        <DailyLearnTopic />
         <DailyInterviewQuestion />
-
-        {/* The curriculum */}
-        <section className="nm-home-band" aria-labelledby="home-sections">
-          <div className="nm-landing-shell">
-            <div className="nm-section-heading-row" data-reveal>
-              <h2 id="home-sections" className="nb-heading nm-home-h2" style={{ margin: 0 }}>
-                Seven sections, in reading order.
-              </h2>
-              <Link className="nm-text-link" to="/learn" style={{ color: 'var(--nb-cobalt)' }}>Browse all topics <Arrow /></Link>
-            </div>
-            <ol className="nm-home-chapters">
-              {SECTION_ORDER.map((key, index) => {
-                const section = SECTION_META[key];
-                const pageCount = groupPageRoutes(key, routes).length;
-                return (
-                  <li key={key} data-reveal style={{ ['--d' as string]: `${index * 60}ms`, ['--c' as string]: section.color }}>
-                    <Link to={groupLandingRoute(key)} className="nm-home-chapter">
-                      <span className="nm-home-chapter-num">0{index + 1}</span>
-                      <span className="nm-home-chapter-body">
-                        <strong>{section.label}</strong>
-                        <span>{section.description}</span>
-                      </span>
-                      <span className="nm-home-chapter-count">{pageCount} pages</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        </section>
 
         {/* Interview prep */}
         <section className="nm-home-band nm-home-band--alt" aria-labelledby="home-interview">

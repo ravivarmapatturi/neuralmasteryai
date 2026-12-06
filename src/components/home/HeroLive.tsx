@@ -45,7 +45,7 @@ function RotatingCard({ cls, icon, label, items, suffix, text, offset }: {
       <span className="nm-hero2-step">{label}</span>
       <b className="nm-hero2-learn-title"><span key={t.title} className="nm-hero2-swap">{cap}</span>{suffix}</b>
       <span className="nm-hero2-text">{text}</span>
-      <span className="nm-hero2-timer" aria-hidden="true"><i key={i} style={{ animationDuration: `${STEP_MS}ms` }} /></span>
+      <span className="nm-hero2-dots" aria-hidden="true">{items.map((x, k) => <i key={x.title} className={k === i ? 'on' : ''} />)}</span>
     </Link>
   );
 }

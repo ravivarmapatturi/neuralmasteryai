@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import ChooserPage from './ChooserPage'
@@ -6,7 +6,6 @@ import { ThemeProvider } from '../theme/ThemeProvider'
 import { AuthProvider } from '../contexts/AuthContext'
 import { GamificationProvider } from '../contexts/GamificationContext'
 import { ProgressProvider } from '../contexts/ProgressContext'
-import { groupLandingRoute } from '../data/sectionMeta'
 
 function renderChooser() {
   return render(
@@ -41,17 +40,8 @@ describe('ChooserPage', () => {
     for (const label of ['step-by-step topics', 'practice problems', 'interview questions']) {
       expect(counts.textContent).toMatch(new RegExp(`\\d+ ?${label}`))
     }
-    expect(screen.getByRole('link', { name: /interview questions/ })).toHaveAttribute('href', '/interview/questions')
+    expect(within(counts).getByRole('link', { name: /interview questions/ })).toHaveAttribute('href', '/interview/questions')
     expect(screen.queryByText(/\d+\+/)).not.toBeInTheDocument()
-  })
-
-  it('surfaces the actual curriculum domains rather than invented feature claims, linking to a REAL page -- not the bare SECTION_META key, which 404s', () => {
-    renderChooser()
-    expect(screen.getAllByRole('link', { name: /Foundations/i })[0]).toHaveAttribute('href', groupLandingRoute('/docs/category/foundations'))
-    expect(screen.getByRole('link', { name: /Systems & Infrastructure/i })).toHaveAttribute(
-      'href',
-      groupLandingRoute('/docs/category/systems--infrastructure'),
-    )
   })
 
   it('no longer embeds the practice playground (it lives on /practice)', () => {
