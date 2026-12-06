@@ -1804,15 +1804,9 @@ export default function SimpleInterviewPage() {
                           {check.points
                             .filter((p) => p.verdict !== 'covered')
                             .map((p) => (
-                              <li key={p.point} className={p.verdict === 'partial' ? 'undetected partial' : 'undetected'}>
-                                <span className="si-verdict">{p.verdict === 'partial' ? 'Partly covered' : 'Not heard'}</span>
+                              <li key={p.point} className="undetected">
+                                <span className="si-verdict">Not heard</span>
                                 <span className="si-point-title">{p.point}</span>
-                                {p.verdict === 'partial' && p.evidence && (
-                                  <blockquote className="si-point-evidence">
-                                    <span>Closest in your answer</span>
-                                    {p.evidence}
-                                  </blockquote>
-                                )}
                               </li>
                             ))}
                         </ul>
