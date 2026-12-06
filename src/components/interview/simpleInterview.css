@@ -2412,3 +2412,30 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .si-word-now { background: var(--accent-fill); color: var(--fg); border-radius: 4px; box-shadow: 0 0 0 2px var(--accent-fill); }
 .si-word-read { color: var(--fg); }
 @media (prefers-reduced-motion: no-preference) { .si-word-now { transition: background-color 80ms linear; } }
+
+/* ---- Topic board: grouped card grid (replaces the mind map) ---- */
+.si-board { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.si-groups { display: flex; flex-direction: column; gap: 18px; }
+.si-group { border: 1.5px solid var(--nm-border, #e2e8f0); border-radius: 14px; padding: 14px; background: var(--nm-bg, #fff); }
+.si-board button.si-group-head { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; margin-bottom: 12px; }
+.si-group-head:focus-visible { outline: 2px solid var(--gc); outline-offset: 4px; border-radius: 6px; }
+.si-group-name { font-weight: 700; font-size: 15px; color: var(--gc); }
+.si-group-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--gc) 14%, transparent); overflow: hidden; }
+.si-group-bar i { display: block; height: 100%; background: var(--gc); border-radius: 99px; }
+.si-group-stat { font-size: 12px; color: var(--nm-text-muted, #64748b); font-variant-numeric: tabular-nums; }
+.si-group-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.si-graph.si-board button.si-node.si-tile { position: relative; left: auto; top: auto; min-height: 0; transform: none; display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--nm-border, #e2e8f0); background: var(--nm-bg, #fff); color: var(--nm-text-primary); cursor: pointer; font: inherit; width: auto; height: auto; box-shadow: none; transition: border-color .15s, transform .15s; }
+.si-graph.si-board button.si-node.si-tile:hover { border-color: var(--gc); transform: translateY(-1px); }
+.si-graph.si-board button.si-node.si-tile.on { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 8%, var(--nm-bg, #fff)); }
+.si-tile-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; color: var(--gc); background: color-mix(in srgb, var(--gc) 12%, transparent); }
+.si-tile-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.si-tile-title { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; }
+.si-tile-title .si-label-pct { font-weight: 500; font-size: 12px; color: var(--nm-text-muted, #64748b); font-variant-numeric: tabular-nums; }
+.si-tile-meta { font-size: 12px; color: var(--nm-text-muted, #64748b); }
+.si-board .si-bar { display: block; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--gc) 14%, transparent); overflow: hidden; width: 100%; }
+.si-board .si-bar i { display: block; height: 100%; background: var(--gc); }
+
+.si-graph.si-board button.si-node.si-tile.is-complete { background: color-mix(in srgb, var(--gc) 10%, var(--nm-bg, #fff)); color: var(--nm-text-primary); border-color: var(--gc); }
+.si-board .si-tile.is-complete .si-label-pct { color: var(--gc); }
+.si-board .si-tile.is-complete .si-bar i { background: var(--gc); }
+.si-board .si-bar, .si-board .si-group-bar { border: 0 !important; box-shadow: none !important; }

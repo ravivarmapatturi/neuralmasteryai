@@ -84,23 +84,15 @@ describe('InterviewGraph component', () => {
     expect(transformersBtn.className).toContain('is-complete');
   });
 
-  it('draws a branch from the centre to every topic, coloured by how much is done', () => {
+  it('groups topics into cards with a filled progress bar', () => {
     const topics = sampleTopics.map((t) => (t.id === 'transformers' ? { ...t, done: 12 } : t));
     const { container } = render(<InterviewGraph topics={topics} activeId="rag" onActivate={vi.fn()} />);
 
-    expect(container.querySelector('.si-hub')).toHaveTextContent('Interview practice');
-    const branches = container.querySelectorAll('.si-branch');
-    expect(branches).toHaveLength(sampleTopics.length);
-    const started = container.querySelector('.si-branch[data-topic="transformers"]')!;
-    const untouched = container.querySelector('.si-branch[data-topic="rag"]')!;
-    expect(started.getAttribute('class')).toContain('lvl-2');
-    expect(untouched.getAttribute('class')).toContain('lvl-0');
-
-    // The card carries the same colour and a filled bar
+    expect(container.querySelectorAll('.si-group')).toHaveLength(6);
+    expect(container.querySelectorAll('.si-tile')).toHaveLength(sampleTopics.length);
     const card = screen.getByRole('button', { name: /Transformers, 50% completed/i });
     expect(card.className).toContain('lvl-2');
     expect(card.querySelector<HTMLElement>('.si-bar i')!.style.width).toBe('50%');
-    expect(screen.queryByRole('region', { name: /completion progress legend/i })).toBeNull();
   });
 
   it('calls onActivate when a topic node or group pill is clicked', () => {

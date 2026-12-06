@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import BrandMark from '../brand/BrandMark';
 import {
   calculateTopicProgress,
   formatAccessibleTopicLabel,
   getBranchLevel,
-  getBranchStrokeWidth,
 } from './masteryScale';
 
 export interface GraphTopic {
@@ -40,12 +38,6 @@ const GROUP_COLOURS_DARK: Record<string, string> = {
   production: '#6fd3a8',
   rounds: '#f39a8e',
 };
-const MAX_STAGE = 820;
-// Below this stage width the map has no room for a card on each side, so the topics become a plain grid.
-const MAP_MIN_WIDTH = 600;
-const CARD_W = 158;
-const CARD_H = 46;
-const ROW_GAP = 10;
 const SHORT_TITLES: Record<string, string> = {
   'math-classical-ml': 'Classical ML',
   'deep-learning': 'Deep Learning',
@@ -88,54 +80,6 @@ const ICONS: Record<string, string> = {
   debug: 'M3 12h4l2-6 4 12 2-6h6',
 };
 const FALLBACK_ICON = 'M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z';
-// Every topic gets its own ink colour, like a hand-coloured mind map.
-const INKS = [
-  '#e4572e', '#f29e4c', '#e9b10a', '#8ac926', '#2a9d8f', '#1982c4', '#6a4c93', '#d81b60',
-  '#ff6f59', '#43aa8b', '#577590', '#c77dff', '#f3722c', '#0fa3b1', '#b5179e', '#90be6d',
-  '#ef476f', '#118ab2', '#9c6644', '#06d6a0', '#7209b7', '#f8961e', '#3a86ff',
-];
-
-interface Spot {
-  side: 'left' | 'right';
-  /** Where the branch ends and the card begins. */
-  x: number;
-  y: number;
-  path: string;
-}
-
-// The first half of the topics runs down the right side and the rest runs back up the left,
-// so groups stay together going clockwise. Rows are evenly spaced, so cards never overlap.
-function layout(topics: GraphTopic[], width: number) {
-  const w = Math.min(width, MAX_STAGE);
-  const rightCount = Math.ceil(topics.length / 2);
-  const leftCount = topics.length - rightCount;
-  const h = rightCount * CARD_H + (rightCount - 1) * ROW_GAP + 16;
-  const cx = w / 2;
-  const cy = h / 2;
-  const rx = w / 2 - CARD_W - 22;
-  const ry = h * 0.62;
-  const top = 8 + CARD_H / 2;
-  const span = h - 16 - CARD_H;
-  const spots: Record<string, Spot> = {};
-  topics.forEach((t, i) => {
-    const right = i < rightCount;
-    const rowShare = right
-      ? (rightCount > 1 ? i / (rightCount - 1) : 0.5)
-      : (leftCount > 1 ? 1 - (i - rightCount) / (leftCount - 1) : 0.5);
-    const y = top + span * rowShare;
-    const reach = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
-    const x = right ? cx + reach : cx - reach;
-    const mid = cx + (x - cx) * 0.5;
-    spots[t.id] = {
-      side: right ? 'right' : 'left',
-      x,
-      y,
-      path: `M${cx.toFixed(1)} ${cy.toFixed(1)}C${mid.toFixed(1)} ${cy.toFixed(1)} ${mid.toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`,
-    };
-  });
-  return { w, h, spots };
-}
-
 export function InterviewGraph({
   topics,
   activeId,
@@ -211,90 +155,51 @@ export function InterviewGraph({
     return () => observer.disconnect();
   }, []);
 
-  const isMap = width >= MAP_MIN_WIDTH;
-  const { w, h, spots } = useMemo(() => layout(topics, width), [topics, width]);
-
+  void width;
   return (
-    <div className="si-graph" ref={stageRef}>
-      <div className={`si-stage${isMap ? ' is-map' : ' is-grid'}`} style={isMap ? { width: w, height: h } : undefined}>
-        {isMap && (
-          <svg className="si-branches" width={w} height={h} aria-hidden="true">
-            <defs>
-              <filter id="si-pencil" x="-5%" y="-5%" width="110%" height="110%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
-                <feDisplacementMap in="SourceGraphic" scale="4" />
-              </filter>
-            </defs>
-            {topics.map((t, i) => {
-              const level = getBranchLevel(progressMap[t.id]?.pct ?? 0);
-              const spot = spots[t.id];
-              return (
-                <g key={t.id} className={`si-branch lvl-${level}`} data-topic={t.id} filter="url(#si-pencil)" style={{ ['--ink' as string]: INKS[i % INKS.length] }}>
-                  <path d={spot.path} fill="none" strokeLinecap="round" style={{ strokeWidth: getBranchStrokeWidth(level) }} />
-                  <circle cx={spot.x} cy={spot.y} r={5.5 + level * 0.6} />
-                </g>
-              );
-            })}
-          </svg>
-        )}
-        {isMap && (
-          <div className="si-hub" aria-hidden="true">
-            <BrandMark size={34} />
-            <span>Interview practice</span>
-          </div>
-        )}
-        {topics.map((t, i) => {
-          const progress = progressMap[t.id] ?? calculateTopicProgress(t.done ?? 0, t.count);
-          const level = getBranchLevel(progress.pct);
-          const spot = spots[t.id];
-          const position = isMap
-            ? { left: spot.side === 'right' ? spot.x + 12 : spot.x - 12 - CARD_W, top: spot.y - CARD_H / 2, width: CARD_W, height: CARD_H }
-            : undefined;
-          return (
+    <div className="si-graph si-board" ref={stageRef}>
+      <div className="si-groups" role="region" aria-label="Topic group totals">
+        {groupSummaries.filter((g) => g.count > 0).map((g) => (
+          <section key={g.id} className="si-group" style={{ ['--gc' as string]: g.color }}>
             <button
-              key={t.id}
               type="button"
-              className={`si-node lvl-${level}${t.id === activeId ? ' on' : ''}${progress.isComplete ? ' is-complete' : ''}`}
-              style={{ ...position, ['--ink' as string]: INKS[i % INKS.length], ['--tilt' as string]: `${((i * 37) % 5) - 2}deg` }}
-              aria-pressed={t.id === activeId}
-              aria-label={formatAccessibleTopicLabel(t.title, progress.pct, t.done ?? 0, t.count)}
-              onClick={() => onActivate(t.id)}
-            >
-              <svg className="si-node-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
-                <path d={ICONS[t.id] ?? FALLBACK_ICON} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="si-node-text">
-                <span className="si-label">{SHORT_TITLES[t.id] ?? t.title}</span>{' '}
-                <span className="si-node-meter">
-                  <span className="si-bar"><i style={{ width: `${progress.pct}%` }} /></span>
-                  <span className="si-label-pct">{progress.pct}%</span>
-                </span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="si-group-totals" role="region" aria-label="Topic group totals">
-        {groupSummaries.map((g) => {
-          const isGroupActive = activeTopic?.group === g.id;
-          return (
-            <button
-              key={g.id}
-              type="button"
-              className={`si-group-pill${isGroupActive ? ' active' : ''}${g.isComplete ? ' is-complete' : ''}`}
+              className={`si-group-head${activeTopic?.group === g.id ? ' active' : ''}${g.isComplete ? ' is-complete' : ''}`}
               onClick={() => g.firstTopicId && onActivate(g.firstTopicId)}
               aria-label={`${g.label} group: ${g.done} of ${g.count} questions completed (${g.pct}%)`}
-              title={`${g.label}: ${g.done} of ${g.count} questions completed (${g.pct}%)`}
             >
-              <span className="si-group-pill-dot" style={{ backgroundColor: g.color }} />
-              <span className="si-group-pill-label">{g.label}</span>
-              <span className="si-group-pill-stat">
-                {g.done}/{g.count}
-                {g.pct > 0 && <span className="si-group-pill-pct"> ({g.pct}%)</span>}
-              </span>
+              <span className="si-group-name">{g.label}</span>
+              <span className="si-group-stat">{g.done}/{g.count} · {g.pct}%</span>
+              <span className="si-group-bar"><i style={{ width: `${g.pct}%` }} /></span>
             </button>
-          );
-        })}
+            <div className="si-group-grid">
+              {topics.filter((t) => t.group === g.id).map((t) => {
+                const progress = progressMap[t.id] ?? calculateTopicProgress(t.done ?? 0, t.count);
+                const level = getBranchLevel(progress.pct);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`si-node si-tile lvl-${level}${t.id === activeId ? ' on' : ''}${progress.isComplete ? ' is-complete' : ''}`}
+                    aria-pressed={t.id === activeId}
+                    aria-label={formatAccessibleTopicLabel(t.title, progress.pct, t.done ?? 0, t.count)}
+                    onClick={() => onActivate(t.id)}
+                  >
+                    <span className="si-tile-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+                        <path d={ICONS[t.id] ?? FALLBACK_ICON} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                    <span className="si-tile-body">
+                      <span className="si-tile-title"><span className="si-label">{SHORT_TITLES[t.id] ?? t.title}</span>{' '}<span className="si-label-pct">{progress.pct}%</span></span>
+                      <span className="si-tile-meta">{t.count} questions</span>
+                      <span className="si-bar"><i style={{ width: `${progress.pct}%` }} /></span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
       </div>
       <div className="si-mock-entry">
         <a href="/interview/mock" className="si-mock-link">
