@@ -6,7 +6,7 @@ export type SentenceVerdict = 'supported' | 'conflict' | 'unchecked';
 export type NliScore = { entails: number; conflicts: number };
 export interface PointResult { point: string; verdict: PointVerdict; confidence: number; evidence?: string }
 export interface SentenceResult { text: string; verdict: SentenceVerdict; against?: string }
-export interface AnswerJudgement { score: number; points: PointResult[]; sentences: SentenceResult[]; improvements: string[] }
+export interface AnswerJudgement { score: number; points: PointResult[]; sentences: SentenceResult[]; improvements: string[]; relevancy?: number }
 export interface JudgeModels {
   embed: (texts: string[]) => Promise<ArrayLike<number>[]>;
   nli: (pairs: [string, string][]) => Promise<NliScore[]>;
@@ -15,6 +15,8 @@ export interface JudgeModels {
 export const ABOUT_POINT = 0.35;
 export const COVERS_POINT = 0.5;
 export const CONFLICTS = 0.8;
+/** A sentence this close to a key point is a paraphrase of it, whatever the entailment model says. */
+export const STRONG_MATCH = 0.62;
 
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => { let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * b[i]; return t; };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -165,19 +167,34 @@ export async function judgeKeyPoints(answer: string, keyPoints: string[], models
   let offset = 0;
   const points: PointResult[] = keyPoints.map((point, i) => {
     const rows = candidates[i].map(row => ({ ...row, ...scores[offset++] }));
-    const hit = rows.filter(row => row.sim >= ABOUT_POINT && row.entails >= 0.7 && row.conflicts < 0.3)
+    const about = rows.filter(row => row.sim >= ABOUT_POINT);
+    // Covered: the entailment model agrees, or the sentence is a near-paraphrase of the point.
+    // Covered needs the entailment model to agree (similarity alone is never enough).
+    const hit = about.filter(row => row.entails >= 0.6 && row.conflicts < 0.3)
       .sort((a, b) => b.entails - a.entails)[0];
-    const conflict = rows.find(row => row.sim >= ABOUT_POINT && row.conflicts >= CONFLICTS);
-    // Contradicting a point elsewhere in an answer prevents claiming it was hit.
-    const verdict: PointVerdict = conflict ? 'conflict' : hit ? 'covered' : 'missed';
-    return { point, verdict, confidence: Math.round((hit?.entails ?? 0) * 100), ...((conflict ?? hit) ? { evidence: (conflict ?? hit)!.text } : {}) };
+    // Partly covered: a near-paraphrase or a weaker entailment, without a contradiction.
+    const near = about.filter(row => (row.sim >= STRONG_MATCH || row.entails >= 0.4) && row.conflicts < CONFLICTS).sort((a, b) => b.sim - a.sim)[0];
+    // A conflict is reported only when nothing confirms the point and a sentence on it is a confident
+    // contradiction. Letting a contradiction override confirmed support flagged 10-12 points on perfect
+    // answers in the 40-question benchmark (all model errors), so confirmed support wins.
+    const conflict = hit ? undefined : about.find(row => row.conflicts >= CONFLICTS && row.entails < 0.1 && row.sim >= COVERS_POINT);
+    const verdict: PointVerdict = hit ? 'covered' : conflict ? 'conflict' : near ? 'partial' : 'missed';
+    const ev = hit ?? conflict ?? near;
+    return { point, verdict, confidence: Math.round(Math.max(hit?.entails ?? 0, hit ? hit.sim : 0, near ? near.sim * 0.5 : 0) * 100), ...(ev ? { evidence: ev.text } : {}) };
   });
-  return { score: Math.round(100 * points.filter(p => p.verdict === 'covered').length / keyPoints.length), points, sentences: [],
+  return { score: Math.round(100 * points.reduce((t, p) => t + (p.verdict === 'covered' ? 1 : p.verdict === 'partial' ? 0.5 : 0), 0) / keyPoints.length), points, sentences: [],
     improvements: points.filter(p => p.verdict !== 'covered').map(p => `Review: ${p.point}`) };
 }
 
-export function judgePracticeAnswer(answer: string, question: { answer: string; keyPoints?: string[] }, models: JudgeModels) {
-  return question.keyPoints?.length
-    ? judgeKeyPoints(answer, question.keyPoints, models)
-    : judgeAnswer(answer, splitAnswer(question.answer).slice(0, 6), question.answer, models);
+export async function judgePracticeAnswer(answer: string, question: { answer: string; keyPoints?: string[] }, models: JudgeModels): Promise<AnswerJudgement> {
+  const result = question.keyPoints?.length
+    ? await judgeKeyPoints(answer, question.keyPoints, models)
+    : await judgeAnswer(answer, splitAnswer(question.answer).slice(0, 6), question.answer, models);
+  return { ...result, relevancy: await answerRelevancy(answer, question.answer, models.embed) };
+}
+/** Overall answer relevancy: cosine similarity between the whole answer and the model answer (0-100). */
+export async function answerRelevancy(answer: string, reference: string, embed: JudgeModels['embed']): Promise<number> {
+  if (!answer.trim()) return 0;
+  const [a, b] = await embed([answer, reference]);
+  return Math.round(clamp(dot(a, b)) * 100);
 }

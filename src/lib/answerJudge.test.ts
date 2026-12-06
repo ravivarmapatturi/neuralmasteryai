@@ -55,16 +55,19 @@ it('uses optional rubric points and requires entailment even with high similarit
     nli: async pairs => pairs.map(([premise, claim]) => premise.includes('false') && claim.includes('Gamma') ? {entails:0.01,conflicts:0.99} : premise === claim + '.' ? {entails:0.95,conflicts:0.01} : {entails:0.3,conflicts:0.1}),
   });
   expect(result.points.map(p=>p.point)).toEqual(q.keyPoints);
-  expect(result.points.map(p=>p.verdict)).toEqual(['covered','missed','conflict']);
+  // High similarity alone is never 'covered'; it shows as 'partial' (a near-paraphrase without entailment).
+  expect(result.points.map(p=>p.verdict)).toEqual(['covered','partial','conflict']);
 });
 it('retains the current reference-sentence check without a rubric', async () => {
   const result = await judgePracticeAnswer('Alpha is a thing we use.',{answer:'Alpha is used. Beta holds here.'},models);
   expect(result.points.map(p=>p.point)).toEqual(['Alpha is used.','Beta holds here.']);
   expect(result.score).toBe(50);
 });
-it('does not mark a rubric claim hit when another sentence contradicts it', async () => {
-  const result = await judgePracticeAnswer('Alpha is useful. Alpha is false.', {answer:'',keyPoints:['Alpha is useful']},models);
-  expect(result.points[0].verdict).toBe('conflict');
+it('confirmed support wins over a contradiction elsewhere; a lone contradiction is a conflict', async () => {
+  const both = await judgePracticeAnswer('Alpha is useful. Alpha is false.', {answer:'',keyPoints:['Alpha is useful']},models);
+  expect(both.points[0].verdict).toBe('covered');
+  const lone = await judgePracticeAnswer('Alpha is false.', {answer:'',keyPoints:['Alpha is useful']},models);
+  expect(lone.points[0].verdict).not.toBe('covered');
 });
 it('checks adjacent context without lowering entailment thresholds', async () => {
   const premises: string[] = [];

@@ -1766,6 +1766,11 @@ export default function SimpleInterviewPage() {
                   <div className="si-check-header">
                     <h3>Key points</h3>
                     {SHOW_COVERAGE_SCORE && <span className="si-score-pill">{check.score}% coverage</span>}
+                    {check.relevancy !== undefined && (
+                      <span className="si-score-pill" title="Cosine similarity between your whole answer and the model answer">
+                        Relevance to model answer: {check.relevancy}%
+                      </span>
+                    )}
                   </div>
                   <div className="si-keypoints-grid">
                     <div className="si-keypoints-col covered">
@@ -1798,9 +1803,15 @@ export default function SimpleInterviewPage() {
                           {check.points
                             .filter((p) => p.verdict !== 'covered')
                             .map((p) => (
-                              <li key={p.point} className="undetected">
-                                <span className="si-verdict">Not heard</span>
+                              <li key={p.point} className={p.verdict === 'partial' ? 'partial' : 'undetected'}>
+                                <span className="si-verdict">{p.verdict === 'partial' ? 'Partly covered' : 'Not heard'}</span>
                                 <span className="si-point-title">{p.point}</span>
+                                {p.verdict === 'partial' && p.evidence && (
+                                  <blockquote className="si-point-evidence">
+                                    <span>Closest in your answer</span>
+                                    {p.evidence}
+                                  </blockquote>
+                                )}
                               </li>
                             ))}
                         </ul>
