@@ -48,7 +48,7 @@ export default function ChooserPage() {
   useDocumentTitle('Neural Mastery: Learn AI from First Principles');
   useDocumentMeta(
     'Neural Mastery: Learn AI from First Principles',
-    'AI engineering lessons with visual explanations, live playgrounds, practice problems, interview questions and study plans.',
+    'AI engineering lessons with visual explanations, live playgrounds, practice problems, and interview practice.',
   );
 
   const pages = getFlatPages();
@@ -117,7 +117,7 @@ export default function ChooserPage() {
             <h2 id="home-end" className="nb-heading nm-home-h2">Start your journey today.</h2>
             <div className="nm-hero-actions" style={{ justifyContent: 'center' }}>
               <Link className="nm-button nm-button-primary" to="/learn" style={{ background: 'var(--nb-cobalt)' }}>Start learning <Arrow /></Link>
-              <Link className="nm-button nm-button-secondary nm-home-ghost" to="/study-plans">Pick a study plan <Arrow /></Link>
+              <Link className="nm-button nm-button-secondary nm-home-ghost" to="/interview">Practice Interview <Arrow /></Link>
             </div>
           </div>
         </section>
