@@ -11,7 +11,7 @@ describe('lessons catalog', () => {
       expect(typeof mod.default, l.slug).toBe('function');
       expect(getLazyLesson(l.slug)).toBeDefined();
     }
-  });
+  }, 180_000); // imports every lesson module (hundreds), which takes longer than the default 15 s on CI
 });
 
 describe('lesson data files', () => {
