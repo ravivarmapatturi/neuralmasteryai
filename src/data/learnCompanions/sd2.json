@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "lc-data",
+    "route": "/docs/software-system-design/data",
+    "title": "Data Ownership and Consistency",
+    "summary": "Watch replica lag turn into stale reads, one hot key overload a shard with equal key counts, and a slow reader refill a cache with an old value.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-transactions-and-isolation",
+    "route": "/docs/software-system-design/transactions-and-isolation",
+    "title": "Transactions, Isolation, and Write Skew",
+    "summary": "Execute all 20 interleavings of two on-call transactions: 18 break the rule under repeatable read, serializable turns them into aborts, and only a full retry keeps someone on call.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-multi-region-design",
+    "route": "/docs/software-system-design/multi-region-design",
+    "title": "Multi-Region Ownership, Latency, and Failover",
+    "summary": "Watch a 42 ms cross-region acknowledgement, count voters that survive a region loss, and see which acknowledged writes an async failover loses.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-reliability",
+    "route": "/docs/software-system-design/reliability",
+    "title": "Reliability, Security, and Operations",
+    "summary": "Burn a 30,000-request error budget with three incidents, measure data loss for three backup policies over 1,000 random failures, and see 12 document leaks from a login-only check.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-observability",
+    "route": "/docs/software-system-design/observability",
+    "title": "Observability From User Outcomes to Causal Evidence",
+    "summary": "See a 98% service report 100% when failures leave the denominator, a mean hide a 1,000 ms tail, and 1% trace sampling miss all 20 failures 82% of the time.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-deployment-strategies",
+    "route": "/docs/software-system-design/deployment-strategies",
+    "title": "Deployment Strategies and Reversible Changes",
+    "summary": "Simulate 10,000 requests where a 5%-failing canary hides under a 1% fleet alarm, and step a 10-replica rolling update that never drops below 9 ready pods.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-service-discovery",
+    "route": "/docs/software-system-design/service-discovery",
+    "title": "Service Discovery and Endpoint Freshness",
+    "summary": "Route requests from a cached endpoint list after A is removed (3, 16 or 23 requests still hit it) and drain an instance with 21 requests in flight under four grace periods.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-grpc",
+    "route": "/docs/software-system-design/grpc",
+    "title": "gRPC Contracts, Deadlines, and Flow Control",
+    "summary": "Run a 200 ms deadline through a call chain (fresh timeouts waste 80 ms), bound a 100-in/60-out stream queue, and see one HTTP/2 connection pin 70% of RPCs to one backend.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-graphql",
+    "route": "/docs/software-system-design/graphql",
+    "title": "GraphQL Execution and Bounded Resolver Work",
+    "summary": "Watch one orders query make 11, 3 or 2 backend calls under naive, memoized and batched owner resolvers, and see positional batch results return the wrong owners.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-websockets-and-sse",
+    "route": "/docs/software-system-design/websockets-and-sse",
+    "title": "WebSockets, SSE, and Reconnect Recovery",
+    "summary": "Reconnect a client at cursor 41 against two retention floors, replay a stream with a duplicate event, and watch a 30/s client fall behind a 50/s room.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-notification-system",
+    "route": "/docs/software-system-design/notification-system",
+    "title": "Design a Notification System",
+    "summary": "Simulate a 100,000-email campaign under a 1,000/s provider quota (password resets wait 100 s in a shared queue, 0 s with priority queues) and fold out-of-order delivery receipts.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-search-autocomplete",
+    "route": "/docs/software-system-design/search-autocomplete",
+    "title": "Design Search Autocomplete",
+    "summary": "Walk a real top-3 trie as you type, block a term at serve time without a rebuild, and watch an out-of-order reply overwrite results unless the client checks generations.",
+    "minutes": 7
+  }
+]
