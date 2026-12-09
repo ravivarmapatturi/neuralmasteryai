@@ -1,0 +1,114 @@
+[
+  {
+    "slug": "lc-engineering-foundations",
+    "route": "/docs/mlops/engineering-foundations",
+    "title": "Engineering Foundations",
+    "summary": "Notebook hidden state (y = 41 vs 21), a resolver drifting 1.7.2 to 1.9.1 without a lock, a property test catching 96 silent bad inputs, and a simulated load test (50 users: 347 req/s, p50 4.7 ms, p99 52.6 ms).",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-mlops-architecture-and-roadmap",
+    "route": "/docs/mlops/mlops-architecture-and-roadmap",
+    "title": "MLOps Architecture and Roadmap",
+    "summary": "The lifecycle as a real DAG (Kahn run order, 6-stage lineage walk), a 5% canary z-test that rolls back a 3%-error model at 12,000 requests (z = 2.76), and PSI drift retraining in weeks 6 and 12.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-pipeline-orchestration",
+    "route": "/docs/mlops/pipeline-orchestration",
+    "title": "Pipeline Orchestration",
+    "summary": "Append vs overwrite across retries (1,707 vs 569 rows), a 200-task retry storm where backoff without jitter loses 125 tasks and full jitter saves all 200, and FNV cache keys showing which tasks rerun after each change.",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-cloud-computing",
+    "route": "/docs/mlops/cloud-computing",
+    "title": "Cloud Computing",
+    "summary": "An IAM evaluator (least privilege allows 2 of 5 S3 calls, s3:* allows all 5), a Lambda vs instance break-even near 1.15 M requests/day, and spot training where 30-min checkpoints cost $3.33 vs $13.13 with none.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-gpu-and-distributed-training",
+    "route": "/docs/mlops/gpu-and-distributed-training",
+    "title": "GPU and Distributed Training",
+    "summary": "A real 4-GPU ring all-reduce (6 steps to 1111/2222/3333/4444, 1.5x gradient traffic), 7B memory per GPU on 8 GPUs (DDP 112 GB, ZeRO-1 38.5, ZeRO-2 26.3, ZeRO-3 14), and the GPipe bubble (75%, 43%, 16%).",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-llm-inference-optimization",
+    "route": "/docs/mlops/llm-inference-optimization",
+    "title": "LLM Inference Optimization",
+    "summary": "The H100 decode roofline (4.78 ms flat to batch ~295, 8-bit weights 2.39 ms), KV cache per token for MHA/GQA/FP8/MQA (512/128/64/16 KiB), and speculative decoding simulated against the formula (3.36 vs 3.31 tokens/pass at alpha 0.8).",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-llm-hosting-and-serving-patterns",
+    "route": "/docs/mlops/llm-hosting-and-serving-patterns",
+    "title": "LLM Hosting and Serving Patterns",
+    "summary": "Weights + KV sizing for an 8B model (6/21/57 full 8K sequences on 24/40/80 GB), cost per million tokens vs utilization ($0.28 at 100%, $2.78 at 10%), 20 LoRA adapters in 15.6 vs 299 GiB, and prefix-aware routing lifting cache hits from 24% to 99.8%.",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-production-reliability",
+    "route": "/docs/mlops/production-reliability",
+    "title": "Production Reliability",
+    "summary": "Availability arithmetic (43, 345 and 131 min down a month), timeouts and jittered retries against a server that hangs 18% of calls (96% / 82% / 100% success), and a circuit breaker cutting 600 dependency calls to 305 and 150 s of wasted waiting to 5 s.",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-federated-learning",
+    "route": "/docs/mlops/federated-learning",
+    "title": "Federated Learning",
+    "summary": "Real FedAvg on 5 non-IID clients (E=1 reaches the pooled MSE 0.238 in 30 rounds, E=5 is at 0.282 after 5, E=100 stalls at 0.305 from client drift) and secure aggregation where masked updates of +-90 still sum to exactly 0.98.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-legal-licensing-and-governance",
+    "route": "/docs/mlops/legal-licensing-and-governance",
+    "title": "Legal, Licensing and Governance",
+    "summary": "A CI licence gate where lineage drops approvals from 4 of 6 models to 2, SISA erasure cost (1,000k records retrained with 1 shard vs 15.6k with 64), and a hash-chained audit log that flags an edit at entry 1, or entry 2 if the attacker rehashes.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-hardware-acceleration-and-kernels",
+    "route": "/docs/inference-engineering/hardware-acceleration-and-kernels",
+    "title": "Hardware Acceleration and Kernels",
+    "summary": "Online softmax over SRAM tiles reproducing the page's example (d = 1.3833 then 1.6871, error 1e-16), HBM traffic for standard vs tiled attention (646 vs 27.5 us per head at 16K), and launch overhead (eager 241 us at 65% busy, CUDA graph 162 us).",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-disaggregation-prefix-caching-and-production",
+    "route": "/docs/inference-engineering/disaggregation-prefix-caching-and-production",
+    "title": "Disaggregation and Prefix Caching",
+    "summary": "Colocated decode stalls (TPOT p99 663 ms, worst 1,306 ms) vs disaggregated (20 ms, plus 21 ms of KV transfer per 8K prompt), and a real radix tree that reuses 3,003 of 3,063 tokens on turn 2 (TTFT 247 to 6 ms).",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-edge-and-tinyml-architecture",
+    "route": "/docs/inference-engineering/edge-and-tinyml-architecture",
+    "title": "Edge and TinyML Architecture",
+    "summary": "A lifetime-based arena planner packing the page's classifier from 85 KB to 48 KB, depthwise-separable savings computed per channel count (4.2x, 7.0x, 8.8x, never 9x), and INT8 quantization of 1,000 weights at 0.76% RMS error.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-language-fundamentals-and-oop",
+    "route": "/docs/python-engineering/language-fundamentals-and-oop",
+    "title": "Python Language Fundamentals and OOP",
+    "summary": "List vs generator pipelines run with real generators (200,000 vs 1 object held for 100k examples), Python's C3 MRO computed for a mixin diamond, and a memoizing decorator cutting fib(25) from 242,785 calls to 26.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-concurrency-memory-and-performance",
+    "route": "/docs/python-engineering/concurrency-memory-and-performance",
+    "title": "Python Concurrency, Memory and Performance",
+    "summary": "A GIL scheduler for 8 tasks (I/O-bound: 1,680 ms sequential vs 245 ms async/threads; CPU-bound: threads stay at 1,600 ms, 4 processes 440 ms), CPython refcounting plus the cycle detector on a model/optimizer cycle, and a loop-vs-vectorized cost model.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-packaging-testing-and-tooling",
+    "route": "/docs/python-engineering/packaging-testing-and-tooling",
+    "title": "Python Packaging, Testing and Tooling",
+    "summary": "A specifier resolver intersecting numpy requirements (picks 2.0.2, or fails on a real conflict), pytest fixture scopes over 8 parametrized items (16.4 s function, 6.4 s module, 2.4 s session), and logging levels filtering 9 records to 9/5/2/1.",
+    "minutes": 9
+  }
+]
