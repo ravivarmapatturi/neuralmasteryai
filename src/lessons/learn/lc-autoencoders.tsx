@@ -1,0 +1,105 @@
+import type { CSSProperties } from 'react';
+import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
+import { AE_TEST_MSE, ANOM, AnomMovie, PCA_TEST_MSE, ReconMovie, VAE_CASES, VaeMovie, klGauss } from '../three/learn/AutoencoderScenes';
+
+const def = (color: string) => ({ '--def': color }) as CSSProperties;
+
+const STEPS: LessonStep[] = [
+  {
+    title: 'Encoder, bottleneck, decoder',
+    body: (
+      <>
+        <p>An <b>encoder</b> f maps the input to a small <b>latent code</b> z = f(x); a <b>decoder</b> g maps it back. Both are trained together to reconstruct the input:</p>
+        <Tex block>{String.raw`\mathcal L = \lVert \mathbf x - g(f(\mathbf x)) \rVert^2`}</Tex>
+        <p>No labels: the input is its own target (self-supervised). The <b>bottleneck</b> is essential: if z were as large as x, the networks could learn the identity and learn nothing. A narrow code forces them to keep only what matters.</p>
+        <p>The stage squeezes 2-D points through a single number and back.</p>
+      </>
+    ),
+    stage: <ReconMovie />,
+    takeaway: 'Compress, then reconstruct; the bottleneck forces useful structure.',
+  },
+  {
+    title: 'Autoencoders versus PCA',
+    body: (
+      <>
+        <p>A linear autoencoder with squared error learns the same subspace as PCA. The difference comes from nonlinearity: a curved data set cannot be described by a position along a straight line.</p>
+        <p>{`On the stage, 160 points lie on an arc. PCA with one component (closed form) projects every point onto a line: held-out MSE ${PCA_TEST_MSE.toFixed(4)}. A 2-16-1-16-2 tanh autoencoder, trained here with 2,500 Adam steps, follows the arc: ${AE_TEST_MSE.toFixed(4)}, about ${Math.round(PCA_TEST_MSE / AE_TEST_MSE)}× lower.`}</p>
+        <p>The Learn page sees the same effect on real digits (2-number code: PCA 0.0526, autoencoder 0.0409). PCA still wins on simplicity: no training, ordered orthogonal components, no overfitting.</p>
+      </>
+    ),
+    stage: <ReconMovie />,
+    takeaway: 'Nonlinear codes follow curved data; PCA can only use flat subspaces.',
+  },
+  {
+    title: 'Variants that avoid copying',
+    body: (
+      <>
+        <ul className="lsn-defs">
+          <li style={def('#2563eb')}><b>Denoising</b>Corrupt the input, reconstruct the clean original: copying no longer works.</li>
+          <li style={def('#16a34a')}><b>Sparse</b>A wide code with an L1 penalty so few units fire; used today to find interpretable features inside LLMs.</li>
+          <li style={def('#dc2626')}><b>Masked (MAE)</b>Hide 75% of an image's patches and reconstruct them with a ViT: BERT's idea for images.</li>
+        </ul>
+      </>
+    ),
+    stage: <ReconMovie />,
+    takeaway: 'Noise, sparsity or masking can replace a narrow bottleneck.',
+  },
+  {
+    title: 'Reconstruction error as an anomaly score',
+    body: (
+      <>
+        <p>An autoencoder only learns to rebuild things like its training data. Anything else comes back wrong, so reconstruction error flags anomalies: fraud, defects, sensor faults.</p>
+        <p>{`On the stage, new points on the arc reconstruct with mean error ${ANOM.normal.toFixed(4)}; random points in the same box give ${ANOM.noise.toFixed(4)}, about ${Math.round(ANOM.noise / ANOM.normal)}× larger. (On digits vs noise images the Learn page measured 0.018 vs 0.23.)`}</p>
+        <p>The weakness of a plain autoencoder shows up when you try to generate: its codes sit wherever training put them, so random codes decode to garbage.</p>
+      </>
+    ),
+    stage: <AnomMovie />,
+    takeaway: 'High reconstruction error = not like the training data.',
+  },
+  {
+    title: 'The variational autoencoder',
+    body: (
+      <>
+        <p>A VAE's encoder outputs a Gaussian (μ, σ) per input, and the loss pulls it towards the prior N(0, I):</p>
+        <Tex block>{String.raw`\mathcal L = \mathbb E_{q}\lVert \mathbf x - g(\mathbf z)\rVert^2 + \beta\,\tfrac12\sum_j\left(\mu_j^2+\sigma_j^2-1-\log\sigma_j^2\right)`}</Tex>
+        <p>{`The KL term for one dimension: μ = ${VAE_CASES[0].mu}, σ = ${VAE_CASES[0].sigma} costs ${klGauss(VAE_CASES[0].mu, VAE_CASES[0].sigma).toFixed(3)}; μ = 1, σ = 0.5 costs ${klGauss(1, 0.5).toFixed(3)}; the prior itself costs 0. Reconstruction wants precise, distinct codes; KL wants them all to look like N(0, 1). The compromise is a code space you can sample.`}</p>
+        <p><b>Reparameterization</b>: z = μ + σ·ε with ε ~ N(0, I) moves the randomness outside the network, so gradients reach μ and σ.</p>
+      </>
+    ),
+    stage: <VaeMovie />,
+    takeaway: 'VAE = probabilistic encoder + KL to N(0, I) + reparameterization trick.',
+  },
+  {
+    title: 'Discrete codes and latent generators',
+    body: (
+      <>
+        <p>VAE samples are blurry: squared error means Gaussian pixel noise, so uncertainty becomes an average image. Two descendants fixed that:</p>
+        <ol className="lsn-steps">
+          <li><b>VQ-VAE</b> snaps each code to the nearest of K codebook vectors (straight-through gradients). Images and audio become token sequences a transformer can model; neural codecs like EnCodec use residual quantization.</li>
+          <li><b>Latent diffusion</b> (Stable Diffusion) trains an autoencoder that shrinks a 512×512×3 image to 64×64×4, then runs diffusion in that small space, ~48× fewer numbers.</li>
+        </ol>
+      </>
+    ),
+    stage: <VaeMovie />,
+    takeaway: 'Autoencoders now supply the compact space other generators work in.',
+  },
+  {
+    title: 'Interview check',
+    body: (
+      <>
+        <dl className="lsn-qa"><dt>Why does an autoencoder need a bottleneck (or another constraint)?</dt><dd>Otherwise it can learn the identity map and reconstruct perfectly while learning no structure.</dd></dl>
+        <dl className="lsn-qa"><dt>How does a linear autoencoder relate to PCA?</dt><dd>With squared error it spans the same principal subspace; nonlinear autoencoders can follow curved manifolds.</dd></dl>
+        <dl className="lsn-qa"><dt>Why can't you sample a plain autoencoder?</dt><dd>Nothing arranges its codes; random codes fall where no training data mapped and decode to nonsense.</dd></dl>
+        <dl className="lsn-qa"><dt>What is the reparameterization trick?</dt><dd>Write z = μ + σ·ε with ε independent noise, so sampling becomes differentiable in μ and σ.</dd></dl>
+        <dl className="lsn-qa"><dt>Why VQ-VAE?</dt><dd>Discrete codebook tokens let autoregressive transformers model images and audio like text.</dd></dl>
+      </>
+    ),
+    stage: <AnomMovie />,
+    takeaway: 'Compress, detect anomalies, sample (VAE), tokenise (VQ-VAE).',
+  },
+];
+
+export default function AutoencodersLesson({ next }: { next?: { href?: string; label: string } }) {
+  return <LessonShell steps={STEPS} next={next} />;
+}

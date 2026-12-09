@@ -1,0 +1,86 @@
+[
+  {
+    "slug": "lc-activation-functions",
+    "route": "/docs/deep-learning/activation-functions",
+    "title": "Activation Functions",
+    "summary": "Values and slopes of six activations computed live, a gradient vanishing to 3e-8 through 12 sigmoid layers, dying ReLU on a real layer, and naive vs stable softmax.",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-loss-functions",
+    "route": "/docs/deep-learning/loss-functions",
+    "title": "Loss Functions",
+    "summary": "Gradient descent fits one constant under MSE, MAE, Huber and quantile loss (26.66, 12.04, 12.50, 100.0), cross-entropy vs squared-error gradients at logit -6, and focal loss down-weighting.",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-optimizers",
+    "route": "/docs/deep-learning/optimizers",
+    "title": "Optimizers",
+    "summary": "SGD, momentum and Adam raced on a real ravine (481/134/310 steps at k=100; only Adam converges at k=10,000), Adam bias correction step by step, and Adam+L2 vs AdamW decay.",
+    "minutes": 13
+  },
+  {
+    "slug": "lc-initialization-regularization-scheduling",
+    "route": "/docs/deep-learning/initialization-regularization-scheduling",
+    "title": "Initialization, Regularization and Schedules",
+    "summary": "Activation spread through 50 seeded layers under small, Xavier and He init, dropout rescaling over 10,000 masks, and noisy SGD settling under constant, cosine and warmup-stable-decay schedules.",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-cnns",
+    "route": "/docs/deep-learning/cnns",
+    "title": "Convolutional Neural Networks",
+    "summary": "A Sobel kernel slides over a 6x6 image (matching PyTorch output), equivariance checked by shifting the input, receptive fields 3/5/7/9 vs 3/7/11/15 with stride 2, and 1,792 conv weights vs 483 billion dense.",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-autoencoders",
+    "route": "/docs/deep-learning/autoencoders",
+    "title": "Autoencoders and VAEs",
+    "summary": "A 2-16-1-16-2 autoencoder trained in the browser beats 1-component PCA on curved data (0.0004 vs 0.088 held-out MSE), flags random points with ~700x larger error, and a VAE reparameterization with closed-form KL.",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-generative-models",
+    "route": "/docs/deep-learning/generative-models",
+    "title": "Generative Models: GANs, Diffusion and Flow Matching",
+    "summary": "The closed-form forward process destroys a ring of points; the ideal noise and velocity predictors carry 400 noise points back (DDPM 200 steps and flow 20 steps: 100% on the ring; flow 2 steps: 10%).",
+    "minutes": 13
+  },
+  {
+    "slug": "lc-advanced-architectures",
+    "route": "/docs/deep-learning/advanced-architectures",
+    "title": "Beyond Grids and Labels: GNNs and More",
+    "summary": "A two-layer GCN trained in the browser on the karate club with two labelled nodes (97% of the rest correct, 53% with the edges removed), and over-smoothing measured down to 0.029 after 32 layers.",
+    "minutes": 11
+  },
+  {
+    "slug": "lc-linear-attention-and-state-space-models",
+    "route": "/docs/deep-learning/linear-attention-and-state-space-models",
+    "title": "Linear Attention and State-Space Models",
+    "summary": "The associativity trick checked numerically, a fixed 8x8 state as key-value memory (additive vs delta rule), and fixed vs selective SSM recurrences remembering one token through noise (0.013 vs 1.000).",
+    "minutes": 12
+  },
+  {
+    "slug": "lc-continual-learning",
+    "route": "/docs/deep-learning/continual-learning",
+    "title": "Continual Learning",
+    "summary": "Two tasks in a 2-parameter world with real gradient descent: naive training sends task A loss from 0.001 to 5.24, EWC lands exactly on the joint optimum (0.159 / 0.426), replay picks another trade-off.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-recurrent-looped-transformers",
+    "route": "/docs/deep-learning/recurrent-looped-transformers",
+    "title": "From RNNs to Recurrent Looped Transformers",
+    "summary": "Gradient fading through a 50-step tanh RNN (7e-11 at w=0.9), one shared block looped 4/8/11 times to reach 6/11/14 graph nodes, and counted structural depth per token for Transformer, looped and RLT designs.",
+    "minutes": 10
+  },
+  {
+    "slug": "lc-nn-layers-reference",
+    "route": "/docs/deep-learning/nn-layers-reference",
+    "title": "Neural Network Layers",
+    "summary": "Parameter counts for ten layers computed from their formulas (all match PyTorch), BatchNorm vs LayerNorm on the same tensor, and one attention head with and without a causal mask.",
+    "minutes": 10
+  }
+]

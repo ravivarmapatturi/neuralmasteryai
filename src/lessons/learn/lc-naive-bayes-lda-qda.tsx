@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { GenMovie, ParamMovie } from '../three/learn/GenerativeScenes';
+import { GenMovie, ParamMovie } from '../three/learn/NaiveBayesScenes';
 import { genParams, GENS } from '../three/learn/ml1Math';
 import { pc } from '../three/learn/ml1Plot';
 

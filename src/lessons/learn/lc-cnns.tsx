@@ -1,0 +1,110 @@
+import type { CSSProperties } from 'react';
+import LessonShell, { type LessonStep } from '../LessonShell';
+import Tex from '../Tex';
+import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, RfMovie, sepRatio } from '../three/learn/CnnScenes';
+
+const def = (color: string) => ({ '--def': color }) as CSSProperties;
+const n = (v: number) => v.toLocaleString('en-US');
+
+const STEPS: LessonStep[] = [
+  {
+    title: 'Two facts about images',
+    body: (
+      <>
+        <p>A fully connected layer from a 224×224×3 image to a 224×224×64 map needs {n(DENSE)} weights. It also ignores two facts about images:</p>
+        <ul className="lsn-defs">
+          <li style={def('#2563eb')}><b>Locality</b>A pixel is mostly related to its neighbours; edges and textures are small.</li>
+          <li style={def('#dc2626')}><b>Translation</b>An edge is an edge wherever it appears, so the same detector should work everywhere.</li>
+        </ul>
+        <p>A convolution builds both in: a small window, and the same weights at every position.</p>
+      </>
+    ),
+    stage: <CostMovie />,
+    takeaway: 'Local windows + shared weights = convolution.',
+  },
+  {
+    title: 'The convolution operation',
+    body: (
+      <>
+        <p>A k×k kernel slides over the image; each output is a weighted sum of one window:</p>
+        <Tex block>{String.raw`Y_{i,j} = \sum_{u=0}^{k-1}\sum_{v=0}^{k-1} K_{u,v}\,X_{i+u,\,j+v} + b`}</Tex>
+        <p>The stage runs a Sobel-x kernel over a 6×6 image whose right half is bright, with padding 1. The feature map is 0 over flat regions and 3 or 4 in the two columns where dark turns bright: an edge detector. A CNN learns its kernels by gradient descent instead of hand-designing them.</p>
+        <Tex block>{String.raw`n_\text{out} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1`}</Tex>
+        <p>3×3 with p = 1, s = 1 keeps the size; stride 2 halves it.</p>
+      </>
+    ),
+    stage: <ConvMovie />,
+    takeaway: 'Feature map = how strongly the kernel\'s pattern appears at each position.',
+  },
+  {
+    title: 'Channels and parameter count',
+    body: (
+      <>
+        <p>Each output channel has a filter of shape k×k×C<sub>in</sub> that reads all input channels:</p>
+        <Tex block>{String.raw`\text{params} = k\cdot k\cdot C_\text{in}\cdot C_\text{out} + C_\text{out}`}</Tex>
+        <p>{`64 filters of 3×3×3 cost ${n(CONV)} parameters against ${n(DENSE)} for the dense layer, and the count does not depend on image size. Compute does: H·W·k²·C_in·C_out multiply-adds, so early high-resolution layers hold most of the compute and late layers most of the parameters.`}</p>
+      </>
+    ),
+    stage: <CostMovie />,
+    takeaway: `3×3 conv 3→64: ${CONV.toLocaleString('en-US')} parameters, independent of image size.`,
+  },
+  {
+    title: 'Pooling and the receptive field',
+    body: (
+      <>
+        <p>A 3×3 filter sees only 3×3 pixels. Stack layers and each unit sees more:</p>
+        <Tex block>{String.raw`r = 1 + L\,(k-1)`}</Tex>
+        <p>{`Four 3×3 layers see ${RF_PLAIN.join(', ')} pixels. Put a stride-2 step first and every later layer's growth counts double: ${RF_STRIDE.join(', ')}. Max pooling (2×2, stride 2) also halves the map with no parameters.`}</p>
+        <p>That is the CNN hierarchy: edges, then textures, then parts, then objects. Modern nets end with <b>global average pooling</b> before the classifier.</p>
+      </>
+    ),
+    stage: <RfMovie />,
+    takeaway: 'Depth and downsampling grow the receptive field; that builds the feature hierarchy.',
+  },
+  {
+    title: 'Equivariance and invariance',
+    body: (
+      <>
+        <p>Convolution is <b>translation-equivariant</b>: shift the input and the feature map shifts the same way. On the stage, moving the edge one pixel right moves the response one column right (maximum difference {EQUIV_MAXDIFF}). Pooling, especially global pooling, makes the final answer approximately <b>invariant</b>.</p>
+        <p>The Learn page measured what that buys on 8×8 digits: shift the test digits 2 pixels and an MLP drops from 97.2% to 16.5%; a CNN of similar size goes from 98.5% to 95.4%.</p>
+      </>
+    ),
+    stage: <ConvMovie />,
+    takeaway: 'conv(shift(x)) = shift(conv(x)); pooling turns that into invariance.',
+  },
+  {
+    title: 'Lineage and cheap convolutions',
+    body: (
+      <>
+        <ol className="lsn-steps">
+          <li><b>LeNet-5</b> (1998): conv-pool stages, then dense layers.</li>
+          <li><b>AlexNet</b> (2012): ReLU, dropout, GPUs; ImageNet top-5 error ~26% → ~15%.</li>
+          <li><b>VGG</b>: only 3×3 convs; two 3×3 see 5×5 with 18 weights instead of 25.</li>
+          <li><b>Inception</b>, then <b>ResNet</b>: <Tex>{'y = x + F(x)'}</Tex> made 100+ layers trainable.</li>
+          <li><b>MobileNet</b>, <b>EfficientNet</b>, <b>ConvNeXt</b>: cheap, scaled, modernised.</li>
+        </ol>
+        <p>{`A depthwise separable conv splits spatial filtering (k²·C_in) from channel mixing (C_in·C_out). Cost ratio 1/C_out + 1/k² = ${sepRatio(3, 256).toFixed(3)} for k = 3, C_out = 256: almost 9× cheaper.`}</p>
+      </>
+    ),
+    stage: <CostMovie />,
+    takeaway: 'ResNet skips made depth trainable; separable convs made CNNs run on phones.',
+  },
+  {
+    title: 'Interview check',
+    body: (
+      <>
+        <dl className="lsn-qa"><dt>Parameters of a 3×3 conv from 64 to 128 channels?</dt><dd>3·3·64·128 + 128 = 73,856, independent of image size.</dd></dl>
+        <dl className="lsn-qa"><dt>Output size of 32×32 input, k = 5, p = 0, s = 1?</dt><dd>⌊(32 − 5)/1⌋ + 1 = 28.</dd></dl>
+        <dl className="lsn-qa"><dt>Receptive field of three stacked 3×3 layers?</dt><dd>1 + 3·2 = 7 pixels, with fewer weights and more nonlinearity than one 7×7.</dd></dl>
+        <dl className="lsn-qa"><dt>Equivariance vs invariance?</dt><dd>Equivariant: output shifts with input (convolution). Invariant: output unchanged (after global pooling).</dd></dl>
+        <dl className="lsn-qa"><dt>Why depthwise separable convolutions?</dt><dd>They factor spatial and channel mixing; cost ratio 1/C_out + 1/k², about 9× cheaper for 3×3.</dd></dl>
+      </>
+    ),
+    stage: <RfMovie />,
+    takeaway: 'Locality, weight sharing, hierarchy: the CNN bias for images.',
+  },
+];
+
+export default function CnnsLesson({ next }: { next?: { href?: string; label: string } }) {
+  return <LessonShell steps={STEPS} next={next} />;
+}
