@@ -4,9 +4,8 @@ import { interviewQuestionRoutes } from './interview-routes.mjs';
 // sitemap.xml into dist/ at build time. Kept as a plain filesystem walk
 // rather than importing contentTree.ts directly, since that module relies
 // on Vite's import.meta.glob and isn't runnable under plain Node.
-import { writeFileSync, statSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, writeFileSync, statSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve, relative, join } from 'node:path';
-import { studyRoutes } from './study-routes.mjs';
 
 const SITE_URL = 'https://neuralmasteryai.com';
 const docsDir = resolve(import.meta.dirname, '..', 'src', 'content', 'docs');
@@ -28,6 +27,8 @@ function walk(dir) {
 const practiceSlugs = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'practiceSlugs.generated.json'), 'utf8'));
 const lessonSlugs = readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonsCatalog.ts'), 'utf8').split(/(?=slug: ')/).filter((b) => b.includes('load:')).map((b) => b.match(/^slug: '([a-z0-9-]+)'/)[1]).concat(JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonsManifest.generated.json'), 'utf8')).map((m) => m.slug));
 const playgroundSlugs = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'playgroundCatalog.json'), 'utf8')).tools.map((tool) => tool.slug);
+const llmLessonSlugs = [...readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'llmCurriculum.ts'), 'utf8').matchAll(/slug: '(llm-[a-z0-9-]+)'/g)]
+  .map((m) => m[1]).filter((slug) => existsSync(resolve(import.meta.dirname, '..', 'src', 'lessons', 'llm', `${slug}.tsx`)));
 const trackSlugs = [...readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'practiceCatalog.ts'), 'utf8').matchAll(/^    slug: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
 const glossarySlugs = [...readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'glossary.ts'), 'utf8').matchAll(/^  t\('([a-z0-9-]+)'/gm)].map((m) => m[1]);
 
@@ -40,14 +41,14 @@ const urls = [
   { loc: `${SITE_URL}/`, lastmod: null },
   { loc: `${SITE_URL}/learn`, lastmod: null },
   { loc: `${SITE_URL}/focus`, lastmod: null },
-  { loc: `${SITE_URL}/labs`, lastmod: null },
   { loc: `${SITE_URL}/playground`, lastmod: null },
   ...playgroundSlugs.map((slug) => ({ loc: `${SITE_URL}/playground/${slug}`, lastmod: null })),
   { loc: `${SITE_URL}/lessons`, lastmod: null },
   ...JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'lessonCategories.generated.json'), 'utf8')).map((c) => ({ loc: `${SITE_URL}/lessons/topic/${c.id}`, lastmod: null })),
   ...lessonSlugs.map((slug) => ({ loc: `${SITE_URL}/lessons/${slug}`, lastmod: null })),
-  { loc: `${SITE_URL}/atlas`, lastmod: null },
-  ...studyRoutes().map((route) => ({ loc: `${SITE_URL}${route}`, lastmod: null })),
+  // LLMs & Agents lessons are loaded by file glob, not listed in lessonsCatalog.ts
+  ...llmLessonSlugs.map((slug) => ({ loc: `${SITE_URL}/lessons/${slug}`, lastmod: null })),
+  { loc: `${SITE_URL}/credits`, lastmod: null },
   { loc: `${SITE_URL}/interview/topics`, lastmod: null },
   ...JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'src', 'data', 'interviewTopics.generated.json'), 'utf8')).map((t) => ({ loc: `${SITE_URL}/interview/topics/${t.slug}`, lastmod: null })),
   { loc: `${SITE_URL}/glossary`, lastmod: null },

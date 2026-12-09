@@ -1342,14 +1342,24 @@ export default function SimpleInterviewPage() {
             {step !== 'answer' && (
               <>
                 <div className="si-question-row">
-                  <h2 className="si-question-title">
+                  <h1 className="si-question-title">
                     <SpokenText text={question.title} audio={spoken?.name === `${questionId}_q` && reading ? spoken.audio : null} />
                     {question.problemId && hasAward(events, `/interview#${question.id}`, 'interview') && (
                       <span className="si-solved-badge"><span className="si-tick">✓</span> Solved in editor</span>
                     )}
-                  </h2>
+                  </h1>
                 </div>
                 <LearnLinks questionId={question.id} topicQuestionIds={topic.questions.map(q => q.id)} />
+                {step === 'asking' && (
+                  // Collapsed so learners try first; the full answer is still in the page for search engines.
+                  <details className="si-peek">
+                    <summary>Stuck? Show the model answer</summary>
+                    <p>{question.answer}</p>
+                    {question.keyPoints && question.keyPoints.length > 0 && (
+                      <ul>{question.keyPoints.map((k) => <li key={k}>{k}</li>)}</ul>
+                    )}
+                  </details>
+                )}
                 {question.options && (
                   <ol className="si-options" type="A">
                     {question.options.map((o) => (
