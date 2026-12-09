@@ -3,6 +3,7 @@ import { createElement, lazy, type ComponentType, type LazyExoticComponent } fro
 import manifest from './lessonsManifest.generated.json';
 import type { LessonData } from '../lessons/generic/types';
 import { LLM_CURRICULUM } from './llmCurriculum';
+import { LEARN_COMPANIONS } from './learnCompanions';
 
 export interface LessonProps { next?: { href?: string; label: string } }
 
@@ -299,6 +300,16 @@ export const LESSON_TRACKS: LessonTrack[] = [
     if (rest.length) modules.push({ id: 'llm-more', number: '11', title: 'More Agent Topics', summary: 'Further agent lessons.', lessons: rest });
     llm.modules = modules;
   }
+}
+
+/* ---------- Learn-page companions (src/data/learnCompanions.ts, files in src/lessons/learn) ---------- */
+{
+  const FILES = import.meta.glob('../lessons/learn/*.tsx') as Record<string, () => Promise<{ default: ComponentType<LessonProps> }>>;
+  const lessons = LEARN_COMPANIONS.flatMap((c) => {
+    const file = FILES[`../lessons/learn/${c.slug}.tsx`];
+    return file ? [{ slug: c.slug, title: c.title, summary: c.summary, minutes: c.minutes, load: file }] : [];
+  });
+  if (lessons.length) LESSON_TRACKS.push({ id: 'learn-companions', title: 'Learn Companions', modules: [{ id: 'learn-companions-all', number: '01', title: 'Lessons for Learn pages', summary: 'A 3D lesson for each Learn page.', lessons }] });
 }
 
 /* ---------- data-driven lessons (src/lessons/data/*.json, see scripts/build-lessons-manifest.mjs) ---------- */

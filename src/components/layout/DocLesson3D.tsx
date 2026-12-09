@@ -5,13 +5,17 @@
  */
 import { Suspense, useState } from 'react';
 import pairs from '../../data/docLessonPairs.generated.json';
+import { LEARN_COMPANIONS } from '../../data/learnCompanions';
 import { getLazyLesson, getLesson } from '../../data/lessonsCatalog';
 import { LessonIcon } from '../../lessons/topics/lessonIcons';
 
 const PAIRS = pairs as Record<string, string[]>;
 
 export default function DocLesson3D({ route }: { route: string }) {
-  const slugs = (PAIRS[route.replace(/\/$/, '')] ?? []).filter((s) => getLesson(s)?.load);
+  const r = route.replace(/\/$/, '');
+  // A companion written for this page leads; matched lessons follow.
+  const own = LEARN_COMPANIONS.filter((c) => c.route === r).map((c) => c.slug);
+  const slugs = [...own, ...(PAIRS[r] ?? []).filter((s) => !own.includes(s))].filter((s) => getLesson(s)?.load);
   const fromUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lesson') : null;
   const [slug, setSlug] = useState(() => (fromUrl && slugs.includes(fromUrl) ? fromUrl : slugs[0]));
   const Lesson = slug ? getLazyLesson(slug) : undefined;
