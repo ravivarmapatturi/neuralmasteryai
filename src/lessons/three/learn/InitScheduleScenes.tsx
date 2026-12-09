@@ -40,10 +40,10 @@ function SpreadScene({ act }: { act: 'tanh' | 'relu' }) {
       {data.map(({ i, s }, j) => (
         <group key={i}>
           <Curve f={FS} fn={(x) => Math.log10(Math.max(1e-300, s[Math.min(49, Math.max(0, Math.round(x) - 1))]))} from={1} to={50} samples={49} color={INIT_COL[i]} draw={seg(t, 0.4, 2.6)} width={3.5} />
-          <Label position={[2.0, 2.1 - j * 0.32, 0]} size={0.15} color={INIT_COL[i]} anchorX="left">{`${INIT_LABEL[i]}: ${s[49].toExponential(2)}`}</Label>
+          <Label position={[2.0, 1.75 - j * 0.32, 0]} size={0.15} color={INIT_COL[i]} anchorX="left">{`${INIT_LABEL[i]}: ${s[49].toExponential(2)}`}</Label>
         </group>
       ))}
-      <Label position={[2.0, 2.45, 0]} size={0.14} color="#334155" anchorX="left">{`${act === 'tanh' ? 'tanh' : 'ReLU'}: std after 50 layers`}</Label>
+      <Label position={[2.0, 2.1, 0]} size={0.14} color="#334155" anchorX="left">{`${act === 'tanh' ? 'tanh' : 'ReLU'}: std after 50 layers`}</Label>
     </group>
   );
 }
