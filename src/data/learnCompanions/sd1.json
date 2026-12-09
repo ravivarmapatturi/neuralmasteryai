@@ -1,0 +1,93 @@
+[
+  {
+    "slug": "lc-foundations",
+    "route": "/docs/software-system-design/foundations",
+    "title": "System design foundations in motion",
+    "summary": "Fan-out turns a 1% slow call into 63% of requests, a 2% failure rate burns a 99.9% budget 20x, and 14 instances survive a zone loss.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-design-approach",
+    "route": "/docs/software-system-design/design-approach",
+    "title": "Tracing one user action",
+    "summary": "Check a 60 s revocation promise second by second against a 300 s cache, then close the refill race with versions.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-capacity-estimation",
+    "route": "/docs/software-system-design/capacity-estimation",
+    "title": "Back-of-envelope, computed",
+    "summary": "1,157 req/s average, 547.5 GB for three copies, 14 instances for a zone loss, 480 vs 4,800 in flight by Little's law, 180,000-job backlog.",
+    "minutes": 9
+  },
+  {
+    "slug": "lc-scaling",
+    "route": "/docs/software-system-design/scaling",
+    "title": "Scaling and traffic control",
+    "summary": "A shared store caps throughput at 2,000/s, L4 balancing leaves 101 vs 2 req/s, and a token bucket admits 5 where a fixed window admits 10.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-stateless-services",
+    "route": "/docs/software-system-design/stateless-services",
+    "title": "Where state really lives",
+    "summary": "A session in instance memory logs the user out on another replica; a blind write loses an update that a version check rejects.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-autoscaling",
+    "route": "/docs/software-system-design/autoscaling",
+    "title": "Autoscaling against startup delay",
+    "summary": "Run an HPA-style controller every 15 s: 9 replicas ready at 120 s with 60 s startup vs 25 s with 10 s; backlog 180,000 vs 60,000.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-consistent-hashing",
+    "route": "/docs/software-system-design/consistent-hashing",
+    "title": "Consistent hashing on a real ring",
+    "summary": "Adding D at 35 moves only key 30; on 3,000 hashed keys modulo moves 76.3% vs 21.0% for a 50-vnode ring.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-rate-limiter",
+    "route": "/docs/software-system-design/rate-limiter",
+    "title": "A distributed rate limiter",
+    "summary": "Ten gateways with local buckets admit 60 of 100 requests; one owner per key admits 6; fixed windows double at the boundary.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-cap-and-pacelc",
+    "route": "/docs/software-system-design/cap-and-pacelc",
+    "title": "CAP and PACELC, one write at a time",
+    "summary": "Watch a completed write on one side of a partition and a later read on the other, then price synchronous replication at 42 ms vs 2 ms.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-distributed-systems",
+    "route": "/docs/software-system-design/distributed-systems",
+    "title": "Coordination building blocks",
+    "summary": "Majority quorums under splits, saga compensation in reverse, and retry amplification of 81x through four layers.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-distributed-locks",
+    "route": "/docs/software-system-design/distributed-locks",
+    "title": "Leases and fencing tokens",
+    "summary": "A paused lease holder overwrites the new owner's write unless storage checks the fencing token; DEL releases someone else's lock.",
+    "minutes": 8
+  },
+  {
+    "slug": "lc-idempotency",
+    "route": "/docs/software-system-design/idempotency",
+    "title": "Idempotency keys that hold",
+    "summary": "k7, k7, k8, k7 leaves 80 with a durable key check and 60 without; a 5-minute record lets 9 of 40 late retries charge again.",
+    "minutes": 7
+  },
+  {
+    "slug": "lc-delivery-guarantees",
+    "route": "/docs/software-system-design/delivery-guarantees",
+    "title": "Exactly-once effects, tested",
+    "summary": "Crash a consumer between effect and progress: ack-first loses event 7, apply-first runs it twice, one transaction runs it once.",
+    "minutes": 8
+  }
+]
