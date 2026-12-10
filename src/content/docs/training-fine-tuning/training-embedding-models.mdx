@@ -1,0 +1,253 @@
+---
+title: "Training Embedding Models (Contrastive Learning)"
+sidebar_position: 6
+description: "Train dense retrieval embeddings with InfoNCE (MNRL): L2-normalized similarity matrices, in-batch negatives, temperature scaling, and hard-negative mining."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfContrastiveBatchMatrixDiagram from '../../../viz/diagrams/TfContrastiveBatchMatrixDiagram';
+
+# Training Embedding Models (Contrastive Learning)
+
+<ELI5>
+
+Suppose you are organizing a dark warehouse of library cards where every question and every answer gets one arrow pointing somewhere on a sphere. Before organizing, unrelated sentences point almost the same way, so searching by arrow angle hands back nonsense.
+
+Contrastive training puts a batch of matching question–answer pairs on the table together. Each round pulls a question's arrow closer to its own answer and pushes it away from every *other* answer sitting in the same batch—so after a few thousand batches, meanings cluster by who actually answers whom.
+
+</ELI5>
+
+## Why it exists
+
+A raw pretrained encoder such as `bert-base-uncased` was trained to guess masked words, not to make paraphrases sit near each other in vector space. Measured on real sentences in [our BERT chapter](/docs/deep-learning/bert#why-raw-bert-vectors-arent-sentence-embeddings), mean-pooled raw BERT embeddings score a paraphrase at `0.68` cosine similarity and an unrelated question at `0.64`—virtually indistinguishable for semantic search.
+
+[Semantic & Hybrid Search](/docs/search-ranking-recommendations/semantic-and-hybrid-search) shows how bi-encoder vectors power ANN retrieval. This chapter explains how those embedding spaces are trained from scratch or from an encoder backbone using **contrastive learning**, **in-batch negatives**, **temperature scaling**, and **hard negatives**.
+
+## The big picture
+
+Encode $B$ positive pairs $(q_i, a_i)$ independently, $L_2$-normalize every vector onto the unit sphere, compute the $B \times B$ cosine similarity matrix $S_{ij} = q_i \cdot a_j$, scale by temperature $\tau$, and minimize cross-entropy along every row (and symmetrically every column).
+
+<PenFlow
+  title="Contrastive InfoNCE training batch flow"
+  ariaLabel="Four-stage contrastive pipeline from positive pairs through dual encoder L2 normalization, similarity matrix divided by tau, and row-wise InfoNCE loss"
+  rows={[
+    { steps: { title: '1. Sample batch (B pairs)', lines: ['Positive pairs (Q_i, A_i) only'], tone: 'blue' } },
+    { steps: { title: '2. Encode & L2-normalize', lines: ['Unit vectors on hypersphere ||v|| = 1'], tone: 'purple' } },
+    { steps: { title: '3. Compute S = Q A^T / tau', lines: ['Diagonal = positives; off-diagonal = B-1 negatives'], tone: 'orange' } },
+    { steps: { title: '4. Cross-entropy update', lines: ['Pull Q_i toward A_i; push off-diagonals apart'], tone: 'green' } },
+  ]}
+  caption="Every batch of B positive pairs automatically supplies B(B - 1) negative pairs through one fast matrix multiplication."
+/>
+
+<TfContrastiveBatchMatrixDiagram />
+
+<Worksheet
+  title="Trace row 1 of the 4-pair batch across training and temperature"
+  ariaLabel="Worked cosine similarity, softmax probability, and InfoNCE loss for Q1 before training, after 60 steps at tau=0.10, and at tau=1.00"
+  stages={[
+    {
+      tag: 'Cosine matrix S',
+      color: 'yellow',
+      note: 'Q1 ("reset my password?") against A1 (true match) and A2–A4 (in-batch negatives) from the 3D lesson.',
+      grid: {
+        head: ['', 'A1 (true)', 'A2 (neg)', 'A3 (neg)', 'A4 (neg)'],
+        rows: [
+          { label: 'Step 0 cos', cells: ['-0.74', '-0.49', '+0.76', '-0.94'] },
+          { label: 'Step 60 cos', cells: ['+0.77', '-0.94', '+0.33', '-0.98'] },
+        ],
+      },
+    },
+    {
+      tag: 'Softmax & loss',
+      color: 'green',
+      note: 'Effect of temperature tau on Q1 softmax probability p(A1) and row InfoNCE loss -ln p(A1).',
+      grid: {
+        head: ['', 'p(A1)', 'Q1 row loss', 'Batch sym loss'],
+        rows: [
+          { label: 'Step 0 (tau=0.10)', cells: ['0.000', '15.022', '15.184'] },
+          { label: 'Step 60 (tau=0.10)', cells: ['0.988', '0.012', '0.041'] },
+          { label: 'Step 60 (tau=1.00)', cells: ['0.500', '0.693', '0.693'] },
+        ],
+        hide: [[1, 1], [2, 1]],
+      },
+    },
+  ]}
+/>
+
+## In-Batch Negatives and the InfoNCE Objective
+
+You might expect training an embedding model to require collecting millions of explicit `(query, wrong_answer)` labels alongside every correct pair. In fact, <Mark>one matrix multiply gives $B - 1$ free negatives per anchor inside every batch of $B$ positive pairs</Mark>.
+
+Lay $B$ normalized question embeddings $Q \in \mathbb{R}^{B \times d}$ and $B$ normalized answer embeddings $A \in \mathbb{R}^{B \times d}$. The matrix $S = Q A^\top$ holds every pairwise cosine similarity $S_{ij} = \cos(q_i, a_j)$. Diagonal entries $S_{ii}$ are the matching pairs; every off-diagonal cell $S_{ij}$ ($j \neq i$) pairs question $i$ with another row's answer, treating it as a negative.
+
+Row $i$ becomes a $B$-way classification task ("pick answer $i$ out of all $B$ answers in this batch") scored by **InfoNCE** (called **MultipleNegativesRankingLoss** in `sentence-transformers`):
+
+$$
+\mathcal{L}_i = -\log \frac{\exp(S_{ii} / \tau)}{\sum_{j=1}^{B} \exp(S_{ij} / \tau)}
+$$
+
+where:
+- $S_{ij} = \cos(q_i, a_j) \in [-1, 1]$ is the cosine similarity between $L_2$-normalized anchor $i$ and candidate $j$;
+- $\tau > 0$ is the temperature hyperparameter (typically `0.05` to `0.10`) stretching narrow cosine gaps before softmax;
+- $B$ is the mini-batch size supplying $1$ positive and $B - 1$ in-batch negatives per row.
+
+Many dual-encoder models (including CLIP) optimize the **symmetric** loss: average the question-to-answer cross-entropy over rows of $S$ with the answer-to-question cross-entropy over columns of $S$.
+
+<PredictFirst
+  question="Why do contrastive embedding pipelines train with batches of 512 to 4,096 pairs—often using gradient caching tricks to fit them in VRAM—instead of small batches of 16?"
+  options={[
+    'AdamW cannot converge when batch size is below 512',
+    'Larger B puts more in-batch negatives in every softmax denominator, forcing finer separation and giving stronger gradients',
+    'Cosine similarity overflows float16 unless normalized across 512 rows',
+    'Tokenizers pad batches to powers of 512',
+  ]}
+  correctIndex={1}
+  explanation="With B = 16, a random answer rarely looks close to the anchor, so the softmax denominator has only 15 easy negatives and loss saturates early. Raising B to 2,048 packs thousands of distracting passages into the denominator, making accidental confusion likely and giving the encoder sharper gradients."
+/>
+
+## Temperature Scaling and Hard Negatives
+
+Because cosine similarity is trapped in $[-1, 1]$, dividing by $\tau = 1.0$ caps how confident softmax can ever become: even on our trained vectors (`+0.77` vs. `+0.33, -0.94, -0.98`), `tau = 1.0` leaves `p(A1) = 0.500` and stalls row loss at `0.693`. Shrinking $\tau$ to `0.10` magnifies that exact gap to `p(A1) = 0.988` and loss `0.012`—while focusing gradients heavily on the highest-scoring wrong candidates. Setting $\tau$ too tiny (like `0.001`) causes numerical spikes and instability; `0.05`–`0.07` (or a learned clamped $\tau$ in CLIP) is standard.
+
+Late in training, random in-batch negatives become trivial (`cosine < 0`), starving gradients. Mining **hard negatives**—wrong passages with high lexical overlap or high similarity under an earlier retriever, such as `"Forgot username → email link"` for `"reset my password?"`—restores sharp learning signal. Watch out for **false negatives** (a mined "wrong" document that actually answers the query), which teach the encoder to push valid answers away unless filtered by a cross-encoder or margin rule.
+
+<GoDeeper title="Go deeper: alignment and uniformity on the hypersphere">
+Wang & Isola (2020) proved InfoNCE splits cleanly into two geometric forces on the unit sphere: an **alignment** term minimizing squared distance between positive pairs $(q_i, a_i)$, and a **uniformity** term pushing all vectors evenly across the hypersphere so embeddings avoid collapsing into a narrow cone (anisotropy). Both forces are required—alignment alone collapses every sentence to one constant vector!
+</GoDeeper>
+
+## PyTorch Symmetric InfoNCE Implementation
+
+Notice how clean symmetric InfoNCE is in PyTorch once encoders produce `q_emb` and `a_emb`: `F.normalize` projects onto the unit sphere, one matrix multiply produces all $B^2$ logits, and standard `F.cross_entropy` solves every row and column simultaneously:
+
+```python
+import torch
+import torch.nn.functional as F
+
+def symmetric_infonce_loss(q_emb: torch.Tensor, a_emb: torch.Tensor, tau: float = 0.05) -> torch.Tensor:
+    q = F.normalize(q_emb, p=2, dim=-1)   # (B, d)
+    a = F.normalize(a_emb, p=2, dim=-1)   # (B, d)
+    logits = (q @ a.T) / tau              # (B, B), diagonal = positive pairs
+    labels = torch.arange(q.size(0), device=q.device)
+    loss_q2a = F.cross_entropy(logits, labels)
+    loss_a2q = F.cross_entropy(logits.T, labels)
+    return 0.5 * (loss_q2a + loss_a2q)
+```
+
+<NotebookCallout color="amber" title="Scale batch negatives without exploding activation VRAM">
+To train with $B = 4{,}096$ pairs on modest GPUs, **GradCache** splits the batch into micro-batches twice: once without gradients to collect normalized embeddings and compute the $4096 \times 4096$ loss gradients with respect to embeddings, and a second pass re-running micro-batches with gradients to backpropagate into encoder weights.
+</NotebookCallout>
+
+## Worked example
+
+Reproducing the exact 4-pair batch from the 3D lesson (`START = [0.2, 1.9, 3.4, 5.0, 2.6, 4.4, 0.9, 3.0]` radians on the 2D unit circle, $\tau = 0.10$, 60 gradient steps at `lr = 0.02`):
+
+1. **Step 0**: Q1 (`angle = 0.2`) starts pointing away from A1 (`angle = 2.6`), giving row-1 cosines `[-0.737, -0.490, +0.765, -0.942]`, `p(A1) = 3.0e-7`, Q1 row loss `15.022`, and symmetric batch loss `15.184`.
+2. **Step 60 (`tau = 0.10`)**: Gradient descent aligns each pair so row-1 cosines reach `[+0.766, -0.944, +0.326, -0.983]`, `p(A1) = 0.988`, Q1 row loss drops to `0.012`, and symmetric batch loss reaches `0.041`.
+3. **Temperature ablation (`tau = 1.00`)**: On those exact step-60 vectors, raising $\tau$ from `0.10` to `1.00` flattens row-1 probabilities to `[0.500, 0.091, 0.322, 0.087]` and raises Q1 row loss from `0.012` to `0.693`.
+
+## Try it yourself
+
+Run the exact 4-pair InfoNCE gradient descent loop and temperature comparison in NumPy:
+
+<RunnableCode code={`import numpy as np
+
+START = np.array([0.2, 1.9, 3.4, 5.0, 2.6, 4.4, 0.9, 3.0])
+
+def sim_matrix(ang):
+    q = np.stack([np.cos(ang[:4]), np.sin(ang[:4])], axis=1)
+    a = np.stack([np.cos(ang[4:]), np.sin(ang[4:])], axis=1)
+    return q @ a.T
+
+def row_softmax(S, tau):
+    z = S / tau
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+def sym_infonce(ang, tau=0.10):
+    S = sim_matrix(ang)
+    P_q2a = row_softmax(S, tau)
+    P_a2q = row_softmax(S.T, tau)
+    return float(0.5 * (-np.mean(np.log(np.diag(P_q2a))) - np.mean(np.log(np.diag(P_a2q)))))
+
+ang = START.copy()
+S0, P0 = sim_matrix(ang), row_softmax(sim_matrix(ang), 0.10)
+print(f"Step  0 (tau=0.10): Q1 cos={np.round(S0[0], 2)}  p(A1)={P0[0,0]:.3f}  sym_loss={sym_infonce(ang, 0.10):.3f}")
+
+for _ in range(60):
+    g = np.zeros_like(ang)
+    for k in range(8):
+        p, m = ang.copy(), ang.copy()
+        p[k] += 1e-4; m[k] -= 1e-4
+        g[k] = (sym_infonce(p, 0.10) - sym_infonce(m, 0.10)) / 2e-4
+    ang -= 0.02 * g
+
+S60, P60 = sim_matrix(ang), row_softmax(sim_matrix(ang), 0.10)
+P60_warm = row_softmax(S60, 1.00)
+print(f"Step 60 (tau=0.10): Q1 cos={np.round(S60[0], 2)}  p(A1)={P60[0,0]:.3f}  sym_loss={sym_infonce(ang, 0.10):.3f}")
+print(f"Step 60 (tau=1.00): Q1 probs={np.round(P60_warm[0], 3)}  Q1 loss={-np.log(P60_warm[0,0]):.3f}")
+
+# Try it: raise tau in training from 0.10 to 0.50 and watch how much higher the final loss stays after 60 steps.
+`} />
+
+Implement normalized InfoNCE cross-entropy yourself and check the exact assertions:
+
+<RunnableCode
+  code={`import numpy as np
+
+def infonce_q2a(q_vecs, a_vecs, tau=0.10):
+    """L2-normalize q_vecs (B, d) and a_vecs (B, d), compute cosine/tau, return mean row cross-entropy."""
+    # Your implementation here
+    pass
+# Try it: implement L2 normalization, similarity matrix S / tau, stable softmax, and mean -log diag.
+`}
+  tests={`q = np.array([[1.0, 0.0], [0.0, 1.0]])
+a_same = np.array([[2.0, 0.0], [0.0, 3.0]])
+a_opp = np.array([[-1.0, 0.0], [0.0, -1.0]])
+assert abs(infonce_q2a(q, a_same, tau=0.10) - np.log(1 + np.exp(-10.0))) < 1e-5
+assert abs(infonce_q2a(q, a_opp, tau=1.0) - np.log(1 + np.exp(1.0))) < 1e-5`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Forgetting `L2` normalization before dot product | Magnitude growth masquerades as similarity | Normalize embeddings (`p=2, dim=-1`) before computing $S$ |
+| Tiny batch size (`B <= 16`) without hard negatives | Random negatives sit far away and yield weak gradients | Increase $B$ (or use GradCache) and mine hard negatives |
+| Unfiltered mined hard negatives | Top retrieved wrongs often contain true paraphrases | Filter mined negatives using a cross-encoder or score threshold |
+| Leaving $\tau = 1.0$ | Cosine range `[-1, 1]` keeps softmax too flat | Set $\tau \in [0.05, 0.10]$ or clamp a learned logit scale |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You already have a pretrained embedding model and only need domain adaptation | [Fine-tuning Embedding Models for Your Domain](/docs/training-fine-tuning/fine-tuning-embedding-models) |
+| Task needs exact SKUs, error codes, or keyword matching | Hybrid BM25 + dense search via [Semantic & Hybrid Search](/docs/search-ranking-recommendations/semantic-and-hybrid-search) |
+| Predicting fixed categories (sentiment, routing) rather than open similarity | [Fine-tuning BERT for Classification](/docs/training-fine-tuning/fine-tuning-bert-classifiers) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Raw BERT anisotropy | MLM encoders cluster unrelated sentences near similar cosines (`0.64` vs. `0.68`) |
+| InfoNCE / MNRL | Cross-entropy over the batch similarity matrix pulls positives together and pushes others apart |
+| In-batch negatives | One matrix multiply turns $B$ positive pairs into $B - 1$ negatives per anchor |
+| Temperature $\tau$ | Dividing cosines by `0.05`–`0.10` sharpens softmax probabilities; $\tau = 1.0$ flattens gradients |
+| Symmetric loss | Averaging query-to-answer and answer-to-query losses aligns both retrieval directions |
+| Hard negatives | Near-miss wrong answers give strong late-stage signal; filter to remove false negatives |
+| Large batches | More negatives per denominator sharpen boundaries; use GradCache when VRAM is tight |
+
+Next: [Fine-tuning Embedding Models for Your Domain](/docs/training-fine-tuning/fine-tuning-embedding-models) — build domain training pairs, pick the right loss, evaluate held-out retrieval, and re-index your vector store cleanly.
+
+## Sources
+
+- van den Oord, A., Li, Y., & Vinyals, O. (2018). *Representation Learning with Contrastive Predictive Coding* (InfoNCE). arXiv:1807.03748. [https://arxiv.org/abs/1807.03748](https://arxiv.org/abs/1807.03748)
+- Reimers, N., & Gurevych, I. (2019). *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*. EMNLP. [https://arxiv.org/abs/1908.10084](https://arxiv.org/abs/1908.10084)
+- Wang, T., & Isola, P. (2020). *Understanding Contrastive Representation Learning through Alignment and Uniformity on the Hypersphere*. ICML. [https://arxiv.org/abs/2005.10242](https://arxiv.org/abs/2005.10242)
+- Radford, A., et al. (2021). *Learning Transferable Visual Models From Natural Language Supervision* (CLIP). ICML. [https://arxiv.org/abs/2103.00020](https://arxiv.org/abs/2103.00020)
+- Gao, L., et al. (2021). *Scaling Deep Contrastive Learning Batch Size under Memory Limited Setup* (GradCache). Repl4NLP. [https://arxiv.org/abs/2101.06983](https://arxiv.org/abs/2101.06983)

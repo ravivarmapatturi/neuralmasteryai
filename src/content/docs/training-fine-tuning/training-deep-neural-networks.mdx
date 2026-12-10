@@ -1,0 +1,254 @@
+---
+title: "Training Deep Neural Networks"
+sidebar_position: 3
+description: "Assemble a deep training loop: pre-norm residuals, AdamW decoupled decay, gradient norm clipping, bfloat16 mixed precision, and exact static VRAM math."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfTrainingStepMemoryDiagram from '../../../viz/diagrams/TfTrainingStepMemoryDiagram';
+
+# Training Deep Neural Networks
+
+<ELI5>
+
+Suppose fifty people stand in a chain passing a whispered correction backward from the last person to the first. If everyone whispers slightly quieter than they heard, the first person hears silence; if everyone amplifies it slightly, the first person hears deafening noise.
+
+Training a deep neural network runs that exact chain backward on every batch. Normalization keeps every layer's signals steady, residual connections give corrections an express wire straight to early layers, gradient clipping caps sudden shouts, and mixed precision runs fast arithmetic while keeping a sharp master copy of every weight.
+
+</ELI5>
+
+## Why it exists
+
+A two-layer network trains cleanly with basic stochastic gradient descent. Once you stack fifty layers—or a modern Transformer—activations drift, gradients multiply through dozens of Jacobians, and optimizer buffers consume several times more memory than the weights themselves.
+
+[Training Deep Networks](/docs/deep-learning/training-deep-networks) derives the 50-layer Jacobian explosion and vanishing curves, while [Optimizers](/docs/deep-learning/optimizers) derives momentum and Adam. Here we connect every piece into the working modern training loop: pre-norm residual wiring, AdamW decoupled weight decay, gradient clipping, `bfloat16` mixed precision, and exact VRAM accounting.
+
+## The big picture
+
+Every training iteration runs a fixed five-stage contract: compute forward predictions while caching activations, evaluate scalar loss, backpropagate gradients while clipping global spikes, step `AdamW` on the `fp32` master copy, and clear old gradients.
+
+<PenFlow
+  title="Anatomy of one deep training step"
+  ariaLabel="Five-stage PyTorch training loop from bfloat16 forward pass through loss, backward pass with clipping, AdamW step, and zero_grad"
+  rows={[
+    { steps: { title: '1. Forward (bf16)', lines: ['Pre-norm residuals compute logits; cache activations'], tone: 'blue' } },
+    { steps: { title: '2. Loss & backward', lines: ['Chain rule propagates gradients back to layer 1'], tone: 'purple' } },
+    { steps: { title: '3. Clip norm (1.0)', lines: ['Rescale vector if global ||g|| exceeds threshold'], tone: 'orange' } },
+    { steps: { title: '4. AdamW + schedule', lines: ['Update fp32 master weights, moments, and LR'], tone: 'green' } },
+  ]}
+  caption="Every step relies on cached activations for backprop and persistent FP32 optimizer state for stable updates."
+/>
+
+<TfTrainingStepMemoryDiagram />
+
+<Worksheet
+  title="50-layer gradient survival and 100M-param memory ledger"
+  ariaLabel="Measured gradient norms across 50 layers and static VRAM calculation for a 100M-parameter model"
+  stages={[
+    {
+      tag: '50-layer grad norms',
+      color: 'yellow',
+      note: 'Measured L1, L25, and L50 gradient norms across 50 layers (from our 50-layer benchmark).',
+      grid: {
+        head: ['', 'Layer 1', 'Layer 25', 'Layer 50'],
+        rows: [
+          { label: 'Plain Sigmoid', cells: ['0.00e+00', '6.02e-19', '5.25e-01'] },
+          { label: 'Tanh oversized', cells: ['3.06e+04', '1.30e+02', '6.25e-01'] },
+          { label: 'Residual + LN', cells: ['4.80e+00', '4.03e+00', '3.44e+00'] },
+        ],
+      },
+    },
+    {
+      tag: '100M static VRAM',
+      color: 'blue',
+      note: 'Mixed-precision AdamW static state (1 GB = 10^9 bytes; 16 bytes/param total).',
+      grid: {
+        head: ['', 'Bytes / param', '100M total'],
+        rows: [
+          { label: 'bf16 weights', cells: ['2 B', '0.20 GB'] },
+          { label: 'bf16 gradients', cells: ['2 B', '0.20 GB'] },
+          { label: 'fp32 master copy', cells: ['4 B', '0.40 GB'] },
+          { label: 'AdamW m + v', cells: ['8 B', '0.80 GB'] },
+          { label: 'Total static VRAM', cells: ['16 B', '1.60 GB'] },
+        ],
+        hide: [[4, 0], [4, 1]],
+      },
+    },
+  ]}
+/>
+
+## Pre-Norm Residual Highways and Normalization
+
+Without residual shortcuts, backward gradients multiply through $L - 1$ layer Jacobians, shrinking sigmoid gradients to `0.00` by layer 1 or blowing oversized `tanh` gradients up to `3.06e+04`. Writing each block as $y = x + F(\text{Norm}(x))$ injects an identity term $I$ directly into the derivative $\partial y / \partial x = I + \partial F / \partial x$, preserving a clean path back to layer 1 (`3.44` at L50 to `4.80` at L1).
+
+Modern Transformers place `RMSNorm` or `LayerNorm` *before* each attention or feed-forward sublayer (**pre-norm**) rather than after the addition (**post-norm**). Because the identity highway stays untouched by normalization scales, gradients flow smoothly even before learning-rate warmup finishes. Notice also why `LayerNorm` and `RMSNorm` normalize each token independently: unlike `BatchNorm`, they require no batch-running averages and behave identically in `model.train()` and `model.eval()`.
+
+## AdamW, Gradient Clipping, and Static Memory Math
+
+You might think a 100-million-parameter model stored in 2-byte `bfloat16` needs `0.20 GB` of GPU memory to train. In fact, <Mark>AdamW requires 16 bytes per parameter in static state (`1.60 GB` for 100M parameters)</Mark> before a single activation tensor is allocated, because accurate updates need an `fp32` master weight copy (`4 B`) plus two `fp32` exponential moving averages (`m` and `v`, `8 B`) alongside `bf16` weights (`2 B`) and gradients (`2 B`).
+
+At step $t$, AdamW computes bias-corrected moments $\hat{m}_t = m_t / (1 - \beta_1^t)$ and $\hat{v}_t = v_t / (1 - \beta_2^t)$, then decouples weight decay $\lambda$ from the adaptive step:
+
+$$
+\theta_t = \theta_{t-1} - \alpha_t \left( \frac{\hat{m}_t}{\sqrt{\hat{v}_t} + \epsilon} + \lambda \theta_{t-1} \right)
+$$
+
+where:
+- $\theta_t$ is the updated `fp32` master parameter vector at step $t$;
+- $\alpha_t$ is the scheduled learning rate after warmup and decay;
+- $\hat{m}_t, \hat{v}_t$ are the bias-corrected first and second gradient moments;
+- $\epsilon$ is a small constant (typically `1e-8`) preventing division by zero;
+- $\lambda$ is the decoupled weight-decay coefficient applied directly to $\theta_{t-1}$.
+
+Before stepping `AdamW`, **gradient norm clipping** checks the global Euclidean norm $\|g\|_2$ across all parameter gradients and scales the entire gradient vector by `max_norm / ||g||_2` whenever $\|g\|_2 > \text{max\_norm}$ (commonly `1.0`). Clipping preserves the update direction while preventing a rare bad mini-batch from throwing parameters off the loss surface.
+
+<PredictFirst
+  question="A team trains a 100M-parameter Transformer in mixed-precision bfloat16 with AdamW. Ignoring activations, how much static VRAM do weights, gradients, fp32 master weights, and AdamW moments occupy together?"
+  options={[
+    '0.20 GB, because bfloat16 uses 2 bytes per parameter',
+    '0.40 GB, counting 2 bytes for weights plus 2 bytes for gradients',
+    '1.60 GB, because mixed precision still keeps 16 bytes per parameter across bf16 weights/grads and fp32 master/m/v buffers',
+    '3.20 GB, because bfloat16 duplicates every layer twice',
+  ]}
+  correctIndex={2}
+  explanation="Only forward/backward compute uses 2-byte bfloat16 weights and gradients (0.20 + 0.20 = 0.40 GB). AdamW maintains a 4-byte fp32 master copy (0.40 GB) plus two 4-byte fp32 moments m and v (0.80 GB) so tiny updates do not round to zero, totaling 16 bytes per parameter = 1.60 GB."
+/>
+
+<GoDeeper title="Go deeper: why bfloat16 replaces fp16 GradScaler in modern training">
+Standard IEEE `fp16` allocates 5 exponent bits, underflowing to exact zero below $6.10 \times 10^{-5}$ and overflowing past $65{,}504$, requiring dynamic `GradScaler` multiplication to keep small gradients alive. `bfloat16` keeps all 8 exponent bits of `fp32` (range up to $3.39 \times 10^{38}$), letting gradients down to $10^{-38}$ survive natively at reduced 7-bit mantissa precision without loss scaling.
+</GoDeeper>
+
+## The Modern PyTorch Training Loop
+
+Notice the strict ordering inside each training step: `autocast` runs forward + loss in `bfloat16`, `backward()` runs outside `autocast`, `clip_grad_norm_` caps spikes *before* `optimizer.step()`, and `set_to_none=True` releases gradient memory cleanly instead of zero-filling buffers:
+
+```python
+import torch
+
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.1, betas=(0.9, 0.95))
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=total_steps)
+
+model.train()
+for x, y in dataloader:
+    optimizer.zero_grad(set_to_none=True)
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        loss = criterion(model(x), y)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+    optimizer.step()
+    scheduler.step()
+```
+
+<NotebookCallout color="coral" title="Never forget zero_grad or model.eval()">
+Omitting `zero_grad(set_to_none=True)` accumulates gradients across batches into an oversized step, while evaluating without `model.eval()` and `torch.no_grad()` leaves dropout active and updates BatchNorm statistics during validation.
+</NotebookCallout>
+
+## Worked example
+
+Tracking a `100M`-parameter Transformer (`N = 100_000_000`) under mixed-precision `bf16` + `fp32` AdamW (`1 GB = 10^9` bytes):
+1. **Static memory**: `0.20 GB` (`bf16` weights) + `0.20 GB` (`bf16` grads) + `0.40 GB` (`fp32` master) + `0.80 GB` (`fp32` AdamW $m + v$) = `1.60 GB` (`16 bytes/param`). Plain `fp32` SGD uses `0.40 + 0.40 = 0.80 GB`.
+2. **Depth stability**: across 50 layers, plain Sigmoid collapses from `0.525` (L50) to `0.00` (L1), oversized Tanh explodes to `3.06e+04` at L1, while Residual + LayerNorm maintains gradient norms `4.80` (L1), `4.03` (L25), and `3.44` (L50).
+
+## Try it yourself
+
+Run the exact `100M` static VRAM ledger and a live NumPy `AdamW` training step with gradient clipping on a tiny linear network:
+
+<RunnableCode code={`import numpy as np
+
+def static_vram_gb(params_m, optimizer="adamw_mixed"):
+    N = params_m * 1e6
+    bytes_per_param = {"sgd_fp32": 8, "adamw_fp32": 16, "adamw_mixed": 16}[optimizer]
+    return N * bytes_per_param / 1e9
+
+print(f"100M SGD fp32 static VRAM:         {static_vram_gb(100, 'sgd_fp32'):.2f} GB")
+print(f"100M AdamW mixed static VRAM:      {static_vram_gb(100, 'adamw_mixed'):.2f} GB")
+
+# Live AdamW + gradient norm clipping step on a tiny 2-weight vector
+w = np.array([2.0, -1.5])
+m, v = np.zeros(2), np.zeros(2)
+lr, b1, b2, eps, wd = 0.1, 0.9, 0.999, 1e-8, 0.01
+
+for step in range(1, 6):
+    loss = float(0.5 * np.sum((w - np.array([0.5, 0.2])) ** 2))
+    g = w - np.array([0.5, 0.2])
+    gnorm = float(np.linalg.norm(g))
+    if gnorm > 1.0:
+        g = g * (1.0 / gnorm)
+    m = b1 * m + (1 - b1) * g
+    v = b2 * v + (1 - b2) * (g ** 2)
+    mh, vh = m / (1 - b1 ** step), v / (1 - b2 ** step)
+    w = w - lr * (mh / (np.sqrt(vh) + eps) + wd * w)
+    print(f"step {step}: loss={loss:.4f}  raw_gnorm={gnorm:.3f}  w={np.round(w, 3)}")
+
+# Try it: disable clipping (change 1.0 to 100.0) and compare step-1 parameter jump.
+`} />
+
+Implement the mixed-precision static VRAM breakdown and decoupled AdamW update yourself:
+
+<RunnableCode
+  code={`import numpy as np
+
+def mixed_adamw_breakdown_gb(params_millions):
+    """Return dict with keys weights_gb, grads_gb, master_gb, moments_gb, total_gb (1 GB = 1e9 B)."""
+    # Your implementation here
+    pass
+
+def adamw_update(w, g, m, v, step, lr=0.1, b1=0.9, b2=0.999, eps=1e-8, wd=0.01):
+    """Return (new_w, new_m, new_v) for one decoupled AdamW step."""
+    # Your implementation here
+    pass
+# Try it: implement both functions and run the assertions.
+`}
+  tests={`b = mixed_adamw_breakdown_gb(100)
+assert abs(b["weights_gb"] - 0.20) < 1e-6 and abs(b["grads_gb"] - 0.20) < 1e-6
+assert abs(b["master_gb"] - 0.40) < 1e-6 and abs(b["moments_gb"] - 0.80) < 1e-6
+assert abs(b["total_gb"] - 1.60) < 1e-6
+w0 = np.array([2.0, -1.5])
+nw, nm, nv = adamw_update(w0, np.array([1.0, -1.0]), np.zeros(2), np.zeros(2), 1)
+assert np.allclose(nw, np.array([1.898, -1.3985]), atol=1e-3)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Computing VRAM from weights alone | Ignoring `fp32` master weights, gradients, and `m, v` | Budget `16 bytes/param` static state plus batch activations |
+| Post-norm stacking without warmup | Output LayerNorm scales the residual stream early | Use pre-norm residuals plus linear LR warmup |
+| `fp16` training without `GradScaler` | Small gradients underflow below `6.10e-5` | Prefer `bfloat16` or wrap steps with `GradScaler` |
+| Missing `zero_grad` or `model.eval()` | Stale gradients or training-mode dropout during val | Call `optimizer.zero_grad(set_to_none=True)` and `model.eval()` |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Structured tables under a few hundred thousand rows | [Training Classical ML Models](/docs/training-fine-tuning/training-classical-ml-models) |
+| Model state exceeds single-GPU VRAM (`> 80 GB`) | [Distributed & Large-Scale Training](/docs/training-fine-tuning/distributed-training) |
+| Pretrained encoder already solves your text task | [Fine-tuning BERT for Classification](/docs/training-fine-tuning/fine-tuning-bert-classifiers) |
+| Shallow 2–4 layer network on small clean features | Plain He initialization without residual shortcuts |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Residual highway | $y = x + F(\text{Norm}(x))$ preserves an identity gradient path back to layer 1 |
+| Pre-norm stability | Normalizing inputs before $F$ keeps early gradients calm without blocking shortcuts |
+| AdamW decoupling | Weight decay $\lambda\theta$ is applied directly rather than scaled by $\sqrt{\hat{v}}$ |
+| Static VRAM rule | Mixed-precision AdamW holds `16 bytes/param` across weights, grads, master, and `m, v` |
+| `bfloat16` advantage | Keeps `fp32` exponent range (`1e-38` to `3e38`) so gradients avoid underflow without `GradScaler` |
+| Clip global norm | Cap $\|g\|_2$ at `1.0` before stepping to stop rare batches from blowing up weights |
+| Loop discipline | Zero gradients with `set_to_none=True` and toggle `model.eval()` + `torch.no_grad()` for eval |
+
+Next: [Debugging Training Runs: Reading Loss Curves](/docs/training-fine-tuning/debugging-training-runs) — read training loss, validation loss, and gradient norm traces to catch bugs and pick fixes before wasting GPU hours.
+
+## Sources
+
+- He, K., et al. (2016). *Deep Residual Learning for Image Recognition* (ResNet). CVPR. [https://arxiv.org/abs/1512.03385](https://arxiv.org/abs/1512.03385)
+- Xiong, R., et al. (2020). *On Layer Normalization in the Transformer Architecture* (Pre-LN vs. Post-LN). ICML. [https://arxiv.org/abs/2002.04745](https://arxiv.org/abs/2002.04745)
+- Loshchilov, I., & Hutter, F. (2019). *Decoupled Weight Decay Regularization* (AdamW). ICLR. [https://arxiv.org/abs/1711.05101](https://arxiv.org/abs/1711.05101)
+- Micikevicius, P., et al. (2018). *Mixed Precision Training*. ICLR. [https://arxiv.org/abs/1710.03740](https://arxiv.org/abs/1710.03740)
+- PyTorch Documentation (2025). *Automatic Mixed Precision (`torch.autocast`)*. [https://pytorch.org/docs/stable/amp.html](https://pytorch.org/docs/stable/amp.html)

@@ -146,6 +146,24 @@ const PAGE_LESSONS = {
 };
 for (const r of ['/docs/projects/overview', '/docs/projects/roadmap', '/docs/projects/the-project-ladder', '/docs/projects/problem-statement-atlas', '/docs/roadmaps/overview', '/docs/roadmaps/suggested-paths', '/docs/roadmaps/ai-engineering-track', '/docs/resources/guides', '/docs/resources/open-source-ai-resources'])
   PAGE_LESSONS[r] = ['llm-what-is-a-language-model', 'llm-rag-pipeline', 'llm-agent-loop', 'llm-system-design'];
+PAGE_LESSONS['/docs/training-fine-tuning/overview'] = ['tf-training-lifecycle'];
+PAGE_LESSONS['/docs/training-fine-tuning/training-classical-ml-models'] = ['ml-hyperparameter-optimization'];
+PAGE_LESSONS['/docs/training-fine-tuning/training-deep-neural-networks'] = ['dl-training-deep-networks'];
+PAGE_LESSONS['/docs/training-fine-tuning/debugging-training-runs'] = ['tf-debugging-loss-curves'];
+PAGE_LESSONS['/docs/training-fine-tuning/distributed-training'] = ['tf-distributed-training'];
+PAGE_LESSONS['/docs/training-fine-tuning/training-embedding-models'] = ['llm-contrastive-training'];
+PAGE_LESSONS['/docs/training-fine-tuning/fine-tuning-embedding-models'] = ['llm-embedding-from-scratch'];
+PAGE_LESSONS['/docs/training-fine-tuning/fine-tuning-bert-classifiers'] = ['llm-finetune-bert'];
+PAGE_LESSONS['/docs/training-fine-tuning/pretraining-llms-from-scratch'] = ['llm-pretraining'];
+PAGE_LESSONS['/docs/training-fine-tuning/supervised-fine-tuning'] = ['llm-sft'];
+PAGE_LESSONS['/docs/training-fine-tuning/lora-and-peft'] = ['llm-lora'];
+PAGE_LESSONS['/docs/training-fine-tuning/qlora'] = ['llm-qlora'];
+PAGE_LESSONS['/docs/training-fine-tuning/rlhf'] = ['llm-rlhf'];
+PAGE_LESSONS['/docs/training-fine-tuning/dpo-and-preference-optimization'] = ['llm-dpo'];
+PAGE_LESSONS['/docs/training-fine-tuning/rl-for-reasoning-grpo'] = ['llm-grpo-reasoning'];
+PAGE_LESSONS['/docs/training-fine-tuning/knowledge-distillation'] = ['llm-distillation'];
+PAGE_LESSONS['/docs/training-fine-tuning/synthetic-data-for-training'] = ['llm-synthetic-data'];
+PAGE_LESSONS['/docs/training-fine-tuning/prompt-rag-or-fine-tune'] = ['tf-prompt-rag-finetune'];
 for (const [r, sl] of Object.entries(PAGE_LESSONS)) if (meta[r]) pairs[r] = [...sl, ...(pairs[r] || []).filter((x) => !sl.includes(x))];
 
 // Earlier per-section lessons (ml-*, dl-*, he-*) are named after their Learn page; list them there as extra lessons.

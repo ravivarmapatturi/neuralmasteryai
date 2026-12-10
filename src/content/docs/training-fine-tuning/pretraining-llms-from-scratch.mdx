@@ -1,0 +1,253 @@
+---
+title: "Pretraining an LLM from Scratch"
+sidebar_position: 9
+description: "Pretrain a causal language model from data filtering and document packing through shifted next-token cross-entropy, C ≈ 6ND arithmetic, and overtraining."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfPretrainingComputeDiagram from '../../../viz/diagrams/TfPretrainingComputeDiagram';
+
+# Pretraining an LLM from Scratch
+
+<ELI5>
+
+Imagine learning a language by reading billions of pages with the very next word covered by your thumb. At every single word—no human teacher writing answer keys—you guess what comes under your thumb, lift it to see the real word, and adjust your intuition.
+
+Pretraining does that across trillions of tokens of web text, code, and books. Because guessing the next token of a math proof, a bug fix, or a history article requires tracking facts and logic, that single game compresses broad knowledge into model weights—yet produces a text *completer*, not an assistant, until post-training teaches it how to answer questions.
+
+</ELI5>
+
+## Why it exists
+
+Almost every modern LLM capability—reasoning, coding, multilingual fluency—originates during **pretraining**, where 99%+ of total compute is spent. Understanding the pretraining pipeline explains why data deduplication beats architectural tweaks, why models do not just pad batches, and why modern 8B models train on 94x more tokens than classic compute-optimal scaling predicted.
+
+[LLM Training Pipeline](/docs/llms-genai/training-pipeline) surveys the full end-to-end LLM lifecycle, and [Distributed Training](/docs/training-fine-tuning/distributed-training) details multi-GPU sharding. Here we focus on pretraining mechanics: corpus curation, packing vs. padding, the shifted causal cross-entropy loss, and compute/overtraining arithmetic.
+
+## The big picture
+
+Pretraining converts raw crawls into clean, deduplicated, decontaminated token streams packed tightly into fixed context windows, then minimizes average next-token cross-entropy across trillions of tokens sized by scaling laws and lifetime serving cost.
+
+<PenFlow
+  title="LLM pretraining pipeline end to end"
+  ariaLabel="Four-stage pretraining pipeline from raw web and code filtering/deduplication through document packing, shifted causal cross-entropy, and base model completion"
+  rows={[
+    { steps: { title: '1. Curate & deduplicate', lines: ['Language/quality filters, MinHash, benchmark decontam'], tone: 'blue' } },
+    { steps: { title: '2. Tokenize & pack', lines: ['Join docs with <eos>; pack 92.8% vs. 30.9% padded'], tone: 'purple' } },
+    { steps: { title: '3. Causal next-token loop', lines: ['Predict x_{t+1} | x_{<=t} with FSDP + bf16 + cosine LR'], tone: 'orange' } },
+    { steps: { title: '4. Base checkpoint', lines: ['Strong text completer; hand off to SFT & alignment'], tone: 'green' } },
+  ]}
+  caption="Most gains come from data quality, packing efficiency, and scaling tokens relative to serving volume."
+/>
+
+<TfPretrainingComputeDiagram />
+
+<Worksheet
+  title="8B scaling math and 2,048-token packing efficiency"
+  ariaLabel="Worked scaling FLOPs for an 8B model under Chinchilla versus Llama 3 8B scale and packing versus padding utilization"
+  stages={[
+    {
+      tag: '8B compute budget',
+      color: 'yellow',
+      note: 'Compute C ≈ 6ND FLOPs per token for N = 8e9 parameters (1,024 H100s at 40% MFU = 4.05e17 FLOP/s).',
+      grid: {
+        head: ['', 'Tokens D', 'Tokens / param', 'Compute C (FLOPs)'],
+        rows: [
+          { label: 'Chinchilla (20x)', cells: ['0.16T', '20', '7.7e21'] },
+          { label: 'Llama 3 8B scale', cells: ['15.0T', '1,875', '7.2e23'] },
+        ],
+        hide: [[0, 2], [1, 2]],
+      },
+    },
+    {
+      tag: '2,048-ctx utilization',
+      color: 'green',
+      note: 'Three docs of lengths [300, 500, 1,100] (sum = 1,900 tokens) in a 2,048 context window.',
+      grid: {
+        head: ['', 'Sequences used', 'Useful tokens / total'],
+        rows: [
+          { label: 'Naive padding', cells: ['3 rows (6,144)', '30.9%'] },
+          { label: 'Packed (<eos>)', cells: ['1 row (2,048)', '92.8%'] },
+        ],
+        hide: [[1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Data Curation and Sequence Packing
+
+Raw web crawls are dominated by boilerplate navigation, duplicated scraped pages, PII, and accidental copies of evaluation benchmarks. Pretraining pipelines filter aggressively: extract clean text, apply language ID and quality classifiers, run **MinHash / LSH** near-deduplication (preventing verbatim memorization and wasted steps), strip benchmark evaluation overlaps (**decontamination**), and tune the **data mixture** (raising code and math ratios to boost general reasoning).
+
+Once tokenized, naive padding destroys cluster utilization. Placing three documents of `[300, 500, 1,100]` tokens into separate `2,048`-token rows forces the GPUs to compute `6,144` slots where `4,244` are meaningless `<pad>` tokens (`30.9%` utilization). **Sequence packing** concatenates documents back-to-back separated by `<eos>` into a single `2,048`-token stream (`1,900 / 2,048 = 92.8%` useful tokens), resetting position IDs and blocking cross-document attention across `<eos>` boundaries.
+
+## Causal Next-Token Objective and Compute Scaling
+
+Every position $t$ predicts token $x_{t+1}$ from preceding tokens $x_{\le t}$ using a causal attention mask, minimizing average negative log-likelihood (**cross-entropy**):
+
+$$
+\mathcal{L}(\theta) = -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta(x_{t+1} \mid x_{\le t}), \qquad C \approx 6ND
+$$
+
+where:
+- $T$ is the sequence length of non-masked training tokens (`perplexity` $= \exp(\mathcal{L})$);
+- $p_\theta(x_{t+1} \mid x_{\le t})$ is the softmax probability assigned to the true next token;
+- $N$ is total model parameter count (`8e9` for an 8B dense Transformer);
+- $D$ is total training tokens processed (`2N` forward + `4N` backward $= 6N$ FLOPs per token).
+
+Chinchilla scaling laws showed that minimizing **training compute** for a fixed budget requires roughly $D \approx 20N$ tokens (`0.16T` tokens = `7.7e21` FLOPs for an 8B model). Yet production open models like Llama 3 8B deliberately train on `15T` tokens (`1,875` tokens/param, `7.2e23` FLOPs—`94x` past Chinchilla). Because inference costs `2N` FLOPs per token served, spending extra compute once to pack frontier capability into an 8B footprint makes every future trillion tokens served far cheaper.
+
+<PredictFirst
+  question="You finish pretraining a strong 8B base model on 15 trillion tokens (loss drops cleanly), then prompt it with 'What is the capital of France?' Instead of answering 'Paris', it outputs 'What is the capital of Germany? What is the capital of Italy?' Why?"
+  options={[
+    'The causal mask failed during training',
+    'The model overfit to punctuation tokens',
+    'Next-token prediction learns text continuation, not assistant Q&A—lists of quiz questions on the web are followed by more quiz questions',
+    'The learning rate decayed to zero too early',
+  ]}
+  correctIndex={2}
+  explanation="A base model has never been taught the assistant contract. In raw web crawls, a trivia question is commonly followed by a list of similar trivia questions rather than a direct concise answer. Post-training (SFT and preference optimization) teaches the model to answer instructions directly."
+/>
+
+<GoDeeper title="Go deeper: cross-document masking and Model FLOPs Utilization (MFU)">
+When packing `[doc1, <eos>, doc2]` into one 2,048-token sequence without masking attention between `doc1` and `doc2`, attention heads leak unrelated context across document boundaries. Production trainers pass block-diagonal `cu_seqlens` (FlashAttention variable-length attention) so every token attends only within its own document. Divide actual achieved training throughput `6ND / run_seconds` by cluster hardware peak (`989 TFLOP/s` dense bf16 per H100) to measure **MFU** (typically `35–50%` on well-tuned clusters).
+</GoDeeper>
+
+## PyTorch Shifted Causal Loss Loop
+
+Notice the single slice shift that aligns every logit at step `t` against its target token at `t + 1` inside a PyTorch pretraining step:
+
+```python
+import math, torch
+import torch.nn.functional as F
+
+def causal_lm_step(model, input_ids, optimizer):
+    optimizer.zero_grad(set_to_none=True)
+    with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+        logits = model(input_ids[:, :-1])         # (B, T-1, V)
+        targets = input_ids[:, 1:].contiguous()   # shifted by +1
+        loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=-100)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+    return loss.item(), math.exp(loss.item())     # (loss, perplexity)
+```
+
+<NotebookCallout color="cobalt" title="Verify data pipelines with small proxy runs">
+Never spend cluster budget on a new corpus mixture without running a 100M–500M parameter proxy run for a few billion tokens first to verify loss curves, packing efficiency, and zero benchmark contamination.
+</NotebookCallout>
+
+## Worked example
+
+Combining the tiny live bigram trainer from our 3D lesson with 8B cluster arithmetic:
+
+1. **Tiny next-character pretraining** on the 93-character corpus (`15`-character vocabulary): at uniform initialization (`W = 0`), step-0 cross-entropy equals $\ln(15) = 2.708$; after `200` gradient steps, loss drops to `1.019` and $P(\text{'h'} \mid \text{'t'})$ rises from `0.067` (`1/15`) to `0.423`.
+2. **8B scaling math (`N = 8e9`)**: Chinchilla `20x` uses `0.16T` tokens (`7.7e21` FLOPs, ~`712` A100 GPU-days at 40% MFU); Llama 3 8B scale `15.0T` tokens (`1,875` tokens/param) requires `7.2e23` FLOPs (`~20.6 days` on `1,024` H100s at `40%` MFU).
+3. **Packing `[300, 500, 1,100]` in `2,048` context**: naive padding achieves `1,900 / 6,144 = 30.9%`; sequence packing reaches `1,900 / 2,048 = 92.8%`.
+
+## Try it yourself
+
+Train the exact 15-character bigram model from step `0` (`loss = 2.708`) to step `200` (`loss = 1.019`) and verify the 8B compute and packing numbers in Python:
+
+<RunnableCode code={`import math
+import numpy as np
+
+CORPUS = "the cat sat on the mat. the dog sat on the log. a cat and a dog ran to the mat. the cat ran. "
+VOC = sorted(set(CORPUS))
+V = len(VOC)
+IDX = {c: i for i, c in enumerate(VOC)}
+
+def softmax(Z):
+    e = np.exp(Z - Z.max(axis=1, keepdims=True))
+    return e / e.sum(axis=1, keepdims=True)
+
+def seq_loss(W):
+    P = softmax(W)
+    return float(np.mean([-np.log(P[IDX[CORPUS[i]], IDX[CORPUS[i + 1]]]) for i in range(len(CORPUS) - 1)]))
+
+W = np.zeros((V, V))
+print(f"Step   0 (vocab={V}): loss={seq_loss(W):.3f}  ln(V)={math.log(V):.3f}  P('h'|'t')={softmax(W)[IDX['t'], IDX['h']]:.3f}")
+
+for _ in range(200):
+    G, P = np.zeros_like(W), softmax(W)
+    for i in range(len(CORPUS) - 1):
+        a, b = IDX[CORPUS[i]], IDX[CORPUS[i + 1]]
+        G[a] += P[a]; G[a, b] -= 1.0
+    W -= (0.3 * V / (len(CORPUS) - 1)) * G
+
+print(f"Step 200:             loss={seq_loss(W):.3f}  ppl={math.exp(seq_loss(W)):.2f}   P('h'|'t')={softmax(W)[IDX['t'], IDX['h']]:.3f}")
+
+N = 8e9
+print(f"8B Chinchilla (0.16T): {6 * N * (20 * N):.1e} FLOPs")
+print(f"8B Overtrained (15T):  {6 * N * 15e12:.1e} FLOPs")
+docs = [300, 500, 1100]
+print(f"Packing utilization:   padded={sum(docs)/(3*2048)*100:.1f}%  packed={sum(docs)/2048*100:.1f}%")
+
+# Try it: raise training steps from 200 to 600 and watch loss settle near the corpus bigram entropy limit.
+`} />
+
+Implement the shifted causal cross-entropy loss and `C = 6ND` compute estimator yourself:
+
+<RunnableCode
+  code={`import numpy as np
+
+def shifted_causal_ce(logits, input_ids):
+    """logits: (T, V), input_ids: (T,) ints. Predict input_ids[1:] from logits[:-1]. Return float loss."""
+    # Your implementation here
+    pass
+
+def training_flops(params_b, tokens_t):
+    """Return 6 * N * D FLOPs given params in billions and tokens in trillions."""
+    # Your implementation here
+    pass
+# Try it: slice logits[:-1] against input_ids[1:] and compute stable cross-entropy.
+`}
+  tests={`logits = np.array([[0.0, 2.0, 0.0], [0.0, 0.0, 2.0], [2.0, 0.0, 0.0]])
+ids = np.array([0, 1, 2])
+p_correct = np.exp(2.0) / (np.exp(2.0) + 2.0)
+assert abs(shifted_causal_ce(logits, ids) - (-np.log(p_correct))) < 1e-5
+assert abs(training_flops(8.0, 0.16) - 7.68e21) < 1e18
+assert abs(training_flops(8.0, 15.0) - 7.20e23) < 1e20`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Training on unshifted targets `logits[:, :]` vs `ids[:, :]` | Model copies position `t` directly to `~0.0` loss | Shift `logits[:, :-1]` against `input_ids[:, 1:]` |
+| Padding sequences instead of packing | Leaving each document in its own fixed window | Pack documents with `<eos>` and mask cross-doc attention |
+| Skipping exact/near deduplication | Mirror web pages repeat verbatim across crawls | Run MinHash/LSH deduplication and test-set decontamination |
+| Treating Chinchilla `20N` as a fixed production cap | Optimizing training FLOPs ignores serving years | Overtrain smaller deployable models if serving volume is high |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You already have a strong open base/chat model (`Llama`, `Qwen`, `Mistral`) | Continue pretraining on domain text or run SFT / LoRA ([LLM Training Pipeline](/docs/llms-genai/training-pipeline)) |
+| Task only needs fresh private documents or API tools | Use RAG or tool use ([RAG Architectures](/docs/llms-genai/rag)) |
+| Narrow document classification or retrieval | [Fine-tuning BERT](/docs/training-fine-tuning/fine-tuning-bert-classifiers) or [Embedding Models](/docs/training-fine-tuning/fine-tuning-embedding-models) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Next-token objective | Predict $x_{t+1}$ from $x_{\le t}$ via shifted cross-entropy; text is its own label |
+| Data quality rules | Cleaning, MinHash deduplication, decontamination, and mixture drive quality |
+| Sequence packing | Concatenating `[300, 500, 1,100]` docs lifts utilization from `30.9%` to `92.8%` |
+| Compute rule | $C \approx 6ND$ FLOPs (`2N` forward + `4N` backward per token) |
+| Chinchilla vs. overtraining | `20` tokens/param minimizes training FLOPs; overtraining cuts lifetime serving cost |
+| Base vs. assistant | Pretraining produces a fluent completer; post-training makes it follow instructions |
+
+Next: [Supervised Fine-tuning & Alignment Pipeline](/docs/llms-genai/training-pipeline#supervised-fine-tuning-sft) — turn a pretrained base text completer into an assistant that follows instructions and preferences.
+
+## Sources
+
+- Radford, A., et al. (2019). *Language Models are Unsupervised Multitask Learners* (GPT-2). OpenAI. [https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)
+- Kaplan, J., et al. (2020). *Scaling Laws for Neural Language Models*. arXiv:2001.08361. [https://arxiv.org/abs/2001.08361](https://arxiv.org/abs/2001.08361)
+- Hoffmann, J., et al. (2022). *Training Compute-Optimal Large Language Models* (Chinchilla). arXiv:2203.15556. [https://arxiv.org/abs/2203.15556](https://arxiv.org/abs/2203.15556)
+- Meta Llama Team (2024). *The Llama 3 Herd of Models* (15T Tokens & Data Pipeline). arXiv:2407.21783. [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+- Sardana, N., et al. (2024). *Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws*. ICML. [https://arxiv.org/abs/2401.00448](https://arxiv.org/abs/2401.00448)

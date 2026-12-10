@@ -1,0 +1,273 @@
+---
+title: "Knowledge Distillation"
+sidebar_position: 16
+description: "Compress large models into fast students via temperature-scaled soft logits (T²·KL), sequence-level distillation, and DeepSeek-R1 reasoning trace transfer."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfDistillationDarkKnowledgeDiagram from '../../../viz/diagrams/TfDistillationDarkKnowledgeDiagram';
+
+# Knowledge Distillation
+
+<ELI5>
+
+Imagine studying for a medical exam with a master physician versus using an answer key that only marks "Option A: correct." An answer key tells you nothing about why the other options were close or absurd. The master physician tells you, "A is right, B is a close second if the symptom lasted two weeks, C is an uncommon cousin, and D makes zero sense." That extra ranking across wrong answers is what Hinton called dark knowledge. Knowledge distillation transfers that soft judgment from a huge, expensive teacher model into a compact, fast student model that is cheap to run in production.
+
+</ELI5>
+
+## Why it exists
+
+Frontier models and large reasoning models solve difficult tasks well, yet serving a 70B or 600B checkpoint interactively adds latency, memory cost, and GPU bills that break tight budgets. Training a small 7B model from scratch on hard ground-truth labels hits a lower accuracy ceiling because a one-hot target assigns `1` to the right token and `0` identically to every other token in the vocabulary.
+
+<Key>Knowledge distillation</Key> (Hinton et al., 2015) bridges that accuracy-vs-cost gap by training a smaller <Key>student model</Key> to imitate a stronger <Key>teacher model</Key>. Depending on whether you own the teacher's weights, distillation transfers either full softmax probability distributions (**white-box logit distillation**) or generated answers and step-by-step reasoning traces (**black-box sequence distillation**).
+
+## The big picture
+
+Distillation softens the teacher's logits with temperature $T \gt 1$ to expose similarity structure across classes (white-box) or samples verified teacher reasoning traces for student SFT (black-box), trading off teacher access against student capacity.
+
+<PenFlow
+  title="Two paths from a slow teacher to a fast student"
+  ariaLabel="Distillation flow: white-box path softens teacher logits by temperature T and minimizes T^2 * KL plus CE; black-box path generates and filters teacher reasoning traces and runs SFT on the student"
+  rows={[
+    { steps: { title: 'Large teacher model', lines: ['High accuracy · too slow or costly to serve'], tone: 'purple' } },
+    { arrow: 'pick transfer signal', steps: [
+      { title: 'White-box: soft logits (T > 1)', lines: ['Own teacher weights & same tokenizer'], tone: 'blue' },
+      { title: 'Black-box: generated traces', lines: ['API teacher or reasoning models'], tone: 'orange' },
+    ] },
+    { arrow: 'train compact architecture', steps: { title: 'Compact student model', lines: ['Matches teacher ranking or reasoning style'], tone: 'green' } },
+  ]}
+  caption="Distillation changes the model architecture size; quantization (see QLoRA) shrinks bit precision on the same architecture. Both stack cleanly."
+/>
+
+<Worksheet
+  title="Teacher temperature softmax and 60-step student fit"
+  ariaLabel="Worksheet comparing hard labels, teacher probabilities at T=1, 2, 4, and 60-step student probabilities for 'The small ___ purred'"
+  stages={[
+    {
+      tag: 'Teacher softmax',
+      color: 'purple',
+      note: 'Same 5-word toy vocabulary and teacher logits [4.0, 3.2, 1.2, -1.0, -2.0] from the 3D lesson.',
+      grid: {
+        head: ['', 'cat', 'kitten', 'dog', 'car', 'idea'],
+        rows: [
+          { label: 'Hard label', cells: ['1.000', '0.000', '0.000', '0.000', '0.000'] },
+          { label: 'Teacher T = 1', cells: ['0.658', '0.296', '0.040', '0.004', '0.002'] },
+          { label: 'Teacher T = 2', cells: ['0.488', '0.327', '0.120', '0.040', '0.024'] },
+          { label: 'Teacher T = 4', cells: ['0.354', '0.290', '0.176', '0.101', '0.079'] },
+        ],
+      },
+    },
+    {
+      tag: 'Student (60 steps)',
+      color: 'green',
+      note: 'Student starts at uniform logits [0,0,0,0,0] and trains either on hard CE or on KL(teacher_T=2 || student_T=2).',
+      grid: {
+        head: ['', 'cat', 'kitten', 'dog', 'car', 'idea'],
+        rows: [
+          { label: 'Hard-label student', cells: ['0.971', '0.007', '0.007', '0.007', '0.007'] },
+          { label: 'Distilled (T = 2)', cells: ['0.661', '0.294', '0.037', '0.006', '0.003'] },
+        ],
+        hide: [[1, 0], [1, 1], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Temperature Scaling and Dark Knowledge
+
+At standard temperature $T = 1$, a confident teacher puts almost all probability mass on the top token (`cat = 0.658`, `car = 0.004`), pushing tail differences so close to zero that gradients vanish. Dividing every logit $z_i$ by a temperature $T \gt 1$ before softmax flattens the peaks and surfaces the relative ordering among near-misses:
+
+$$
+p_i^{(T)} = \frac{\exp(z_i / T)}{\sum_j \exp(z_j / T)}
+$$
+
+where:
+- $z_i$ is the raw pre-softmax logit for token or class $i$;
+- $T \ge 1$ is the distillation temperature (raising $T$ amplifies small differences between wrong classes such as `dog` vs. `car`);
+- $p_i^{(T)}$ is the softened probability distribution used during training (`T = 1` is restored at serving time).
+
+<TfDistillationDarkKnowledgeDiagram />
+
+To combine the teacher's softened distribution with ground-truth labels, Hinton et al. minimize a weighted sum of softened KL divergence and standard hard cross-entropy:
+
+$$
+\mathcal{L}_{\text{KD}} = \alpha\, T^2\, D_{\text{KL}}\!\left(p_{\text{teacher}}^{(T)} \,\|\, p_{\text{student}}^{(T)}\right) + (1 - \alpha)\, \text{CE}\!\left(y, p_{\text{student}}^{(1)}\right)
+$$
+
+where:
+- $p_{\text{teacher}}^{(T)}$ and $p_{\text{student}}^{(T)}$ are both evaluated at temperature $T$;
+- $\alpha \in [0, 1]$ balances imitating the teacher's soft targets against fitting hard labels $y$;
+- $T^2$ rescales soft-target gradients back to original magnitude.
+
+<PredictFirst
+  question="Why does Hinton's distillation loss multiply the soft-target KL term by T^2 (for example, 4 when T = 2)?"
+  options={[
+    "To punish the student more harshly when teacher temperature is small.",
+    "Because dividing logits by T scales gradients of the softened KL loss by 1 / T^2; multiplying by T^2 keeps soft and hard gradient magnitudes balanced as T changes.",
+    "Because PyTorch cross-entropy automatically divides by T^2 internally.",
+    "To force student probabilities to sum to T instead of 1."
+  ]}
+  correctIndex={1}
+  explanation="Differentiating KL(p_teacher^(T) || p_student^(T)) with respect to student logits z_i gives (p_student^(T) - p_teacher^(T)) / T, and at high T each probability shift around 1/K scales like 1/T as well, shrinking gradients by 1/T^2. Multiplying the KL loss by T^2 restores constant gradient scale."
+/>
+
+<GoDeeper title="Go deeper: proving the 1 / T² gradient scaling">
+
+Write $p_i^{(T)} = \text{softmax}(z/T)_i$. The gradient of $D_{\text{KL}}(q^{(T)} \,\|\, p^{(T)})$ with respect to student logit $z_i$ is $\frac{1}{T}\big(p_i^{(T)} - q_i^{(T)}\big)$. In the high-temperature limit where $|z_j| \ll T$, expanding $e^{z_j/T} \approx 1 + z_j/T$ around zero-mean logits ($\sum_j z_j = \sum_j v_j = 0$, where $v_j$ are teacher logits) gives:
+
+$$
+p_i^{(T)} - q_i^{(T)} \approx \frac{1}{K T}\big(z_i - v_i\big) \implies \frac{\partial D_{\text{KL}}}{\partial z_i} \approx \frac{1}{K T^2}\big(z_i - v_i\big)
+$$
+
+Because $T^2$ sits in the denominator, changing $T$ from `1` to `4` would shrink the soft-target learning signal by `16×` relative to hard cross-entropy unless you multiply the KL term by $T^2$.
+
+</GoDeeper>
+
+## White-Box Logit vs. Black-Box Sequence Distillation
+
+In modern LLM engineering, distillation splits cleanly into two workflows depending on access to the teacher:
+
+1. **White-box logit distillation**: used when you control both models and share the exact same tokenizer (for instance compressing Gemma 2 27B into Gemma 2 2B/9B, or Sanh et al.'s **DistilBERT** cutting parameters 40% from `110M` to `66M`, running 60% faster while retaining 97% of BERT's GLUE performance). Note that reverse KL ($\text{KL}(p_{\text{student}} \,\|\, p_{\text{teacher}})$) or generalized Jensen-Shannon divergence often beats forward KL on generative LLMs because it avoids forcing a small student to cover every minor mode of a large teacher.
+2. **Black-box sequence & reasoning distillation**: used when the teacher only exposes text completions (or when teacher and student have different vocabularies). You sample diverse high-quality responses—especially step-by-step chain-of-thought traces—filter out incorrect solutions, and run standard SFT on the student. DeepSeek-R1 (2025) showed that SFT distilling 800k verified reasoning traces from a 671B teacher lifted 7B–70B Qwen and Llama dense models dramatically on math and coding benchmarks.
+
+<PenFlow
+  title="Choosing white-box vs. black-box distillation"
+  ariaLabel="Distillation branch: shared tokenizer + teacher weights uses T^2 * KL on logits; API-only or mismatched vocabularies use verified teacher completions and reasoning traces via SFT"
+  rows={[
+    { steps: [
+      { title: 'Same tokenizer + weights', lines: ['White-box: T²·KL(teacher_T || student_T)'], tone: 'purple' },
+      { title: 'API / mismatched vocab', lines: ['Black-box: filter traces + student SFT'], tone: 'blue' },
+    ] },
+  ]}
+  caption="Use logit matching when you own the teacher; use verified sequence traces when transferring across APIs or model families."
+/>
+
+```python
+import torch
+import torch.nn.functional as F
+
+def distillation_step(student_logits, teacher_logits, labels, T=2.0, alpha=0.7):
+    """One forward-loss step combining T^2-scaled KL and hard cross-entropy."""
+    p_teacher = F.softmax(teacher_logits / T, dim=-1)
+    log_p_student = F.log_softmax(student_logits / T, dim=-1)
+    loss_kd = F.kl_div(log_p_student, p_teacher, reduction="batchmean") * (T * T)
+    loss_ce = F.cross_entropy(student_logits, labels, ignore_index=-100)
+    return alpha * loss_kd + (1.0 - alpha) * loss_ce
+```
+
+<NotebookCallout color="amber" title="Watch the capacity gap and license terms">
+First, a tiny 1B student can struggle to match a 600B teacher directly because their probability shapes diverge too far—an intermediate "teacher assistant" model (Mirzadeh et al., 2020) often bridges the gap. Second, always verify model licenses before generating sequence-distillation datasets from commercial or restricted APIs.
+</NotebookCallout>
+
+## Worked example
+
+Trace the exact temperature softmax and 60-step student convergence from the 3D distillation lesson (`DistillScenes`):
+
+1. **Prompt & teacher logits**: for `"The small ___ purred"` over vocabulary `["cat", "kitten", "dog", "car", "idea"]`, fixed teacher logits are `[4.0, 3.2, 1.2, -1.0, -2.0]`.
+2. **Temperature sweep**:
+   - At $T = 1$: `[0.658, 0.296, 0.040, 0.004, 0.002]` — `car` and `idea` are crushed near zero.
+   - At $T = 2$: `[0.488, 0.327, 0.120, 0.040, 0.024]` — `dog` carries `12.0%` probability (5× more plausible than `idea`).
+   - At $T = 4$: `[0.354, 0.290, 0.176, 0.101, 0.079]` — tail tokens carry strong learning signal.
+3. **60 gradient steps (`lr = 0.5`) from uniform logits `[0, 0, 0, 0, 0]`**:
+   - **Hard-label student** (one-hot `cat = 1`): reaches `[0.971, 0.007, 0.007, 0.007, 0.007]` at $T=1$. It knows `cat`, yet assigns identical `0.007` probability to `kitten`, `dog`, `car`, and `idea`.
+   - **Soft-distilled student** ($T = 2$, $T^2$ gradient scaling): converges to `[0.661, 0.294, 0.037, 0.006, 0.003]` at $T=1$, reproducing the teacher's entire semantic hierarchy (`cat ≻ kitten ≻ dog ≻ car ≻ idea`).
+
+## Try it yourself
+
+Run the exact 5-word distillation comparison from the 3D lesson in Python, then implement the $T^2$-scaled KL distillation loss below.
+
+<RunnableCode code={`import numpy as np
+
+VOCAB = ["cat", "kitten", "dog", "car", "idea"]
+TEACHER = np.array([4.0, 3.2, 1.2, -1.0, -2.0])
+
+def softmax(z, T=1.0):
+    s = (z - np.max(z)) / T
+    e = np.exp(s)
+    return e / e.sum()
+
+for T in (1, 2, 4):
+    print(f"Teacher T={T}: {dict(zip(VOCAB, np.round(softmax(TEACHER, T), 3)))}")
+
+def train_student(mode, T=2.0, steps=60, lr=0.5):
+    z = np.zeros(5)
+    pt = softmax(TEACHER, T)
+    for _ in range(steps):
+        if mode == "hard":
+            p = softmax(z, 1.0)
+            g = p - np.array([1.0, 0.0, 0.0, 0.0, 0.0])
+            z -= lr * g
+        else:
+            ps = softmax(z, T)
+            g = (ps - pt) / T
+            z -= lr * g * (T * T)
+    return softmax(z, 1.0)
+
+print("Hard-label student:", np.round(train_student("hard"), 3))
+print("Distilled (T=2):   ", np.round(train_student("soft", T=2.0), 3))
+
+# Try it: remove "* (T * T)" from the soft branch and compare how slowly the student
+# converges at T=4 over 60 steps without T^2 rescaling.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def kd_kl_loss(student_logits, teacher_logits, T=2.0):
+    """Return T^2 * KL(softmax(teacher/T) || softmax(student/T)) for 1D logit vectors."""
+    # Your implementation here
+    pass
+
+t_logits = np.array([4.0, 3.2, 1.2, -1.0, -2.0])
+s_logits = np.zeros(5)
+# Try it: implement temperature-scaled KL distillation loss with T^2 scaling.
+`}
+  tests={`assert np.isclose(kd_kl_loss(t_logits, t_logits, T=2.0), 0.0, atol=1e-7)
+assert np.isclose(kd_kl_loss(s_logits, t_logits, T=2.0), 1.46489, atol=1e-3)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Forgetting the $T^2$ factor when raising temperature | Soft-target gradients shrink as $1/T^2$ and get drowned out by hard CE | Always multiply soft KL loss by `T * T` |
+| Attempting white-box KL between mismatched tokenizers | Index $i$ in teacher logits represents a different subword than index $i$ in student logits | Use black-box sequence distillation (or explicit token alignment) across different model families |
+| Leaving temperature $T \gt 1$ enabled during student inference | Flattened test-time logits generate noisy or overly random completions | Use $T \gt 1$ solely in training loss; serve the student at normal $T = 1$ (or task sampling T) |
+| Distilling unverified teacher outputs in black-box runs | Sequence distillation copies hallucinations, refusals, and phrasing bugs faithfully | Verify teacher answers programmatically or filter with judges before training ([Synthetic Data](/docs/training-fine-tuning/synthetic-data-for-training)) |
+| Ignoring teacher-student capacity gaps | Very tiny students waste capacity trying to fit complex multi-modal teacher logits | Keep teacher-student size ratio reasonable or step down via a medium assistant model |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You want lower VRAM/faster memory-bound decode on the *same* model architecture | Post-training quantization (AWQ/GPTQ/GGUF) in [LLM Inference Optimization](/docs/mlops/llm-inference-optimization#quantization) |
+| You need to adapt a frozen model to a niche format without training from scratch | [LoRA and PEFT](/docs/training-fine-tuning/lora-and-peft) |
+| A small model already needs live, updatable facts rather than baked-in capabilities | [Retrieval-Augmented Generation (RAG)](/docs/llms-genai/rag) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Dark knowledge | Teacher probabilities on wrong tokens encode similarity structure discarded by one-hot labels |
+| Temperature $T$ | Dividing logits by $T \gt 1$ softens peaks so tail classes carry useful gradient |
+| $T^2$ scaling | Balances soft-target gradients ($1/T^2$) against standard cross-entropy across any $T$ |
+| White-box KD | Match full next-token logits when you own teacher weights and share a tokenizer |
+| Black-box KD | SFT on verified teacher completions or reasoning traces when only text outputs exist |
+| DistilBERT benchmark | 40% fewer parameters (`66M` vs `110M`), 60% faster, ~97% of BERT's GLUE score |
+| Reasoning transfer | SFT on verified teacher chain-of-thought traces lifts 7B–70B math/code students strongly |
+| Orthogonal compression | Distillation shrinks layer widths/counts; quantization shrinks bit precision |
+
+Next: [Synthetic Data for Training](/docs/training-fine-tuning/synthetic-data-for-training) — build the generation, programmatic verification, deduplication, and anti-collapse pipelines that power modern SFT, preference, and distillation datasets.
+
+## Sources
+
+- Hinton, Vinyals, and Dean, *Distilling the Knowledge in a Neural Network* (2015) — [https://arxiv.org/abs/1503.02531](https://arxiv.org/abs/1503.02531)
+- Sanh et al., *DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter* (2019) — [https://arxiv.org/abs/1910.01108](https://arxiv.org/abs/1910.01108)
+- Mirzadeh et al., *Improved Knowledge Distillation via Teacher Assistant* (2020) — [https://arxiv.org/abs/1902.03393](https://arxiv.org/abs/1902.03393)
+- DeepSeek-AI, *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning* (Distillation evaluation, 2025) — [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
+- Gemma Team, *Gemma 2: Improving Open Language Models at a Practical Size* (Logit distillation, 2024) — [https://arxiv.org/abs/2408.00118](https://arxiv.org/abs/2408.00118)

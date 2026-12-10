@@ -1,0 +1,244 @@
+---
+title: "Prompting, RAG or Fine-tuning? Choosing"
+sidebar_position: 18
+description: "Diagnose whether an LLM fails from unclear prompts, stale facts, or style/cost limits, then choose prompting, RAG, LoRA, or both."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfDecisionTriageDiagram from '../../../viz/diagrams/TfDecisionTriageDiagram';
+
+# Prompting, RAG or Fine-tuning? Choosing
+
+<ELI5>
+
+Suppose you hire a sharp new intern who keeps getting your team's tasks wrong. Before sending them back to college for two years, check why they missed: did you give vague instructions (fixable in five minutes with a clearer checklist), did they lack your private company handbook (fixable by letting them look up the handbook while working), or do they struggle to follow a specialized tone, speed, or output structure even with the handbook open? In AI engineering, prompting is the checklist, RAG is the open handbook, and fine-tuning is retraining the intern's habits—and you always try the checklist and handbook before changing the weights.
+
+</ELI5>
+
+## Why it exists
+
+When an LLM prototype misses accuracy or formatting targets, teams frequently jump straight to fine-tuning—spending weeks collecting datasets and tuning hyperparameters only to discover their real problem was a missing customer policy document that changed yesterday. Conversely, other teams stuff 8,000 tokens of few-shot rules into every frontier API call at 500,000 requests per month, paying huge token bills when a fine-tuned 8B model would hit higher format reliability at a fraction of the latency and cost.
+
+Choosing correctly among [Prompt Engineering](/docs/llms-genai/prompt-engineering), [Retrieval-Augmented Generation (RAG)](/docs/llms-genai/rag), and [LoRA Fine-tuning](/docs/training-fine-tuning/lora-and-peft) rests on diagnosing *which failure mode* your evaluation exposed and running the unit economics before writing training code.
+
+## The big picture
+
+The decision is not mutually exclusive: diagnose the error source first, adopt the cheapest layer that fixes it, and combine RAG (fresh private facts) with fine-tuning (consistent style, speed, or low unit cost) whenever both needs coexist.
+
+<PenFlow
+  title="Start with error analysis before picking a training lever"
+  ariaLabel="Decision path: inspect eval failures, fix unclear instructions with Prompting, fix missing or changing facts with RAG, fix behavioral style, latency, or high-volume cost with Fine-tuning, or combine Fine-tuning plus RAG"
+  rows={[
+    { steps: { title: 'Run 200-ticket eval first', lines: ['Tag every failure: format, fact, or latency'], tone: 'ink' } },
+    { arrow: 'unclear rules or schema?', steps: { title: '1. Prompt Engineering', lines: ['Hours · $0 training · test few-shot & CoT'], tone: 'blue' } },
+    { arrow: 'missing or changing facts?', steps: { title: '2. Add RAG', lines: ['Days · live citations · updates in minutes'], tone: 'purple' } },
+    { arrow: 'style, skill, latency, or cost?', steps: { title: '3. Fine-tune (LoRA) or Hybrid', lines: ['Compress prompt · pair with RAG if KB changes'], tone: 'green' } },
+  ]}
+  caption="Treat prompting, RAG, and fine-tuning as an escalating diagnostic ladder rather than competing religions."
+/>
+
+<Worksheet
+  title="Illustrative 500k req/mo support triage comparison"
+  ariaLabel="Worksheet comparing accuracy, knowledge freshness, p95 latency, and monthly cost across four configurations on an illustrative 500k monthly support workload"
+  stages={[
+    {
+      tag: 'Assumptions',
+      color: 'yellow',
+      note: 'Illustrative workload: 500,000 req/mo, 150 out tok, weekly KB edits; API $2.50/$10 per 1M tok vs 1x GPU $1.80/hr (730h).',
+      grid: {
+        head: ['', 'Prompt+Shots', 'Frontier+RAG', '8B LoRA only', '8B LoRA+RAG'],
+        rows: [
+          { label: 'Input tok / req', cells: ['2,200', '2,000', '1,200', '1,200'] },
+          { label: 'Eval pass (200)', cells: ['69.5% (139)', '94.5% (189)', '89.0% static', '96.5% (193)'] },
+          { label: 'Weekly KB edit', cells: ['Misses KB', 'Live (mins)', '0% new rules', 'Live (mins)'] },
+        ],
+      },
+    },
+    {
+      tag: 'Cost & speed',
+      color: 'green',
+      note: 'Compute monthly USD cost from token volume + index ($50/mo) or dedicated GPU ($1,314/mo).',
+      grid: {
+        head: ['', 'Prompt+Shots', 'Frontier+RAG', '8B LoRA only', '8B LoRA+RAG'],
+        rows: [
+          { label: 'p95 latency', cells: ['~1,950 ms', '~2,050 ms', '~400 ms', '~480 ms'] },
+          { label: 'Monthly cost', cells: ['$3,500', '$3,300', '$1,314', '$1,364'] },
+        ],
+        hide: [[1, 1], [1, 3]],
+      },
+    },
+  ]}
+/>
+
+## Separating Knowledge Gaps from Behavioral Gaps
+
+Every LLM failure falls into one of two distinct buckets that respond to completely different mechanisms:
+
+- **Knowledge / freshness gaps** ("the model does not know our refund policy changed Tuesday, or cannot cite the exact contract clause"): fine-tuning is poor at injecting volatile facts. Ovadia et al. (2023) measured unsupervised fine-tuning vs. RAG on new factual questions and found RAG outperformed fine-tuning consistently when memorizing unseen knowledge, because weights update slowly and freeze the moment training ends.
+- **Behavioral / structural gaps** ("the model knows the facts once retrieved, yet ignores our strict JSON schema, echoes forbidden phrasing, runs too slowly, or needs 1,000 tokens of few-shot prompt examples on every call"): prompting hits diminishing returns and wastes input tokens, whereas [LoRA SFT](/docs/training-fine-tuning/lora-and-peft) internalizes the behavior directly in weights and drops the prompt overhead.
+
+<TfDecisionTriageDiagram />
+
+<PredictFirst
+  question="A support assistant passes 89% of static policy tickets after fine-tuning an 8B model directly on last quarter's handbook (with no RAG). On Monday morning, legal updates 15 refund rules. What happens on tickets involving those 15 new rules?"
+  options={[
+    "The fine-tuned model infers the new rules from similar past patterns automatically.",
+    "Accuracy on the updated rules drops near 0%—the model confidently outputs last quarter's memorized policy until you collect new examples and retrain.",
+    "Increasing temperature at inference fixes stale weights.",
+    "Adding a longer system prompt overrides baked-in weights with 100% reliability."
+  ]}
+  correctIndex={1}
+  explanation="Fine-tuning freezes factual knowledge at the timestamp of the training dataset. Only retrieval (RAG) or tool calls inject brand-new facts immediately without retraining, which is why dynamic knowledge bases pair RAG with a fine-tuned model rather than fine-tuning facts alone."
+/>
+
+## Economics, Latency, and Privacy Break-Even Math
+
+When accuracy is already solved by Frontier + RAG, engineering teams still migrate to a fine-tuned smaller model (like 8B LoRA + RAG) for three concrete production constraints:
+
+1. **High-volume unit cost**: paying per-token API rates on 500k+ requests/month scales linearly with prompt length, whereas a dedicated GPU costs a fixed hourly rate (`$1.80/hr × 730 hr = $1,314/mo` illustrative rate) as long as throughput fits inside the GPU's capacity (see [LLM Hosting & Serving Patterns](/docs/mlops/llm-hosting-and-serving-patterns#3-sizing-gpu-memory-weights-and-kv-cache)).
+2. **Latency budgets**: replacing a large frontier call plus 1,000 tokens of few-shot context with a compact fine-tuned 8B model cuts time-to-first-token and per-token decode latency sharply.
+3. **Data residency and zero external egress**: regulated healthcare or financial workloads that must run inside a private VPC can fine-tune and host open-weight 8B–70B models inside their own cluster.
+
+<PenFlow
+  title="Monthly volume break-even: API vs. self-hosted LoRA"
+  ariaLabel="Volume threshold comparison: under 202k monthly requests Frontier+RAG API is cheaper than dedicated GPU; above 202k requests/month fine-tuned 8B+RAG wins on cost and latency"
+  rows={[
+    { steps: [
+      { title: '50k req/mo (low volume)', lines: ['Frontier+RAG $375 < 8B GPU $1,364'], tone: 'blue' },
+      { title: '202k req/mo break-even', lines: ['Per-token API crosses fixed GPU rent'], tone: 'orange' },
+      { title: '500k req/mo (high volume)', lines: ['8B LoRA+RAG $1,364 < Frontier $3,300'], tone: 'green' },
+    ] },
+  ]}
+  caption="Under the illustrative pricing model ($2.50/$10 per 1M tokens vs. $1.80/hr GPU), dedicated self-hosting pays off only past ~202k requests/month."
+/>
+
+```python
+def monthly_api_vs_selfhost(
+    reqs_per_month: int,
+    avg_in_tok: int,
+    avg_out_tok: int,
+    in_per_1m: float = 2.50,
+    out_per_1m: float = 10.00,
+    gpu_hourly: float = 1.80,
+    rag_index_monthly: float = 50.0,
+) -> dict[str, float]:
+    api_cost = reqs_per_month * ((avg_in_tok * in_per_1m + avg_out_tok * out_per_1m) / 1e6) + rag_index_monthly
+    selfhost_cost = gpu_hourly * 730.0 + rag_index_monthly
+    return {"api_rag_usd": round(api_cost, 2), "finetuned_8b_rag_usd": round(selfhost_cost, 2)}
+```
+
+<NotebookCallout color="cobalt" title="Always benchmark Prompt + RAG as your fine-tuning baseline">
+Never compare a fine-tuned model solely against a bare zero-shot prompt. Compare it against your strongest prompt + few-shot + RAG baseline on the exact same 200+ ticket test suite—including unseen edge cases and updated documents—before committing to maintaining a training pipeline.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: the hybrid Fine-tune + RAG architecture in production">
+
+Production teams rarely treat RAG and fine-tuning as an exclusive choice once volume scales. In the **RAFT** (*Retrieval-Augmented Fine-Tuning*, Zhang et al. 2024) pattern, you fine-tune a compact model specifically *with retrieved context chunks (including distractors)* inside its training prompts. That teaches the 8B student two habits at once:
+1. Ignore irrelevant retrieved distractor chunks rather than hallucinating from them.
+2. Follow your exact domain reasoning style, citation format, and JSON schema without spending 1,000 tokens of few-shot prompt examples on every request.
+
+</GoDeeper>
+
+## Worked example
+
+Compare all four architectures on our **illustrative 500,000 requests/month support triage workload** evaluated on 200 test tickets (`55` tickets depend on private/weekly-changing rules; `30` require strict JSON/tool format; `115` baseline pass):
+
+1. **Prompt + Few-shot (`2,200` in / `150` out tokens, frontier API `$2.50` in / `$10.00` out per 1M)**:
+   - Input cost: `500,000 × 2,200 = 1,100M` tokens × `$2.50` = `$2,750`.
+   - Output cost: `500,000 × 150 = 75M` tokens × `$10.00` = `$750`.
+   - Total: **$3,500 / mo**, p95 `~1,950 ms`. Fixes `24/30` format failures but cannot see private docs (`139 / 200 = 69.5%`).
+2. **Frontier + RAG (`2,000` in / `150` out tokens + `$50` index)**:
+   - Input cost: `1,000M` tokens × `$2.50` = `$2,500`; output `$750`; index `$50` → **$3,300 / mo**, p95 `~2,050 ms`.
+   - Fixes `50/55` policy lookups + `24/30` format checks (`189 / 200 = 94.5%`), with immediate KB freshness.
+3. **Fine-tune 8B only (`1x GPU @ $1.80/hr × 730 hr = $1,314/mo`, no RAG)**:
+   - Fixes `28/30` format checks and memorizes static docs (`178 / 200 = 89.0%`), at `~400 ms` p95—but drops to **0%** on newly edited weekly rules.
+4. **Fine-tune 8B + RAG (`1,200` in tokens with retrieved chunks, `$1,314 + $50 = $1,364/mo`)**:
+   - Combines `50/55` live RAG knowledge + `28/30` fine-tuned schema fidelity (`193 / 200 = 96.5%`), preserves immediate KB freshness, cuts p95 latency to `~480 ms`, and lowers monthly cost by **58.7%** (`$1,364` vs. `$3,300`) at 500k requests/month.
+
+## Try it yourself
+
+Run the exact workload cost and break-even request volume calculator in Python, then implement the bottleneck triage function below.
+
+<RunnableCode code={`# Illustrative 500k req/month support workload from the worksheet & diagram
+def calc_costs(reqs, gpu_hr=1.80, index_mo=50.0):
+    in_price, out_price = 2.50 / 1e6, 10.00 / 1e6
+    out_tok = 150
+    prompt_cost = reqs * (2200 * in_price + out_tok * out_price)
+    rag_cost = reqs * (2000 * in_price + out_tok * out_price) + index_mo
+    ft_only_cost = gpu_hr * 730
+    ft_rag_cost = ft_only_cost + index_mo
+    return prompt_cost, rag_cost, ft_only_cost, ft_rag_cost
+
+for reqs in (50_000, 250_000, 500_000):
+    p, r, f, fr = calc_costs(reqs)
+    print(f"{reqs:>7,} req/mo -> Prompt: {chr(36)}{p:,.0f} | Frontier+RAG: {chr(36)}{r:,.0f} | 8B LoRA: {chr(36)}{f:,.0f} | 8B LoRA+RAG: {chr(36)}{fr:,.0f}")
+
+# Check break-even volume where 8B LoRA+RAG beats Frontier+RAG
+per_req_rag = 2000 * (2.50 / 1e6) + 150 * (10.00 / 1e6)
+breakeven = (1.80 * 730) / per_req_rag
+print()
+print(f"Illustrative break-even volume (where 8B GPU < Frontier+RAG API): {breakeven:,.0f} req/mo")
+
+# Try it: test 50,000 requests/mo above—notice Frontier+RAG ($375/mo) is nearly 4x cheaper
+# than renting a dedicated GPU ($1,364/mo), proving volume matters before fine-tuning!
+`} />
+
+<RunnableCode
+  code={`def recommend_approach(needs_fresh_facts, needs_strict_style_or_cost, prompt_already_passes):
+    """Return one of: 'prompting', 'rag', 'fine-tuning', 'fine-tuning+rag'."""
+    # Your implementation here
+    pass
+
+# Try it: implement the diagnostic triage decision rule and pass every scenario.
+`}
+  tests={`assert recommend_approach(False, False, True) == 'prompting'
+assert recommend_approach(True, False, False) == 'rag'
+assert recommend_approach(False, True, False) == 'fine-tuning'
+assert recommend_approach(True, True, False) == 'fine-tuning+rag'`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Fine-tuning to memorize changing policies or product catalogs | Weights freeze at training time and hallucinate outdated rules silently | Put volatile or private facts inside [RAG](/docs/llms-genai/rag) or tool APIs |
+| Self-hosting a fine-tuned model at tiny request volume | Fixed monthly GPU rent (`~$1,314/mo`) dwarfs low-volume API token bills (`$50–$300/mo`) | Compute break-even volume first; stay on Prompt + RAG until volume or latency justifies dedicated GPUs |
+| Skipping an error breakdown on 100–200 real inputs | Teams guess why prompts fail and spend weeks solving the wrong bottleneck | Classify failures into missing context vs. instruction/format/latency issues before choosing |
+| Judging fine-tuning against an unoptimized zero-shot prompt | Makes fine-tuning look better than well-written few-shot + RAG | Always benchmark against your strongest tuned prompt + retrieval pipeline |
+| Fine-tuning without RAG-style distractors when planning a hybrid | A fine-tuned student forgets how to ignore noisy retrieved passages | Include retrieved context and negative chunks during fine-tuning (RAFT pattern) |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You want the complete mathematical mechanics of tuning adapters rather than the architecture trade-off | [LoRA and PEFT](/docs/training-fine-tuning/lora-and-peft) |
+| You are sizing GPU memory, KV cache, and Multi-LoRA serving clusters after picking fine-tuning | [LLM Hosting & Serving Patterns](/docs/mlops/llm-hosting-and-serving-patterns) |
+| You need statistical design for comparing two production variants offline or online | [LLM Evaluation & RAGOps](/docs/mlops/llm-evaluation-and-ragops) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| First step | Inspect 100–200 eval errors to separate knowledge gaps from behavioral/cost gaps |
+| Prompting | Cheapest and fastest (`hours`, `$0` training); fixes instruction clarity and simple schemas |
+| RAG | Supplies private, cited, weekly/daily-updated facts without touching model weights |
+| Fine-tuning | Changes behavior, tone, tight schema adherence, latency, and high-volume cost |
+| Don't bake volatile facts | Fine-tuned knowledge freezes at training time; RAG stays fresh in minutes |
+| Volume break-even | Dedicated GPUs beat frontier APIs only once monthly request volume clears fixed GPU rent |
+| Best hybrid | Pair **LoRA fine-tuning** (compact model skill/cost) with **RAG** (fresh facts + citations) |
+| Always baseline fairly | Benchmark fine-tuning against your strongest prompt + RAG pipeline, not bare zero-shot |
+
+Next: [LLM Hosting & Serving Patterns](/docs/mlops/llm-hosting-and-serving-patterns) — take the model or adapter you chose here and size GPU memory, KV cache, multi-LoRA engines, and AI gateways for real production traffic.
+
+## Sources
+
+- Ovadia et al., *Fine-Tuning or Retrieval? Comparing Knowledge Injection in LLMs* (2023) — [https://arxiv.org/abs/2312.05934](https://arxiv.org/abs/2312.05934)
+- Zhang et al., *RAFT: Adapting Language Model to Domain Specific RAG* (2024) — [https://arxiv.org/abs/2403.10131](https://arxiv.org/abs/2403.10131)
+- Lewis et al., *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks* (2020) — [https://arxiv.org/abs/2005.11401](https://arxiv.org/abs/2005.11401)
+- OpenAI Platform Guide, *Prompt Engineering, RAG, and Fine-tuning* (2025) — [https://platform.openai.com/docs/guides/fine-tuning](https://platform.openai.com/docs/guides/fine-tuning)
+- Anthropic Engineering, *Building Effective Agents & Retrieval Systems* (2024) — [https://www.anthropic.com/research/building-effective-agents](https://www.anthropic.com/research/building-effective-agents)

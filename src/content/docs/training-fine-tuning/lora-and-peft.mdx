@@ -1,0 +1,282 @@
+---
+title: "LoRA and Parameter-Efficient Fine-tuning"
+sidebar_position: 11
+description: "Freeze pretrained weights and learn low-rank updates W' = W + (alpha/r)BA: derive rank-parameter math, merge for zero latency, and serve multi-LoRA adapters."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfLoraDecompositionDiagram from '../../../viz/diagrams/TfLoraDecompositionDiagram';
+import TfPeftComparisonDiagram from '../../../viz/diagrams/TfPeftComparisonDiagram';
+
+# LoRA and Parameter-Efficient Fine-tuning
+
+<ELI5>
+
+Imagine modifying a massive encyclopedic textbook for a specialized law course. Instead of reprinting all 2,000 pages for every student group, you leave the textbook untouched and insert a slim 10-page errata booklet that says "for section 4, interpret X as Y." When another group needs medical notes, you swap in a different 10-page booklet without copying the heavy textbook again. LoRA does the exact same thing for neural network weights: it freezes the huge pretrained matrices and trains two thin matrices alongside them that capture all the task-specific adjustments.
+
+</ELI5>
+
+## Why it exists
+
+In [Supervised Fine-tuning](/docs/training-fine-tuning/supervised-fine-tuning), full fine-tuning requires ~16 bytes per parameter of optimizer and gradient state (`112 GB` for a 7B model) and creates a separate 14 GB checkpoint for every downstream task. Serving four specialized fine-tunes as full models forces a fleet to store and load 56 GB of weights, even though 99% of those numbers trace back to the same base model.
+
+<Key>Parameter-Efficient Fine-Tuning (PEFT)</Key> solves both the memory bottleneck and the multi-task storage problem by keeping the base model frozen and updating only a small fraction of parameters. <Key>LoRA (Low-Rank Adaptation)</Key> is the dominant PEFT method because its adapter matrices can either merge directly into the base weights for zero serving overhead or stay separate for multi-tenant serving.
+
+## The big picture
+
+LoRA leaves every pretrained matrix $W$ frozen without gradients or Adam states, routes each forward pass through a parallel rank-$r$ bypass $B A$, and folds the learned update back into $W$ once training ends.
+
+<PenFlow
+  title="Freeze W, train low-rank B·A, then merge or swap"
+  ariaLabel="LoRA workflow: freeze pretrained W, initialize B=0 and A random, train low-rank product B*A, then merge for zero latency or swap per request"
+  rows={[
+    { steps: { title: 'Freeze base model W', lines: ['2 B/param in bf16 · zero optimizer state'], tone: 'blue' } },
+    { arrow: 'parallel rank-r bypass', steps: { title: 'Train adapters B (d×r) and A (r×k)', lines: ['B starts at 0 so ΔW = 0 at step 0'], tone: 'purple' } },
+    { arrow: 'scale by α / r', steps: { title: 'Combine h = Wx + (α/r)BAx', lines: ['Trainable weights ~0.1%–1% of base'], tone: 'orange' } },
+    { arrow: 'deploy choice', steps: [
+      { title: 'Merge W′ = W + (α/r)BA', lines: ['Zero inference overhead'], tone: 'green' },
+      { title: 'Keep adapter separate', lines: ['Multi-LoRA tenant swap'], tone: 'green' },
+    ] },
+  ]}
+  caption="During training W receives no gradients; at inference time you choose between merging once or swapping small adapters on one shared base."
+/>
+
+<Worksheet
+  title="LoRA parameter math: 8×8 toy matrix and Llama-2-7B"
+  ariaLabel="Worksheet checking LoRA parameter counts and relative error on the 8x8 matrix and Llama-2-7B query/value projections"
+  stages={[
+    {
+      tag: '8×8 matrix',
+      color: 'yellow',
+      note: 'Same rank-2 target update from the 3D LoRA lesson (64 base weights, 3,000 steps).',
+      grid: {
+        head: ['', 'Rank 1', 'Rank 2', 'Rank 4'],
+        rows: [
+          { label: 'Trainable B+A', cells: ['16', '32', '64'] },
+          { label: 'Relative error', cells: ['53.3%', '2.7%', '1.7%'] },
+        ],
+      },
+    },
+    {
+      tag: 'Llama-2-7B',
+      color: 'green',
+      note: '32 layers × 2 matrices (W_q, W_v) with d = 4,096 and r = 16 out of 6.74B total.',
+      grid: {
+        head: ['', 'Per matrix', 'All 32 layers', '% of 6.74B'],
+        rows: [
+          { label: 'r = 16 (q, v)', cells: ['131,072', '8,388,608', '0.12%'] },
+        ],
+        hide: [[0, 0], [0, 1], [0, 2]],
+      },
+    },
+  ]}
+/>
+
+## Low-Rank Weight Updates and Initialization
+
+Fine-tuning does not rewrite a pretrained model from scratch; empirical measurements by Aghajanyan et al. (2021) and Hu et al. (2022) show that task adaptation weight updates $\Delta W$ have low <Key>intrinsic rank</Key>—most of their variation lies inside a small subspace of directions. Instead of storing a dense $d \times k$ update matrix, LoRA factors $\Delta W$ into two narrow matrices $B \in \mathbb{R}^{d \times r}$ and $A \in \mathbb{R}^{r \times k}$ with rank $r \ll \min(d, k)$:
+
+$$
+h = W_0 x + \frac{\alpha}{r} B A x, \qquad B \in \mathbb{R}^{d \times r},\ A \in \mathbb{R}^{r \times k}
+$$
+
+where:
+- $W_0 \in \mathbb{R}^{d \times k}$ is the frozen pretrained matrix (no gradients, no optimizer states);
+- $A \in \mathbb{R}^{r \times k}$ is initialized with small random Gaussian entries;
+- $B \in \mathbb{R}^{d \times r}$ is initialized to exact zeros so $\Delta W = B A = 0$ at step 0;
+- $\alpha / r$ is a constant scaling factor (commonly $\alpha = 2r$) that keeps update magnitudes stable when you vary rank $r$.
+
+<TfLoraDecompositionDiagram />
+
+<PredictFirst
+  question="In LoRA, matrix A is initialized randomly while matrix B is initialized to all zeros. Why not initialize BOTH A and B to zero?"
+  options={[
+    "Zeroing both A and B overflows fp16 exponents on the first backward pass.",
+    "With A=0 and B=0, the gradients dL/dA = B^T(dL/dh)x^T and dL/dB = (dL/dh)(Ax)^T are both identically zero, so neither matrix ever learns.",
+    "Zeroing A prevents PyTorch from allocating Adam momentum buffers.",
+    "Initializing A randomly makes W_0 non-invertible."
+  ]}
+  correctIndex={1}
+  explanation="By the chain rule, dL/dB depends on A*x and dL/dA depends on B^T. If both start at zero, every gradient is zero forever. Setting only B=0 guarantees B*A=0 at step 0 (preserving the base model) while keeping dL/dB non-zero so learning begins immediately."
+/>
+
+<GoDeeper title="Go deeper: rank selection, target modules, and rsLoRA scaling">
+
+In the original LoRA paper, adapters were attached only to attention query and value projections ($W_q, W_v$). Subsequent evaluations (including QLoRA, Dettmers et al. 2023) found that adapting **all linear layers**—$W_q, W_k, W_v, W_o$ plus the MLP gate, up, and down projections—matches full fine-tuning quality far more reliably than increasing rank on $W_q, W_v$ alone.
+
+Notice also how the scaling factor $\alpha / r$ behaves at high ranks: Kalajdzievski (2023) showed that standard $1/r$ scaling shrinks updates too aggressively as $r$ grows past 64, causing higher ranks to underperform. **Rank-stabilized LoRA (rsLoRA)** replaces $\alpha / r$ with $\alpha / \sqrt{r}$ (`use_rslora=True` in PEFT), restoring stable gradient scales at larger ranks.
+
+</GoDeeper>
+
+## PEFT Variants, Merging, and Multi-LoRA Serving
+
+LoRA belongs to a wider family of PEFT techniques that make different trade-offs between expressivity, parameter count, and inference latency:
+
+- **DoRA (Weight-Decomposed Low-Rank Adaptation)**: splits each frozen matrix into magnitude and direction vectors, applying LoRA only to direction while tuning magnitude separately (`use_dora=True` in PEFT). This closes part of LoRA's capacity gap against full fine-tuning on reasoning tasks.
+- **Adapters (Houlsby)**: inserts small bottleneck feed-forward layers sequentially inside Transformer blocks, adding real inference latency unless specially fused.
+- **IA3**: learns per-channel elementwise rescaling vectors on keys, values, and MLP activations (`~0.03%` parameters) with very low memory footprint.
+- **Prefix and Prompt Tuning**: prepends learned continuous virtual tokens to attention KV states or input embeddings, shortening the usable context window slightly.
+
+<TfPeftComparisonDiagram />
+
+Once LoRA training completes, deployment branches cleanly:
+- **Merge for single-task speed**: compute $W' = W_0 + \frac{\alpha}{r} B A$ offline via `merge_and_unload()`. Because $W'$ has the exact same shape as $W_0$, serving latency is identical to the base model.
+- **Multi-LoRA for many tenants**: keep one 14 GB base model loaded in GPU VRAM and attach dozens of ~17 MB task adapters (`support`, `legal`, `billing`, `onboarding`) routed per request by an inference engine like vLLM (see [LLM Hosting & Serving Patterns](/docs/mlops/llm-hosting-and-serving-patterns#multi-lora-serving)).
+
+```python
+from peft import LoraConfig, get_peft_model
+
+config = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+)
+peft_model = get_peft_model(base_model, config)
+peft_model.print_trainable_parameters()
+
+# After training: fold adapter permanently into base weights for zero-overhead serving
+merged_model = peft_model.merge_and_unload()
+```
+
+```bash
+# Multi-LoRA serving in vLLM: one base model + hot-swappable adapters per request
+vllm serve meta-llama/Llama-3.1-8B-Instruct \
+  --enable-lora --max-loras 8 \
+  --lora-modules support=./adapters/support legal=./adapters/legal
+```
+
+<NotebookCallout color="green" title="LoRA uses higher learning rates than full SFT">
+Because only 0.1%–1% of weights move and $W_0$ stays anchored, LoRA typically trains well around `1e-4` to `2e-4`—roughly 10× higher than full SFT (`1e-5`–`2e-5`). Keeping `1e-5` on small adapters often under-trains in 1–3 epochs.
+</NotebookCallout>
+
+## Worked example
+
+Verify both scales from the worksheet and 3D LoRA lesson:
+
+1. **Toy $8 \times 8$ rank-2 adaptation**: a full $8 \times 8$ update matrix holds $64$ parameters. Fitting $B (8 \times r)$ and $A (r \times 8)$ over $3{,}000$ gradient steps trains $2 \times 8 \times r$ weights:
+   - $r = 1$: $16$ parameters ($25\%$ of $W$), relative error $\|\Delta W - BA\|_F / \|\Delta W\|_F = 53.3\%$.
+   - $r = 2$: $32$ parameters ($50\%$ of $W$), relative error drops to $2.67\%$ ($\approx 2.7\%$).
+   - $r = 4$: $64$ parameters ($100\%$ of $W$), relative error is $1.65\%$ ($\approx 1.7\%$).
+2. **Llama-2-7B ($32$ layers, hidden size $d = 4{,}096$, $6.74\text{B}$ total params)**: adapting $W_q$ and $W_v$ at rank $r = 16$:
+   - Per matrix: $2 \times 4{,}096 \times 16 = 131{,}072$ parameters ($0.781\%$ of one $4{,}096 \times 4{,}096$ matrix of $16{,}777{,}216$).
+   - Across all $32$ layers ($64$ matrices): $32 \times 2 \times 131{,}072 = 8{,}388{,}608$ parameters ($0.124\% \approx 0.12\%$ of $6.74\text{B}$).
+   - Adapter checkpoint size in `bf16`: $8{,}388{,}608 \times 2 \text{ B} \approx 16.8 \text{ MB}$ ($\sim 17 \text{ MB}$), compared with $13.5 \text{ GB}$ for full `bf16` weights.
+
+## Try it yourself
+
+Reproduce the exact $8 \times 8$ gradient-descent rank fit and Llama-2-7B parameter arithmetic from the 3D lesson, then implement the LoRA forward + merge check below.
+
+<RunnableCode code={`import numpy as np
+
+# 1. Exact 8x8 rank-2 target update from the 3D lesson (deterministic LCG seed)
+def lcg(seed):
+    state = [seed]
+    def nxt():
+        state[0] = (state[0] * 16807) % 2147483647
+        return state[0] / 2147483647 - 0.5
+    return nxt
+
+r0 = lcg(7)
+u1 = np.array([r0() for _ in range(8)])
+v1 = np.array([r0() for _ in range(8)])
+u2 = np.array([r0() for _ in range(8)])
+v2 = np.array([r0() for _ in range(8)])
+noise = np.array([[0.02 * r0() for _ in range(8)] for _ in range(8)])
+dW = 2 * np.outer(u1, v1) + np.outer(u2, v2) + noise
+
+for rank in (1, 2, 4):
+    rr = lcg(11)
+    A = np.array([[rr() * 0.5 for _ in range(8)] for _ in range(rank)])
+    B = np.zeros((8, rank))
+    for _ in range(3000):
+        E = B @ A - dW
+        gB = E @ A.T
+        gA = B.T @ E
+        B -= 0.5 * gB
+        A -= 0.5 * gA
+    rel_err = np.linalg.norm(B @ A - dW) / np.linalg.norm(dW)
+    print(f"8x8 rank={rank}: {2*8*rank:2d} trainable params -> rel error {rel_err*100:.2f}%")
+
+# 2. Llama-2-7B (32 layers, d=4096) parameter count for W_q + W_v
+for r in (4, 8, 16, 64):
+    p = 32 * 2 * (2 * 4096 * r)
+    print(f"7B r={r:2d} (q,v): {p:,} params ({p/6.74e9*100:.3f}%), ~{p*2/1e6:.1f} MB bf16")
+
+# Try it: switch 2 matrices (W_q, W_v) to 7 matrices (q, k, v, o, gate, up, down) at r=16
+# and check the resulting adapter count and MB footprint.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def lora_forward(x, W, B, A, alpha):
+    """Compute h = W @ x + (alpha / r) * (B @ (A @ x)) where r = A.shape[0]."""
+    # Your implementation here
+    pass
+
+def merge_lora(W, B, A, alpha):
+    """Return merged W_prime = W + (alpha / r) * (B @ A)."""
+    # Your implementation here
+    pass
+
+rng = np.random.default_rng(42)
+W = rng.normal(size=(8, 8))
+A = rng.normal(scale=0.1, size=(2, 8))
+B = rng.normal(scale=0.1, size=(8, 2))
+x = rng.normal(size=(8,))
+# Try it: implement both functions so merged inference matches unmerged forward output.
+`}
+  tests={`assert np.allclose(lora_forward(x, W, np.zeros((8, 2)), A, 4), W @ x, atol=1e-8)
+assert np.allclose(lora_forward(x, W, B, A, 4), merge_lora(W, B, A, 4) @ x, atol=1e-6)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Adapting only `q_proj` and `v_proj` on hard tasks | Copying original 2021 defaults leaves MLP and output projections frozen | Target all linear layers (`q, k, v, o, gate, up, down`) before raising rank `r` |
+| Reusing full-FT learning rates (`1e-5`) | Small adapter matrices under-move when trained with tiny full-model LRs | Start around `1e-4` to `2e-4` for LoRA adapters and monitor validation loss |
+| Merging an adapter trained on a quantized 4-bit base back into 4-bit | Adding `bf16` `BA` directly into quantized weights loses precision to rounding | Dequantize or merge `BA` into the unquantized `bf16` base weights before optional re-quantization |
+| Assuming higher rank always improves results | Over-large `r` adds capacity without proportional scaling unless `rsLoRA` is used | Tune `r` across `8, 16, 32, 64` against held-out tasks or enable `use_rslora=True` |
+| Mixing incompatible adapter/base revisions in serving | Serving a v1.1 adapter on a v1.0 base checkpoint corrupts outputs silently | Pin every adapter artifact to its exact base model commit hash in your registry |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Single 24 GB–48 GB GPU cannot even load the frozen `bf16` base weights | [QLoRA](/docs/training-fine-tuning/qlora) (4-bit NF4 base + `bf16` LoRA) |
+| Teaching a model a brand-new language or large corpus of fresh domain facts | Continual pretraining or full fine-tuning across multi-GPU nodes |
+| A small number of formatting rules already work via instructions | [Prompt Engineering](/docs/llms-genai/prompt-engineering) |
+| Knowledge changes daily or requires verifiable source citations | [Retrieval-Augmented Generation (RAG)](/docs/llms-genai/rag) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Core mechanism | Freeze base $W_0$ and learn $\Delta W = (\alpha / r) B A$ with rank $r \ll d$ |
+| Initialization | $A$ random Gaussian, $B = 0$ so adaptation starts cleanly from $W_0$ |
+| Parameter count | $2 d r$ per adapted $d \times d$ matrix; $r=16$ on 7B `q,v` trains $8.39\text{M}$ ($0.12\%$) |
+| Target layers | Adapting attention + MLP linear layers beats adapting `q,v` alone |
+| Scaling factor | $\alpha / r$ decouples step size from rank; `rsLoRA` uses $\alpha / \sqrt{r}$ at high rank |
+| Zero-overhead serving | Merging $W' = W_0 + (\alpha / r)BA$ eliminates adapter latency completely |
+| Multi-LoRA serving | Keep one base model in VRAM and swap ~17 MB adapters per request |
+| DoRA & IA3 | DoRA tunes magnitude + direction; IA3 rescales inner activations with ~0.03% params |
+
+Next: [QLoRA: Fine-tuning on One GPU](/docs/training-fine-tuning/qlora) — shrink the frozen `bf16` base weights from 2 bytes per parameter down to 4-bit NormalFloat so 65B models train on a single 48 GB GPU.
+
+## Sources
+
+- Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models* (2021) — [https://arxiv.org/abs/2106.09685](https://arxiv.org/abs/2106.09685)
+- Aghajanyan et al., *Intrinsic Dimensionality Explains the Effectiveness of Language Model Fine-Tuning* (2021) — [https://arxiv.org/abs/2012.13255](https://arxiv.org/abs/2012.13255)
+- Liu et al., *DoRA: Weight-Decomposed Low-Rank Adaptation* (2024) — [https://arxiv.org/abs/2402.09353](https://arxiv.org/abs/2402.09353)
+- Kalajdzievski, *A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA* (rsLoRA, 2023) — [https://arxiv.org/abs/2312.03732](https://arxiv.org/abs/2312.03732)
+- Hugging Face `peft` Documentation (2025) — [https://huggingface.co/docs/peft/index](https://huggingface.co/docs/peft/index)
+- Sheng et al., *S-LoRA: Serving Thousands of Concurrent LoRA Adapters* (2023) — [https://arxiv.org/abs/2311.03285](https://arxiv.org/abs/2311.03285)

@@ -1,0 +1,296 @@
+---
+title: "Synthetic Data for Training"
+sidebar_position: 17
+description: "Generate, verify, deduplicate, and decontaminate synthetic training data for SFT and alignment while preventing recursive model collapse."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfSyntheticPipelineCollapseDiagram from '../../../viz/diagrams/TfSyntheticPipelineCollapseDiagram';
+
+# Synthetic Data for Training
+
+<ELI5>
+
+Writing thousands of clean practice problems and step-by-step solutions by hand takes months of human effort. Having a strong AI draft new practice problems from a handful of seeds takes minutes—but that draft pile always contains arithmetic slips and the same question reworded three ways. Worse, if each new student only studies photocopies of the previous student's notes with no fresh textbooks added, subtle weird habits shrink into repetitive clichés until the class forgets rare edge cases entirely. Synthetic data works only when you check every generated answer against reality, throw away duplicates, and always keep real human examples in the mix.
+
+</ELI5>
+
+## Why it exists
+
+High-quality post-training ([SFT](/docs/training-fine-tuning/supervised-fine-tuning), [DPO](/docs/training-fine-tuning/dpo-and-preference-optimization), and [Distillation](/docs/training-fine-tuning/knowledge-distillation)) depends on diverse, accurate prompts and verified responses. Human authoring alone is too slow and costly to cover niche codebases, multi-hop reasoning chains, or balanced preference pairs across hundreds of domains.
+
+Model-generated <Key>synthetic data</Key> solves volume and coverage when paired with strict curation: seed diversity, independent verification, deduplication, benchmark decontamination, and mixing with genuine human corpora. Without those filters, training on raw generated outputs amplifies hallucinations and triggers <Key>model collapse</Key>.
+
+## The big picture
+
+Effective synthetic pipelines spend most of their engineering effort after generation—executing code or math checkers, dropping near-duplicates via Jaccard/MinHash or embeddings, and blending verified items into real data.
+
+<PenFlow
+  title="Four gates of a safe synthetic data pipeline"
+  ariaLabel="Synthetic pipeline flow: sample diverse seeds, generate variations, filter via deterministic execution or calibrated judge, deduplicate and decontaminate, then mix with real human data"
+  rows={[
+    { steps: { title: 'Seed + vary prompts', lines: ['Rotate persona, difficulty, topic'], tone: 'blue' } },
+    { arrow: 'generate candidates', steps: { title: 'Verify correctness', lines: ['Math/code execution > self-consistency > judge'], tone: 'purple' } },
+    { arrow: 'keep valid items', steps: { title: 'Deduplicate & decontaminate', lines: ['Jaccard / MinHash + n-gram eval check'], tone: 'orange' } },
+    { arrow: 'preserve distribution tails', steps: { title: 'Mix with real data', lines: ['Prevent recursive model collapse'], tone: 'green' } },
+  ]}
+  caption="Verification and deduplication determine dataset quality far more than which prompt template generated the raw candidates."
+/>
+
+<Worksheet
+  title="12-item filter funnel and 40-generation collapse"
+  ariaLabel="Worksheet checking exact survival counts across verification and Jaccard deduplication on 12 math problems and Gaussian spread across 40 generations"
+  stages={[
+    {
+      tag: 'Filter funnel',
+      color: 'blue',
+      note: 'Same 12 math word problems from the 3D Synthetic Data lesson (Jaccard threshold >= 0.60).',
+      grid: {
+        head: ['', 'Generated', 'Pass verifier', 'Unique (J < 0.60)'],
+        rows: [
+          { label: 'Item count', cells: ['12', '10', '8'] },
+          { label: 'Rejected items', cells: ['—', '#5 (98!=99), #10 (72!=70)', '#2 (0.91), #7 (0.75)'] },
+        ],
+        hide: [[0, 2]],
+      },
+    },
+    {
+      tag: 'Model collapse',
+      color: 'purple',
+      note: 'Recursive Gaussian fit on 10 samples per generation (no real data retained).',
+      grid: {
+        head: ['', 'Gen 0', 'Gen 10', 'Gen 20', 'Gen 40'],
+        rows: [
+          { label: 'Spread σ', cells: ['1.000', '0.302', '0.094', '0.017'] },
+        ],
+        hide: [[0, 1], [0, 3]],
+      },
+    },
+  ]}
+/>
+
+## Generation, Verification, and Deduplication
+
+Prompting a strong model with *"Write 100 math questions"* quickly collapses onto identical surface templates. Methods such as **Self-Instruct** (Wang et al., 2023) and **Evol-Instruct** (Xu et al., 2023) expand coverage systematically:
+
+- **Seed expansion & attribute variation**: sample from a curated seed pool and inject orthogonal axes (domain, constraints, output format, difficulty level) so successive prompts stay diverse.
+- **Three tiers of verification**:
+  1. **Execution / programmatic checks** (strongest): recompute arithmetic, execute unit tests in a sandbox, or validate JSON schemas. Wrong answers get rejected deterministically.
+  2. **Majority agreement (self-consistency)**: sample $k$ independent reasoning paths and retain items where consensus exceeds a threshold.
+  3. **Calibrated LLM-as-a-judge**: for open-ended tasks, score candidate replies against a written rubric calibrated on human-labeled pairs (see [LLM Evaluation](/docs/ai-evaluation/llm-rag-agent-evaluation#rubric-design-and-validating-the-judge)).
+
+Next, deduplicate near-identical prompts before spending GPU hours training on repeated phrasing. Word-set <Key>Jaccard similarity</Key> measures overlap between items $A$ and $B$:
+
+$$
+J(A, B) = \frac{|A \cap B|}{|A \cup B|}
+$$
+
+where:
+- $A$ and $B$ are the normalized token or n-gram sets of two candidate prompts;
+- $|A \cap B|$ counts shared unique words or shingles and $|A \cup B|$ counts combined unique elements;
+- candidates exceeding a similarity threshold (such as $J \ge 0.60$ in our small example, or scalable MinHash LSH / cosine embedding thresholds at corpus scale) are pruned.
+
+<TfSyntheticPipelineCollapseDiagram />
+
+```python
+import re
+
+def words(text: str) -> set[str]:
+    return set(re.sub(r"[^a-z0-9 ]", "", text.lower()).split())
+
+def jaccard(a: str, b: str) -> float:
+    sa, sb = words(a), words(b)
+    return len(sa & sb) / len(sa | sb)
+
+def dedup_and_decontaminate(candidates, eval_prompts, max_j=0.60):
+    kept = []
+    for item in candidates:
+        if any(jaccard(item["q"], ev) >= 0.70 for ev in eval_prompts):
+            continue  # reject benchmark contamination
+        if any(jaccard(item["q"], prev["q"]) >= max_j for prev in kept):
+            continue  # drop near-duplicate phrasing
+        kept.append(item)
+    return kept
+```
+
+<NotebookCallout color="amber" title="Always decontaminate against your eval benchmarks">
+A strong generator trained on web corpora can accidentally emit verbatim questions from MMLU, GSM8K, or HumanEval. Training on leaked synthetic copies inflates benchmark scores while teaching zero new capability. Run n-gram and embedding overlap checks against every held-out test set before saving the training artifact.
+</NotebookCallout>
+
+## Model Collapse and How to Prevent It
+
+<PredictFirst
+  question="Suppose you fit a model from generation 0 on real data (spread sigma = 1.00), then train generation 1 solely on 10 samples drawn from generation 0, generation 2 solely on 10 samples from generation 1, and repeat 40 times. What happens to the distribution?"
+  options={[
+    "It converges cleanly back to the exact real distribution with sigma = 1.00.",
+    "Tail events get dropped at each finite-sample step, shrinking variance toward zero (sigma -> 0.02 by generation 40) until the model collapses onto a narrow mode.",
+    "Variance explodes toward infinity from compounding sampling noise.",
+    "Only the mean drifts while spread sigma stays unchanged."
+  ]}
+  correctIndex={1}
+  explanation="Shumailov et al. (2024) proved that finite sampling under-represents rare tail outcomes in every generation. Each refit forgets the lost tails permanently, causing variance to contract monotonically until diverse real-world variation disappears."
+/>
+
+Shumailov et al. (2024, *Nature*) named this failure mode <Key>model collapse</Key>:
+
+- **Early model collapse**: rare edge cases, minority dialects, and unusual coding patterns disappear first while common metrics still look normal.
+- **Late model collapse**: repeated resampling narrows the distribution onto a tiny, repetitive cluster of outputs.
+
+Three rules stop collapse in production:
+1. **Replace vs. accumulate**: never overwrite real human training data with pure synthetic generations; keep verified real samples anchored in every training mixture (Gerstgrasser et al., 2024).
+2. **Ground generation in external reality**: feed real documents, real compiler feedback, or mathematical solvers as inputs so new variance enters from outside the generator.
+3. **Measure corpus diversity**: track unique n-gram ratios, cluster entropy, and pass-rate distributions alongside loss.
+
+<PenFlow
+  title="Accumulating real data prevents collapse"
+  ariaLabel="Comparison showing recursive synthetic-only retraining shrinking distribution tails vs mixing real human data alongside verified synthetic additions preserving full spread"
+  rows={[
+    { steps: [
+      { title: 'Synthetic-only loop', lines: ['Gen t → Gen t+1 drops tails (σ → 0.02)'], tone: 'red' },
+      { title: 'Accumulate + real mix', lines: ['Real data anchors tails across generations'], tone: 'green' },
+    ] },
+  ]}
+  caption="Replacing real data causes variance to decay as (n-1)/n per round; accumulating real samples alongside verified synthetic data stops collapse."
+/>
+
+<GoDeeper title="Go deeper: why variance contracts mathematically under recursive resampling">
+
+In a simple Gaussian model where generation $t$ estimates sample mean $\hat{\mu}_{t+1}$ and sample variance $\hat{\sigma}_{t+1}^2 = \frac{1}{n}\sum_{i=1}^n (x_i - \hat{\mu}_{t+1})^2$ from $n$ draws of $\mathcal{N}(\hat{\mu}_t, \hat{\sigma}_t^2)$, the expected variance shrinks by a factor of $\frac{n - 1}{n}$ on *every* recursive generation:
+
+$$
+\mathbb{E}\big[\hat{\sigma}_t^2\big] = \left(\frac{n - 1}{n}\right)^t \sigma_0^2
+$$
+
+With $n = 10$ samples per generation, $(0.9)^{40} \approx 0.0148$, meaning expected variance falls by over `98%` and standard deviation contracts toward `0.12` on average (and even lower on single realizations like `0.017` in our 3D simulation). Adding just `10%–20%` genuine real-world samples breaks the closed loop and preserves full support.
+
+</GoDeeper>
+
+## Worked example
+
+Walk through both halves of the 3D Synthetic Data lesson (`SynthDataScenes`):
+
+1. **12-item generation & filtering funnel**: a teacher generates 12 arithmetic word problems from 3 seed templates:
+   - **Verifier gate**: programmatic evaluation computes true answers and rejects `#5` (`9 × 11 = 99`, teacher wrote `98`) and `#10` (`14 × 5 = 70`, teacher wrote `72`), leaving `10 / 12` valid items.
+   - **Jaccard deduplication (`J >= 0.60`)**: `#2` (`"Ana has 12 apples and buys 7 more apples. How many now?"`) shares `10 / 11 = 0.91` Jaccard word overlap with `#1`, and `#7` shares `9 / 12 = 0.75` with `#6`. Both near-duplicates are dropped, yielding `8 / 12` (`66.7%`) verified, distinct training examples.
+2. **40-generation recursive collapse**: drawing $n = 10$ points per step from the previously fitted Gaussian with zero real data shrinks standard deviation $\sigma$ from `1.000` (Gen 0) to `0.302` (Gen 10), `0.094` (Gen 20), and `0.017` (Gen 40), while the mean drifts off center to `-0.484`.
+
+## Try it yourself
+
+Run the exact 12-item filter funnel and 40-generation Gaussian collapse simulation from the 3D lesson in Python, then implement the Jaccard filter check below.
+
+<RunnableCode code={`import math
+import re
+
+GEN = [
+    ("Ana has 12 apples and buys 7 more. How many?", 12, 7, "+", 19),
+    ("Ana has 12 apples and buys 7 more apples. How many now?", 12, 7, "+", 19),
+    ("A box holds 6 rows of 8 eggs. How many eggs?", 6, 8, "*", 48),
+    ("Ravi reads 15 pages a day for 4 days. Total pages?", 15, 4, "*", 60),
+    ("A train has 9 cars with 11 seats each. Seats?", 9, 11, "*", 98),
+    ("Mia had 40 stickers and gave away 13. Left?", 40, 13, "-", 27),
+    ("Mia had 40 stickers and gave away 13. How many are left?", 40, 13, "-", 27),
+    ("A shop sells 23 pens then 18 more. Pens sold?", 23, 18, "+", 41),
+    ("56 cookies shared by 7 kids. Each gets?", 56, 7, "/", 8),
+    ("A farmer plants 14 rows of 5 trees. Trees?", 14, 5, "*", 72),
+    ("90 km driven, then 35 km back. Distance from start?", 90, 35, "-", 55),
+    ("81 marbles in 9 equal bags. Per bag?", 81, 9, "/", 9),
+]
+
+def words(s):
+    return set(w for w in re.sub(r"[^a-z0-9 ]", "", s.lower()).split() if w)
+
+def jaccard(x, y):
+    a, b = words(x), words(y)
+    return len(a & b) / len(a | b)
+
+kept = []
+for idx, (q, a, b, op, ans) in enumerate(GEN, 1):
+    truth = a + b if op == "+" else a - b if op == "-" else a * b if op == "*" else a / b
+    if truth != ans:
+        print(f"#{idx:2d} REJECT wrong: {ans} != {truth}")
+        continue
+    dup = next((k for k in kept if jaccard(GEN[k - 1][0], q) >= 0.60), None)
+    if dup is not None:
+        print(f"#{idx:2d} REJECT dup of #{dup} (J={jaccard(GEN[dup - 1][0], q):.2f})")
+        continue
+    kept.append(idx)
+
+print(f"Kept {len(kept)} / {len(GEN)} items: {kept}\n")
+
+# Exact 40-generation collapse simulation
+s = [9]
+def u():
+    s[0] = (s[0] * 16807) % 2147483647
+    return s[0] / 2147483647
+
+mu, sd = 0.0, 1.0
+for gen in range(41):
+    if gen in (0, 10, 20, 40):
+        print(f"Collapse gen {gen:2d}: mu={mu:6.3f}, sigma={sd:.3f}")
+    xs = [mu + sd * math.sqrt(-2 * math.log(u() + 1e-12)) * math.cos(2 * math.pi * u()) for _ in range(10)]
+    mu = sum(xs) / 10
+    sd = math.sqrt(sum((x - mu) ** 2 for x in xs) / 10)
+
+# Try it: mix 5 fresh N(0, 1) real samples into xs alongside 5 synthetic samples
+# each generation and watch sigma stay near ~0.9–1.0 even after 40 generations.
+`} />
+
+<RunnableCode
+  code={`def jaccard_similarity(text_a, text_b):
+    """Return |words(A) & words(B)| / |words(A) | words(B)| on lowercased alpha words."""
+    # Your implementation here
+    pass
+
+q1 = "Ana has 12 apples and buys 7 more. How many?"
+q2 = "Ana has 12 apples and buys 7 more apples. How many now?"
+# Try it: implement word-level Jaccard similarity and verify the threshold matches 0.91.
+`}
+  tests={`assert abs(jaccard_similarity(q1, q2) - 10/11) < 1e-6
+assert abs(jaccard_similarity("hello world", "hello world") - 1.0) < 1e-6`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Training on raw teacher outputs without verification | Strong models still make arithmetic, coding, and citation errors | Filter with code/math execution, unit tests, or calibrated rubrics before saving |
+| Using uncalibrated LLM-as-a-judge for synthetic filtering | Judges inherit length and style biases, rewarding verbose fluff | Calibrate judge precision/recall against 100–200 human-scored items first |
+| Training recursively on previous-checkpoint outputs alone | Finite sampling drops tail diversity every round until outputs collapse | Always mix verified real data and ground generation in real external documents |
+| Skipping benchmark decontamination | Generators memorize public eval questions and leak them into training sets | Check n-gram and embedding similarity against every eval split before training |
+| Relying on one prompt template for 50k examples | Outputs share identical openings and syntax, hurting generalization | Sample varied seed styles, personas, topics, and constraint levels |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You already have abundant, clean production user logs or licensed human data | Curate and filter that real dataset first |
+| Tasks demand uncontaminated ground-truth human preference nuance (ethics, humor) | Collect targeted human comparisons ([RLHF](/docs/training-fine-tuning/rlhf)) |
+| You only need real-time access to changing business facts | [Retrieval-Augmented Generation (RAG)](/docs/llms-genai/rag) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Core rule | Synthetic data value comes from verification and filtering, not raw generation volume |
+| Prompt diversity | Rotate seeds, domains, constraints, and difficulty (Self-Instruct / Evol-Instruct) |
+| Verification hierarchy | Deterministic execution/tests > multi-sample consensus > calibrated LLM judge |
+| Deduplication | Drop near-duplicates via Jaccard, MinHash LSH, or embedding cosine similarity |
+| Decontamination | Filter overlap against held-out eval benchmarks before training begins |
+| Model collapse | Recursive training on synthetic-only outputs drops tails and shrinks spread $\sigma \to 0$ |
+| Collapse defense | Accumulate rather than replace—always mix genuine real data with verified synthetic data |
+| Downstream uses | Feeds SFT datasets, DPO pairs, GRPO task environments, and sequence distillation |
+
+Next: [Prompting, RAG or Fine-tuning? Choosing](/docs/training-fine-tuning/prompt-rag-or-fine-tune) — bring the entire toolkit together to decide cleanly when to leave weights frozen and when fine-tuning is actually worth it.
+
+## Sources
+
+- Shumailov et al., *AI models collapse when trained on recursively generated data* (Nature, 2024) — [https://www.nature.com/articles/s41586-024-07566-y](https://www.nature.com/articles/s41586-024-07566-y)
+- Gerstgrasser et al., *Is Model Collapse Inevitable? Breaking the Curse of Recursion by Accumulating Real and Synthetic Data* (2024) — [https://arxiv.org/abs/2404.01413](https://arxiv.org/abs/2404.01413)
+- Wang et al., *Self-Instruct: Aligning Language Models with Self-Generated Instructions* (2023) — [https://arxiv.org/abs/2212.10560](https://arxiv.org/abs/2212.10560)
+- Xu et al., *WizardLM: Evol-Instruct* (2023) — [https://arxiv.org/abs/2304.12244](https://arxiv.org/abs/2304.12244)
+- Abdin et al., *Phi-4 Technical Report* (Synthetic reasoning & filtering pipelines, 2024) — [https://arxiv.org/abs/2412.08905](https://arxiv.org/abs/2412.08905)

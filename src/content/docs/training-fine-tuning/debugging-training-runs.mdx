@@ -1,0 +1,253 @@
+---
+title: "Debugging Training Runs: Reading Loss Curves"
+sidebar_position: 4
+description: "Diagnose diverging learning rates, stalled updates, overfitting gaps, and data or mask bugs directly from training loss, validation loss, and gradient norms."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfLossCurveDebuggerDiagram from '../../../viz/diagrams/TfLossCurveDebuggerDiagram';
+
+# Debugging Training Runs: Reading Loss Curves
+
+<ELI5>
+
+Suppose you are steering a car down a misty hill toward a village. If you yank the steering wheel too hard, you bounce wildly from one guardrail to the other and fly off the road. If you barely nudge the wheel, dusk arrives before you pass the first bend. And if you only memorize every pothole on your driveway, you wreck on the very next street.
+
+A training loss curve is that speedometer and steering log. Reading the shape of training loss, validation loss, and gradient norm together tells you within minutes whether your learning rate is too big, too small, memorizing noise, or reading a broken data pipeline.
+
+</ELI5>
+
+## Why it exists
+
+When a model refuses to converge, the tempting instinct is to swap architectures, double layer depth, or request ten times more data. Most broken runs actually fail because of mundane, fixable bugs: an unstable learning rate, missing input normalization, forgotten `optimizer.zero_grad()`, or a leaking attention mask.
+
+[Experiment Tracking](/docs/mlops/experiment-tracking) explains how to log runs across clusters, and [Learning-Rate Schedules](/docs/deep-learning/initialization-regularization-scheduling) covers warmup and cosine decay. This page builds the diagnostic playbook: how to read the exact four curve signatures and isolate pipeline bugs before wasting full runs.
+
+## The big picture
+
+Diagnose failures from the bottom up: verify the initial loss matches theory, overfit a tiny single batch to confirm gradients and labels flow, inspect gradient norms alongside train vs. validation curves, and apply only the fix matching that signature.
+
+<PenFlow
+  title="Four-step training debugging protocol"
+  ariaLabel="Diagnostic tree from initial-loss sanity check and single-batch overfit through loss-curve reading and targeted fix"
+  rows={[
+    { steps: { title: '1. Check step-0 loss', lines: ['Verify loss ≈ ln(num_classes) at random init'], tone: 'blue' } },
+    { steps: { title: '2. Overfit 8 examples', lines: ['Loss must drop near 0 in ~50 steps'], tone: 'purple' } },
+    { steps: { title: '3. Read train, val, ||g||', lines: ['Classify: diverge, stall, gap, or spike'], tone: 'orange' } },
+    { steps: { title: '4. Apply targeted fix', lines: ['Adjust LR, decay, clip, or data mask'], tone: 'green' } },
+  ]}
+  caption="Never launch a multi-hour run until a single batch overfits cleanly and step-0 loss matches random guessing."
+/>
+
+<TfLossCurveDebuggerDiagram />
+
+<Worksheet
+  title="Diagnose four runs on the worked benchmarks"
+  ariaLabel="Comparison of healthy, diverging, crawling, and overfitting curves with exact step values and fixes"
+  stages={[
+    {
+      tag: 'LR regimes',
+      color: 'yellow',
+      note: 'Same quadratic bowl (H = diag(0.4, 2.2), start [3.0, 2.0], stability bound 2 / 2.2 = 0.909) over 30 steps.',
+      grid: {
+        head: ['', 'Step 0 loss', 'Step 10 loss', 'Step 30 loss', 'Step 30 ||g||'],
+        rows: [
+          { label: 'Healthy (lr=0.25)', cells: ['6.200', '0.219', '0.003', '0.05'] },
+          { label: 'Too high (lr=0.95)', cells: ['6.200', '24.660', '774.54', '58.38'] },
+          { label: 'Too low (lr=0.005)', cells: ['6.200', '5.256', '3.862', '3.35'] },
+        ],
+      },
+    },
+    {
+      tag: 'Overfit check',
+      color: 'purple',
+      note: '36 train rows vs. 200 val rows (40 features, lr=0.04) comparing unregularized vs. ridge decay.',
+      grid: {
+        head: ['', 'Step 16 train / val', 'Step 120 train / val', 'Diagnosis'],
+        rows: [
+          { label: 'Unregularized', cells: ['0.54 / 4.04', '0.046 / 4.92', 'Memorizing noise'] },
+          { label: 'Weight decay 0.4', cells: ['0.68 / 4.08', '0.46 / 3.99', 'Generalizes better'] },
+        ],
+        hide: [[0, 2], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Sanity Checks Before Step 100
+
+Before blaming your optimizer or learning rate, run two deterministic checks on a miniature slice of your pipeline.
+
+First, verify **step-0 loss** against random guessing. On a balanced $C$-class classifier with small initial weights, logits sit near zero, so softmax assigns $1/C$ to every class and cross-entropy must start at $\ln(C)$ (`ln(4) = 1.386`, `ln(50257) = 10.825` for GPT-2 vocabulary). If step-0 loss begins at `47.2` or `0.03`, check target scaling, unnormalized embeddings, or accidental label leakage.
+
+Second, run the **single-batch overfit test**: freeze your loader to one tiny batch of 8 examples, disable dropout and weight decay, and run 50–100 optimizer steps. Any functioning neural network must drive training loss near `0.00`. If it stalls on 8 rows, your bug sits inside the model forward pass, loss reduction, label alignment, or a detached tensor (`detach()`).
+
+<PredictFirst
+  question="You train a decoder-only language model on a 50,000-token vocabulary. Expected step-0 cross-entropy is about ln(50000) = 10.8, yet by step 3 training loss collapses to 0.04 while validation generation produces gibberish. What is the bug?"
+  options={[
+    'The learning rate is too small, so the model converged prematurely',
+    'Causal mask leakage or unshifted targets: token t can read token t+1 directly',
+    'AdamW weight decay is too strong',
+    'Mixed precision bfloat16 rounded the loss down to zero',
+  ]}
+  correctIndex={1}
+  explanation="A loss curve that looks impossibly good almost always signals data or mask leakage. When logits[t] align with input_ids[t] instead of input_ids[t+1]—or the causal mask fails to hide future tokens—the model simply copies its input and drives loss near zero without learning prediction."
+/>
+
+## Reading the Four Classic Signatures
+
+Once single-batch overfitting passes, read training loss $L_{\text{train}}(t)$, validation loss $L_{\text{val}}(t)$, and gradient norm $\|g\|_2$ together. Notice on the worked quadratic bowl $L(w) = \frac{1}{2}(0.4\,w_0^2 + 2.2\,w_1^2)$ why step size alone produces three totally different failure shapes.
+
+Along maximum curvature $\lambda_{\max}$, gradient descent multiplies error by $(1 - \eta \lambda_{\max})$ per step, so stability strictly requires:
+
+$$
+\eta < \frac{2}{\lambda_{\max}}
+$$
+
+where:
+- $\eta$ is the learning rate applied to each parameter step;
+- $\lambda_{\max}$ is the steepest curvature (largest Hessian eigenvalue) of the loss surface (`2.2` in our example, setting the hard threshold `2 / 2.2 = 0.909`).
+
+Crossing `0.909` to `lr = 0.95` flips error larger every step (`6.20 -> 24.66 -> 774.54`, gradient norm `4.56 -> 58.38`) until float16/float32 overflows to `NaN`. Stepping at `lr = 0.005` stays stable but crawls (`6.20 -> 3.86` after 30 steps).
+
+When the learning rate is healthy yet capacity outstrips dataset size, a fourth curve appears: the **generalization gap** $\Delta_{\text{gen}}(t) = L_{\text{val}}(t) - L_{\text{train}}(t)$ widens as weights memorize training noise. On our 36-row regression split, `train` falls smoothly to `0.046`, yet `val` hits its floor (`4.04`) at step 16 and rebounds to `4.92` by step 120; adding weight decay (`lambda = 0.4`) anchors validation at `3.99`.
+
+<GoDeeper title="Go deeper: diagnosing sudden mid-run loss spikes in LLMs">
+Long Transformer runs often look healthy for 20,000 steps and then spike sharply for 50 steps. Common causes include corrupted/repetitive token batches producing unusually aligned gradients, stale second-moment `v` buffers in AdamW momentarily amplifying a step, or attention-logit entropy collapse. Production runs log per-step gradient norms, skip batches exceeding norm thresholds, and roll back to the previous healthy checkpoint with a slightly lowered LR.
+</GoDeeper>
+
+## Lightweight PyTorch Diagnostic Instrumentation
+
+Add these four metrics—train loss, global gradient norm before clipping, learning rate, and single-batch overfit check—around your existing PyTorch loop rather than guessing blind:
+
+```python
+import math, torch
+
+# 1. Single-batch sanity check (run before launching full training)
+batch = next(iter(train_loader))
+for step in range(60):
+    opt.zero_grad(set_to_none=True)
+    loss = compute_loss(model, batch)
+    loss.backward()
+    grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    opt.step()
+    if step % 20 == 0:
+        print(f"sanity step {step:2d} | loss={loss.item():.4f} | gnorm={grad_norm:.2f}")
+```
+
+<NotebookCallout color="amber" title="Log gradient norm before clipping">
+`clip_grad_norm_(params, max_norm)` returns the total norm **before** rescaling. If that returned value pins high above `max_norm` on every batch, your learning rate is fighting instability even when clipping hides the `NaN`.
+</NotebookCallout>
+
+## Worked example
+
+Using the identical numbers plotted in the diagram and worksheet above:
+
+1. **Quadratic LR bowl** ($H = \operatorname{diag}(0.4, 2.2)$, starting at $w = [3.0, 2.0]$, initial loss `6.200`, initial $\|g\|_2 = 4.56$, stability cap `2 / 2.2 = 0.909`):
+   - `lr = 0.25` (healthy): step 10 loss `0.219`, step 30 loss `0.0032`, $\|g\|_2 = 0.051$.
+   - `lr = 0.95` (too high): step 10 loss `24.660`, step 30 loss `774.54`, $\|g\|_2 = 58.38$.
+   - `lr = 0.005` (too low): step 10 loss `5.256`, step 30 loss `3.862`, $\|g\|_2 = 3.35$.
+2. **Overfitting split** (`36` train rows, `200` val rows, `40` features, `lr = 0.04`):
+   - Unregularized ($\lambda = 0$): step 0 (`train 3.36 / val 5.18`) $\to$ best val at step 16 (`train 0.54 / val 4.04`) $\to$ step 120 (`train 0.046 / val 4.92`).
+   - Weight decay ($\lambda = 0.4$): step 120 settles at `train 0.46 / val 3.99`.
+
+## Try it yourself
+
+Run the exact quadratic LR sweep and U-shaped overfitting reproduction in Python:
+
+<RunnableCode code={`import numpy as np
+
+# 1. Quadratic bowl: stability threshold 2 / 2.2 = 0.909
+H = np.array([0.4, 2.2])
+for label, lr in [("Healthy", 0.25), ("Too high", 0.95), ("Too low", 0.005)]:
+    w = np.array([3.0, 2.0])
+    losses = []
+    for s in range(31):
+        losses.append(float(0.5 * np.sum(H * w * w)))
+        g = H * w
+        gnorm = float(np.linalg.norm(g))
+        if s < 30:
+            w = w - lr * g
+    print(f"{label:8s} (lr={lr:<5}): step0={losses[0]:.3f}  step10={losses[10]:.3f}  step30={losses[30]:.4f}  gnorm30={gnorm:.3f}")
+
+# 2. U-shaped overfitting vs weight decay (36 train, 200 val, 40 features)
+rng = np.random.default_rng(1)
+w_true = np.zeros(40); w_true[:3] = [1.5, -1.0, 0.8]
+Xtr = rng.normal(size=(36, 40))
+ytr = Xtr @ w_true + 1.2 * rng.normal(size=36)
+Xva = rng.normal(size=(200, 40))
+yva = Xva @ w_true + 1.2 * rng.normal(size=200)
+
+for lam in (0.0, 0.4):
+    w = np.zeros(40)
+    tr_hist, va_hist = [], []
+    for s in range(121):
+        tr_hist.append(float(np.mean((Xtr @ w - ytr) ** 2)))
+        va_hist.append(float(np.mean((Xva @ w - yva) ** 2)))
+        g = (2 / len(ytr)) * Xtr.T @ (Xtr @ w - ytr) + 2 * lam * w
+        w = w - 0.04 * g
+    best = int(np.argmin(va_hist))
+    print(f"Decay={lam}: best_val_step={best:3d} (val={va_hist[best]:.2f}) | step120 train={tr_hist[120]:.3f} val={va_hist[120]:.2f}")
+
+# Try it: raise lr=0.95 down to 0.85 (just below 0.909) and watch divergence turn into slow oscillation.
+`} />
+
+Implement a curve diagnostic classifier yourself and run the assertions:
+
+<RunnableCode
+  code={`def diagnose_run(train_losses, val_losses, grad_norms):
+    """Return one of: 'diverging', 'underfitting', 'overfitting', 'healthy'."""
+    # Your implementation here
+    pass
+# Try it: classify loss traces using start/end loss changes, gradient spikes, and val rebound.
+`}
+  tests={`assert diagnose_run([2.3, 4.8, 19.2, 85.0], [2.3, 5.1, 20.0, 90.0], [1.5, 4.0, 12.0, 45.0]) == 'diverging'
+assert diagnose_run([2.30, 2.28, 2.25, 2.23], [2.31, 2.29, 2.27, 2.25], [0.4, 0.4, 0.4, 0.4]) == 'underfitting'
+assert diagnose_run([2.3, 0.8, 0.2, 0.04], [2.3, 1.1, 1.35, 1.80], [1.2, 0.5, 0.2, 0.1]) == 'overfitting'
+assert diagnose_run([2.3, 1.1, 0.55, 0.30], [2.32, 1.15, 0.60, 0.34], [1.4, 0.8, 0.4, 0.15]) == 'healthy'`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Loss stays stuck at `ln(C)` forever | Missing `backward()` / `step()`, or `lr` too tiny | Pass single-batch overfit check first; sweep LR log-scale |
+| Loss spikes to `NaN` within 20 steps | LR exceeds `2 / lambda_max` or missing `clip_grad_norm_` | Cut LR 3–10x, enable linear warmup, clip norm to `1.0` |
+| Train loss drops to `~0` immediately | Label or causal mask leaks the target token | Inspect shifted targets (`t+1`) and attention mask |
+| Val loss rises while train drops | Capacity memorizes finite training noise | Early stop at val minimum; add weight decay, dropout, or data |
+| Eval worse than train with same data | Forgot `model.eval()` or `torch.no_grad()` | Wrap validation loops in `model.eval()` and `torch.inference_mode()` |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Classical tree models where CV splits leak features | [Training Classical ML Models](/docs/training-fine-tuning/training-classical-ml-models) |
+| Model already diverges because VRAM OOM forces batch size 1 | [Distributed & Large-Scale Training](/docs/training-fine-tuning/distributed-training) |
+| Pretrained model performs poorly due to missing task format | [Fine-tuning BERT](/docs/training-fine-tuning/fine-tuning-bert-classifiers) or [Training Pipeline](/docs/llms-genai/training-pipeline) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Check step-0 loss | Random-init cross-entropy over $C$ classes must begin near $\ln(C)$ |
+| Overfit 8 rows first | If a model cannot memorize one tiny batch, the forward/loss code is broken |
+| Stability cap | Diverging loss + exploding `grad_norm` means step size exceeded $2/\lambda_{\max}$ |
+| Crawling flat curves | Tiny drop over many steps points to too-small LR or dead/saturated activations |
+| Watch the val rebound | Falling train + rising val loss means stop early and raise regularization or data |
+| Distrust instant `0.0` loss | Suspiciously fast convergence usually indicates label or future-token leakage |
+| Log raw grad norms | Read the pre-clip norm returned by `clip_grad_norm_` to spot hidden instability |
+
+Next: [Distributed & Large-Scale Training](/docs/training-fine-tuning/distributed-training) — scale past single-GPU VRAM walls with DDP, ZeRO/FSDP sharding, tensor parallelism, and pipeline schedules.
+
+## Sources
+
+- Karpathy, A. (2019). *A Recipe for Training Neural Networks*. [https://karpathy.github.io/2019/04/25/recipe/](https://karpathy.github.io/2019/04/25/recipe/)
+- Pascanu, R., Mikolov, T., & Bengio, Y. (2013). *On the difficulty of training recurrent neural networks* (Gradient Clipping). ICML. [https://arxiv.org/abs/1211.5063](https://arxiv.org/abs/1211.5063)
+- Chowdhery, A., et al. (2022). *PaLM: Scaling Language Modeling with Pathways* (Loss Spike Mitigation). JMLR. [https://arxiv.org/abs/2204.02311](https://arxiv.org/abs/2204.02311)
+- Meta Llama Team (2024). *The Llama 3 Herd of Models* (Training Stability & Rollbacks). arXiv:2407.21783. [https://arxiv.org/abs/2407.21783](https://arxiv.org/abs/2407.21783)
+- Goyal, P., et al. (2017). *Accurate, Large Minibatch SGD: Training ImageNet in 1 Hour* (Linear Warmup). arXiv:1706.02677. [https://arxiv.org/abs/1706.02677](https://arxiv.org/abs/1706.02677)

@@ -1,0 +1,328 @@
+---
+title: "Supervised Fine-tuning (SFT / Instruction Tuning)"
+sidebar_position: 10
+description: "Turn a pretrained base model into an instruction-following assistant using chat templates, response-only loss masking (-100), and full fine-tuning memory math."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfSftLossMaskingDiagram from '../../../viz/diagrams/TfSftLossMaskingDiagram';
+
+# Supervised Fine-tuning (SFT / Instruction Tuning)
+
+<ELI5>
+
+A pretrained language model is like a library visitor who has read millions of books and can finish any sentence you start, yet does not know they are supposed to answer your question. Ask a base model "What is the capital of France?" and it may continue with "What is the capital of Germany?" because quiz pages on the web list questions in a row. Supervised fine-tuning gives the model an apprenticeship in conversation: thousands of clean examples showing a user request followed by a helpful assistant answer and a clear stop token. After training on those examples, "predict the next token" means "reply like an assistant and stop when done."
+
+</ELI5>
+
+## Why it exists
+
+Pretraining teaches world knowledge, grammar, and reasoning patterns by predicting the next token across web text, code, and books (see [Training Pipeline](/docs/llms-genai/training-pipeline#pretraining)). It does not teach the behavioral contract of an assistant: answering a question directly, following formatting constraints, refusing unsafe requests, or stopping cleanly instead of simulating the user's next turn.
+
+<Key>Supervised fine-tuning (SFT)</Key>, also called <Key>instruction tuning</Key>, bridges that gap without inventing a new training objective. It keeps the exact same cross-entropy next-token objective used in pretraining, but swaps the data to curated `(instruction, response)` conversations formatted with explicit role markers and trains gradients only on the assistant's reply.
+
+## The big picture
+
+SFT wraps every training conversation in a <Key>chat template</Key>, masks out prompt tokens from the gradient calculation, and updates model weights over 1 to 3 careful epochs so existing world knowledge stays intact.
+
+<PenFlow
+  title="From raw conversation to response-only weight updates"
+  ariaLabel="Supervised fine-tuning flow: format conversation with chat template, mask prompt labels to -100, compute cross-entropy on assistant tokens, and update weights"
+  rows={[
+    { steps: { title: 'Format conversation', lines: ['Apply exact chat template role tokens'], tone: 'blue' } },
+    { arrow: 'assign target IDs', steps: { title: 'Mask prompt tokens', lines: ['User & system tokens get label -100'], tone: 'purple' } },
+    { arrow: 'cross-entropy loss', steps: { title: 'Score response tokens', lines: ['Train only assistant reply + stop token'], tone: 'orange' } },
+    { arrow: 'low LR (1e-5 to 2e-5)', steps: { title: 'Update & evaluate', lines: ['Check task evals for forgetting'], tone: 'green' } },
+  ]}
+  caption="SFT keeps the next-token objective unchanged while shifting both the data distribution and which tokens contribute gradients."
+/>
+
+<Worksheet
+  title="Response masking on the 12-token Paris conversation"
+  ariaLabel="Worksheet comparing unmasked all-token loss against response-masked SFT loss on the 12-token Paris conversation"
+  stages={[
+    {
+      tag: 'Prompt tokens',
+      color: 'blue',
+      note: 'Tokens after the first <|user|> marker up to <|assistant|> are masked with label -100 during training.',
+      grid: {
+        head: ['', 'Capital', 'of', 'France', '?', '<|assistant|>'],
+        rows: [
+          { label: 'Model prob p', cells: ['0.02', '0.40', '0.05', '0.30', '0.95'] },
+          { label: '-ln(p)', cells: ['3.91', '0.92', '3.00', '1.20', '0.05'] },
+        ],
+      },
+    },
+    {
+      tag: 'Response tokens',
+      color: 'green',
+      note: 'Only these 6 tokens (The capital is Paris . <|end|>) stay unmasked.',
+      grid: {
+        head: ['', 'The', 'capital', 'is', 'Paris', '.', '<|end|>'],
+        rows: [
+          { label: 'Model prob p', cells: ['0.35', '0.50', '0.60', '0.30', '0.70', '0.20'] },
+          { label: '-ln(p)', cells: ['1.05', '0.69', '0.51', '1.20', '0.36', '1.61'] },
+        ],
+      },
+    },
+    {
+      tag: 'Mean loss',
+      color: 'yellow',
+      note: 'Average across all 11 predicted tokens vs. the 6 response tokens only.',
+      grid: {
+        head: ['', 'All 11 tokens', '6 response tokens'],
+        rows: [
+          { label: 'Mean loss', cells: ['1.32', '0.90'] },
+        ],
+        hide: [[0, 0], [0, 1]],
+      },
+    },
+  ]}
+/>
+
+## Chat Templates and Conversation Packing
+
+Models process flat sequences of integers, not JSON message arrays. A <Key>chat template</Key> serializes structured roles (`system`, `user`, `assistant`, and tool outputs) into one contiguous token stream using reserved special tokens such as `<|user|>`, `<|assistant|>`, and `<|end|>`.
+
+During pretraining, documents are packed end to end with an end-of-text separator. During SFT, every boundary matters twice: the model must learn both that `<|assistant|>` signals its turn to speak and that `<|end|>` (`eos_token`) terminates the turn instead of generating a fake follow-up question from the user.
+
+<PenFlow
+  title="Chat template boundary roles"
+  ariaLabel="Chat template token stream showing system header, user prompt masked with -100, assistant header, reply tokens trained, and eos_token stopping generation"
+  rows={[
+    { steps: [
+      { title: 'System + User tokens', lines: ['Read by attention · labels = -100'], tone: 'blue' },
+      { title: '<|assistant|> + Reply + <|end|>', lines: ['Trained by cross-entropy · teaches stop'], tone: 'green' },
+    ] },
+  ]}
+  caption="Every turn boundary token must match verbatim between SFT training and inference serving."
+/>
+
+```python
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-7B-Instruct")
+messages = [
+    {"role": "system", "content": "Answer concisely."},
+    {"role": "user", "content": "Capital of France?"},
+    {"role": "assistant", "content": "The capital is Paris."},
+]
+formatted = tok.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=False,
+)
+print(formatted)
+```
+
+<NotebookCallout color="amber" title="Train and serve with the exact same template">
+Mismatching the chat template between fine-tuning and inference is one of the fastest ways to break a fine-tuned model. Missing stop tokens or altered whitespace around role headers causes models to ramble past the end of their answer or emit raw template tags.
+</NotebookCallout>
+
+## Loss Masking on Response Tokens
+
+Without masking, cross-entropy asks the model to predict every token in the sequence, including the user's prompt. Because user prompts are arbitrary and carry high surprise, unmasked training spends gradient budget teaching the model how to write user questions rather than how to answer them.
+
+<PredictFirst
+  question="In our 12-token example, 'Capital' has model probability p = 0.02 (-ln p = 3.91) and 'Paris' has p = 0.30 (-ln p = 1.20). If you switch from unmasked loss to response-only masking (label = -100 on prompt tokens), what happens to the measured training loss?"
+  options={[
+    "It rises, because assistant replies are longer than user prompts.",
+    "It drops from 1.32 to 0.90, because unpredictable user tokens like 'Capital' (3.91) and 'France' (3.00) no longer dominate the average.",
+    "It stays identical, because cross-entropy averages over the full vocabulary either way.",
+    "It falls to zero, because prompt tokens are replaced with padding."
+  ]}
+  correctIndex={1}
+  explanation="Masking sets prompt labels to -100, which PyTorch excludes from both the loss numerator and the token count denominator. Dropping the high-surprise user tokens lowers the batch loss from 1.32 to 0.90 and focuses every gradient step on predicting the assistant reply and stop token."
+/>
+
+<TfSftLossMaskingDiagram />
+
+For a response index set $R$ inside a tokenized conversation $x_1, \dots, x_T$, the masked SFT objective averages negative log-likelihood strictly over assistant and stop tokens:
+
+$$
+\mathcal{L}_{\text{SFT}}(\theta) = -\frac{1}{|R|} \sum_{t \in R} \log p_\theta(x_t \mid x_{\lt t})
+$$
+
+where:
+- $\mathcal{L}_{\text{SFT}}(\theta)$ is the scalar supervised fine-tuning loss optimized by AdamW;
+- $R$ is the set of token positions belonging to assistant responses and their closing `<|end|>` tokens (all other positions receive target label `-100`);
+- $|R|$ is the count of unmasked target tokens in the sequence;
+- $p_\theta(x_t \mid x_{\lt t})$ is the model's softmax probability for target token $x_t$ given all preceding context tokens.
+
+<NotebookCallout color="cobalt" title="Why multi-turn packing needs careful loss boundaries">
+In multi-turn dialogues, mask every user turn and system prompt with `-100` while keeping all assistant turns in $R$. Never drop user tokens from the input tensor `input_ids`: the model must still read the full conversation history in its forward pass to condition its reply.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: LIMA, data quality vs. quantity, and what SFT really teaches">
+
+Zhou et al. (2023) demonstrated with **LIMA** (*Less Is More for Alignment*) that fine-tuning a 65B pretrained LLaMA model on just 1,000 carefully curated prompt-response pairs produced strong conversational behavior. That result supports the **Superficial Alignment Hypothesis**: almost all factual knowledge and reasoning capacity comes from pretraining, while SFT teaches style, formatting, turn-taking, and which subset of pretraining capabilities to surface.
+
+That hypothesis also clarifies SFT's boundary. Adding 100,000 noisy, repetitive examples degrades helpfulness compared with 5,000 diverse, verified demonstrations. Conversely, trying to teach a model thousands of brand-new private facts solely through SFT is inefficient and unreliable compared with retrieval ([RAG](/docs/llms-genai/rag)) or continual pretraining.
+
+</GoDeeper>
+
+## Full Fine-Tuning Memory and Training Hyperparameters
+
+Even though SFT uses a much smaller dataset than pretraining, **full fine-tuning** still updates every parameter in the model. Under mixed-precision (`bf16`) training with the standard [AdamW optimizer](/docs/deep-learning/optimizers#7-adamw-fixing-weight-decay), each parameter requires 16 bytes of static GPU state before counting batch activations:
+
+$$
+\text{Bytes per parameter} = \underbrace{2}_{\text{bf16 weights}} + \underbrace{2}_{\text{bf16 grads}} + \underbrace{8}_{\text{fp32 Adam } m, v} + \underbrace{4}_{\text{fp32 master copy}} = 16 \text{ B}
+$$
+
+where:
+- `bf16 weights` (2 bytes) and `bf16 grads` (2 bytes) store the forward/backward parameters and gradients;
+- `fp32 Adam m, v` (8 bytes) hold the first- and second-moment optimizer states (4 bytes each);
+- `fp32 master copy` (4 bytes) prevents small gradient updates from rounding away under `bf16` arithmetic.
+
+For a 7B model, $7 \times 10^9 \times 16 \text{ B} = 112 \text{ GB}$ of memory is consumed before a single token passes through the network—exceeding one 80 GB A100/H100 GPU. Teams either shard those states across GPUs via FSDP/ZeRO ([GPU & Distributed Training](/docs/mlops/gpu-and-distributed-training)) or freeze the base model and train low-rank adapters ([LoRA & PEFT](/docs/training-fine-tuning/lora-and-peft)).
+
+<PenFlow
+  title="Choosing full SFT vs. LoRA by GPU memory"
+  ariaLabel="Memory routing for 7B SFT: 112 GB static state requires multi-GPU FSDP/ZeRO sharding, whereas LoRA adapters fit on a single GPU"
+  rows={[
+    { steps: { title: '7B Full SFT: 112 GB static state', lines: ['Exceeds one 80 GB GPU before activations'], tone: 'red' } },
+    { arrow: 'choose scaling path', steps: [
+      { title: 'Multi-GPU FSDP / ZeRO', lines: ['Shard weights, grads & Adam across GPUs'], tone: 'purple' },
+      { title: 'Switch to LoRA / QLoRA', lines: ['Freeze base weights · fit on one GPU'], tone: 'green' },
+    ] },
+  ]}
+  caption="Adam momentum and fp32 master weights dominate full fine-tuning memory (12 of the 16 bytes per parameter)."
+/>
+
+When training with Hugging Face `trl`, `SFTConfig` and `SFTTrainer` wire chat formatting, prompt masking, and cosine learning-rate schedules cleanly:
+
+```python
+from trl import SFTConfig, SFTTrainer
+
+cfg = SFTConfig(
+    output_dir="./sft-qwen-7b",
+    learning_rate=2e-5,          # ~10x smaller than pretraining peak LR
+    lr_scheduler_type="cosine",
+    warmup_ratio=0.05,
+    num_train_epochs=2,
+    per_device_train_batch_size=4,
+    gradient_accumulation_steps=8,
+    max_length=2048,
+    bf16=True,
+)
+trainer = SFTTrainer(
+    model=model,
+    args=cfg,
+    train_dataset=dataset,       # prompt/completion columns enable prompt masking
+    processing_class=tok,
+)
+trainer.train()
+```
+
+### What interviewers focus on
+
+Interviews on SFT test three practical distinctions: why prompt masking uses `-100` instead of `0` (token ID `0` is a real vocabulary entry, whereas `-100` is PyTorch's default `ignore_index` in `nn.CrossEntropyLoss`), why SFT learning rates sit around `1e-5` to `2e-5` for 1 to 3 epochs (higher rates overwrite pretrained representations), and why falling validation loss does not guarantee quality if style imitation hides factual errors.
+
+## Worked example
+
+Walk step by step through the 12-token Paris conversation used in our worksheet and diagram (`CONV` from the 3D SFT lesson):
+
+1. Tokenize `"Capital of France?"` $\to$ `"The capital is Paris."` with role markers `<|user|>`, `<|assistant|>`, and `<|end|>`, giving 12 tokens and 11 next-token predictions.
+2. Compute per-token cross-entropy $-\ln(p)$ across all 11 predicted tokens: prompt surprises `3.912` (`Capital`), `0.916` (`of`), `2.996` (`France`), `1.204` (`?`), `0.051` (`<|assistant|>`), plus response surprises `1.050` (`The`), `0.693` (`capital`), `0.511` (`is`), `1.204` (`Paris`), `0.357` (`.`), `1.609` (`<|end|>`).
+3. Averaging all 11 predictions gives `(3.912 + 0.916 + 2.996 + 1.204 + 0.051 + 1.050 + 0.693 + 0.511 + 1.204 + 0.357 + 1.609) / 11 = 14.503 / 11 = 1.3185` (`1.32`).
+4. Masking prompt tokens (`label = -100`) removes the first 5 terms and averages strictly over the 6 response tokens (`|R| = 6`): `(1.050 + 0.693 + 0.511 + 1.204 + 0.357 + 1.609) / 6 = 5.424 / 6 = 0.9040` (`0.90`).
+5. Under full fine-tuning of a 7B model ($16 \text{ bytes/param}$), optimizer + weight + gradient state totals $112 \text{ GB}$ before activations.
+
+## Try it yourself
+
+Run the exact 12-token calculation and 7B memory accounting in Python, then complete the masking function below it.
+
+<RunnableCode code={`import math
+
+# Exact 12-token conversation from the worksheet and 3D lesson
+tokens = [
+    ("<|user|>", "special", 0.90),
+    ("Capital", "user", 0.02),
+    (" of", "user", 0.40),
+    (" France", "user", 0.05),
+    ("?", "user", 0.30),
+    ("<|assistant|>", "special", 0.95),
+    ("The", "assistant", 0.35),
+    (" capital", "assistant", 0.50),
+    (" is", "assistant", 0.60),
+    (" Paris", "assistant", 0.30),
+    (".", "assistant", 0.70),
+    ("<|end|>", "special", 0.20),
+]
+
+all_losses = [-math.log(p) for _, _, p in tokens[1:]]
+resp_losses = [-math.log(p) for i, (_, _, p) in enumerate(tokens) if i > 5]
+
+print(f"Unmasked mean loss ({len(all_losses)} tokens): {sum(all_losses)/len(all_losses):.4f}")
+print(f"Masked SFT mean loss ({len(resp_losses)} tokens): {sum(resp_losses)/len(resp_losses):.4f}")
+
+params_b = 7
+bytes_per_param = 2 + 2 + 8 + 4
+print(f"{params_b}B full fine-tuning static state: {params_b * bytes_per_param} GB")
+
+# Try it: lower the probability of "<|end|>" from 0.20 to 0.05 and observe how
+# heavily failing to learn the stop token raises the masked SFT loss.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def masked_sft_loss(probs, labels, ignore_index=-100):
+    """Return mean -log(p) only over positions where labels != ignore_index."""
+    # Your implementation here
+    pass
+
+probs = np.array([0.02, 0.40, 0.05, 0.30, 0.95, 0.35, 0.50, 0.60, 0.30, 0.70, 0.20])
+labels = np.array([-100, -100, -100, -100, -100, 10, 11, 12, 13, 14, 15])
+# Try it: implement masked_sft_loss ignoring label == -100 and check the assertions.
+`}
+  tests={`assert np.isclose(masked_sft_loss(probs, labels), 0.9040, atol=1e-3)
+assert np.isclose(masked_sft_loss(probs, np.arange(len(probs))), 1.3185, atol=1e-3)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Using token ID `0` to mask prompt labels | Confusing padding ID with `ignore_index` causes the model to learn token `0` across prompts | Set masked prompt labels to `-100` so PyTorch `CrossEntropyLoss` skips them |
+| Serving with a different chat template | Switching inference frameworks changes whitespace or special token delimiters | Always serialize prompts with `tokenizer.apply_chat_template` using the exact training config |
+| Training for too many epochs (5–10+) | Small SFT sets fit rapidly; extra passes memorize phrasing and erase general skills | Cap SFT at 1–3 epochs, mix general instruction data, and stop on held-out eval loss |
+| Ignoring the stop (`eos_token`) marker in target masks | Masking all special tokens indiscriminately removes the signal to stop speaking | Keep the assistant's closing stop token unmasked inside $R$ |
+| Treating falling SFT loss as task accuracy | Next-token loss rewards fluent imitation even when answers remain factually wrong | Evaluate generated completions against task rubrics or unit tests after every checkpoint |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You only need formatting or clearer rules and haven't tested instructions yet | [Prompt Engineering](/docs/llms-genai/prompt-engineering) |
+| The gap is missing, private, or frequently changing factual knowledge | [Retrieval-Augmented Generation (RAG)](/docs/llms-genai/rag) |
+| You need to rank nuanced open-ended quality differences beyond imitating demos | [RLHF](/docs/training-fine-tuning/rlhf) or [DPO](/docs/training-fine-tuning/dpo-and-preference-optimization) |
+| GPU memory cannot fit 16 bytes per parameter for full weights and Adam states | [LoRA and PEFT](/docs/training-fine-tuning/lora-and-peft) or [QLoRA](/docs/training-fine-tuning/qlora) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Objective | SFT reuses next-token cross-entropy on curated `(instruction, response)` dialogues |
+| What it teaches | Format, tone, turn-taking, and refusal behavior rather than new world facts |
+| Chat template | Special role tokens frame who speaks; train and serve with the identical template |
+| Loss masking | Prompt tokens get target `-100` so gradients train only assistant replies and stop tokens |
+| Stop signal | Unmasking the closing `eos_token` prevents models from rambling past their answer |
+| Quality over volume | 1,000 clean, diverse examples beat 100,000 noisy logs (LIMA finding) |
+| Memory bill | Full mixed-precision AdamW needs ~16 bytes/param (`112 GB` for 7B before activations) |
+| Safeguards | Low LR (`1e-5`–`2e-5`), 1–3 epochs, and general evals guard against catastrophic forgetting |
+
+Next: [LoRA and Parameter-Efficient Fine-tuning](/docs/training-fine-tuning/lora-and-peft) — cut that 112 GB memory bill down by freezing the pretrained weights and training tiny low-rank adapter matrices instead.
+
+## Sources
+
+- Ouyang et al., *Training language models to follow instructions with human feedback* (InstructGPT, 2022) — [https://arxiv.org/abs/2203.02155](https://arxiv.org/abs/2203.02155)
+- Wei et al., *Finetuned Language Models Are Zero-Shot Learners* (FLAN, 2021) — [https://arxiv.org/abs/2109.01652](https://arxiv.org/abs/2109.01652)
+- Zhou et al., *LIMA: Less Is More for Alignment* (2023) — [https://arxiv.org/abs/2305.11206](https://arxiv.org/abs/2305.11206)
+- Hugging Face `trl` Documentation, *SFTTrainer & SFTConfig* (2025) — [https://huggingface.co/docs/trl/sft_trainer](https://huggingface.co/docs/trl/sft_trainer)
+- Hugging Face `transformers` Documentation, *Chat Templating* (2025) — [https://huggingface.co/docs/transformers/chat_templating](https://huggingface.co/docs/transformers/chat_templating)

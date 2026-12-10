@@ -1,0 +1,273 @@
+---
+title: "QLoRA: Fine-tuning on One GPU"
+sidebar_position: 12
+description: "Fine-tune 65B models on one 48 GB GPU or 7B models in 4.1 GB using 4-bit NF4 storage, double quantization, paged optimizers, and on-the-fly bf16 compute."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfQloraPipelineDiagram from '../../../viz/diagrams/TfQloraPipelineDiagram';
+import QuantizationScaleVisualizer from '../../../viz/diagrams/QuantizationScaleVisualizer';
+
+# QLoRA: Fine-tuning on One GPU
+
+<ELI5>
+
+Even with LoRA's slim errata booklet, you still have to fit the entire 130-kilogram encyclopedia onto your desk just to open it. If your desk only holds 48 kilograms, regular LoRA cannot start. QLoRA shrinks the frozen reference book onto microfilm—storing every weight in just 4 bits instead of 16—and uses a magnifying glass to read each page back at full clarity right as you write your notes in the margins. Your notes stay crisp, the reference book stays compact, and a model that used to demand an entire server rack fits on one GPU.
+
+</ELI5>
+
+## Why it exists
+
+Standard `bf16` [LoRA](/docs/training-fine-tuning/lora-and-peft) eliminates optimizer states on the frozen weights, yet those frozen weights still occupy 2 bytes per parameter. Loading a 65B parameter model in `bf16` consumes `130 GB` before attaching a single adapter, forcing multi-GPU nodes even for small fine-tunes.
+
+<Key>QLoRA (Quantized LoRA)</Key> (Dettmers et al., 2023) cuts the storage footprint of frozen weights roughly fourfold by storing the base model in **4-bit NormalFloat (NF4)** precision while keeping trainable LoRA adapters and matrix multiplications in `bf16`. That combination drops a 65B training state from `134.2 GB` (`bf16` LoRA) down to `37.7 GB`, fitting onto one 48 GB GPU without losing 16-bit fine-tuning quality.
+
+## The big picture
+
+QLoRA couples 4-bit block quantization for storage with just-in-time `bf16` dequantization for computation, paired with double quantization of block scales and CPU-paged optimizer states.
+
+<PenFlow
+  title="4-bit NF4 storage, bf16 compute, paged Adam"
+  ariaLabel="QLoRA pipeline: quantize frozen weights into 64-weight NF4 blocks with 8-bit double-quantized scales, dequantize on the fly to bf16 for matrix multiplication, and update bf16 LoRA adapters with paged optimizers"
+  rows={[
+    { steps: { title: 'Frozen base W (NF4)', lines: ['4 bits/weight · blocks of 64'], tone: 'purple' } },
+    { arrow: 'double-quantize scales (0.127 b/param)', steps: { title: 'Dequantize block → bf16', lines: ['Unpack only during matmul'], tone: 'blue' } },
+    { arrow: 'add parallel adapter', steps: { title: 'Compute Wx + (α/r)BAx', lines: ['Gradients flow only to B and A'], tone: 'orange' } },
+    { arrow: 'spill spikes to CPU RAM', steps: { title: 'Paged AdamW step', lines: ['65B fits on one 48 GB GPU'], tone: 'green' } },
+  ]}
+  caption="QLoRA never computes gradients in 4 bits: NF4 is purely a memory-saving storage format unpacked to bf16 per layer."
+/>
+
+<Worksheet
+  title="65B memory savings and 64-weight NF4 error"
+  ariaLabel="Worksheet comparing Full FT, bf16 LoRA, and QLoRA memory for 7B and 65B models alongside 64-weight int4 vs NF4 RMSE"
+  stages={[
+    {
+      tag: '64-weight block',
+      color: 'purple',
+      note: 'Same normal block (absmax = 0.052218) from the 3D QLoRA lesson.',
+      grid: {
+        head: ['', 'Uniform int4', 'NF4 (normal quantiles)'],
+        rows: [
+          { label: 'RMS error', cells: ['2.078 × 10⁻³', '2.014 × 10⁻³'] },
+        ],
+      },
+    },
+    {
+      tag: 'Memory bill',
+      color: 'green',
+      note: 'Weights + ~0.4% adapter states (before activations; QLoRA uses 4.127 bits/param).',
+      grid: {
+        head: ['', 'Full FT', 'LoRA (bf16)', 'QLoRA (NF4)'],
+        rows: [
+          { label: '7B model', cells: ['112.0 GB', '14.4 GB', '4.06 GB'] },
+          { label: '65B model', cells: ['1,040 GB', '134.2 GB', '37.69 GB'] },
+        ],
+        hide: [[0, 2], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## NF4 Quantization and Double Quantization
+
+Pretrained neural network weights cluster tightly near zero in an approximately normal (Gaussian) bell curve. Evenly spaced 4-bit integers (`int4`) waste quantization buckets out in the sparse tails while packing central weights too coarsely.
+
+<Key>NormalFloat4 (NF4)</Key> solves this by placing its 16 lookup values $q_0, \dots, q_{15}$ at the theoretical quantiles of a standard normal distribution $\mathcal{N}(0, 1)$, rescaled into $[-1, 1]$. Every bucket receives roughly an equal share of weights, making NF4 information-theoretically optimal for zero-mean normal tensors.
+
+Explore how block-wise vs. tensor-wise quantization scales prevent a single outlier weight from crushing small weights:
+
+<QuantizationScaleVisualizer compact />
+
+To guard against outliers, QLoRA splits weights into small blocks of $B = 64$ weights, divides each block by its maximum absolute value $c = \max_{i \in \text{block}} |w_i|$, and stores the 4-bit index of the nearest NF4 level:
+
+$$
+\hat{w}_i = c \cdot q_k, \qquad k = \arg\min_{j \in \{0,\dots,15\}} \left|\frac{w_i}{c} - q_j\right|, \qquad c = \max_{m \in \text{block}} |w_m|
+$$
+
+where:
+- $w_i$ is an original `bf16`/`fp32` weight inside a 64-weight block;
+- $c$ is the block's `fp32` absmax normalization constant (1 per 64 weights = $32 / 64 = 0.5$ extra bits per parameter);
+- $q_k$ is the $k$-th entry in the 16-level NF4 quantile lookup table;
+- $\hat{w}_i$ is the dequantized `bf16` value reconstructed on the fly during matrix multiplication.
+
+<NotebookCallout color="cobalt" title="Double quantization cuts scale overhead by 75%">
+Storing one `fp32` scale $c$ per 64 weights adds 0.5 bits per parameter (`~4 GB` on a 65B model). **Double quantization** packs 256 of those `fp32` scales into a second-level block and quantizes them to `fp8`, shrinking scale overhead from `0.5` to `8/64 + 32/(64×256) = 0.127` bits per parameter (`~4.127` bits/param total).
+</NotebookCallout>
+
+## On-the-Fly Dequantization and Paged Optimizers
+
+<PredictFirst
+  question="During QLoRA training, the base weights are stored in 4-bit NF4. Are forward matrix multiplications and adapter backward gradients also computed in 4-bit arithmetic?"
+  options={[
+    "Yes, tensor cores execute native 4-bit integer backpropagation throughout.",
+    "No—each 4-bit block is dequantized to bf16 just in time for every forward and backward matmul, while only storage stays 4-bit.",
+    "Forward passes run in 4-bit and backward passes stay frozen, so no dequantization occurs.",
+    "Only the final linear head dequantizes to fp32."
+  ]}
+  correctIndex={1}
+  explanation="QLoRA separates storage precision (4-bit NF4) from compute precision (bf16). Dequantizing blocks on the fly lets gradients flow smoothly through W into LoRA adapters B and A without 4-bit arithmetic instability, at the cost of roughly 30% extra step time."
+/>
+
+<TfQloraPipelineDiagram />
+
+Long training sequences occasionally create sudden activation or gradient-memory spikes that trigger out-of-memory crashes. QLoRA's third mechanism—<Key>paged optimizers</Key>—uses NVIDIA Unified Memory (`paged_adamw_8bit` or `paged_adamw_32bit`) to evict Adam momentum buffers automatically to CPU RAM during temporary VRAM spikes and page them back to the GPU when the optimizer step runs.
+
+```python
+import torch
+from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from trl import SFTConfig, SFTTrainer
+
+bnb_cfg = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B", quantization_config=bnb_cfg, device_map="auto")
+model = prepare_model_for_kbit_training(model)
+model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, target_modules="all-linear", task_type="CAUSAL_LM"))
+
+trainer = SFTTrainer(
+    model=model,
+    args=SFTConfig(output_dir="./qlora-out", optim="paged_adamw_8bit", gradient_checkpointing=True, bf16=True),
+    train_dataset=dataset,
+    processing_class=tok,
+)
+trainer.train()
+```
+
+<GoDeeper title="Go deeper: QLoRA vs. QAT and post-training inference quantization">
+
+QLoRA quantizes the frozen base weights so you can fine-tune on tight VRAM, but the LoRA adapters themselves train in `bf16`. At deployment time, never merge `bf16` adapters directly back into 4-bit weights (adding `bf16` deltas into quantized values throws away fine-grained adapter updates). Instead, either merge into a clean `bf16` copy of the base model and apply post-training quantization ([AWQ/GPTQ](/docs/mlops/llm-inference-optimization#quantization)) afterward, or serve the unmerged `bf16` adapter over a quantized base engine like vLLM.
+
+</GoDeeper>
+
+## Worked example
+
+Verify the exact 64-weight block error and 65B / 7B memory budgets from the worksheet and 3D QLoRA lesson:
+
+1. **Block quantization (`B = 64` normal weights, $\sigma = 0.02$)**:
+   - The largest absolute weight in the seeded 64-weight block is `absmax = 0.052218`.
+   - Dividing all 64 weights by `0.052218` maps them into $[-1, 1]$. Snapping to 16 uniform `int4` levels yields RMS reconstruction error $2.078 \times 10^{-3}$.
+   - Snapping the identical block to the 16 NF4 quantile levels lowers RMS error to $2.014 \times 10^{-3}$ because levels concentrate near zero where most weights sit.
+2. **Double quantization bit cost**:
+   - Base NF4 storage: $4.000 \text{ bits/param}$.
+   - Level-1 scale (`fp32` per 64 weights) quantized to `fp8` + level-2 `fp32` scale per 256 scales: $8/64 + 32/(64 \times 256) = 0.125 + 0.00195 \approx 0.127 \text{ bits/param}$.
+   - Total frozen base storage: $4.127 / 8 = 0.5159 \text{ bytes/param}$.
+3. **65B and 7B training memory (with ~0.4% adapter params at $16 \text{ B/param}$)**:
+   - **65B**: Full FT $= 65 \times 16 = 1{,}040 \text{ GB}$; `bf16` LoRA $= 65 \times 2 + 65 \times 0.004 \times 16 = 130 + 4.16 = 134.2 \text{ GB}$; QLoRA $= 65 \times 0.5159 + 4.16 = 33.53 + 4.16 = 37.69 \text{ GB}$ (fits one 48 GB GPU).
+   - **7B**: Full FT $= 112.0 \text{ GB}$; `bf16` LoRA $= 14.4 \text{ GB}$; QLoRA $= 7 \times 0.5159 + 0.448 = 4.06 \text{ GB}$ (fits a 24 GB or 16 GB consumer GPU with activations).
+
+## Try it yourself
+
+Reproduce the exact 64-weight NF4 vs. `int4` RMSE comparison and memory budgets in Python, then implement symmetric block quantization below.
+
+<RunnableCode code={`import math
+import numpy as np
+
+NF4 = np.array([
+    -1.0, -0.6961928, -0.5250731, -0.3949175, -0.2844414, -0.1847734,
+    -0.0910500, 0.0, 0.0795803, 0.1609302, 0.2461123, 0.3379152,
+    0.4407098, 0.5626170, 0.7229568, 1.0,
+])
+INT4 = np.linspace(-1.0, 1.0, 16)
+
+# Exact 64-weight normal block from the 3D lesson
+s = [5]
+def u():
+    s[0] = (s[0] * 16807) % 2147483647
+    return s[0] / 2147483647
+
+block = np.array([
+    math.sqrt(-2 * math.log(u() + 1e-9)) * math.cos(2 * math.pi * u()) * 0.02
+    for _ in range(64)
+])
+absmax = float(np.max(np.abs(block)))
+
+def rms_err(grid):
+    q = np.array([grid[np.argmin(np.abs(grid - w / absmax))] * absmax for w in block])
+    return float(np.sqrt(np.mean((q - block) ** 2)))
+
+print(f"Block absmax: {absmax:.6f}")
+print(f"int4 RMS error: {rms_err(INT4) * 1e3:.3f} x 10^-3")
+print(f"NF4  RMS error: {rms_err(NF4)  * 1e3:.3f} x 10^-3")
+
+for params_b in (7, 13, 33, 65):
+    full_gb = 16.0 * params_b
+    lora_gb = 2.0 * params_b + params_b * 0.004 * 16.0
+    qlora_gb = ((4.0 + 0.127) / 8.0) * params_b + params_b * 0.004 * 16.0
+    print(f"{params_b:2d}B -> Full: {full_gb:6.1f} GB | LoRA: {lora_gb:5.1f} GB | QLoRA: {qlora_gb:5.2f} GB")
+
+# Try it: replace 0.127 with 0.5 (no double quantization) and compute how many extra GB 65B needs.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+NF4 = np.array([
+    -1.0, -0.6961928, -0.5250731, -0.3949175, -0.2844414, -0.1847734,
+    -0.0910500, 0.0, 0.0795803, 0.1609302, 0.2461123, 0.3379152,
+    0.4407098, 0.5626170, 0.7229568, 1.0,
+])
+
+def quantize_nf4_block(weights):
+    """Return (indices, absmax, dequantized) for a 1D numpy block using NF4."""
+    # Your implementation here
+    pass
+
+w = np.array([-0.04, -0.01, 0.0, 0.02, 0.05])
+# Try it: implement NF4 block quantization and dequantization, then run the checks.
+`}
+  tests={`idx, scale, dq = quantize_nf4_block(w)
+assert np.isclose(scale, 0.05)
+assert list(idx) == [2, 5, 7, 11, 15]
+assert np.allclose(dq, NF4[idx] * 0.05, atol=1e-6)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Merging `bf16` LoRA weights into a 4-bit base checkpoint | Adding small deltas onto 4-bit integers truncates adapter precision | Load the clean `bf16` base model on CPU/GPU, call `merge_and_unload()`, then re-quantize for serving |
+| Leaving `bnb_4bit_compute_dtype` at `fp32` | Defaulting compute dtype to `fp32` slows matmuls and spikes memory | Explicitly pass `bnb_4bit_compute_dtype=torch.bfloat16` on Ampere+ GPUs |
+| Omitting `prepare_model_for_kbit_training` | Frozen quantized embeddings/norms break gradient flow during checkpointing | Call `prepare_model_for_kbit_training(model)` before wrapping with `get_peft_model` |
+| Expecting QLoRA to run faster than `bf16` LoRA | Dequantizing 4-bit blocks every step adds ~30% compute overhead | Use `bf16` LoRA whenever the base model fits comfortably in VRAM |
+| Skipping gradient checkpointing on long sequences | Activation tensors scale with sequence length and dominate 4-bit savings | Enable `gradient_checkpointing=True` alongside `paged_adamw_8bit` |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| The `bf16` base model already fits in VRAM with room for activations | [LoRA and PEFT](/docs/training-fine-tuning/lora-and-peft) (runs ~30% faster per step with zero quantization loss) |
+| You are training a model from scratch or doing large-scale continual pretraining | Distributed `bf16`/`fp8` full training ([GPU & Distributed Training](/docs/mlops/gpu-and-distributed-training)) |
+| You only want to compress an already fine-tuned model for deployment | Post-training quantization such as AWQ, GPTQ, or GGUF ([LLM Inference Optimization](/docs/mlops/llm-inference-optimization#quantization)) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Core idea | 4-bit NF4 frozen base storage + `bf16` LoRA adapters and matrix multiplications |
+| Why NF4 beats int4 | Levels match $\mathcal{N}(0, 1)$ quantiles so central weights get finer resolution |
+| Block scaling | Grouping 64 weights per absmax keeps single outliers from ruining whole layers |
+| Double quantization | Quantizing block scales to `fp8` cuts scale overhead from `0.5` to `0.127 bits/param` |
+| Paged optimizers | Offload Adam buffers to CPU RAM during activation spikes to prevent OOM |
+| Memory footprint | `65B` drops from `134.2 GB` (LoRA) to `37.69 GB` (QLoRA); `7B` drops to `4.06 GB` |
+| Training speed | Expect ~30% slower steps due to on-the-fly `bf16` dequantization |
+| Deployment rule | Merge adapters into an unquantized `bf16` base, then quantize for serving if needed |
+
+Next: [RLHF: Reward Models and PPO](/docs/training-fine-tuning/rlhf) — move beyond imitating single answers and teach models which of two responses humans actually prefer.
+
+## Sources
+
+- Dettmers et al., *QLoRA: Efficient Finetuning of Quantized LLMs* (2023) — [https://arxiv.org/abs/2305.14314](https://arxiv.org/abs/2305.14314)
+- Dettmers et al., *8-bit Optimizers via Block-wise Quantization* (2021) — [https://arxiv.org/abs/2110.02861](https://arxiv.org/abs/2110.02861)
+- Hugging Face `bitsandbytes` Integration Docs (2025) — [https://huggingface.co/docs/transformers/quantization/bitsandbytes](https://huggingface.co/docs/transformers/quantization/bitsandbytes)
+- Hugging Face `peft` Quantization Guide (2025) — [https://huggingface.co/docs/peft/developer_guides/quantization](https://huggingface.co/docs/peft/developer_guides/quantization)
+- Hugging Face `trl` QLoRA Fine-tuning Recipe (2025) — [https://huggingface.co/docs/trl/sft_trainer](https://huggingface.co/docs/trl/sft_trainer)

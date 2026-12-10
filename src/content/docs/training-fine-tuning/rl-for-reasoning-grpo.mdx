@@ -1,0 +1,290 @@
+---
+title: "RL for Reasoning: GRPO and Verifiable Rewards"
+sidebar_position: 15
+description: "Train reasoning models without a critic network using GRPO's group-normalized advantages and verifiable checkers (RLVR), and avoid reward-hacking traps."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfGrpoAdvantageDiagram from '../../../viz/diagrams/TfGrpoAdvantageDiagram';
+
+# RL for Reasoning: GRPO and Verifiable Rewards
+
+<ELI5>
+
+Suppose a teacher wants students to get better at solving tough math problems, but does not want to hire an assistant coach to guess how well each student is doing halfway through a solution. Instead, the teacher gives one problem, asks the class for eight separate attempts, checks every final answer with a calculator (`1` if right, `0` if wrong), and tells the group: "whoever beat today's class average, do more like that; whoever fell below average, stop doing that." When only final accuracy is rewarded, students naturally figure out on their own that writing out careful step-by-step checks wins the group far more often than blurry guessing.
+
+</ELI5>
+
+## Why it exists
+
+Standard [RLHF with PPO](/docs/training-fine-tuning/rlhf) relies on two expensive learned components: a **reward model** trained on human opinions (which can be gamed with padded or sycophantic prose) and a **value critic** as large as the policy itself (which struggles to predict final reward accurately halfway through a 4,000-token reasoning trace). Meanwhile, offline [DPO](/docs/training-fine-tuning/dpo-and-preference-optimization) cannot explore new solution paths online.
+
+For math, code, logic, and formal tasks where correctness is checkable by a program, <Key>RL with Verifiable Rewards (RLVR)</Key> replaces the fallible reward model with a deterministic checker—unit tests, symbolic math equality, or schema validators. Pairing RLVR with <Key>GRPO (Group Relative Policy Optimization)</Key> (Shao et al., 2024; DeepSeek-R1, 2025) eliminates the critic network entirely by computing advantages relative to a group of sampled completions for the same prompt. For designing deterministic sandboxes and sound verifiers, see [RL Environments & Reward Engineering](/docs/reinforcement-learning/rl-environments-and-reward-engineering).
+
+## The big picture
+
+GRPO samples a group of $G$ rollouts per prompt, scores each with a deterministic verifier, normalizes rewards within the group to form advantages, and updates the policy with PPO-style clipping and KL regularization across only two models (`policy` + `reference`).
+
+<PenFlow
+  title="One GRPO + RLVR update step (no critic network)"
+  ariaLabel="GRPO workflow: sample G=8 completions per prompt, run programmatic verifier for 0 or 1 rewards, normalize advantages within the group, and apply clipped policy update with KL anchor"
+  rows={[
+    { steps: { title: 'Sample G completions', lines: ['E.g. G = 8 traces for "17 × 24?"'], tone: 'blue' } },
+    { arrow: 'deterministic program (RLVR)', steps: { title: 'Score via verifier', lines: ['1 if checked answer == 408 else 0'], tone: 'purple' } },
+    { arrow: 'subtract group mean, divide by std', steps: { title: 'Group-relative advantage', lines: ['A_i = (r_i - mean) / std · zero critic'], tone: 'orange' } },
+    { arrow: 'PPO clip (ε=0.2) + β·KL', steps: { title: 'Update policy π_θ', lines: ['Step-by-step checks outscore guesses'], tone: 'green' } },
+  ]}
+  caption="Because the group mean replaces the learned critic and a code/math verifier replaces the reward model, memory drops from 4 models to 2."
+/>
+
+<Worksheet
+  title="60-step GRPO reasoning emergence (G = 8 rollouts)"
+  ariaLabel="Worksheet showing strategy probabilities, expected accuracy, and mean token length across steps 0, 30, and 60 of the 3D GRPO simulation"
+  stages={[
+    {
+      tag: '4 strategies',
+      color: 'blue',
+      note: 'Each strategy has a fixed accuracy and token length; ONLY correctness (0 or 1) is ever rewarded.',
+      grid: {
+        head: ['', 'Immediate', 'Short work', 'Step-by-step', 'Rambles'],
+        rows: [
+          { label: 'Accuracy', cells: ['25%', '55%', '90%', '5%'] },
+          { label: 'Length (tok)', cells: ['8', '60', '180', '400'] },
+        ],
+      },
+    },
+    {
+      tag: '60-step shift',
+      color: 'green',
+      note: 'Same seeded simulation as the 3D GRPO lesson (group size G = 8, lr = 0.3).',
+      grid: {
+        head: ['', 'Step 0', 'Step 30', 'Step 60'],
+        rows: [
+          { label: 'Group mean r', cells: ['0.62', '0.75', '0.88'] },
+          { label: 'Step-by-step P', cells: ['7.8%', '35.6%', '86.4%'] },
+          { label: 'Expected acc', cells: ['33.9%', '58.5%', '83.1%'] },
+          { label: 'Mean length', cells: ['83 tok', '125 tok', '169 tok'] },
+        ],
+        hide: [[1, 2], [2, 2], [3, 2]],
+      },
+    },
+  ]}
+/>
+
+## Group-Relative Advantages and the GRPO Objective
+
+For each prompt $q$, GRPO samples a group of $G$ completions $\{o_1, o_2, \dots, o_G\}$ from the current rollout policy $\pi_{\theta_{\text{old}}}$ and obtains verifiable rewards $\{r_1, \dots, r_G\}$. Instead of querying a learned value network $V_\psi(s)$, it normalizes each completion's reward against the group's own statistics:
+
+$$
+A_i = \frac{r_i - \text{mean}(r_1, \dots, r_G)}{\text{std}(r_1, \dots, r_G) + \delta}
+$$
+
+where:
+- $r_i$ is the verifier score for rollout $i$ (for example `1.0` for passing tests or matching exact numeric ground truth, `0.0` otherwise, plus optional format checks);
+- $\text{mean}$ and $\text{std}$ are computed across the $G$ completions generated for the *same* prompt $q$;
+- $\delta$ (e.g. `1e-4`) prevents division by zero when every rollout in the group scores identically.
+
+Those group-normalized advantages plug into PPO's clipped surrogate objective with an explicit KL anchor to the reference policy $\pi_{\text{ref}}$:
+
+$$
+\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}\left[\frac{1}{G}\sum_{i=1}^G \frac{1}{|o_i|}\sum_{t=1}^{|o_i|} \min\!\Big(\rho_{i,t} A_i,\ \text{clip}(\rho_{i,t}, 1-\epsilon, 1+\epsilon) A_i\Big)\right] - \beta\, D_{\text{KL}}\!\left(\pi_\theta \,\|\, \pi_{\text{ref}}\right)
+$$
+
+where:
+- $\rho_{i,t} = \frac{\pi_\theta(o_{i,t} \mid q, o_{i,\lt t})}{\pi_{\theta_{\text{old}}}(o_{i,t} \mid q, o_{i,\lt t})}$ is the per-token importance ratio between the updated policy and the rollout policy;
+- $\epsilon \approx 0.2$ clips extreme policy updates;
+- $\beta$ weights the unbiased KL penalty keeping output language coherent.
+
+<TfGrpoAdvantageDiagram />
+
+## Verifiable Rewards and Emergent Reasoning
+
+<PredictFirst
+  question="In a prompt group of G = 8 rollouts on an easy math problem, all 8 sampled completions get reward 1.0. How much does GRPO update the policy from that prompt?"
+  options={[
+    "Maximum positive update, because 100% accuracy confirms good behavior.",
+    "Zero advantage (A_i = 0 for every rollout), so that prompt contributes zero policy-gradient signal.",
+    "Negative update, because KL penalty pushes the model away.",
+    "It halves the learning rate automatically."
+  ]}
+  correctIndex={1}
+  explanation="When every rollout receives the identical reward (all 1s or all 0s), r_i - mean(r) = 0 for all i in the group, giving zero policy advantage. Practical RLVR pipelines filter out both trivially solved prompts and impossibly hard prompts so batches keep high reward variance."
+/>
+
+Notice why DeepSeek-R1-Zero (2025) surprised practitioners: the training loop never rewarded "thinking longer" directly—in fact, rambling without reaching the answer scored `0`. Yet because careful step-by-step derivation and self-verification won within each prompt group far more reliably than rushed guesses, mean response length rose organically alongside pass rates.
+
+<PenFlow
+  title="Why RLVR rewards reasoning without rewarding length"
+  ariaLabel="RLVR flow: short guesses fail checks 75% of the time, rambling runs hit timeouts, while step-by-step verification passes 90% and earns positive group advantage"
+  rows={[
+    { steps: [
+      { title: 'Immediate guess (8 tok)', lines: ['25% pass → negative advantage'], tone: 'red' },
+      { title: 'Step-by-step + check (180 tok)', lines: ['90% pass → positive advantage'], tone: 'green' },
+      { title: 'Unchecked rambling (400 tok)', lines: ['5% pass → penalized by group'], tone: 'orange' },
+    ] },
+  ]}
+  caption="Deterministic checkers reward accuracy alone; longer reasoning emerges because self-checking traces win their prompt group."
+/>
+
+```python
+import re
+from trl import GRPOConfig, GRPOTrainer
+
+def math_verifier(completions, answer, **kwargs):
+    """Return 1.0 if extracted final number matches ground truth, else 0.0."""
+    rewards = []
+    for text, target in zip(completions, answer):
+        nums = re.findall(r"-?\d+(?:\.\d+)?", text)
+        pred = nums[-1] if nums else ""
+        rewards.append(1.0 if pred == str(target).strip() else 0.0)
+    return rewards
+
+cfg = GRPOConfig(
+    output_dir="./grpo-math-7b",
+    num_generations=8,          # group size G
+    max_completion_length=1024,
+    beta=0.04,
+    learning_rate=1e-6,
+    bf16=True,
+)
+trainer = GRPOTrainer(model=model, reward_funcs=math_verifier, args=cfg, train_dataset=math_ds, processing_class=tok)
+trainer.train()
+```
+
+<NotebookCallout color="cobalt" title="Watch token-level length bias in standard GRPO">
+Dividing each rollout's loss by its own length $|o_i|$ shrinks per-token gradient magnitude on long responses—which paradoxically makes long *wrong* responses get penalized less per token than short wrong ones. Newer refinements such as **Dr. GRPO** (Liu et al., 2025) remove per-response length normalization and per-group std division to prevent inflated gibberish traces.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: Dr. GRPO, DAPO, and designing leak-proof verifiers">
+
+Two engineering constraints decide whether an RLVR run succeeds:
+
+1. **Normalization refinements**: DeepSeek-R1 and subsequent analyses (Dr. GRPO; DAPO, Yu et al. 2025) observed two subtleties in original GRPO: dividing by $\text{std}(r)$ weights easy/hard groups with small variance too heavily, and averaging per sequence ($1/|o_i|$) biases length on negative-advantage traces. Dr. GRPO simplifies advantage to centered reward $r_i - \text{mean}(r)$ normalized by a fixed max token constant across the batch, while DAPO adds **dynamic sampling** to discard all-0 or all-1 prompt groups before the gradient step.
+2. **Verifier soundness**: a policy optimizes whatever the checker executes. String-exact matchers falsely punish `1/2` when expecting `0.5` (false negative), while sloppy unit tests let a policy hardcode `if x == 17: return 42` (false positive). Use normalized symbolic forms (e.g. `sympy` for math) and hidden held-out test suites inside isolated sandboxes.
+
+</GoDeeper>
+
+## Worked example
+
+Walk through the exact 60-step GRPO simulation from the 3D lesson (`GrpoScenes`):
+
+1. **Task and 4 strategies**: prompt `"What is 17 × 24?"` (verifier checks `408 -> 1.0`, else `0.0`). Policy logits start at `z = [1.5, 0.5, -0.5, 0.0]` over four behaviors:
+   - `Immediate answer` (accuracy `25%`, length `8` tokens): initial probability `57.9%`.
+   - `Short working` (accuracy `55%`, length `60` tokens): initial probability `21.3%`.
+   - `Step-by-step + check` (accuracy `90%`, length `180` tokens): initial probability `7.8%`.
+   - `Rambles, no answer` (accuracy `5%`, length `400` tokens): initial probability `12.9%`.
+2. **Step 0 group (`G = 8` rollouts)**: mean reward is `0.62`, std is `0.48`, baseline expected accuracy is `33.9%`, and mean length is `83.2` tokens.
+3. **Mid-run (Step 30)**: group-normalized updates penalize failed guesses and boost `Step-by-step` to `35.6%` and `Short working` to `40.5%`. Mean reward reaches `0.75`, expected accuracy climbs to `58.5%`, and mean length grows to `124.8` tokens.
+4. **End of run (Step 60)**: `Step-by-step + check` reaches `86.4%` (`Immediate` drops to `3.6%`, `Rambles` drops to `2.1%`). Mean group reward rises to `0.88`, expected accuracy reaches `83.1%`, and mean length settles at `168.8` (`~169`) tokens—achieved solely by rewarding final correctness.
+
+## Try it yourself
+
+Run the exact 60-step GRPO simulation from the 3D lesson in Python, then implement the group advantage calculation below.
+
+<RunnableCode code={`import math
+import numpy as np
+
+STRATS = [
+    ("Immediate answer", 0.25, 8),
+    ("Short working",    0.55, 60),
+    ("Step-by-step",     0.90, 180),
+    ("Rambles",          0.05, 400),
+]
+G = 8
+
+def softmax(z):
+    e = np.exp(z - np.max(z))
+    return e / e.sum()
+
+seed = [3]
+def u():
+    seed[0] = (seed[0] * 16807) % 2147483647
+    return seed[0] / 2147483647
+
+z = np.array([1.5, 0.5, -0.5, 0.0])
+for step in range(61):
+    p = softmax(z)
+    samples = []
+    for _ in range(G):
+        r, idx = u(), 0
+        while r > p[idx] and idx < 3:
+            r -= p[idx]
+            idx += 1
+        samples.append(idx)
+    R = np.array([1.0 if u() < STRATS[i][1] else 0.0 for i in samples])
+    mean, sd = R.mean(), (R.std() or 1.0)
+    A = (R - mean) / sd
+    acc = sum(p[i] * STRATS[i][1] for i in range(4))
+    mlen = sum(p[i] * STRATS[i][2] for i in range(4))
+    if step in (0, 30, 60):
+        print(f"Step {step:2d} | mean={mean:.2f} sd={sd:.2f} | acc={acc*100:5.1f}% | len={mlen:5.1f} | p(step-by-step)={p[2]*100:5.1f}%")
+    g = np.zeros(4)
+    for idx, adv in zip(samples, A):
+        for j in range(4):
+            g[j] += adv * ((1.0 if j == idx else 0.0) - p[j]) / G
+    z += 0.3 * g
+
+# Try it: give "Rambles" a tiny fake reward bonus (+0.3) even when wrong and watch
+# the policy shift probability away from step-by-step onto long noisy answers.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def group_advantages(rewards, eps=1e-6):
+    """Return group-normalized advantages (r - mean) / (std + eps); return zeros if std == 0."""
+    # Your implementation here
+    pass
+
+# Try it: implement GRPO group normalization and run the assertions.
+`}
+  tests={`assert np.allclose(group_advantages(np.array([1.0, 1.0, 1.0, 1.0])), np.zeros(4))
+adv = group_advantages(np.array([1.0, 0.0, 1.0, 0.0]))
+assert np.allclose(adv, np.array([1.0, -1.0, 1.0, -1.0]), atol=1e-4)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Keeping prompts where every rollout succeeds or fails | All-`1` or all-`0` groups give zero advantage and waste rollout compute | Filter prompts by difficulty (or use dynamic sampling) to keep pass rates between 20% and 80% |
+| Using fragile exact-string matchers on math outputs | Equivalent forms like `1/2`, `0.5`, and `0.50` fail unfairly | Parse expressions symbolically (e.g. `sympy`) before checking equality |
+| Running untrusted generated code outside an isolated sandbox | Policy rollouts can loop forever, exhaust memory, or touch host files | Run code verifiers in ephemeral containers with strict wall-clock timeouts and zero network |
+| Sampling too small a group ($G = 2$) | Two samples yield high-variance baselines that destabilize updates | Use $G = 8$ to $64$ rollouts per prompt depending on rollout latency |
+| Ignoring response-length inflation on failed traces | Sequence-averaged loss shrinks negative gradients on long wrong outputs | Cap completion length cleanly or use Dr. GRPO fixed denominator normalization |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Tasks have no programmatic verifier (creative writing, tone, empathy) | [DPO](/docs/training-fine-tuning/dpo-and-preference-optimization) or [RLHF](/docs/training-fine-tuning/rlhf) |
+| You only want the model to follow a static JSON format or chat style | [Supervised Fine-tuning](/docs/training-fine-tuning/supervised-fine-tuning) |
+| Generating 8–64 long rollouts per prompt exceeds your training GPU budget | Distill reasoning traces from a larger teacher ([Knowledge Distillation](/docs/training-fine-tuning/knowledge-distillation)) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| RLVR | Verifiable tasks (math, code, SQL) replace learned reward models with deterministic checkers |
+| No critic needed | GRPO computes advantages $A_i = (r_i - \text{mean}) / \text{std}$ across $G$ rollouts per prompt |
+| Memory footprint | Needs only `policy` + `reference` models (2 models instead of PPO's 4) |
+| Compute trade-off | Saves critic VRAM while spending extra inference compute to generate $G$ rollouts per prompt |
+| Emergent reasoning | Rewarding final correctness alone teaches models to write longer, self-checking traces |
+| Zero-signal batches | All-pass or all-fail prompt groups produce $A_i = 0$ and must be filtered |
+| Verifier soundness | Hardening checkers against shortcuts and format false negatives is the true bottleneck |
+| Dr. GRPO / DAPO | Drop sequence-length bias and discard zero-variance groups for cleaner reasoning scaling |
+
+Next: [Knowledge Distillation](/docs/training-fine-tuning/knowledge-distillation) — once a massive reasoning model or frontier teacher solves hard tasks, compress those capabilities and reasoning traces into a compact 7B student model.
+
+## Sources
+
+- Shao et al., *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models* (GRPO, 2024) — [https://arxiv.org/abs/2402.03300](https://arxiv.org/abs/2402.03300)
+- DeepSeek-AI, *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning* (2025) — [https://arxiv.org/abs/2501.12948](https://arxiv.org/abs/2501.12948)
+- Liu et al., *Understanding R1-Zero-Like Training: A Critical Perspective* (Dr. GRPO, 2025) — [https://arxiv.org/abs/2503.20783](https://arxiv.org/abs/2503.20783)
+- Yu et al., *DAPO: An Open-Source LLM Reinforcement Learning System at Scale* (2025) — [https://arxiv.org/abs/2503.14476](https://arxiv.org/abs/2503.14476)
+- Hugging Face `trl` Documentation, *GRPOTrainer* (2025) — [https://huggingface.co/docs/trl/grpo_trainer](https://huggingface.co/docs/trl/grpo_trainer)

@@ -1,0 +1,114 @@
+---
+title: "Training & Fine-tuning, End to End"
+sidebar_position: 1
+description: "Follow model training from classical tabular baselines and deep networks through loss debugging, distributed clusters, embeddings, BERT, and LLM post-training."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import TfLifecycleOverviewDiagram from '../../../viz/diagrams/TfLifecycleOverviewDiagram';
+
+# Training & Fine-tuning, End to End
+
+<ELI5>
+
+Teaching a person a job happens in stages. First they learn basic arithmetic and checklists, then they study thousands of solved cases until patterns stick, then a coach watches their practice runs to catch sloppy habits early. Once they know the fundamentals, you can hand them domain manuals for a specific industry or coach their tone with feedback.
+
+Training AI models follows that exact arc. You pick the simplest training loop that matches your problem—classical trees on spreadsheets, deep networks on images or text, contrastive pairs for search embeddings, or pretraining and post-training for language models—and only reach for heavier weights updates when cheaper changes cannot close the accuracy gap.
+
+</ELI5>
+
+## Why it exists
+
+Teams lose weeks reaching for the wrong training regime. A 1,000-row fraud spreadsheet does not need a 7-billion-parameter language model, and a support bot answering last week's refund rules needs retrieval rather than gradient updates.
+
+At the other extreme, training deep networks or foundation models without understanding gradient flow, loss curves, and memory sharding fails before step ten. One misplaced preprocessing step leaks validation labels, one oversized learning rate blows weights to `NaN`, and plain data parallelism runs out of VRAM on a 7B model even across eight 80 GB GPUs.
+
+## What you will learn
+
+This section connects every stage of training and fine-tuning into one continuous progression, from single-CPU scikit-learn pipelines to distributed pretraining and alignment. Notice how each stage answers a sharper question about data, objective, and hardware budget.
+
+<PenFlow
+  title="The training and fine-tuning progression"
+  ariaLabel="Four-phase curriculum from classical ML and deep networks through embeddings and BERT to LLM pretraining and post-training"
+  rows={[
+    { steps: [{ title: '1. Core loops', lines: ['Classical ML & deep nets'], tone: 'blue' }, { title: '2. Diagnostics & scale', lines: ['Loss curves & FSDP clusters'], tone: 'purple' }] },
+    { steps: [{ title: '3. Encoders & retrieval', lines: ['Contrastive embeddings & BERT'], tone: 'orange' }, { title: '4. Foundation models', lines: ['LLM pretraining, SFT, LoRA, RL'], tone: 'green' }] },
+  ]}
+  caption="Start with leak-free baselines and clean optimization before scaling up parameters, distributed clusters, or LLM alignment."
+/>
+
+<TfLifecycleOverviewDiagram />
+
+<Worksheet
+  title="Reference scales carried across this section"
+  ariaLabel="Concrete benchmarks from the chapters in this section"
+  stages={[
+    {
+      tag: 'Part 1 benchmarks',
+      color: 'yellow',
+      note: 'Real measured numbers reproduced inside the notebooks and code boxes in Chapters 2 through 9.',
+      grid: {
+        head: ['', 'Dataset or model', 'Measured result'],
+        rows: [
+          { label: 'Classical CV leakage', cells: ['1,000 pure-noise rows', '66.8% leaky vs. 50.9% strict'] },
+          { label: '50-layer deep net', cells: ['Residual + LayerNorm', 'Grad norms 3.44 to 4.80'] },
+          { label: '7B distributed training', cells: ['bf16 + fp32 AdamW (8 GPUs)', '112 GB DDP vs. 14.0 GB FSDP'] },
+          { label: 'Domain embeddings', cells: ['Payments Recall@1 (MNRL)', '0% off-the-shelf to 100% tuned'] },
+          { label: '8B LLM pretraining', cells: ['Chinchilla vs. Llama 3 scale', '0.16T vs. 15.0T tokens'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+<NotebookCallout color="amber" title="Measure before you fine-tune">
+Updating model weights creates a new artifact to version, evaluate, and serve. When a task only lacks fresh documents or clearer formatting rules, prompting or retrieval solves the problem faster and stays editable without retraining.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: how this track pairs with existing theory pages">
+Existing sections on this site cover individual mathematical ingredients in depth: [ML Workflow Fundamentals](/docs/machine-learning/ml-workflow-fundamentals), [Optimizers](/docs/deep-learning/optimizers), [Training Deep Networks](/docs/deep-learning/training-deep-networks), [GPU Infrastructure](/docs/mlops/gpu-and-distributed-training), and the [LLM Training Pipeline](/docs/llms-genai/training-pipeline). This track links to those foundations rather than repeating them and focuses on the end-to-end training decisions, diagnostics, and full workflows across model families.
+</GoDeeper>
+
+## The chapters
+
+### Foundations, Diagnostics, and Scale
+
+1. **[Training & Fine-tuning, End to End](/docs/training-fine-tuning/overview)** — Map data size, objective, hardware budget, and failure modes across every training regime.
+2. **[Training Classical ML Models](/docs/training-fine-tuning/training-classical-ml-models)** — Build leak-free scikit-learn pipelines inside cross-validation folds and tune with log-scale random search.
+3. **[Training Deep Neural Networks](/docs/training-fine-tuning/training-deep-neural-networks)** — Trace forward activations, residual gradient flow, AdamW state memory, and `bfloat16` mixed precision.
+4. **[Debugging Training Runs: Reading Loss Curves](/docs/training-fine-tuning/debugging-training-runs)** — Separate diverging learning rates, stalled updates, overfitting gaps, and data bugs from real curves.
+5. **[Distributed & Large-Scale Training](/docs/training-fine-tuning/distributed-training)** — Compare DDP, ZeRO-1/2/3, FSDP, tensor parallelism, and pipeline bubbles with exact VRAM arithmetic.
+
+### Embeddings, Encoders, and Pretraining
+
+6. **[Training Embedding Models (Contrastive Learning)](/docs/training-fine-tuning/training-embedding-models)** — Optimize InfoNCE / MNRL with in-batch negatives and temperature scaling on unit vectors.
+7. **[Fine-tuning Embedding Models for Your Domain](/docs/training-fine-tuning/fine-tuning-embedding-models)** — Collect domain pairs, mine and filter hard negatives, evaluate held-out recall, and re-index corpora.
+8. **[Fine-tuning BERT for Classification](/docs/training-fine-tuning/fine-tuning-bert-classifiers)** — Attach task heads, choose freeze scopes, warm up `2e-5` AdamW schedules, and judge imbalanced labels with Macro-F1.
+9. **[Pretraining an LLM from Scratch](/docs/training-fine-tuning/pretraining-llms-from-scratch)** — Curate and pack corpora, minimize causal cross-entropy, and budget compute with $C \approx 6ND$.
+
+### Post-Training, Alignment, and Choosing Your Lever
+
+10. **Supervised Fine-tuning (SFT / Instruction Tuning)** — Format chat templates, mask prompt-token loss, and teach assistant behavior ([Training Pipeline: SFT](/docs/llms-genai/training-pipeline#supervised-fine-tuning-sft)).
+11. **LoRA and Parameter-Efficient Fine-tuning** — Freeze base weights and inject trainable low-rank updates ([Training Pipeline: PEFT](/docs/llms-genai/training-pipeline#parameter-efficient-fine-tuning-peft)).
+12. **QLoRA: Fine-tuning on One GPU** — Combine 4-bit NormalFloat frozen weights with paged optimizers and LoRA adapters.
+13. **RLHF: Reward Models and PPO** — Train Bradley-Terry reward models and constrain PPO updates with a KL penalty ([Alignment & RLHF](/docs/ai-safety/alignment-and-rlhf)).
+14. **DPO and Preference Optimization** — Optimize directly on chosen/rejected preference pairs without a separate RL loop ([Training Pipeline: DPO](/docs/llms-genai/training-pipeline#direct-preference-optimization-dpo)).
+15. **RL for Reasoning: GRPO and Verifiable Rewards** — Drop the critic network and reinforce verifiable code or math answers ([Training Pipeline: GRPO](/docs/llms-genai/training-pipeline#group-relative-policy-optimization-grpo)).
+16. **Knowledge Distillation** — Compress large teacher distributions and reasoning traces into fast student models ([Training Pipeline: Knowledge Distillation](/docs/llms-genai/training-pipeline#knowledge-distillation)).
+17. **Synthetic Data for Training** — Generate, filter, decontaminate, and mix synthetic supervision without model collapse.
+18. **Prompting, RAG or Fine-tuning? Choosing** — Score accuracy, freshness, latency, and unit cost before modifying weights ([RAG Architectures](/docs/llms-genai/rag)).
+
+## Start here
+
+Begin with [Training Classical ML Models](/docs/training-fine-tuning/training-classical-ml-models) to lock down leak-free splits, pipeline hygiene, and tuning budgets before moving to neural training loops.
+
+## Sources
+
+- Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning* (2nd ed.). Springer. [https://hastie.su.domains/ElemStatLearn/](https://hastie.su.domains/ElemStatLearn/)
+- Goodfellow, I., Bengio, Y., & Courville, A. (2016). *Deep Learning*. MIT Press. [https://www.deeplearningbook.org/](https://www.deeplearningbook.org/)
+- Reimers, N., & Gurevych, I. (2019). *Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks*. EMNLP. [https://arxiv.org/abs/1908.10084](https://arxiv.org/abs/1908.10084)
+- Rajbhandari, S., et al. (2020). *ZeRO: Memory Optimizations Toward Training Trillion Parameter Models*. SC20. [https://arxiv.org/abs/1910.02054](https://arxiv.org/abs/1910.02054)
+- Hoffmann, J., et al. (2022). *Training Compute-Optimal Large Language Models* (Chinchilla). arXiv:2203.15556. [https://arxiv.org/abs/2203.15556](https://arxiv.org/abs/2203.15556)

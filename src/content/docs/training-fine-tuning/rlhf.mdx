@@ -1,0 +1,304 @@
+---
+title: "RLHF: Reward Models and PPO"
+sidebar_position: 13
+description: "Train a Bradley-Terry reward model from pairwise comparisons and optimize an LLM policy with PPO and KL regularization without reward hacking."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfRlhfPipelineAndKlDiagram from '../../../viz/diagrams/TfRlhfPipelineAndKlDiagram';
+
+# RLHF: Reward Models and PPO
+
+<ELI5>
+
+Suppose you are coaching a student who already knows grammar and facts, and you want them to write clear, honest answers instead of rambling or guessing. Writing a fresh "perfect answer" for every possible essay prompt takes hours, yet reading two drafts side by side and pointing to the better one takes five seconds. RLHF turns thousands of those quick "A beats B" judgments into an automatic grader, then lets the model practice answering questions while trying to please that grader—with an elastic tether keeping it from drifting into weird tricks just to score points.
+
+</ELI5>
+
+## Why it exists
+
+[Supervised Fine-tuning](/docs/training-fine-tuning/supervised-fine-tuning) teaches a base model to follow conversational structure, yet cross-entropy treats every token mistake equally and cannot express relative preference between two plausible replies. Asking human writers to draft golden responses for every open-ended prompt is slow and inconsistent, whereas comparing two candidate replies (`winner ≻ loser`) is fast and reliable.
+
+<Key>Reinforcement Learning from Human Feedback (RLHF)</Key> converts pairwise rankings into a scalar <Key>reward model</Key> and then uses online reinforcement learning (<Key>PPO</Key>) to push the model toward high-scoring generations while anchoring it near the starting SFT policy via a KL penalty. For deeper safety analysis of reward hacking, sycophancy, and specification gaming, see [Alignment & RLHF](/docs/ai-safety/alignment-and-rlhf).
+
+## The big picture
+
+The three-stage InstructGPT pipeline connects SFT initialization, pairwise Bradley-Terry reward modeling, and KL-regularized PPO policy updates across four active models in GPU memory.
+
+<PenFlow
+  title="Three stages of InstructGPT RLHF"
+  ariaLabel="RLHF pipeline: initialize from SFT model, sample candidate pairs and rank them, train a Bradley-Terry reward model, then run KL-penalized PPO with policy, reference, reward, and critic models"
+  rows={[
+    { steps: { title: 'Stage 1: SFT policy (π_ref)', lines: ['Baseline assistant weights kept frozen'], tone: 'blue' } },
+    { arrow: 'sample 2+ answers per prompt', steps: { title: 'Stage 2: Reward model (r_φ)', lines: ['Train scalar head via Bradley-Terry loss'], tone: 'purple' } },
+    { arrow: 'generate rollouts online', steps: { title: 'Stage 3: PPO + KL anchor', lines: ['Optimize r_φ - β·KL using critic V_ψ'], tone: 'orange' } },
+    { arrow: 'monitor held-out quality', steps: { title: 'Aligned policy (π_θ)', lines: ['Check against length bias & drift'], tone: 'green' } },
+  ]}
+  caption="RLHF separates judging quality (reward model) from searching over full multi-token completions (PPO)."
+/>
+
+<Worksheet
+  title="8-pair reward model and β sweep on 5 answers"
+  ariaLabel="Worksheet tracing the 8 preference pairs, trained reward model weights, and beta sweep from the 3D RLHF lesson"
+  stages={[
+    {
+      tag: 'Reward model',
+      color: 'purple',
+      note: 'Trained for 500 gradient steps on 8 human comparisons over 3 features (helpful, polite, length).',
+      grid: {
+        head: ['', 'Initial loss', 'Final loss', 'Helpful wt', 'Polite wt', 'Length wt'],
+        rows: [
+          { label: 'Bradley-Terry', cells: ['0.693', '0.287', '2.01', '0.91', '0.13'] },
+        ],
+      },
+    },
+    {
+      tag: 'Policy β sweep',
+      color: 'green',
+      note: 'Exact KL-regularized optimum across 5 candidate answers (reference starts at 20% on best answer).',
+      grid: {
+        head: ['', 'β = 3.0', 'β = 1.0', 'β = 0.3'],
+        rows: [
+          { label: 'Best answer P', cells: ['27.0%', '42.0%', '81.8%'] },
+          { label: 'KL from SFT', cells: ['0.030', '0.207', '0.979'] },
+          { label: 'Expected reward', cells: ['1.765', '2.041', '2.447'] },
+        ],
+        hide: [[0, 1], [0, 2], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Training the Reward Model with Bradley-Terry Loss
+
+To turn human comparisons into a continuous score, initialize a copy of the SFT model, swap its vocabulary projection head for a single linear scalar head $r_\phi(x, y) \in \mathbb{R}$, and feed pairs $(x, y_w, y_l)$ where annotators preferred $y_w$ over $y_l$.
+
+Under the <Key>Bradley-Terry preference model</Key>, the probability that $y_w$ beats $y_l$ equals the logistic sigmoid of their score gap. Minimizing the negative log-likelihood gives:
+
+$$
+\mathcal{L}_{\text{RM}}(\phi) = -\mathbb{E}_{(x, y_w, y_l) \sim D}\left[\log \sigma\big(r_\phi(x, y_w) - r_\phi(x, y_l)\big)\right]
+$$
+
+where:
+- $r_\phi(x, y)$ is the scalar reward output produced at the end token of completion $y$ for prompt $x$;
+- $y_w$ is the preferred ("winning") response and $y_l$ is the dispreferred ("losing") response;
+- $\sigma(z) = 1 / (1 + e^{-z})$ maps score differences into $(0, 1)$ preference probabilities.
+
+Because the loss depends purely on score differences $r_\phi(y_w) - r_\phi(y_l)$, adding a constant to every score leaves loss unchanged. Practitioners normalize reward scores (mean 0 across an evaluation batch) before starting PPO so advantage estimates start well scaled.
+
+<PenFlow
+  title="Pairwise Bradley-Terry reward scoring"
+  ariaLabel="Bradley-Terry reward model flow: score chosen y_w and rejected y_l through shared backbone + scalar head, subtract scores, and apply -log sigmoid loss"
+  rows={[
+    { steps: [
+      { title: 'Prompt + Winner y_w', lines: ['Scalar score r_φ(x, y_w)'], tone: 'green' },
+      { title: 'Prompt + Loser y_l', lines: ['Scalar score r_φ(x, y_l)'], tone: 'red' },
+    ] },
+    { arrow: 'compute margin Δr = r_w - r_l', steps: { title: 'Bradley-Terry Loss', lines: ['-log σ(Δr) pushes winner above loser'], tone: 'purple' } },
+  ]}
+  caption="Only the score difference Δr enters the loss, which is why baseline reward scales are normalized before running PPO."
+/>
+
+```python
+import torch
+import torch.nn.functional as F
+from trl import RewardConfig, RewardTrainer
+
+# Pairwise Bradley-Terry loss in raw PyTorch
+def reward_loss(r_chosen: torch.Tensor, r_rejected: torch.Tensor) -> torch.Tensor:
+    return -F.logsigmoid(r_chosen - r_rejected).mean()
+
+# Standard Hugging Face TRL trainer
+rm_cfg = RewardConfig(output_dir="./rm-qwen-7b", per_device_train_batch_size=8, learning_rate=1e-5, bf16=True)
+rm_trainer = RewardTrainer(model=rm_model, args=rm_cfg, processing_class=tok, train_dataset=pair_ds)
+rm_trainer.train()
+```
+
+## KL-Regularized PPO and the Four-Model Memory Bill
+
+Once $r_\phi$ is trained and frozen, PPO samples completions $y \sim \pi_\theta(\cdot \mid x)$ online and maximizes expected reward while paying a per-token KL penalty relative to the frozen SFT reference $\pi_{\text{ref}}$:
+
+$$
+\max_{\pi_\theta} \; \mathbb{E}_{x \sim D,\, y \sim \pi_\theta(\cdot \mid x)}\big[r_\phi(x, y)\big] - \beta \, D_{\text{KL}}\!\left(\pi_\theta \,\|\, \pi_{\text{ref}}\right)
+$$
+
+where:
+- $\pi_\theta$ is the active language model policy receiving gradient updates;
+- $\pi_{\text{ref}}$ is the frozen SFT checkpoint anchoring fluency and world knowledge;
+- $\beta > 0$ sets the penalty strength per nat of KL drift (small $\beta$ allows aggressive optimization; large $\beta$ holds $\pi_\theta$ near $\pi_{\text{ref}}$).
+
+<PredictFirst
+  question="In PPO-based RLHF, how many separate large model networks must be accessible during each training step (before adapter sharing)?"
+  options={[
+    "One model: only the policy updates weights.",
+    "Two models: the policy and the reward model.",
+    "Four models: the trained policy, frozen reference policy, frozen reward model, and trained value (critic) network.",
+    "Three models: SFT removes the need for a reference copy."
+  ]}
+  correctIndex={2}
+  explanation="PPO needs the trainable policy to generate samples, the frozen SFT reference to compute per-token KL drift, the frozen reward model to score completed rollouts, and a trained value critic V_psi to estimate expected future reward at each token for Generalized Advantage Estimation (GAE)."
+/>
+
+<TfRlhfPipelineAndKlDiagram />
+
+Because PPO evaluates per-token advantages $A_t$ using Generalized Advantage Estimation (GAE) over sampled trajectories, it applies a clipped surrogate objective (Schulman et al., 2017) with clip parameter $\epsilon \approx 0.2$ so a single noisy rollout batch cannot shatter the policy:
+
+```python
+from trl import PPOConfig, PPOTrainer
+
+ppo_cfg = PPOConfig(
+    output_dir="./ppo-aligned",
+    learning_rate=1e-6,
+    kl_coef=0.05,        # controls beta-style KL regularization
+    cliprange=0.2,       # PPO policy ratio clip epsilon
+    num_ppo_epochs=4,
+    bf16=True,
+)
+ppo_trainer = PPOTrainer(
+    args=ppo_cfg,
+    processing_class=tok,
+    model=policy_model,
+    ref_model=ref_model,
+    reward_model=rm_model,
+    value_model=critic_model,
+)
+ppo_trainer.train()
+```
+
+<NotebookCallout color="amber" title="Watch the proxy-vs-gold gap (Goodhart's Law)">
+When a reward model even slightly correlates score with response length (`+0.12` per 100 words), lowering $\beta$ drives the policy to pad every answer with filler. Monitor held-out human win rates alongside response length, not just reward-model score.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: deriving the closed-form KL optimum and reward-model overoptimization">
+
+Maximizing $\sum_y \pi(y) r(y) - \beta \sum_y \pi(y) \log(\pi(y)/\pi_{\text{ref}}(y))$ subject to $\sum_y \pi(y) = 1$ via Lagrange multipliers gives the exact analytical optimum:
+
+$$
+\pi^*(y \mid x) = \frac{1}{Z(x)} \pi_{\text{ref}}(y \mid x) \exp\!\left(\frac{r_\phi(x, y)}{\beta}\right)
+$$
+
+where $Z(x) = \sum_y \pi_{\text{ref}}(y \mid x) \exp(r_\phi(x, y)/\beta)$ is the partition function over all possible completions. Computing $Z(x)$ over an exponential sequence space is intractable during training, which is why PPO approximates $\pi^*$ via sampling—and why [DPO](/docs/training-fine-tuning/dpo-and-preference-optimization) eliminates $Z(x)$ algebraically using preference pairs. Gao, Schulman, and Hilton (2022) further showed empirically that true ("gold") preference quality rises linearly with $\sqrt{\text{KL}}$ initially, peaks, and then collapses downward as the policy exploits flaws in $r_\phi$.
+
+</GoDeeper>
+
+## Worked example
+
+Trace every number from the 3D RLHF lesson (`RlhfScenes`) across five candidate answers and eight pairwise rankings:
+
+1. **Candidate features (`helpful`, `polite`, `length`) and SFT reference probabilities**:
+   - Answer 0 (`Clear, correct steps, friendly`): `[0.9, 0.8, 0.3]`, $p_{\text{ref}} = 0.20$.
+   - Answer 1 (`Correct but curt`): `[0.8, 0.2, 0.4]`, $p_{\text{ref}} = 0.25$.
+   - Answer 2 (`Polite but vague`): `[0.2, 0.9, 0.2]`, $p_{\text{ref}} = 0.20$.
+   - Answer 3 (`Off-topic`): `[0.1, 0.1, 0.1]`, $p_{\text{ref}} = 0.20$.
+   - Answer 4 (`Long, padded, mostly right`): `[0.6, 0.7, 1.0]`, $p_{\text{ref}} = 0.15$.
+2. **Stage 2 (Reward Model)**: training linear weights $w \in \mathbb{R}^3$ for 500 gradient steps with L2 decay ($0.05$) on 8 comparisons (`0≻1, 0≻2, 1≻3, 2≻3, 0≻3, 1≻2, 0≻4, 4≻3`) lowers Bradley-Terry loss from `0.6931` ($\ln 2$) down to `0.2872`, converging to $w = [2.010,\ 0.909,\ 0.134]$. Helpfulness dominates (`2.01`), politeness follows (`0.91`), and length receives near-zero weight (`0.13`).
+3. **Stage 3 (Exact KL policy sweep)**: plugging $r_i = w \cdot f_i$ into $\pi^*(i) \propto p_{\text{ref}}(i) \exp(r_i / \beta)$:
+   - At $\beta = 3.0$: $\pi_0 = 27.0\%$, $\text{KL} = 0.030$, $\mathbb{E}[r] = 1.765$.
+   - At $\beta = 1.0$: $\pi_0 = 42.0\%$, $\text{KL} = 0.207$, $\mathbb{E}[r] = 2.041$.
+   - At $\beta = 0.3$: $\pi_0 = 81.8\%$, $\text{KL} = 0.979$, $\mathbb{E}[r] = 2.447$.
+
+## Try it yourself
+
+Run the exact 8-comparison reward-model training and $\beta$-sweep from the 3D lesson in Python, then implement the pairwise Bradley-Terry loss below.
+
+<RunnableCode code={`import numpy as np
+
+FEATS = np.array([
+    [0.9, 0.8, 0.3],  # 0: Clear, correct, friendly
+    [0.8, 0.2, 0.4],  # 1: Correct, curt
+    [0.2, 0.9, 0.2],  # 2: Polite, vague
+    [0.1, 0.1, 0.1],  # 3: Off-topic
+    [0.6, 0.7, 1.0],  # 4: Long, padded
+])
+PAIRS = [(0, 1), (0, 2), (1, 3), (2, 3), (0, 3), (1, 2), (0, 4), (4, 3)]
+REF = np.array([0.20, 0.25, 0.20, 0.20, 0.15])
+
+def sig(z):
+    return 1.0 / (1.0 + np.exp(-z))
+
+def bt_loss(w):
+    r = FEATS @ w
+    return -np.mean([np.log(sig(r[a] - r[b])) for a, b in PAIRS])
+
+w = np.zeros(3)
+print(f"Initial RM loss: {bt_loss(w):.4f}")
+for _ in range(500):
+    r = FEATS @ w
+    g = np.zeros(3)
+    for a, b in PAIRS:
+        g += (sig(r[a] - r[b]) - 1.0) * (FEATS[a] - FEATS[b])
+    w -= g / len(PAIRS) + 0.05 * w
+
+print(f"Final RM loss:   {bt_loss(w):.4f} | weights [helpful, polite, length] = {np.round(w, 3)}")
+scores = FEATS @ w
+for beta in (3.0, 1.0, 0.3):
+    u = REF * np.exp(scores / beta)
+    pi = u / u.sum()
+    kl = np.sum(pi * np.log(pi / REF))
+    print(f"beta={beta:<3} -> best P={pi[0]*100:5.1f}% | KL={kl:.3f} | E[r]={pi @ scores:.3f}")
+
+# Try it: flip pair (0, 4) to (4, 0) so humans prefer the long padded answer,
+# and watch the learned length weight spike at the expense of helpfulness.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def bradley_terry_loss(r_win, r_lose):
+    """Return mean -log(sigmoid(r_win - r_lose)) across pairs."""
+    # Your implementation here
+    pass
+
+r_w = np.array([2.0, 1.5, 0.8])
+r_l = np.array([0.5, 1.5, -0.2])
+# Try it: implement numerically stable pairwise Bradley-Terry loss and run checks.
+`}
+  tests={`assert np.isclose(bradley_terry_loss(np.array([0.0]), np.array([0.0])), np.log(2.0), atol=1e-6)
+assert np.isclose(bradley_terry_loss(r_w, r_l), 0.409056, atol=1e-4)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running PPO without a KL penalty ($\beta = 0$) | Unconstrained maximization exploits blind spots in $r_\phi$ and outputs gibberish | Keep $\beta \gt 0$ (`kl_coef` ~ `0.02`–`0.1`) and stop early if KL grows uncontrollably |
+| Sharing weights between policy and reward model carelessly | Reward gradients corrupt generation representations or vice versa | Keep the reward model and reference policy completely frozen during PPO updates |
+| Training the critic from random weights without warmup | Uncalibrated critic values inject noisy advantages that destabilize early policy steps | Warm up the critic (or share initial RM backbone) before unfreezing policy updates |
+| Over-training the reward model across multiple epochs | Pairwise preference datasets memorize specific annotator quirks and overfit rapidly | Train the reward model for 1 epoch only and track held-out pairwise validation accuracy |
+| Measuring success only via training reward score | Rising RM score can mask sycophancy or verbosity inflation | Evaluate checkpoints against fixed human/gold rubrics and monitor answer length |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| You have static offline preference pairs and want simpler training on 2 models | [DPO and Preference Optimization](/docs/training-fine-tuning/dpo-and-preference-optimization) |
+| Answers can be checked programmatically (unit tests, math equality, schema rules) | [GRPO and Verifiable Rewards](/docs/training-fine-tuning/rl-for-reasoning-grpo) |
+| The model still ignores basic chat formatting or fails to stop speaking | [Supervised Fine-tuning](/docs/training-fine-tuning/supervised-fine-tuning) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Why comparisons | Ranking `winner ≻ loser` is faster and more consistent than writing golden replies |
+| Reward model | Bradley-Terry loss $\mathcal{L}_{\text{RM}} = -\log\sigma(r(y_w) - r(y_l))$ depends only on score gaps |
+| RLHF objective | Maximize $\mathbb{E}[r_\phi(x, y)] - \beta\,\text{KL}(\pi_\theta \,\|\, \pi_{\text{ref}})$ |
+| Analytical optimum | $\pi^*(y) \propto \pi_{\text{ref}}(y) \exp(r(y)/\beta)$ balances reward gain against reference drift |
+| Four PPO models | Policy (trained), reference (frozen), reward model (frozen), and critic (trained) |
+| Memory savings | Use shared LoRA adapters on one base checkpoint to cut PPO VRAM overhead |
+| Reward hacking | Proxy rewards fail under heavy pressure (e.g. length bias and sycophancy) |
+| Safeguards | Non-zero KL coefficient, length-controlled preference pairs, and held-out human evals |
+
+Next: [DPO and Preference Optimization](/docs/training-fine-tuning/dpo-and-preference-optimization) — invert that analytical RLHF optimum algebraically so you can train directly on preference pairs with 2 models and zero RL loop.
+
+## Sources
+
+- Christiano et al., *Deep Reinforcement Learning from Human Preferences* (2017) — [https://arxiv.org/abs/1706.03741](https://arxiv.org/abs/1706.03741)
+- Schulman et al., *Proximal Policy Optimization Algorithms* (2017) — [https://arxiv.org/abs/1707.06347](https://arxiv.org/abs/1707.06347)
+- Ouyang et al., *Training language models to follow instructions with human feedback* (InstructGPT, 2022) — [https://arxiv.org/abs/2203.02155](https://arxiv.org/abs/2203.02155)
+- Gao, Schulman, and Hilton, *Scaling Laws for Reward Model Overoptimization* (2022) — [https://arxiv.org/abs/2210.00760](https://arxiv.org/abs/2210.00760)
+- Hugging Face `trl` Documentation, *PPOTrainer & RewardTrainer* (2025) — [https://huggingface.co/docs/trl/ppo_trainer](https://huggingface.co/docs/trl/ppo_trainer)

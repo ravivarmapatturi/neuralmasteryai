@@ -1,0 +1,266 @@
+---
+title: "Distributed & Large-Scale Training"
+sidebar_position: 5
+description: "Scale training across GPUs with DDP gradient all-reduce, FSDP and ZeRO-1/2/3 sharding, tensor and pipeline parallelism, and exact 7B VRAM arithmetic."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfDistributedMemoryDiagram from '../../../viz/diagrams/TfDistributedMemoryDiagram';
+
+# Distributed & Large-Scale Training
+
+<ELI5>
+
+Imagine painting a huge mural with eight painters. If you hand every painter a full cart holding all 100 paint cans, brushes, and sketches so each can paint one small corner, the scaffolding collapses under eight duplicate carts.
+
+Instead, you either divide the paint storage across the carts and pass cans on demand (**FSDP / ZeRO**), split individual giant brushstrokes across painters standing side by side (**tensor parallelism**), or form an assembly line where each painter finishes one strip and hands it off (**pipeline parallelism**). The trick is keeping communication short enough that painters do not spend half their day waiting.
+
+</ELI5>
+
+## Why it exists
+
+A single 80 GB H100 cannot hold the static training state of a 7-billion-parameter model (`112 GB` in mixed-precision AdamW) before storing a single forward activation, let alone a 70B model taking months on one chip. Adding GPUs solves either **throughput** (more tokens per second) or **capacity** (fitting larger models), yet naive replication crashes immediately with `CUDA out of memory`.
+
+[GPU Infrastructure & Distributed Training](/docs/mlops/gpu-and-distributed-training) covers CUDA streaming multiprocessors, warps, and NCCL collectives. This chapter works through the distributed scaling ladder itself: gradient all-reduce in DDP, per-GPU VRAM savings across ZeRO-1/2/3 and FSDP, tensor vs. pipeline parallelism, and pipeline bubble math.
+
+## The big picture
+
+Choose the simplest parallelism level that fits VRAM and keeps interconnect utilization high: start on one GPU with `bfloat16` + gradient accumulation, graduate to DDP for speed, shard state with FSDP/ZeRO when memory overflows, and compose tensor + pipeline parallelism across nodes.
+
+<PenFlow
+  title="Parallelism escalation ladder"
+  ariaLabel="Decision ladder from single GPU with gradient accumulation to DDP, FSDP/ZeRO sharding, and 3D tensor plus pipeline parallelism"
+  rows={[
+    { steps: { title: '1. Fits 1 GPU?', lines: ['bf16 + gradient accumulation + checkpointing'], tone: 'blue' } },
+    { steps: { title: '2. Needs speed? → DDP', lines: ['Shard data; all-reduce gradients (112 GB/GPU on 7B)'], tone: 'purple' } },
+    { steps: { title: '3. State OOM? → FSDP / ZeRO', lines: ['Shard opt/grads/params (14.0 GB/GPU on 8x7B)'], tone: 'orange' } },
+    { steps: { title: '4. Layer/cluster? → TP + PP', lines: ['TP inside NVLink node; PP across nodes'], tone: 'green' } },
+  ]}
+  caption="Each step adds communication overhead in exchange for larger batch throughput or lower per-GPU VRAM."
+/>
+
+<TfDistributedMemoryDiagram />
+
+<Worksheet
+  title="7B model static VRAM across 8 GPUs and pipeline bubbles"
+  ariaLabel="Per-GPU static VRAM calculation for a 7B model across DDP, ZeRO-1, ZeRO-2, and FSDP/ZeRO-3 plus pipeline bubble fractions"
+  stages={[
+    {
+      tag: '7B static (8 GPUs)',
+      color: 'yellow',
+      note: '7B params (bf16 weights 14 GB + bf16 grads 14 GB + fp32 AdamW master/m/v 84 GB = 112 GB total).',
+      grid: {
+        head: ['', 'Params / GPU', 'Grads / GPU', 'Opt / GPU', 'Total static'],
+        rows: [
+          { label: 'Plain DDP', cells: ['14.00 GB', '14.00 GB', '84.00 GB', '112.00 GB'] },
+          { label: 'ZeRO-1', cells: ['14.00 GB', '14.00 GB', '10.50 GB', '38.50 GB'] },
+          { label: 'ZeRO-2', cells: ['14.00 GB', '1.75 GB', '10.50 GB', '26.25 GB'] },
+          { label: 'FSDP / ZeRO-3', cells: ['1.75 GB', '1.75 GB', '10.50 GB', '14.00 GB'] },
+        ],
+        hide: [[1, 3], [3, 3]],
+      },
+    },
+    {
+      tag: 'Pipeline bubble',
+      color: 'green',
+      note: 'GPipe idle fraction (p - 1) / (p - 1 + m) for p = 4 pipeline stages.',
+      grid: {
+        head: ['', 'Micro-batches (m)', 'Bubble idle %'],
+        rows: [
+          { label: 'Small batch', cells: ['4', '42.9%'] },
+          { label: 'Large batch', cells: ['16', '15.8%'] },
+        ],
+        hide: [[1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Data Parallelism (DDP) and All-Reduce
+
+In **Distributed Data Parallel (DDP)**, every GPU holds a complete replica of model parameters, gradients, and optimizer states, while reading a distinct shard of the training batch. After independent forward and backward passes, workers synchronize gradients via a ring **all-reduce** collective (over NCCL) so every replica applies the exact same optimizer update and stays identical.
+
+DDP scales throughput nearly linearly when communication overlaps with backward computation, yet <Mark>DDP saves zero bytes of model, gradient, or optimizer memory</Mark>. For a 7B model (`16 bytes/param` in `bf16` + `fp32` AdamW), every GPU must hold the full `112.0 GB` static footprint—crashing an 80 GB GPU even across 8 nodes.
+
+## FSDP and ZeRO Sharding Arithmetic
+
+**ZeRO** (DeepSpeed) and **FSDP** (PyTorch Fully Sharded Data Parallel) eliminate redundant copies by partitioning training state across all $N_d$ data-parallel GPUs. With total parameter bytes $\Psi_{\text{param}} = 2N$ (`14 GB` for 7B `bf16`), gradient bytes $\Psi_{\text{grad}} = 2N$ (`14 GB`), and `fp32` optimizer state including master weights $\Psi_{\text{opt}} = 12N$ (`84 GB`), per-GPU static memory shrinks step by step:
+
+$$
+M_{\text{ZeRO-3}} = \frac{\Psi_{\text{param}} + \Psi_{\text{grad}} + \Psi_{\text{opt}}}{N_d}
+$$
+
+where:
+- $\Psi_{\text{param}} = 2N$ is `bf16` parameter memory (`14.0 GB` for $N = 7\times 10^9$);
+- $\Psi_{\text{grad}} = 2N$ is `bf16` gradient memory (`14.0 GB`);
+- $\Psi_{\text{opt}} = 12N$ is `fp32` master weights plus AdamW $m, v$ moments (`84.0 GB`);
+- $N_d$ is the number of data-parallel ranks (`8` GPUs here, bringing static state to `112 / 8 = 14.0 GB/GPU`).
+
+Under **ZeRO-1**, only $\Psi_{\text{opt}}$ shards (`14 + 14 + 84/8 = 38.50 GB`); under **ZeRO-2**, gradients also shard (`14 + (14 + 84)/8 = 26.25 GB`); under **FSDP / ZeRO-3**, parameters gather layer-by-layer (`all-gather`) right before each forward/backward layer and discard afterward (`14.00 GB` static).
+
+<PredictFirst
+  question="You switch a 7B training run from 8-GPU DDP (OOM on 80 GB H100s) to ZeRO-1 (optimizer state sharding only). How much static VRAM per GPU remains, and why is ZeRO-1 already such a large drop?"
+  options={[
+    '56.0 GB, because ZeRO-1 halves every tensor',
+    '38.5 GB, because 84 GB of the 112 GB static state lives in the fp32 master copy and AdamW moments',
+    '14.0 GB, because ZeRO-1 shards weights, gradients, and optimizer states equally',
+    '112.0 GB, because ZeRO-1 only shards the dataloader',
+  ]}
+  correctIndex={1}
+  explanation="Optimizer state (fp32 master copy + m + v = 12 bytes/param = 84 GB) accounts for 75% of static VRAM in mixed-precision AdamW. Dividing 84 GB by 8 leaves 10.5 GB, plus 14 GB bf16 weights + 14 GB bf16 grads = 38.5 GB—with almost identical communication cost to plain DDP."
+/>
+
+## Tensor, Pipeline, and 3D Parallelism
+
+Once a single layer's parameters and activations blow past single-GPU memory—or when scaling beyond one 8-GPU node—combine two orthogonal model-parallel splits:
+- **Tensor Parallelism (TP)**: splits individual linear weight matrices by column then row across GPUs inside one fast NVLink node (`all-reduce` inside *every* Transformer block makes slow cross-node links prohibitive).
+- **Pipeline Parallelism (PP)**: places sequential groups of layers on different GPUs across nodes and streams $m$ micro-batches through the $p$ stages.
+
+Pipeline workers sit idle while earlier micro-batches fill and drain the pipe, creating a **pipeline bubble** whose wasted time fraction is:
+
+$$
+f_{\text{bubble}} = \frac{p - 1}{p - 1 + m}
+$$
+
+where:
+- $p$ is the number of pipeline stages (`4` in our example);
+- $m$ is the number of micro-batches per optimizer step (`4` yields `3/7 = 42.9%` idle time; `16` drops it to `3/19 = 15.8%`).
+
+**Activation checkpointing** trades ~33% extra compute (re-running one forward pass per block during backprop) to discard intermediate layer activations, freeing VRAM for longer context lengths and larger $m$.
+
+<GoDeeper title="Go deeper: communication volume of DDP vs. ZeRO-3">
+Ring all-reduce transfers $2\frac{N_d - 1}{N_d}\Psi_{\text{param}} \approx 2\Psi$ bytes per step for DDP, ZeRO-1, and ZeRO-2 (using `reduce-scatter` for grads + `all-gather` for updated weights). ZeRO-3 / full FSDP adds an extra forward `all-gather` and backward `all-gather` of parameters, raising communication from $2\Psi$ to $3\Psi$ (1.5x) unless overlapped with compute streams.
+</GoDeeper>
+
+## Launching PyTorch FSDP2 / Torchrun
+
+A minimal PyTorch FSDP2 + `torchrun` setup wraps each Transformer block so parameters shard automatically and prefetch during forward/backward:
+
+```bash
+torchrun --nproc_per_node=8 --nnodes=1 train.py
+```
+
+```python
+import os, torch
+import torch.distributed as dist
+from torch.distributed._composable.fsdp import fully_shard
+
+dist.init_process_group("nccl")
+torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+
+for block in model.layers:
+    fully_shard(block)
+fully_shard(model)
+
+optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
+```
+
+<NotebookCallout color="green" title="Match parallelism to your interconnect">
+Keep Tensor Parallelism strictly inside NVLink nodes ($\le 8$ GPUs), run Pipeline Parallelism or FSDP across InfiniBand/RoCE nodes, and verify with a profiler that NCCL communication overlaps backward compute instead of stalling kernels.
+</NotebookCallout>
+
+## Worked example
+
+Tracking a `7B`-parameter model (`N = 7e9`, `1 GB = 10^9` bytes) trained with mixed-precision `bf16` weights/grads + `fp32` AdamW (`112.0 GB` total static state) across `8` GPUs:
+
+1. **Per-GPU static VRAM**:
+   - **DDP**: `14.0 + 14.0 + 84.0 = 112.00 GB/GPU` (OOM on 80 GB H100).
+   - **ZeRO-1**: `14.0 + 14.0 + 84.0 / 8 = 38.50 GB/GPU`.
+   - **ZeRO-2**: `14.0 + (14.0 + 84.0) / 8 = 26.25 GB/GPU`.
+   - **FSDP / ZeRO-3**: `(14.0 + 14.0 + 84.0) / 8 = 14.00 GB/GPU`.
+2. **Pipeline bubble** ($p = 4$ stages): at $m = 4$ micro-batches, $3 / (3 + 4) = 42.9\%$ idle; raising to $m = 16$ drops idle waste to $3 / (3 + 16) = 15.8\%$.
+
+## Try it yourself
+
+Run the exact 7B VRAM calculator across DDP / ZeRO-1 / ZeRO-2 / FSDP and the $p=4$ pipeline bubble table in Python:
+
+<RunnableCode code={`def static_vram_per_gpu(params_b, n_gpus, zero_stage):
+    N = params_b * 1e9
+    p_gb = 2 * N / 1e9
+    g_gb = 2 * N / 1e9
+    opt_gb = 12 * N / 1e9
+    if zero_stage == 0:
+        return p_gb + g_gb + opt_gb
+    if zero_stage == 1:
+        return p_gb + g_gb + opt_gb / n_gpus
+    if zero_stage == 2:
+        return p_gb + (g_gb + opt_gb) / n_gpus
+    if zero_stage == 3:
+        return (p_gb + g_gb + opt_gb) / n_gpus
+    raise ValueError(zero_stage)
+
+for name, stage in [("DDP", 0), ("ZeRO-1", 1), ("ZeRO-2", 2), ("FSDP/ZeRO-3", 3)]:
+    print(f"{name:12s}: {static_vram_per_gpu(7.0, 8, stage):6.2f} GB/GPU")
+
+for m in (4, 16):
+    bubble = (4 - 1) / (4 - 1 + m)
+    print(f"Pipeline p=4, m={m:<2}: bubble = {bubble * 100:.1f}%")
+
+# Try it: change params_b from 7.0 to 70.0 across 64 GPUs and compare ZeRO-1 vs ZeRO-3.
+`} />
+
+Implement the ZeRO memory formula and pipeline bubble function yourself:
+
+<RunnableCode
+  code={`def per_gpu_static_gb(params_b, n_gpus, zero_stage):
+    """Return static VRAM (GB, 1 GB = 1e9 B) per GPU for bf16 weights/grads + fp32 AdamW."""
+    # Your implementation here
+    pass
+
+def pipeline_bubble_fraction(stages, microbatches):
+    """Return GPipe idle bubble fraction (p - 1) / (p - 1 + m)."""
+    # Your implementation here
+    pass
+# Try it: compute exact values matching the 7B 8-GPU worksheet and run tests.
+`}
+  tests={`assert abs(per_gpu_static_gb(7.0, 8, 0) - 112.0) < 1e-6
+assert abs(per_gpu_static_gb(7.0, 8, 1) - 38.5) < 1e-6
+assert abs(per_gpu_static_gb(7.0, 8, 2) - 26.25) < 1e-6
+assert abs(per_gpu_static_gb(7.0, 8, 3) - 14.0) < 1e-6
+assert abs(pipeline_bubble_fraction(4, 4) - 3/7) < 1e-6
+assert abs(pipeline_bubble_fraction(4, 16) - 3/19) < 1e-6`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running Tensor Parallel across slow nodes | Per-layer `all-reduce` stalls on Ethernet | Keep TP within NVLink nodes; use PP or FSDP across nodes |
+| Using `m <= p` micro-batches in pipeline | Small global batch keeps half the pipe empty | Use gradient accumulation so $m \ge 4p$ |
+| Calling FSDP on whole model without block wrapping | All parameters unshard simultaneously into 14 GB spike | Wrap each Transformer layer block individually |
+| Ignoring activation memory in VRAM budgets | Counting only static state `14 GB` | Enable activation checkpointing and account for `B * seq * hidden` |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Model + batch fits cleanly inside one GPU with grad accumulation | Single-GPU training avoids all NCCL overhead |
+| Fine-tuning a 7B–14B LLM on a single 24–48 GB GPU | QLoRA (4-bit base weights + low-rank adapters) |
+| Data loading / CPU preprocessing starves GPUs below 40% utilization | Optimize DataLoader workers and storage throughput first |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| DDP throughput | Replicates all state; scales batch speed via gradient `all-reduce`, saves zero VRAM |
+| ZeRO-1 win | Sharding `84 GB` optimizer state drops 7B 8-GPU static VRAM from `112 GB` to `38.5 GB` |
+| ZeRO-2 / ZeRO-3 | Sharding grads (`26.25 GB`) then weights (`14.0 GB`) trades extra communication for VRAM |
+| Tensor Parallel | Splits single wide weight matrices inside fast NVLink nodes |
+| Pipeline Parallel | Splits layer stages across nodes; idle bubble equals $(p-1)/(p-1+m)$ |
+| Activation checkpoint | Recomputes forward blocks during backprop to shrink activation VRAM |
+| 3D composition | Combine TP inside nodes, PP across nodes, and FSDP/DP across replicas |
+
+Next: [Training Embedding Models (Contrastive Learning)](/docs/training-fine-tuning/training-embedding-models) — shift from scaling clusters to shaping geometric vector spaces with InfoNCE and in-batch negatives.
+
+## Sources
+
+- Rajbhandari, S., et al. (2020). *ZeRO: Memory Optimizations Toward Training Trillion Parameter Models*. SC20. [https://arxiv.org/abs/1910.02054](https://arxiv.org/abs/1910.02054)
+- Zhao, Y., et al. (2023). *PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel*. VLDB. [https://arxiv.org/abs/2304.11277](https://arxiv.org/abs/2304.11277)
+- Shoeybi, M., et al. (2019). *Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism*. arXiv:1909.08053. [https://arxiv.org/abs/1909.08053](https://arxiv.org/abs/1909.08053)
+- Huang, Y., et al. (2019). *GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism*. NeurIPS. [https://arxiv.org/abs/1811.06965](https://arxiv.org/abs/1811.06965)
+- Chen, T., et al. (2016). *Training Deep Nets with Sublinear Memory Cost* (Activation Checkpointing). arXiv:1604.06174. [https://arxiv.org/abs/1604.06174](https://arxiv.org/abs/1604.06174)

@@ -1,0 +1,270 @@
+---
+title: "Training Classical ML Models"
+sidebar_position: 2
+description: "Train and tune classical ML models without fold leakage: strict scikit-learn Pipelines, log-scale random search, early stopping, and one final test check."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfClassicalPipelineLeakDiagram from '../../../viz/diagrams/TfClassicalPipelineLeakDiagram';
+
+# Training Classical ML Models
+
+<ELI5>
+
+Imagine practising for a closed-book driving test where you accidentally peek at the answer sheet while building your study notes. Your practice scores look great, yet on test day you fail unfamiliar intersections.
+
+Training a classical ML model on tables works the same way. Every step that computes a mean, picks top columns, or fills missing numbers must look *only* at the practice rows inside each fold, never at the held-out rows used to grade it—and when tuning settings, spinning the knobs randomly on a logarithmic scale explores far more good settings than a rigid square grid.
+
+</ELI5>
+
+## Why it exists
+
+On structured tabular data—fraud transactions, credit defaults, churn logs, or sensor readings—gradient-boosted trees and regularized linear models remain the fastest, highest-accuracy baseline. Yet many classical training runs fail in production not because of the algorithm choice, but because preprocessing leaked validation statistics or hyperparameter grids burned the entire compute budget testing duplicate values.
+
+[ML Workflow Fundamentals](/docs/machine-learning/ml-workflow-fundamentals) introduces train/validation/test splits, and [Hyperparameter Optimization](/docs/machine-learning/hyperparameter-optimization) covers surrogate search theory. This chapter puts the full classical training workflow together: strict fold encapsulation, log-scale random search, tree early stopping, and protecting the final test estimate.
+
+## The big picture
+
+Lock the test split before fitting a single transformer, encapsulate all scaling and feature selection inside a `Pipeline` fit per cross-validation fold, search scale hyperparameters logarithmically, and score the winning model on the test set once.
+
+<PenFlow
+  title="Leak-free classical ML training loop"
+  ariaLabel="Four-stage classical ML loop from test-set lock through pipeline CV, log-random tuning, and single final evaluation"
+  rows={[
+    { steps: { title: '1. Lock test split', lines: ['Hold out 200 of 1,000 rows immediately'], tone: 'blue' } },
+    { steps: { title: '2. Fit inside folds', lines: ['Impute, scale, select inside each CV fold'], tone: 'purple' } },
+    { steps: { title: '3. Tune & prune', lines: ['Log-random search or tree early stopping'], tone: 'orange' } },
+    { steps: { title: '4. Refit & score once', lines: ['Refit winner on 800 dev rows; score test once'], tone: 'green' } },
+  ]}
+  caption="Preprocessing fitted before cross-validation leaks fold validation information into training; wrapping everything inside a Pipeline eliminates that bug."
+/>
+
+<TfClassicalPipelineLeakDiagram />
+
+<Worksheet
+  title="Check fold hygiene and 25-run search density"
+  ariaLabel="Worked numbers for 1,000-row splits, pure-noise leakage, and 5x5 grid versus 25 random runs"
+  stages={[
+    {
+      tag: 'Data splits',
+      color: 'yellow',
+      note: '1,000 rows split 80/20 for development vs. final test, then 5-fold CV inside development.',
+      grid: {
+        head: ['', 'Dev train / fold', 'Dev val / fold', 'Untouched test'],
+        rows: [
+          { label: 'Row counts', cells: ['640 rows', '160 rows', '200 rows'] },
+        ],
+      },
+    },
+    {
+      tag: 'Noise leakage',
+      color: 'purple',
+      note: 'Selecting top 20 of 2,000 random noise features against coin-flip labels.',
+      grid: {
+        head: ['', 'Leaky pre-select', 'Strict inside-fold'],
+        rows: [
+          { label: '5-fold CV accuracy', cells: ['66.8%', '50.9%'] },
+        ],
+      },
+    },
+    {
+      tag: '25-run budget',
+      color: 'green',
+      note: 'Probability that at least one run lands in the top 10% region when one hyperparameter dominates.',
+      grid: {
+        head: ['', 'Distinct C values', 'Top-10% hit chance'],
+        rows: [
+          { label: '5 x 5 Grid', cells: ['5', '41.0%'] },
+          { label: '25 Random', cells: ['25', '92.8%'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Fold Hygiene and Pipeline Encapsulation
+
+You might expect computing a column mean or picking the top correlated features across all 800 development rows before calling `cross_val_score` to be harmless, since none of the 200 test rows were touched. In fact, <Mark>global preprocessing breaks cross-validation independence</Mark> because every validation fold's labels or distribution influenced the scaling and feature subset used to fit its own training folds.
+
+Consider our 1,000-row experiment with 2,000 pure Gaussian noise features and coin-flip binary labels (`50.0%` true accuracy). Picking the 20 highest-correlated columns on all 800 development rows *before* 5-fold CV yields `66.8%` CV accuracy on pure randomness, whereas running that identical feature selector strictly inside each 640-row training fold reports `50.9%`—correctly exposing zero signal.
+
+<PredictFirst
+  question="You normalize a 1,000-row table with StandardScaler().fit_transform(X_dev) on the 800 development rows, then pass the scaled array into 5-fold cross-validation. Which split rule did you violate?"
+  options={[
+    'None, because the 200 test rows were never touched',
+    'Validation fold independence: each validation fold contributed its mean and variance to its own training scaler',
+    'Class stratification, because StandardScaler shuffles row labels',
+    'Degrees of freedom, because 800 rows cannot estimate 20 feature variances',
+  ]}
+  correctIndex={1}
+  explanation="Inside 5-fold CV, fold j is supposed to simulate unseen future data. Fitting StandardScaler on all 800 development rows leaks fold j's mean and standard deviation into the training fold before fit runs; while scaling leakage is subtler than label-guided feature selection, time-series or rare-outlier shifts can severely overstate fold metrics. Wrapping the scaler inside sklearn.pipeline.Pipeline fixes both automatically."
+/>
+
+## Hyperparameter Search: Why Log-Random Beats Grids
+
+Model parameters (linear weights or tree split thresholds) are fitted from training data; <Key>hyperparameters</Key> (learning rate, $L_2$ strength $C$, tree depth) control how fitting behaves and must be chosen on validation folds. Choosing settings by searching a $k \times k$ linear grid fails for two structural reasons.
+
+First, scale hyperparameters span orders of magnitude: stepping from `0.001` to `0.01` matters just as much as stepping from `0.1` to `1.0`. Sampling linearly over `[0.001, 1.0]` puts 90% of samples above `0.1`, starving small values. Second, on most datasets only one or two hyperparameters dominate accuracy, so a $5 \times 5$ grid wastes 25 runs testing only 5 distinct values of the knob that matters.
+
+When the best region occupies fraction $q$ of the active axis, $N$ independent random draws hit it with probability:
+
+$$
+P(\text{hit}) = 1 - (1 - q)^N
+$$
+
+where:
+- $P(\text{hit})$ is the probability that at least one evaluated configuration lands inside the target region;
+- $q \in (0, 1)$ is the fraction of the search space along the active axis that achieves target performance;
+- $N$ is the number of distinct values sampled along that axis ($5$ for a $5 \times 5$ grid, $25$ for $25$ random draws).
+
+<GoDeeper title="Go deeper: validation overfitting and nested cross-validation">
+Evaluating $N$ configurations on a single validation split turns the maximum score into an order statistic biased upward by roughly $+2.5 \cdot \text{SE}$ under noisy estimates (Cawley & Talbot, 2010). For small datasets under a few thousand rows, wrap `RandomizedSearchCV` inside an outer `cross_val_score` (**nested CV**) so model selection and final accuracy estimation never share validation folds.
+</GoDeeper>
+
+## Tree Early Stopping and Real Scikit-Learn Pipelines
+
+Modern tabular libraries like `HistGradientBoostingClassifier` and LightGBM support <Key>early stopping</Key> directly on an internal validation fraction: instead of tuning `max_iter` blindly across dozens of full runs, set a generous ceiling (`max_iter=1000`), monitor validation loss every round, and halt when validation stops improving for `n_iter_no_change=20` rounds.
+
+Notice how `ColumnTransformer` + `Pipeline` keeps numeric imputation/scaling and categorical encoding strictly inside each CV fold:
+
+```python
+from scipy.stats import loguniform
+from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import RandomizedSearchCV, StratifiedKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+prep = ColumnTransformer([
+    ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), num_cols),
+    ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),
+])
+pipe = Pipeline([
+    ("prep", prep),
+    ("clf", HistGradientBoostingClassifier(early_stopping=True, validation_fraction=0.15, random_state=42)),
+])
+search = RandomizedSearchCV(
+    pipe,
+    {"clf__learning_rate": loguniform(1e-2, 3e-1), "clf__max_leaf_nodes": [15, 31, 63], "clf__l2_regularization": loguniform(1e-4, 1e1)},
+    n_iter=25, scoring="roc_auc", cv=StratifiedKFold(5, shuffle=True, random_state=42), n_jobs=-1, random_state=42,
+)
+```
+
+<NotebookCallout color="cobalt" title="Verify the baseline before tuning">
+Run a 5-line default `Pipeline` first and check feature leakage and class balance before running `RandomizedSearchCV`. Clean features and leak-free splits routinely move metrics ten times more than tuning hyperparameters from default to optimal.
+</NotebookCallout>
+
+## Worked example
+
+Using the exact 1,000-row numbers from the worksheet and diagram:
+
+1. **Split hygiene**: hold out `200` test rows untouched; run 5-fold CV on the `800` dev rows (`640` fit / `160` validation per fold).
+2. **Leakage check**: on `2,000` pure Gaussian noise columns with `50/50` random labels, selecting the top 20 correlated features *before* CV gives `0.6675` (`66.8%`), while running the identical top-20 selector *inside* each 640-row fold yields `0.5088` (`50.9%`), matching random chance.
+3. **25-run tuning budget**: for a top-$10\%$ region ($q = 0.10$), a $5 \times 5$ grid tests $5$ distinct values per axis for $1 - 0.90^5 = 0.4095$ (`41.0%`), whereas `25` independent random draws test $25$ distinct values for $1 - 0.90^{25} = 0.9282$ (`92.8%`).
+
+## Try it yourself
+
+Run the exact 1,000-row pure-noise leakage check and 25-run hit-probability comparison below in Python:
+
+<RunnableCode code={`import numpy as np
+
+rng = np.random.default_rng(7)
+X = rng.normal(size=(1000, 2000))
+y = (rng.random(1000) < 0.5).astype(int)
+X_dev, y_dev = X[:800], y[:800]
+
+# Leaky: feature selection sees all 800 dev rows (including each val fold)
+corrs_all = np.abs(X_dev.T @ (y_dev - y_dev.mean()))
+top20_leaky = np.argsort(corrs_all)[-20:]
+
+def cv_accuracy(X_in, y_in, select_inside=False):
+    accs = []
+    for fold in range(5):
+        val = np.zeros(len(y_in), dtype=bool)
+        val[fold * 160 : (fold + 1) * 160] = True
+        Xtr, ytr, Xva, yva = X_in[~val], y_in[~val], X_in[val], y_in[val]
+        if select_inside:
+            cs = np.abs(Xtr.T @ (ytr - ytr.mean()))
+            cols = np.argsort(cs)[-20:]
+            Xtr, Xva = Xtr[:, cols], Xva[:, cols]
+        c1, c0 = Xtr[ytr == 1].mean(0), Xtr[ytr == 0].mean(0)
+        w = c1 - c0
+        b = 0.5 * (c1 @ w + c0 @ w)
+        accs.append((((Xva @ w) > b) == yva).mean())
+    return float(np.mean(accs))
+
+print(f"Leaky pre-selected CV accuracy: {cv_accuracy(X_dev[:, top20_leaky], y_dev):.4f}")
+print(f"Strict inside-fold CV accuracy: {cv_accuracy(X_dev, y_dev, select_inside=True):.4f}")
+
+q = 0.10
+print(f"5x5 Grid (5 distinct vals) top-10% hit prob:   {1 - (1 - q)**5:.4f}")
+print(f"25 Random (25 distinct vals) top-10% hit prob: {1 - (1 - q)**25:.4f}")
+# Try it: raise the budget from 25 to 60 runs and watch random hit prob exceed 99.8%.
+`} />
+
+Implement the hit-probability and distinct-axis counters yourself to check your understanding:
+
+<RunnableCode
+  code={`def random_hit_prob(q, n_distinct):
+    """Return probability that n_distinct independent draws hit a top-q region."""
+    # Your implementation here
+    pass
+
+def distinct_axis_values(grid_side, dims):
+    """For a regular grid_side**dims grid, return (distinct_per_axis, total_runs)."""
+    # Your implementation here
+    pass
+# Try it: return exact values matching the worked example and run checks.
+`}
+  tests={`assert abs(random_hit_prob(0.10, 5) - 0.40951) < 1e-4
+assert abs(random_hit_prob(0.10, 25) - 0.92821) < 1e-4
+assert distinct_axis_values(5, 2) == (5, 25)
+assert distinct_axis_values(4, 3) == (4, 64)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Scaling or selecting features before CV | Convenience outside `Pipeline` | Put every preprocessor inside `sklearn.pipeline.Pipeline` |
+| Using random k-fold on patients or dates | Default `KFold` assumes independent rows | Use `GroupKFold` for IDs and `TimeSeriesSplit` for time |
+| Sampling `lr` or `C` linearly | `np.linspace` starves small orders of magnitude | Sample scale hyperparameters with `loguniform` |
+| Iterating on test-set metrics | Checking test scores after each tweak | Lock test data until final selection; compare CV runs only |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Raw images, audio waveforms, or long unstructured text | [Training Deep Neural Networks](/docs/training-fine-tuning/training-deep-neural-networks) or [Fine-tuning BERT for Classification](/docs/training-fine-tuning/fine-tuning-bert-classifiers) |
+| Semantic search over unstructured prose | [Training Embedding Models](/docs/training-fine-tuning/training-embedding-models) |
+| Data exceeds single-machine RAM and needs distributed epochs | [Distributed & Large-Scale Training](/docs/training-fine-tuning/distributed-training) |
+| Zero labeled examples with changing categories | Zero-shot LLM classification with clear rules |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Lock the test split | Hold out test rows before computing any statistic or feature rank |
+| Encapsulate in `Pipeline` | Fit imputers, scalers, and selectors strictly inside each training fold |
+| Match splitter to structure | Use `StratifiedKFold`, `GroupKFold`, or `TimeSeriesSplit` as data dictates |
+| Search scale parameters in log space | Sample `learning_rate`, `C`, and `l2_regularization` logarithmically |
+| Prefer random or Bayesian search | 25 random runs test 25 distinct values per knob vs. 5 on a 5x5 grid |
+| Use early stopping on trees | Set high `max_iter` and stop when validation loss stalls |
+| Guard against selection bias | Break near-ties inside CV standard error in favor of simpler models |
+
+Next: [Training Deep Neural Networks](/docs/training-fine-tuning/training-deep-neural-networks) — follow gradients, residual blocks, AdamW state memory, and `bfloat16` mixed precision inside a deep training loop.
+
+## Sources
+
+- Bergstra, J., & Bengio, Y. (2012). *Random Search for Hyper-Parameter Optimization*. JMLR, 13, 281–305. [https://jmlr.org/papers/v13/bergstra12a.html](https://jmlr.org/papers/v13/bergstra12a.html)
+- Cawley, G. C., & Talbot, N. L. C. (2010). *On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation*. JMLR, 11, 2079–2107. [https://jmlr.org/papers/v11/cawley10a.html](https://jmlr.org/papers/v11/cawley10a.html)
+- Pedregosa, F., et al. (2011). *Scikit-learn: Machine Learning in Python* (Pipelines & Cross-Validation). [https://scikit-learn.org/stable/common_pitfalls.html](https://scikit-learn.org/stable/common_pitfalls.html)
+- Jamieson, K., & Talwalkar, A. (2016). *Non-stochastic Best Arm Identification and Hyperparameter Optimization* (Successive Halving). AISTATS. [https://proceedings.mlr.press/v51/jamieson16.html](https://proceedings.mlr.press/v51/jamieson16.html)
+- Ke, G., et al. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree*. NeurIPS. [https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html](https://proceedings.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html)

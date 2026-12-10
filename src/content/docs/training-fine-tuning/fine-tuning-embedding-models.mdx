@@ -1,0 +1,260 @@
+---
+title: "Fine-tuning Embedding Models for Your Domain"
+sidebar_position: 7
+description: "Adapt general bi-encoders to domain distinctions with mined hard negatives, MNRL or CoSENT losses, forgetting guards, and full corpus re-indexing."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfDomainEmbedShiftDiagram from '../../../viz/diagrams/TfDomainEmbedShiftDiagram';
+
+# Fine-tuning Embedding Models for Your Domain
+
+<ELI5>
+
+A general librarian knows ordinary English well, so when two customers ask about "getting money back on an order," the librarian hands both the same brochure. In a payments company, however, a **refund** (the merchant sends money back) and a **chargeback** (the customer's bank forces a reversal with dispute fees) follow completely different playbooks.
+
+Fine-tuning an embedding model gives that librarian a short list of your own company questions paired with the exact document that resolved them. Instead of treating "money" and "order" as the whole signal, the model stretches space along the domain clue—bank dispute versus merchant return—so the right page lands on top.
+
+</ELI5>
+
+## Why it exists
+
+Off-the-shelf embedding models (`bge`, `e5`, `gte`, OpenAI embeddings) score well on broad web benchmarks, yet routinely confuse domain terms that share surrounding vocabulary: `refund` vs. `chargeback`, internal product SKUs, legal clauses, or medical drug interactions.
+
+[Contrastive Learning](/docs/training-fine-tuning/training-embedding-models) derived the InfoNCE / MNRL objective from scratch. This chapter walks through adapting an existing embedding model to your own domain: building query–document pairs, choosing the loss for your label format, mining hard negatives safely, guarding against general-domain forgetting, and re-indexing your vector database after training.
+
+## The big picture
+
+Always benchmark the off-the-shelf model on held-out domain queries first, collect `(anchor, positive)` pairs plus filtered hard negatives, fine-tune briefly at a low learning rate (`~2e-5`), verify both domain `Recall@k` / `nDCG` and general regression, then re-embed and re-index every document.
+
+<PenFlow
+  title="Domain embedding fine-tuning workflow"
+  ariaLabel="Five-step workflow from baseline evaluation through pair collection, hard-negative filtering, MNRL fine-tuning, and mandatory corpus re-indexing"
+  rows={[
+    { steps: { title: '1. Baseline eval', lines: ['Measure Recall@k / MRR on held-out queries'], tone: 'blue' } },
+    { steps: { title: '2. Build pairs + mine negatives', lines: ['Click logs or synthetic Qs + filtered hard negs'], tone: 'purple' } },
+    { steps: { title: '3. Fine-tune (1–3 epochs)', lines: ['MNRL / CoSENT at lr ≈ 2e-5, check forgetting'], tone: 'orange' } },
+    { steps: { title: '4. Eval & re-index corpus', lines: ['Re-embed 100% of docs before deploying'], tone: 'green' } },
+  ]}
+  caption="Skipping corpus re-indexing after fine-tuning leaves queries and stored document vectors living in incompatible coordinate systems."
+/>
+
+<TfDomainEmbedShiftDiagram />
+
+<Worksheet
+  title="Payments domain adaptation: weights, loss, and re-index budget"
+  ariaLabel="Worked example showing feature weights, MNRL loss, Recall@1 before and after fine-tuning, and re-indexing throughput"
+  stages={[
+    {
+      tag: 'Weights & recall',
+      color: 'yellow',
+      note: 'Exact 3-feature payments model (money, orders, bank/dispute) trained 40 MNRL steps from W0 = [1.0, 1.0, 0.005].',
+      grid: {
+        head: ['', 'w_money', 'w_orders', 'w_dispute', 'MNRL loss', 'Recall@1'],
+        rows: [
+          { label: 'Off-the-shelf W0', cells: ['1.00', '1.00', '0.005', '1.062', '0.0%'] },
+          { label: 'Fine-tuned (40 steps)', cells: ['0.51', '1.22', '0.540', '0.317', '100.0%'] },
+        ],
+        hide: [[1, 4]],
+      },
+    },
+    {
+      tag: 'Corpus re-index',
+      color: 'blue',
+      note: 'Illustrative production re-embed cost for 500,000 docs at 2,000 docs/sec on 1 GPU.',
+      grid: {
+        head: ['', 'Corpus size', 'Throughput', 'Re-index time'],
+        rows: [
+          { label: 'Single GPU', cells: ['500,000 docs', '2,000 docs/s', '250 s (4.2 min)'] },
+        ],
+        hide: [[0, 2]],
+      },
+    },
+  ]}
+/>
+
+## Building Pairs and Choosing the Right Loss
+
+Your data format determines your loss function—matching the two avoids wasted engineering:
+- **Positive pairs `(anchor, positive)` only** (search clicks, resolved tickets, FAQ pairs): use **MultipleNegativesRankingLoss (`MNRL`)**, which applies InfoNCE using the other batch items as negatives. A few thousand clean pairs often deliver double-digit recall gains.
+- **Triplets `(anchor, positive, hard_negative)`**: pass the hard negative as an explicit third column into `MNRL` (adding explicit hard negatives directly into every softmax denominator) or use `TripletLoss`.
+- **Graded similarity scores `(text_a, text_b, score)`** (`0.0` to `1.0` or `0–5`): use `CoSENTLoss` or `CosineSimilarityLoss`, which match pairwise cosine ordering rather than pushing everything to binary extremes.
+
+Notice how hard negatives sharpen our payments example. Both `refund` and `chargeback` documents share high `money` (`0.70–0.90`) and `orders` (`0.20–0.50`) scores, while only `chargeback` carries the `bank/dispute` feature (`1.0` vs. `0.0`). Because the base weights `W0 = [1.0, 1.0, 0.005]` barely notice dimension 3, all 6 held-out test queries match the nearest document purely by money/order ratio—landing `0%` `Recall@1`.
+
+<PredictFirst
+  question="You mine hard negatives by running your current embedding model on each training query, skipping the labeled positive document, and taking ranks 1–3 as hard negatives. Why can this silently hurt accuracy?"
+  options={[
+    'Top-3 results from a base model are often true alternative answers (false negatives) that the labeler simply missed',
+    'Hard negatives violate L2 normalization on the unit sphere',
+    'Three hard negatives cannot fit inside AdamW float32 buffers',
+    'Hard negatives lower cosine similarity above 1.0',
+  ]}
+  correctIndex={0}
+  explanation="Search logs and single-positive QA pairs rarely label every relevant document in the corpus. Ranks 1–3 from the base model frequently hold valid paraphrases or alternative help articles; labeling them as negatives forces MNRL to push valid answers away unless filtered with a cross-encoder or a similarity margin below the true positive."
+/>
+
+## Avoiding Catastrophic Forgetting and Re-Indexing
+
+Fine-tuning aggressively on 2,000 payments pairs rotates the embedding space around `refund` vs. `chargeback`, yet can damage general world queries (`"What is 2FA?"`) if you run 15 epochs at a high learning rate—known as **catastrophic forgetting**. Prevent drift with three concrete habits:
+1. Keep learning rates small (`1e-5` to `2e-5`) with 10% linear warmup and train only `1–3` epochs.
+2. Mix `10–25%` general open-domain retrieval pairs (like MS MARCO or Natural Questions) into the fine-tuning batch.
+3. Track **both** held-out domain `nDCG@10` / `Recall@k` and a small general-retrieval regression suite at every epoch checkpoint.
+
+<NotebookCallout color="coral" title="Always re-embed and re-index your entire corpus">
+Fine-tuning updates the encoder weights, rotating the coordinate axes of the output vector space. Querying a vector database built with the *old* base model using queries encoded by the *new* fine-tuned model compares incompatible coordinate systems and collapses retrieval quality!
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: cross-encoder distillation and Matryoshka embeddings">
+When you lack thousands of human-labeled pairs, pair a stronger slow **cross-encoder** reranker (`bge-reranker-large`) to score `(query, candidate)` pairs and train your fast bi-encoder with `MarginMSE` or `KL` divergence to match those margin scores. Pair with **Matryoshka Representation Learning (MRL)** (`MatryoshkaLoss`) if you also need truncated `128-d` or `256-d` prefix vectors for cheaper ANN memory footprints.
+</GoDeeper>
+
+## Fine-Tuning with `sentence-transformers` v3
+
+Current `sentence-transformers` uses `SentenceTransformerTrainer` built on Hugging Face `Trainer`, supporting `MultipleNegativesRankingLoss`, `BatchSamplers.NO_DUPLICATES`, and built-in `InformationRetrievalEvaluator`:
+
+```python
+from datasets import Dataset
+from sentence_transformers import SentenceTransformer, SentenceTransformerTrainer, SentenceTransformerTrainingArguments, losses
+from sentence_transformers.training_args import BatchSamplers
+
+model = SentenceTransformer("BAAI/bge-small-en-v1.5")
+train_ds = Dataset.from_dict({"anchor": queries, "positive": pos_docs, "negative": hard_negs})
+loss = losses.MultipleNegativesRankingLoss(model)
+
+args = SentenceTransformerTrainingArguments(
+    output_dir="bge-small-payments",
+    num_train_epochs=2,
+    per_device_train_batch_size=64,
+    learning_rate=2e-5,
+    warmup_ratio=0.1,
+    bf16=True,
+    batch_sampler=BatchSamplers.NO_DUPLICATES,
+)
+SentenceTransformerTrainer(model=model, args=args, train_dataset=train_ds, loss=loss).train()
+```
+
+## Worked example
+
+Using the exact 8-document, 4-train-query, 6-test-query payments benchmark from the 3D lesson (`W0 = [1.0, 1.0, 0.005]`, features `[money, orders, bank/dispute]`):
+
+1. **Before fine-tuning**: `w = [1.00, 1.00, 0.005]`, `MNRL = 1.062`, held-out topic `Recall@1 = 0.0%` (every query picks the wrong refund/chargeback topic).
+2. **After 40 MNRL steps (`tau = 0.05, lr = 0.05`)**: `w = [0.510, 1.219, 0.540]`, `MNRL` drops from `1.062` to `0.317`, and held-out `Recall@1` jumps from `0.0%` to `100.0%` (`6 / 6` test queries retrieve the right topic).
+3. **Production re-index cost**: re-embedding a `500,000`-document corpus at `2,000 docs/s` on 1 GPU takes `250 s` (`4.2 min`) before swapping the vector index alias.
+
+## Try it yourself
+
+Run the exact payments domain MNRL fine-tuning loop and watch `w_dispute` rise and `Recall@1` jump from `0%` to `100%`:
+
+<RunnableCode code={`import numpy as np
+
+DOCS = [
+    ([0.90, 0.30, 0.0], 0), ([0.80, 0.45, 0.0], 0), ([0.85, 0.20, 0.0], 0), ([0.70, 0.50, 0.0], 0),
+    ([0.86, 0.30, 1.0], 1), ([0.78, 0.46, 1.0], 1), ([0.84, 0.22, 1.0], 1), ([0.71, 0.50, 1.0], 1),
+]
+TRAINQ = [([0.88, 0.28, 0.9], 4), ([0.80, 0.44, 0.1], 1), ([0.72, 0.52, 1.0], 7), ([0.83, 0.24, 0.0], 2)]
+TESTQ = [
+    ([0.86, 0.30, 0.0], 0), ([0.90, 0.30, 1.0], 1), ([0.78, 0.46, 0.0], 0),
+    ([0.80, 0.45, 1.0], 1), ([0.84, 0.22, 0.0], 0), ([0.85, 0.20, 1.0], 1),
+]
+
+def cos(a, b):
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+def eval_recall1(w):
+    hits = 0
+    for qv, qt in TESTQ:
+        scores = [cos(w * np.array(qv), w * np.array(dv)) for dv, _ in DOCS]
+        if DOCS[int(np.argmax(scores))][1] == qt:
+            hits += 1
+    return hits / len(TESTQ)
+
+def mnrl_loss(w):
+    total = 0.0
+    for i, (qv, _) in enumerate(TRAINQ):
+        logits = np.array([cos(w * np.array(qv), w * np.array(DOCS[di][0])) / 0.05 for _, di in TRAINQ])
+        logits -= logits.max()
+        probs = np.exp(logits) / np.exp(logits).sum()
+        total -= np.log(probs[i])
+    return float(total / len(TRAINQ))
+
+w = np.array([1.0, 1.0, 0.005])
+print(f"Before: w={np.round(w, 3)}  MNRL={mnrl_loss(w):.3f}  Recall@1={eval_recall1(w)*100:.1f}%")
+
+for _ in range(40):
+    g = np.zeros(3)
+    for k in range(3):
+        p, m = w.copy(), w.copy()
+        p[k] += 1e-4; m[k] -= 1e-4
+        g[k] = (mnrl_loss(p) - mnrl_loss(m)) / 2e-4
+    w -= 0.05 * g
+
+print(f"After:  w={np.round(w, 3)}  MNRL={mnrl_loss(w):.3f}  Recall@1={eval_recall1(w)*100:.1f}%")
+# Try it: check what happens to Recall@1 if you query DOCS embedded with W0 against TESTQ embedded with the fine-tuned w!
+`} />
+
+Implement hard-negative mining with false-negative filtering and `Recall@1` evaluation yourself:
+
+<RunnableCode
+  code={`import numpy as np
+
+def mine_hard_negative(q_vec, doc_vecs, pos_idx, max_sim=0.95):
+    """Return index of highest-similarity doc != pos_idx whose similarity <= max_sim."""
+    # Your implementation here
+    pass
+
+def recall_at_k(scores, relevant_idx, k=1):
+    """Return 1.0 if relevant_idx is among top-k highest indices of scores, else 0.0."""
+    # Your implementation here
+    pass
+# Try it: filter out near-duplicate false negatives (cos > max_sim) when mining negatives.
+`}
+  tests={`q = np.array([1.0, 0.0])
+docs = np.array([[0.99, 0.01], [0.98, 0.02], [0.80, 0.60], [0.10, 0.99]])
+docs = docs / np.linalg.norm(docs, axis=1, keepdims=True)
+assert mine_hard_negative(q, docs, pos_idx=0, max_sim=0.95) == 2
+assert recall_at_k(np.array([0.2, 0.9, 0.5]), relevant_idx=1, k=1) == 1.0
+assert recall_at_k(np.array([0.2, 0.4, 0.9]), relevant_idx=1, k=1) == 0.0`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Querying old vector index with new encoder | Only query encoder was swapped in serving | Re-embed and re-index 100% of corpus into a new index alias |
+| Duplicate anchors inside one MNRL batch | Two similar positives collide in same batch | Use `BatchSamplers.NO_DUPLICATES` and deduplicate anchors |
+| High LR (`1e-3`) or `10+` epochs on small pairs | Overwrites general semantics (**forgetting**) | Use `lr ≈ 2e-5`, 1–3 epochs, and mix general pairs |
+| Evaluating on training queries | Memorizes pair phrasing | Hold out unseen queries + measure general-domain regression |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Exact part numbers, error codes, or regex terms | Add BM25 lexical search via [Semantic & Hybrid Search](/docs/search-ranking-recommendations/semantic-and-hybrid-search) |
+| Under ~200 labeled pairs and zero query logs | Generate synthetic pairs carefully or use a cross-encoder reranker directly |
+| Off-the-shelf `bge` / `e5` already hits target `nDCG@10` | Skip training and invest in chunking + reranking first |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Measure baseline first | Only fine-tune when held-out domain `Recall@k` / `nDCG` underperforms off-the-shelf models |
+| Match loss to data | Pairs $\to$ `MNRL`; triplets $\to$ `MNRL` with explicit negs; 0–1 scores $\to$ `CoSENTLoss` |
+| Filter hard negatives | Exclude high-similarity false negatives using a cross-encoder or margin threshold |
+| Guard against forgetting | Use `lr ≈ 2e-5`, 1–3 epochs, mix general pairs, and track a general-eval suite |
+| Always re-index corpus | Fine-tuned query vectors are incompatible with base-model document embeddings |
+
+Next: [Fine-tuning BERT for Classification](/docs/training-fine-tuning/fine-tuning-bert-classifiers) — adapt bidirectional encoders with task heads, freeze scopes, warmup schedules, and Macro-F1 evaluation.
+
+## Sources
+
+- Sentence-Transformers Documentation (2024). *Training Overview & `SentenceTransformerTrainer` (v3)*. [https://sbert.net/docs/sentence_transformer/training_overview.html](https://sbert.net/docs/sentence_transformer/training_overview.html)
+- Karpukhin, V., et al. (2020). *Dense Passage Retrieval for Open-Domain Question Answering* (In-Batch & BM25 Hard Negatives). EMNLP. [https://arxiv.org/abs/2004.04906](https://arxiv.org/abs/2004.04906)
+- Xiong, L., et al. (2021). *Approximate Nearest Neighbor Negative Contrastive Learning* (ANCE). ICLR. [https://arxiv.org/abs/2007.00808](https://arxiv.org/abs/2007.00808)
+- Kusupati, A., et al. (2022). *Matryoshka Representation Learning*. NeurIPS. [https://arxiv.org/abs/2205.13147](https://arxiv.org/abs/2205.13147)
+- Reimers, N., & Gurevych, I. (2019). *Sentence-BERT*. EMNLP. [https://arxiv.org/abs/1908.10084](https://arxiv.org/abs/1908.10084)

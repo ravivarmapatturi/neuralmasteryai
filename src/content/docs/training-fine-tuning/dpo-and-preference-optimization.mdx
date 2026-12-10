@@ -1,0 +1,285 @@
+---
+title: "DPO and Preference Optimization"
+sidebar_position: 14
+description: "Skip reward-model training and PPO sampling: optimize preferences directly with DPO, diagnose margin overfitting, and pick between IPO, KTO, and ORPO."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import TfDpoObjectiveDiagram from '../../../viz/diagrams/TfDpoObjectiveDiagram';
+
+# DPO and Preference Optimization
+
+<ELI5>
+
+Traditional RLHF works like hiring an art critic to memorize what paintings you like, then asking a painter to keep producing canvases until the critic gives high marks—while hoping the painter does not discover cheap tricks that fool the critic. Direct Preference Optimization skips building the separate critic entirely. Whenever you compare two paintings and say "left beats right," the painter updates their own instincts straight from that comparison, anchored gently toward how they originally painted. Two models replace four, and a brittle reinforcement-learning loop becomes one stable classification loss.
+
+</ELI5>
+
+## Why it exists
+
+In [RLHF with PPO](/docs/training-fine-tuning/rlhf), aligning an LLM requires holding four large models in memory, generating thousands of autoregressive rollouts during training, tuning fragile value critics, and guarding against reward-model hacking. Many teams lack the compute or RL infrastructure to stabilize four coupled networks.
+
+<Key>Direct Preference Optimization (DPO)</Key> (Rafailov et al., 2023) removes both the separate reward model and the online RL sampling loop. By inverting the closed-form solution of KL-regularized RLHF, DPO expresses reward directly as a log-probability ratio between the trained policy and the frozen SFT reference, turning alignment into a binary cross-entropy loss computed directly over `(prompt, chosen, rejected)` triples.
+
+## The big picture
+
+DPO runs purely on static preference pairs using two networks—the trainable policy $\pi_\theta$ and frozen reference $\pi_{\text{ref}}$—while modern variants (IPO, KTO, ORPO) adapt the loss for margin caps, unpaired thumbs-up/down feedback, or single-stage training.
+
+<PenFlow
+  title="From preference pairs to direct policy updates"
+  ariaLabel="DPO flow: start with frozen SFT reference and trainable policy, score chosen and rejected log-probability ratios, compute Bradley-Terry DPO loss, and stop early before margins overfit"
+  rows={[
+    { steps: { title: 'Preference dataset', lines: ['(x, y_w, y_l) or unpaired ratings'], tone: 'blue' } },
+    { arrow: 'forward pass on 2 models only', steps: [
+      { title: 'Trainable policy π_θ', lines: ['Computes log π_θ(y|x)'], tone: 'purple' },
+      { title: 'Frozen SFT ref π_ref', lines: ['Computes anchor log π_ref(y|x)'], tone: 'ink' },
+    ] },
+    { arrow: 'implicit reward β·log(π_θ / π_ref)', steps: { title: 'Supervised DPO loss', lines: ['Raise winner margin, push down loser'], tone: 'orange' } },
+    { arrow: 'monitor chosen/rejected margin', steps: { title: 'Aligned policy (1–2 epochs)', lines: ['Check KL & held-out win rate'], tone: 'green' } },
+  ]}
+  caption="DPO needs no separate reward network and no online sampling during gradient steps; when using LoRA adapters, π_θ and π_ref even share one frozen base model."
+/>
+
+<Worksheet
+  title="8-pair DPO sweep across β and comparison with RLHF"
+  ariaLabel="Worksheet comparing DPO loss, KL divergence, and best-answer probability across beta=0.3, 1.0, and 3.0 on the 8 preference pairs"
+  stages={[
+    {
+      tag: 'β sweep (400 steps)',
+      color: 'purple',
+      note: 'Same 5 answers and 8 preference pairs from the RLHF and DPO 3D lessons (initial loss 0.693).',
+      grid: {
+        head: ['', 'β = 0.3', 'β = 1.0', 'β = 3.0'],
+        rows: [
+          { label: 'Final DPO loss', cells: ['0.149', '0.020', '0.003'] },
+          { label: 'KL from SFT', cells: ['1.530', '1.354', '0.812'] },
+          { label: 'Best answer P', cells: ['98.6%', '94.4%', '75.5%'] },
+        ],
+        hide: [[1, 1], [2, 1]],
+      },
+    },
+    {
+      tag: 'DPO vs. PPO (β=1)',
+      color: 'green',
+      note: 'Same 8 comparisons: DPO drives higher confidence on static pairs while PPO holds back via its KL term.',
+      grid: {
+        head: ['', 'PPO (RLHF)', 'DPO'],
+        rows: [
+          { label: 'Models in VRAM', cells: ['4', '2'] },
+          { label: 'Best answer P', cells: ['42.0%', '94.4%'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## Deriving the Implicit Reward and DPO Loss
+
+Recall from [RLHF](/docs/training-fine-tuning/rlhf) that the exact optimal policy for maximizing reward $r(x, y)$ minus $\beta \cdot \text{KL}(\pi \,\|\, \pi_{\text{ref}})$ is $\pi^*(y \mid x) \propto \pi_{\text{ref}}(y \mid x) \exp(r(x, y)/\beta)$. Taking the logarithm of both sides lets us express the ground-truth reward function directly in terms of the optimal policy itself:
+
+$$
+r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{\text{ref}}(y \mid x)} + \beta \log Z(x)
+$$
+
+When we plug this expression for $r(x, y_w) - r(x, y_l)$ into the Bradley-Terry preference model, the intractable partition term $\beta \log Z(x)$ depends only on prompt $x$ and cancels out completely between winner $y_w$ and loser $y_l$:
+
+$$
+\mathcal{L}_{\text{DPO}}(\pi_\theta; \pi_{\text{ref}}) = -\mathbb{E}_{(x, y_w, y_l) \sim D}\left[\log \sigma\!\left(\beta \log \frac{\pi_\theta(y_w \mid x)}{\pi_{\text{ref}}(y_w \mid x)} - \beta \log \frac{\pi_\theta(y_l \mid x)}{\pi_{\text{ref}}(y_l \mid x)}\right)\right]
+$$
+
+where:
+- $\beta \log \frac{\pi_\theta(y \mid x)}{\pi_{\text{ref}}(y \mid x)}$ is the policy's <Key>implicit reward</Key> on response $y$ (computed by summing token log-probabilities over the completion);
+- $\beta$ (typically `0.05`–`0.5` in LLM runs) acts as the KL regularization strength: smaller $\beta$ weights pairs more heavily, while larger $\beta$ anchors $\pi_\theta$ closer to $\pi_{\text{ref}}$;
+- $\sigma(\cdot)$ is the logistic sigmoid converting the implicit reward gap into preference probability.
+
+<PenFlow
+  title="How Z(x) cancels in DPO's preference gap"
+  ariaLabel="DPO cancellation flow: winning and losing rewards both contain + beta log Z(x), which cancels out upon subtraction inside the sigmoid"
+  rows={[
+    { steps: [
+      { title: 'Winner reward r(x, y_w)', lines: ['β·log(π(y_w)/π_ref(y_w)) + β·log Z(x)'], tone: 'green' },
+      { title: 'Loser reward r(x, y_l)', lines: ['β·log(π(y_l)/π_ref(y_l)) + β·log Z(x)'], tone: 'red' },
+    ] },
+    { arrow: 'subtract r(y_w) - r(y_l)', steps: { title: 'Intractable Z(x) vanishes', lines: ['Only policy/reference log-ratios remain'], tone: 'blue' } },
+  ]}
+  caption="Subtracting winner minus loser cancels the intractable partition constant Z(x), leaving a purely supervised loss."
+/>
+
+<GoDeeper title="Go deeper: what the DPO gradient actually pushes up and down">
+
+Differentiating $\mathcal{L}_{\text{DPO}}$ with respect to $\theta$ produces:
+
+$$
+\nabla_\theta \mathcal{L}_{\text{DPO}} = -\beta\, \mathbb{E}\Big[\underbrace{\sigma\big(\hat{r}_\theta(x, y_l) - \hat{r}_\theta(x, y_w)\big)}_{\text{weight: how wrong the current ranking is}} \big(\nabla_\theta \log \pi_\theta(y_w \mid x) - \nabla_\theta \log \pi_\theta(y_l \mid x)\big)\Big]
+$$
+
+Notice two critical effects inside that gradient:
+1. It is dynamically weighted by $\sigma(\hat{r}_l - \hat{r}_w)$: pairs where the model currently scores the bad answer higher than the good one receive a large update, while pairs already ranked correctly get tiny gradients.
+2. When $\pi_\theta$ increases $\log \pi_\theta(y_w)$ and decreases $\log \pi_\theta(y_l)$, both probabilities can actually drift downward together in absolute terms if the model suppresses $y_l$ faster than it boosts $y_w$—a known offline DPO behavior fixed by adding a small SFT NLL term or using margin-bounded variants.
+
+</GoDeeper>
+
+## Offline Margin Collapse and Preference Variants
+
+<PredictFirst
+  question="In pure offline DPO, suppose one prompt has a deterministic preference (y_w always beats y_l). What happens if you keep training for many epochs with no early stopping?"
+  options={[
+    "The policy converges smoothly to the reference SFT probabilities.",
+    "Because sigmoid loss wants log(pi(y_w)/pi_ref(y_w)) - log(pi(y_l)/pi_ref(y_l)) -> +infinity, DPO drives margins ever larger and can collapse probability onto narrow replies or drop both likelihoods.",
+    "The KL penalty from pi_ref blocks any update after epoch 1.",
+    "The gradient flips sign and teaches the rejected response."
+  ]}
+  correctIndex={1}
+  explanation="Unlike PPO—which penalizes KL across freshly sampled online completions—offline DPO only optimizes margins on fixed pairs. Pushing sigmoid(-margin) toward zero drives the margin toward +infinity, overfitting small datasets unless you stop after 1–2 epochs or switch to IPO."
+/>
+
+<TfDpoObjectiveDiagram />
+
+To handle offline quirks and cheaper labeling formats, three variants appear widely in `trl`:
+- **IPO (Identity Preference Optimization)**: replaces DPO's unbounded log-sigmoid loss with a squared regression target around a fixed margin $1 / (2\beta)$, preventing deterministic preference pairs from driving margins to infinity (`loss_type="ipo"` in `DPOConfig`).
+- **KTO (Kahneman-Tversky Optimization)**: eliminates the need for paired `(chosen, rejected)` completions on the same prompt. It trains on unpaired binary flags (`good` vs. `bad` thumbs-up/down user logs) using an asymmetric loss inspired by prospect theory (`KTOTrainer`).
+- **ORPO (Odds Ratio Preference Optimization)**: combines SFT cross-entropy and an odds-ratio preference penalty into one single training stage, skipping the separate SFT checkpoint (`ORPOTrainer`).
+
+```python
+from trl import DPOConfig, DPOTrainer
+
+dpo_cfg = DPOConfig(
+    output_dir="./dpo-aligned",
+    beta=0.1,
+    loss_type="sigmoid",          # swap to "ipo" to cap margin overfitting
+    learning_rate=5e-7,           # ~10x–40x smaller than SFT LR
+    num_train_epochs=1,
+    per_device_train_batch_size=4,
+    gradient_accumulation_steps=8,
+    bf16=True,
+)
+# With PEFT/LoRA, pass ref_model=None so TRL disables adapters to evaluate pi_ref
+trainer = DPOTrainer(
+    model=sft_model,
+    ref_model=None,
+    args=dpo_cfg,
+    train_dataset=pref_dataset,   # columns: prompt, chosen, rejected
+    processing_class=tok,
+)
+trainer.train()
+```
+
+<NotebookCallout color="green" title="Share one base model with LoRA to cut DPO VRAM in half">
+When fine-tuning with LoRA (`peft_config=...`), pass `ref_model=None` in `DPOTrainer`. TRL computes $\pi_{\text{ref}}$ forward passes simply by temporarily disabling the active LoRA adapter on the same base weights in memory—dropping VRAM to practically one model instead of two.
+</NotebookCallout>
+
+## Worked example
+
+Verify the exact 8-pair DPO optimization from the 3D lesson (`DpoScenes`) alongside the RLHF comparison:
+
+1. Start from the exact 5-answer SFT reference prior $\pi_{\text{ref}} = [0.20,\ 0.25,\ 0.20,\ 0.20,\ 0.15]$ and initialize $\theta_k = \log \pi_{\text{ref}}(k)$ so the policy begins cleanly at $\pi_\theta = \pi_{\text{ref}}$ with initial DPO loss $\ln(2) = 0.693$.
+2. Run 400 gradient steps (`lr = 0.5`) directly on the 8 pairs (`0≻1, 0≻2, 1≻3, 2≻3, 0≻3, 1≻2, 0≻4, 4≻3`) with zero reward model and zero rollouts:
+   - At $\beta = 1.0$: loss falls from `0.693` to `0.020`; best answer probability climbs from `20.0%` to `94.4%`; $\text{KL}(\pi_\theta \,\|\, \pi_{\text{ref}}) = 1.354$.
+   - At $\beta = 0.3$: loss falls to `0.149`; best answer reaches `98.6%` (`KL = 1.530`).
+   - At $\beta = 3.0$: loss falls to `0.003`; stronger anchoring keeps best answer at `75.5%` (`KL = 0.812`).
+3. Comparing against the RLHF optimal policy at $\beta = 1.0$ (`42.0%` on answer 0, `KL = 0.207`): both agree on the ranking of all 5 answers, yet offline DPO pushes confidence much harder because it never regularizes against off-dataset completions.
+
+## Try it yourself
+
+Run the exact 400-step DPO optimization from the 3D lesson in Python, then implement the DPO loss function below.
+
+<RunnableCode code={`import numpy as np
+
+PAIRS = [(0, 1), (0, 2), (1, 3), (2, 3), (0, 3), (1, 2), (0, 4), (4, 3)]
+REF = np.array([0.20, 0.25, 0.20, 0.20, 0.15])
+
+def softmax(z):
+    e = np.exp(z - np.max(z))
+    return e / e.sum()
+
+def sig(z):
+    return 1.0 / (1.0 + np.exp(-z))
+
+def dpo_loss(theta, beta):
+    p = softmax(theta)
+    losses = []
+    for w, l in PAIRS:
+        margin = beta * (np.log(p[w] / REF[w]) - np.log(p[l] / REF[l]))
+        losses.append(-np.log(sig(margin)))
+    return float(np.mean(losses))
+
+for beta in (0.3, 1.0, 3.0):
+    th = np.log(REF)
+    start_loss = dpo_loss(th, beta)
+    for _ in range(400):
+        grad = np.zeros_like(th)
+        for k in range(len(th)):
+            a, b = th.copy(), th.copy()
+            a[k] += 1e-4
+            b[k] -= 1e-4
+            grad[k] = (dpo_loss(a, beta) - dpo_loss(b, beta)) / 2e-4
+        th -= 0.5 * grad
+    pi = softmax(th)
+    kl = float(np.sum(pi * np.log(pi / REF)))
+    imp_r = beta * np.log(pi / REF)
+    print(f"beta={beta:<3} loss {start_loss:.3f}->{dpo_loss(th, beta):.3f} | best P={pi[0]*100:5.1f}% | KL={kl:.3f} | r_imp[0]={imp_r[0]:.2f}")
+
+# Try it: replace PAIRS with only 1 pair [(0, 3)] and watch pi[0] surge toward 100%
+# while pi[1..4] collapse, illustrating why small offline pair sets overfit rapidly.
+`} />
+
+<RunnableCode
+  code={`import numpy as np
+
+def dpo_pair_loss(logp_pi_w, logp_pi_l, logp_ref_w, logp_ref_l, beta=0.1):
+    """Compute scalar DPO loss -log(sigmoid(beta * ((logp_pi_w - logp_ref_w) - (logp_pi_l - logp_ref_l))))."""
+    # Your implementation here
+    pass
+
+# Try it: implement DPO loss from log-probabilities and verify against expected values.
+`}
+  tests={`assert np.isclose(dpo_pair_loss(-1.0, -1.0, -1.0, -1.0, beta=0.1), np.log(2.0), atol=1e-6)
+assert np.isclose(dpo_pair_loss(-0.5, -2.0, -1.2, -1.5, beta=0.5), 0.437487, atol=1e-4)`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Training DPO with SFT-sized learning rates (`2e-5`) | Preference objectives sharpen probabilities quickly and destabilize logits | Use tiny LRs (`5e-7` to `5e-6`) with cosine decay and warmup |
+| Running 4+ epochs on small preference datasets | Offline DPO drives margins toward $+\infty$ and collapses output diversity | Train 1–2 epochs, monitor `rewards/margins`, or switch to `loss_type="ipo"` |
+| Skipping SFT before standard DPO | Reference model $\pi_{\text{ref}}$ starts off-format, wasting preference steps on chat syntax | Run SFT on your target chat template first (or use single-stage `ORPO`) |
+| Failing to mask prompt tokens in DPO log-probs | Including prompt log-ratios adds identical terms, though truncation shifts alignment | Ensure `prompt` and `chosen`/`rejected` splits match `DPOTrainer` formatting |
+| Ignoring distribution shift on offline datasets | Static pairs generated by an older model miss mistakes made by the current policy | Refresh pairs iteratively from the latest checkpoint (iterative/online DPO) |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Online exploration over multi-step reasoning with automated checking | [GRPO and Verifiable Rewards](/docs/training-fine-tuning/rl-for-reasoning-grpo) |
+| You only have unpaired user thumbs-up/down ratings (no chosen/rejected pairs) | **KTO** (`KTOTrainer`) or reward-model filtering |
+| Frontier online RL where exploring novel policy rollouts beats static pairs | [RLHF with PPO](/docs/training-fine-tuning/rlhf) or online iterative DPO |
+| The model still needs to learn a new output schema or basic assistant format | [Supervised Fine-tuning](/docs/training-fine-tuning/supervised-fine-tuning) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Key insight | Invert $\pi^* \propto \pi_{\text{ref}} e^{r/\beta}$ so policy log-ratios act as the reward |
+| Partition cancellation | $\beta \log Z(x)$ cancels inside $r(y_w) - r(y_l)$, removing the RL loop |
+| DPO loss | Binary cross-entropy on $\beta[\log(\pi_\theta/\pi_{\text{ref}})(y_w) - \log(\pi_\theta/\pi_{\text{ref}})(y_l)]$ |
+| Memory footprint | 2 models (policy + frozen ref), or 1 base + LoRA adapter when sharing weights |
+| Role of $\beta$ | Typically `0.05`–`0.5`; smaller $\beta$ pushes margins harder, larger anchors near SFT |
+| Overfitting risk | Offline DPO pushes deterministic margins to $+\infty$; train 1–2 epochs only |
+| Variants | **IPO** bounds margins; **KTO** uses unpaired binary flags; **ORPO** fuses SFT + align |
+| Offline limit | Fixed pairs cannot explore outside the dataset like online PPO or GRPO |
+
+Next: [RL for Reasoning: GRPO and Verifiable Rewards](/docs/training-fine-tuning/rl-for-reasoning-grpo) — replace human preference pairs with programmatic checkers and drop the critic network using group-relative advantages.
+
+## Sources
+
+- Rafailov et al., *Direct Preference Optimization: Your Language Model is Secretly a Reward Model* (2023) — [https://arxiv.org/abs/2305.18290](https://arxiv.org/abs/2305.18290)
+- Azar et al., *IPO: Identity Preference Optimization* (2023) — [https://arxiv.org/abs/2310.12036](https://arxiv.org/abs/2310.12036)
+- Ethayarajh et al., *KTO: Model Alignment as Prospect Theoretic Optimization* (2024) — [https://arxiv.org/abs/2402.01306](https://arxiv.org/abs/2402.01306)
+- Hong, Lee, and Thorne, *ORPO: Monolithic Preference Optimization without Reference Model* (2024) — [https://arxiv.org/abs/2403.07691](https://arxiv.org/abs/2403.07691)
+- Hugging Face `trl` Documentation, *DPOTrainer & Variants* (2025) — [https://huggingface.co/docs/trl/dpo_trainer](https://huggingface.co/docs/trl/dpo_trainer)

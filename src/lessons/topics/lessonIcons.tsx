@@ -1,8 +1,8 @@
 /** One topic icon (logo) per LLM & agents lesson, shown on the topic page cards. */
 import {
   Activity, Archive, ArrowLeftRight, ArrowRight, AudioLines, BookOpen, Boxes, Brain, Building2, Cable, ClipboardCheck, Coins,
-  Columns3, Database, Dices, Factory, Filter, FlaskConical, Footprints, Gauge, GitCompare, GitPullRequest, GraduationCap,
-  Hammer, History, Image, Images, Layers, Lightbulb, Link2, ListChecks, ListOrdered, Lock, Magnet, MessageSquareText,
+  Columns3, Compass, Database, Dices, Factory, Filter, FlaskConical, Footprints, Gauge, GitCompare, GitPullRequest, GraduationCap,
+  Hammer, History, Image, Images, Layers, Lightbulb, LineChart, Link2, ListChecks, ListOrdered, Lock, Magnet, MessageSquareText,
   Minimize2, MousePointerClick, Network, Orbit, Package, PenLine, Plug, Puzzle, RefreshCcw, RotateCw, Scale, ScanEye,
   Scissors, Search, Server, Shield, Sparkles, SquareSplitHorizontal, Tags, Target, ThumbsUp, Users, Wand2, Workflow, Wrench,
   Bot, Cloud, Cpu, Eye, MessagesSquare, PanelsTopLeft, UserCheck,
@@ -15,7 +15,9 @@ export const LESSON_ICONS: Record<string, LucideIcon> = {
   'llm-transformer-block': Package, 'llm-encoder-decoder': ArrowLeftRight, 'llm-next-token': ArrowRight, 'llm-decoding': Dices,
   'llm-inference-prefill-decode': Gauge, 'llm-embedding-space': Orbit, 'llm-semantic-search': Search,
   'llm-contrastive-training': Magnet, 'llm-embedding-from-scratch': Hammer, 'llm-bi-cross-colbert': Scale,
-  'llm-retrieval-metrics': Target, 'llm-text-classification': Tags, 'llm-pretraining': BookOpen, 'llm-sft': GraduationCap,
+  'llm-retrieval-metrics': Target, 'llm-text-classification': Tags,
+  'tf-training-lifecycle': Workflow, 'tf-debugging-loss-curves': LineChart, 'tf-distributed-training': Network, 'tf-prompt-rag-finetune': Compass,
+  'llm-pretraining': BookOpen, 'llm-sft': GraduationCap,
   'llm-finetune-bert': Wrench, 'llm-lora': Puzzle, 'llm-qlora': Minimize2, 'llm-rlhf': ThumbsUp, 'llm-dpo': GitCompare,
   'llm-distillation': FlaskConical, 'llm-synthetic-data': Factory, 'llm-grpo-reasoning': Brain, 'llm-prompt-engineering': PenLine,
   'llm-few-shot': ListOrdered, 'llm-chain-prompting': Link2, 'llm-reasoning': Lightbulb, 'llm-dspy': Wand2,

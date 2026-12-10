@@ -66,8 +66,14 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
   },
   {
     id: 'llm-training', number: '04', title: 'Training and Adapting LLMs',
-    summary: 'Pretraining, fine-tuning, LoRA, QLoRA and alignment with human preferences.',
+    summary: 'Training lifecycle, debugging loss curves, distributed training, pretraining, fine-tuning, LoRA, QLoRA, alignment and choosing when to tune.',
     lessons: [
+      { slug: 'tf-training-lifecycle', title: 'Training & Fine-tuning, End to End', summary: 'Data, splits, forward pass, cross-entropy loss, optimizer steps, checkpoints and deployment.', minutes: 10,
+        world: '16 support tickets classified by a 3-parameter logistic neuron', see: 'cleaning outliers, leak-free split, forward sigmoid pass, loss falling live across steps, val checkpoint selection, matched vs skewed deployment' },
+      { slug: 'tf-debugging-loss-curves', title: 'Debugging Training Runs: Reading Loss Curves', summary: 'Diagnose diverging, crawling, underfitting and overfitting runs from real loss curves, then apply the fixes.', minutes: 11,
+        world: '8 noisy training points and 8 validation points along a sine curve', see: 'healthy run vs LR too high (diverges) vs LR too low (crawls) vs overfitting gap, plus warmup, gradient clipping, cosine decay and weight decay' },
+      { slug: 'tf-distributed-training', title: 'Distributed & Large-Scale Training', summary: 'Data parallelism, FSDP/ZeRO sharding, tensor and pipeline parallelism, and mixed precision.', minutes: 12,
+        world: 'a 7B model (112 GB training state) on 80 GB GPUs scaling to 70B on 64 GPUs', see: 'single-GPU OOM wall, BF16 vs FP16 exponent range, DDP All-Reduce, ZeRO-1/2/3 memory per GPU, TP NVLink vs Ethernet, pipeline bubble, 3D parallelism' },
       { slug: 'llm-pretraining', title: 'Pretraining a Base Model', summary: 'Next-token prediction over huge text corpora, at scale.', minutes: 11,
         world: 'a tiny model learning a tiny corpus', see: 'shifting input/target windows, loss curve falling, samples improving from noise to text, scale knobs (data, params, compute)' },
       { slug: 'llm-sft', title: 'Instruction Tuning (SFT) and Full Fine-Tuning', summary: 'Teach a base model to follow instructions with prompt/response pairs.', minutes: 10,
@@ -88,6 +94,8 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
         world: 'building 200 Q&A pairs for a support bot', see: 'seed examples → generate → filter by judge score → dedupe by embedding similarity → mix with real data; quality vs quantity, model collapse risk' },
       { slug: 'llm-grpo-reasoning', title: 'RL for Reasoning: GRPO', summary: 'How reasoning models are trained: sample several answers, reward the correct ones relative to the group.', minutes: 12,
         world: 'one maths question, 6 sampled solutions', see: 'verifiable reward per answer, group mean and std, advantages (r − mean)/std, policy pushed toward above-average answers, KL leash, longer reasoning emerging' },
+      { slug: 'tf-prompt-rag-finetune', title: 'Prompting, RAG or Fine-tuning? Choosing', summary: 'Compare prompting, RAG and fine-tuning on cost, latency, freshness and accuracy for the same production task.', minutes: 11,
+        world: 'a company policy and ticket assistant over 500 daily-updated docs', see: 'which lever changes (context vs retriever vs weights), task accuracy shifts, freshness timeline after a policy edit, volume break-even cost, latency breakdown, RAG + LoRA hybrid' },
     ],
   },
   {

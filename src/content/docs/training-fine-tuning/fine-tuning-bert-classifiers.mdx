@@ -1,0 +1,266 @@
+---
+title: "Fine-tuning BERT for Classification"
+sidebar_position: 8
+description: "Fine-tune BERT or ModernBERT with task heads, freezing choices, 2e-5 warmup schedules, subword NER alignment, and Macro-F1 evaluation for imbalanced labels."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import TfBertFineTuneFreezeDiagram from '../../../viz/diagrams/TfBertFineTuneFreezeDiagram';
+
+# Fine-tuning BERT for Classification
+
+<ELI5>
+
+A pretrained encoder like BERT has spent years reading encyclopedias and books so it already understands grammar, negation, and context from both sides of every word. You do not teach it English from scratch to sort support tickets.
+
+Instead, you snap a tiny labeler onto its top layer—like putting a specialized clipboard in an experienced editor's hand—then gently coach the whole stack with tiny steps (`2e-5` learning rate) for just two or three passes through your tickets. Because you keep the steps tiny and start gently, the editor learns your exact categories without forgetting how language works.
+
+</ELI5>
+
+## Why it exists
+
+For high-volume, fixed-label classification—spam filtering, intent routing, content moderation, named-entity extraction—calling a massive generative LLM on every message burns latency and dollars unnecessarily. A fine-tuned 110M–150M encoder runs in a single bidirectional forward pass in milliseconds, outputs calibrated class probabilities directly, and often matches or beats prompted frontier models on narrow labeled domains.
+
+[BERT](/docs/deep-learning/bert) explains bidirectional masked language modeling and why raw BERT embeddings struggle at retrieval. This chapter covers turning a pretrained encoder into a production classifier: attaching task-specific heads, picking freeze scopes, configuring the `2e-5` warmup recipe, aligning subword labels, and scoring imbalanced classes honestly.
+
+## The big picture
+
+Tokenize with special markers (`[CLS]` and `[SEP]`), choose the head matching your output granularity (sequence, per-token, or span), warm up a small `AdamW` learning rate (`2e-5`) so random head gradients do not scramble pretrained weights, and evaluate rare classes with Macro-F1.
+
+<PenFlow
+  title="Bidirectional encoder fine-tuning pipeline"
+  ariaLabel="Four-stage BERT classifier pipeline from tokenization and 12-layer bidirectional encoding to task head selection and warmup-stabilized AdamW training"
+  rows={[
+    { steps: { title: '1. Tokenize ([CLS] ... [SEP])', lines: ['Truncate/pad or encode up to 8,192 (ModernBERT)'], tone: 'blue' } },
+    { steps: { title: '2. Bidirectional encoder', lines: ['Freeze all, freeze bottom 10, or unfreeze all 12 layers'], tone: 'purple' } },
+    { steps: { title: '3. Task-specific head', lines: ['[CLS] -> class | every token -> NER | start/end -> QA'], tone: 'orange' } },
+    { steps: { title: '4. Warmup + Macro-F1 eval', lines: ['AdamW lr=2e-5, 10% warmup, 2–4 epochs, checkpoint'], tone: 'green' } },
+  ]}
+  caption="Every task shares the same encoder weights; only the lightweight linear head and loss mask change."
+/>
+
+<TfBertFineTuneFreezeDiagram />
+
+<Worksheet
+  title="BERT-base freeze scopes and imbalanced Macro-F1 check"
+  ariaLabel="Exact parameter counts across head-only, top-2 layers, and full fine-tuning plus accuracy versus Macro-F1 on imbalanced tickets"
+  stages={[
+    {
+      tag: 'BERT-base (2-class)',
+      color: 'yellow',
+      note: 'Exact bert-base-uncased counts (H=768, 12 layers x 7,087,872, embeddings 23,837,184, pooler 590,592).',
+      grid: {
+        head: ['', 'Trainable params', '% of total'],
+        rows: [
+          { label: 'Head only (frozen)', cells: ['1,538', '0.0014%'] },
+          { label: 'Top 2 + pool + head', cells: ['14,767,874', '13.5%'] },
+          { label: 'Full fine-tuning', cells: ['109,483,778', '100.0%'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+    {
+      tag: 'Imbalanced 4-class',
+      color: 'green',
+      note: '1,000 tickets (850 General, 80 Billing, 40 Outage, 30 Security fraud).',
+      grid: {
+        head: ['', 'Accuracy', 'Macro-F1'],
+        rows: [
+          { label: 'Majority baseline', cells: ['85.0%', '0.230'] },
+          { label: 'Fine-tuned encoder', cells: ['95.5%', '0.860'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Task Heads, Freezing Scopes, and Why Warmup Matters
+
+To classify an input sequence `[CLS] the plot was not good [SEP]`, read the final hidden state $h_{[\text{CLS}]} \in \mathbb{R}^{768}$, project through a linear layer $W \in \mathbb{R}^{C \times 768}$, and apply softmax:
+
+$$
+p(y \mid x) = \operatorname{softmax}\!\left(W\, h_{[\text{CLS}]} + b\right)
+$$
+
+where:
+- $h_{[\text{CLS}]}$ is the final-layer hidden vector at position `0` (`768` dimensions in BERT-base);
+- $W, b$ are the newly initialized linear classifier head weights (`768 * 2 + 2 = 1,538` parameters for binary classification, `3,076` for 4 classes);
+- $p(y \mid x)$ is the predicted probability distribution minimized via cross-entropy $-\ln p(y_{\text{true}} \mid x)$.
+
+Switching to **token classification (NER)** runs that exact same $W$ over every token vector $h_t$, while **extractive QA** predicts two scores (start and end logits) per token over `[CLS] question [SEP] passage [SEP]`.
+
+You control how many of BERT-base's `109,483,778` parameters receive updates: **head-only** (`1,538` params, `0.0014%`), **top 2 layers + pooler + head** (`14,767,874` params, `13.5%`), or **full fine-tuning** (`109,483,778` params, `100%`). Head-only training acts as a fast fixed feature extractor, yet leaves accuracy behind when domain phrasing differs from pretraining text.
+
+<PredictFirst
+  question="You attach a randomly initialized classification head onto BERT-base and start full fine-tuning at lr = 5e-4 with zero warmup. Accuracy drops below random guessing in epoch 1. Why?"
+  options={[
+    'BERT-base requires SGD instead of AdamW',
+    'Large early gradients from the random head propagate straight into pretrained layers, wrecking the encoder weights before the head stabilizes',
+    'Cross-entropy cannot optimize a 768-dimensional vector',
+    'The [CLS] token must be masked out during fine-tuning',
+  ]}
+  correctIndex={1}
+  explanation="At step 0, W and b are random noise, so early backward gradients into the top transformer layers are noisy and misdirected. A small peak learning rate (2e-5 to 5e-5) paired with linear warmup over the first ~10% of steps lets the head settle and Adam's second-moment estimates stabilize before taking full steps."
+/>
+
+## Standard Training Recipe, Subword Alignment, and Macro-F1
+
+Follow the proven fine-tuning recipe (`8,000` training examples at batch `32` for `3` epochs = `750` total steps):
+- **Optimizer**: `AdamW` with peak `lr = 2e-5` (range `2e-5` to `5e-5`) and weight decay `0.01`.
+- **Schedule**: linear warmup for the first `10%` (`75` steps), then linear decay to `0` at step `750`.
+- **Epochs**: `2–4` epochs, evaluating every epoch and selecting the checkpoint with best validation **Macro-F1**.
+
+Why Macro-F1 instead of raw accuracy? On imbalanced tickets (`85%` General, `3%` Security fraud), predicting "General" for every row gets `85.0%` accuracy while catching `0%` of security incidents. Macro-F1 averages each class's $F_1 = 2 P_c R_c / (P_c + R_c)$ equally across all $C$ classes, exposing that dummy baseline immediately (`0.230` Macro-F1 vs. `0.860` for a calibrated encoder).
+
+<GoDeeper title="Go deeper: subword NER label alignment and ModernBERT">
+WordPiece or BPE tokenizers split `"unbelievable"` into `["un", "##believ", "##able"]`. For NER BIO tagging, assign the word's label only to the *first* subword token (`B-ADJ`) and set `-100` (`ignore_index` in `torch.nn.CrossEntropyLoss`) on continuation pieces via `encoding.word_ids()`. When documents exceed BERT's 512-token limit or need faster throughput, drop in `answerdotai/ModernBERT-base` (149M params, 8,192-token RoPE context, GeGLU, and FlashAttention).
+</GoDeeper>
+
+## Hugging Face `transformers` Classification Recipe
+
+Notice how `AutoModelForSequenceClassification` and `Trainer` implement the `2e-5` warmup schedule and per-epoch Macro-F1 checkpoint selection cleanly:
+
+```python
+import numpy as np
+from sklearn.metrics import f1_score
+from transformers import AutoModelForSequenceClassification, AutoTokenizer, Trainer, TrainingArguments
+
+model_id = "answerdotai/ModernBERT-base"
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+model = AutoModelForSequenceClassification.from_pretrained(model_id, num_labels=4)
+
+def compute_metrics(eval_pred):
+    preds = np.argmax(eval_pred.predictions, axis=-1)
+    return {"macro_f1": f1_score(eval_pred.label_ids, preds, average="macro")}
+
+args = TrainingArguments(
+    output_dir="ticket-clf",
+    learning_rate=2e-5, warmup_ratio=0.1, weight_decay=0.01,
+    num_train_epochs=3, per_device_train_batch_size=32,
+    eval_strategy="epoch", save_strategy="epoch", load_best_model_at_end=True, metric_for_best_model="macro_f1",
+)
+trainer = Trainer(model=model, args=args, train_dataset=ds["train"], eval_dataset=ds["val"], compute_metrics=compute_metrics)
+```
+
+<NotebookCallout color="green" title="Try continued MLM pretraining when labels are scarce">
+If you have 50,000 unlabeled domain documents (clinical notes, legal filings) and only 400 labeled examples, run 1–2 epochs of masked language modeling (**TAPT**) on the unlabeled domain text before attaching the classification head—giving the encoder domain vocabulary before supervised fine-tuning.
+</NotebookCallout>
+
+## Worked example
+
+Using the exact `bert-base-uncased` parameter numbers and schedule from the 3D lesson + imbalanced ticket matrix:
+
+1. **Parameter breakdown (`H = 768`)**:
+   - Embeddings: `23,837,184`; 1 transformer block: `7,087,872`; pooler: `590,592`; binary head (`2 x 768 + 2`): `1,538`.
+   - Freeze choices: Head-only = `1,538` (`0.0014%`); Top 2 layers + pooler + head = `14,767,874` (`13.5%`); Full fine-tuning = `109,483,778` (`100.0%`).
+2. **Schedule (`8,000` rows, batch `32`, `3` epochs)**: `750` total steps, `75` warmup steps (`10%`) ramping linearly from `0` to `2.0e-5`, then decaying linearly to `0` at step `750`.
+3. **Imbalanced evaluation (`850 / 80 / 40 / 30` across 1,000 tickets)**: majority baseline gets `85.0%` accuracy yet `0.230` Macro-F1 (recall `0%` on 3 classes); fine-tuned encoder hits `95.5%` accuracy and `0.860` Macro-F1.
+
+## Try it yourself
+
+Run the exact `bert-base-uncased` parameter counter, warmup schedule, and imbalanced 4-class Macro-F1 calculation in Python:
+
+<RunnableCode code={`import numpy as np
+
+H = 768
+layer = 4 * (H * H + H) + (H * 3072 + 3072) + (3072 * H + H) + 2 * 2 * H
+emb = 30522 * H + 512 * H + 2 * H + 2 * H
+pool = H * H + H
+total = emb + 12 * layer + pool
+head2 = H * 2 + 2
+
+for name, count in [("Head only", head2), ("Top 2 + pool + head", 2 * layer + pool + head2), ("Full BERT-base", total + head2)]:
+    print(f"{name:20s}: {count:>11,d} params ({count / (total + head2) * 100:.4f}%)")
+
+# Warmup + linear decay over 750 steps (8,000 rows, batch 32, 3 epochs)
+steps_total, warm, peak = 750, 75, 2e-5
+lr_at = lambda s: peak * (s / warm) if s < warm else peak * max(0.0, (steps_total - s) / (steps_total - warm))
+print("LR schedule:", {s: f"{lr_at(s):.2e}" for s in (0, 38, 75, 412, 750)})
+
+# Imbalanced 1,000-ticket benchmark (850 General, 80 Billing, 40 Outage, 30 Security)
+def score_cm(cm):
+    acc = np.trace(cm) / cm.sum()
+    f1s = []
+    for c in range(len(cm)):
+        tp = cm[c, c]; fp = cm[:, c].sum() - tp; fn = cm[c, :].sum() - tp
+        f1s.append(2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else 0.0)
+    return float(acc), float(np.mean(f1s))
+
+majority_cm = np.array([[850,0,0,0],[80,0,0,0],[40,0,0,0],[30,0,0,0]])
+tuned_cm    = np.array([[830,12,5,3],[9,68,2,1],[4,2,33,1],[4,1,1,24]])
+for label, cm in [("Majority baseline", majority_cm), ("Fine-tuned encoder", tuned_cm)]:
+    acc, mf1 = score_cm(cm)
+    print(f"{label:19s}: accuracy={acc*100:.1f}%  macro_f1={mf1:.3f}")
+
+# Try it: change head2 to 4 classes (H * 4 + 4) and check how tiny the 3,076-param head still is (< 0.003%).
+`} />
+
+Implement `macro_f1` and `linear_warmup_decay_lr` yourself and run the tests:
+
+<RunnableCode
+  code={`import numpy as np
+
+def linear_warmup_decay_lr(step, total_steps, warmup_steps, peak_lr):
+    """Linear ramp from 0 to peak_lr over warmup_steps, then linear decay to 0 at total_steps."""
+    # Your implementation here
+    pass
+
+def macro_f1_score(y_true, y_pred, num_classes):
+    """Compute unweighted mean F1 across all num_classes."""
+    # Your implementation here
+    pass
+# Try it: implement both functions and run the checks.
+`}
+  tests={`assert abs(linear_warmup_decay_lr(0, 750, 75, 2e-5) - 0.0) < 1e-10
+assert abs(linear_warmup_decay_lr(75, 750, 75, 2e-5) - 2e-5) < 1e-10
+assert abs(linear_warmup_decay_lr(750, 750, 75, 2e-5) - 0.0) < 1e-10
+yt = np.array([0,0,0,0,0,0,0,0,1,2])
+yp_maj = np.zeros(10, dtype=int)
+assert abs(macro_f1_score(yt, yp_maj, 3) - ((2*8/(2*8+2))/3)) < 1e-6
+assert abs(macro_f1_score(yt, yt, 3) - 1.0) < 1e-6`}
+/>
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Evaluating imbalanced tickets with accuracy | Rare fraud/security classes get buried by the majority | Report per-class precision/recall and **Macro-F1** (or PR-AUC) |
+| Training at `1e-3` without warmup | Random linear head sends noisy initial gradients backward | Use `lr = 2e-5` to `5e-5` with `10%` linear warmup |
+| Supervising every subword in NER equally | Multi-piece words duplicate tag loss weight | Mask continuation tokens with `-100` via `word_ids()` |
+| Truncating long contracts at 512 silently | Default BERT drops everything past token 512 | Use `answerdotai/ModernBERT-base` (`8,192` tokens) or chunk |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Zero labeled examples or weekly changing class definitions | Zero-shot / few-shot prompting of an instruction LLM |
+| Open-ended text generation, summarization, or coding | Decoder-only model ([Pretraining an LLM](/docs/training-fine-tuning/pretraining-llms-from-scratch)) |
+| Open-set similarity search / RAG retrieval | [Fine-tuning Embedding Models](/docs/training-fine-tuning/fine-tuning-embedding-models) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Task heads | Read `[CLS]` for sentences, every token for NER tagging, start/end logits for QA spans |
+| Freeze choices | Head-only trains `1,538` params (`0.0014%`); full BERT updates `109.5M` |
+| Standard recipe | `AdamW` at `2e-5`–`5e-5`, `10%` linear warmup, linear decay, `2–4` epochs |
+| Why warmup matters | Shields pretrained layers while the randomly initialized head stabilizes |
+| Metric discipline | Always check **Macro-F1** when rare classes matter under imbalance |
+| Subword alignment | Mask continuation subwords with `-100` in token-classification labels |
+| Modern encoders | Drop in `ModernBERT` for `8,192`-token context, RoPE, and FlashAttention |
+
+Next: [Pretraining an LLM from Scratch](/docs/training-fine-tuning/pretraining-llms-from-scratch) — scale from bidirectional encoders to causal next-token pretraining over packed corpora and scaling laws.
+
+## Sources
+
+- Devlin, J., et al. (2019). *BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding*. NAACL. [https://arxiv.org/abs/1810.04805](https://arxiv.org/abs/1810.04805)
+- Warner, B., et al. (2024). *Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference* (ModernBERT). arXiv:2412.13663. [https://arxiv.org/abs/2412.13663](https://arxiv.org/abs/2412.13663)
+- Gururangan, S., et al. (2020). *Don't Stop Pretraining: Adapt Language Models to Domains and Tasks*. ACL. [https://arxiv.org/abs/2004.10964](https://arxiv.org/abs/2004.10964)
+- Mosbach, M., et al. (2021). *On the Stability of Fine-tuning BERT: Misconceptions, Explanations, and Strong Baselines*. ICLR. [https://arxiv.org/abs/2006.04884](https://arxiv.org/abs/2006.04884)
+- Hugging Face Transformers Documentation (2025). *Text Classification & Token Classification*. [https://huggingface.co/docs/transformers/tasks/sequence_classification](https://huggingface.co/docs/transformers/tasks/sequence_classification)
