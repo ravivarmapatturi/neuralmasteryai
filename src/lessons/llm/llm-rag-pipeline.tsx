@@ -1,86 +1,154 @@
-import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
-import Tex from '../Tex';
-import { f2, SENTS } from '../three/llm/ChunkingScenes';
-import { PipelineMovie, PromptMovie, runRag, TOPK } from '../three/llm/RagPipelineScenes';
+import RagFlow from '../rag/RagFlow';
+import { RagMap } from '../rag/RagStory';
+import { QUESTION, recursiveSplit, holdsAnswer } from '../rag/ragWorld';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [r0, r1, r2] = [0, 1, 2].map(runRag);
+const chunks = recursiveSplit(200, 20);
+const answerChunk = chunks.findIndex(holdsAnswer) + 1;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'Why retrieval-augmented generation',
+    title: 'The whole pipeline, one question',
     body: (
       <>
-        <p>A language model only knows what was in its training data, frozen at a cutoff, and it will happily invent a plausible leave policy. <b>Retrieval-augmented generation (RAG)</b> (Lewis et al. 2020) fixes that at answer time: find the relevant passages in your own documents and put them in the prompt, so the model answers from evidence it can cite.</p>
-        <ul className="lsn-defs">
-          <li style={def('#1d4ed8')}><b>Offline (indexing)</b>Ingest documents, chunk them, embed every chunk, store vectors plus text in an index. Done once, refreshed when documents change.</li>
-          <li style={def('#be185d')}><b>Online (per question)</b>Embed the question, retrieve the top-k chunks, assemble the prompt, generate.</li>
+        <p>This lesson runs one complete RAG system end to end and opens every box. It is the same leave policy and the same question as the rest of the module: <b>"{QUESTION}"</b></p>
+        <p>The pipeline has two phases, and each step of this lesson moves one stage along the rail at the top of the picture.</p>
+        <ul>
+          <li><b>Indexing</b> (blue) runs ahead of time: load the documents, chunk them, embed the chunks, store them in an index.</li>
+          <li><b>Querying</b> (green) runs on every question: embed the question, search the top-k chunks, build the prompt, generate the answer.</li>
         </ul>
-        <p>No retraining: updating knowledge means re-indexing a document.</p>
       </>
     ),
-    stage: <PipelineMovie />,
-    takeaway: 'RAG = look up evidence first, then answer from it.',
+    stage: <div className="rag-stage"><RagMap /></div>,
+    inMovie: false,
+    takeaway: 'Indexing prepares the knowledge once; querying uses it on every question.',
   },
   {
-    title: 'Indexing: ingest, chunk, embed, store',
+    title: '1 · Load the documents',
     body: (
       <>
-        <p>Our pipeline uses the leave policy from the chunking lesson. Its sentences are short, so each of the 10 sentences is one chunk with an id (S1 to S10). Each chunk is embedded with the toy 8-concept model and stored next to its text and id.</p>
-        <p>In production the same steps use a document parser (PDF, HTML), a chunker with metadata (source, section, date), an embedding model, and a vector database from the indexing lesson.</p>
+        <p>Indexing starts with a <b>loader</b>, which reads each source into plain text and keeps metadata: the file name, the section, the date, and who may see it. Real systems ingest PDFs, web pages, Markdown, Confluence or SharePoint pages and database exports, each with its own parser.</p>
+        <p>Our corpus is one Markdown file. Loading is boring when it works and painful when it does not. Scanned PDFs need OCR, tables need a layout parser, and missing metadata cannot be added later, so it is worth getting right here.</p>
       </>
     ),
-    stage: <PipelineMovie />,
-    takeaway: 'Index = chunk text + id + metadata + vector.',
+    stage: <RagFlow stage="docs" />,
+    inMovie: false,
+    takeaway: 'Load text plus metadata (source, section, permissions); everything later depends on it.',
   },
   {
-    title: 'Retrieval at question time',
+    title: '2 · Chunk',
     body: (
       <>
-        <p>{`The question is embedded with the same model (the purple bars are its real 8 numbers) and compared with every stored vector. We keep the top ${TOPK}.`}</p>
-        <p>{`"${r0.Q.q}" retrieves ${r0.top.map((i) => SENTS[i].id).join(' and ')} (cos ${f2(r0.s[r0.top[0]])} and ${f2(r0.s[r0.top[1]])}). The holiday question retrieves ${r1.top.map((i) => SENTS[i].id).join(' and ')}. Both have the answer chunk at rank 1.`}</p>
-        <Tex block>{String.raw`\text{context} = \operatorname{top-}k_{\,c \in \text{index}} \cos\big(E(q), E(c)\big)`}</Tex>
+        <p>{`The text is cut into chunks, the units we embed and retrieve. Here we use recursive character splitting (chunk_size 200, chunk_overlap 20), which cuts at paragraph and sentence boundaries. The policy becomes ${chunks.length} chunks, and the answer sentence sits whole in chunk ${answerChunk}.`}</p>
+        <p>Every chunk keeps a pointer back to its document and section, so the answer can cite it later.</p>
       </>
     ),
-    stage: <PipelineMovie />,
-    takeaway: 'Same embedding model for question and chunks; keep the top k.',
+    stage: <RagFlow stage="chunk" />,
+    inMovie: false,
+    takeaway: 'Chunks are the searchable units; good boundaries keep each fact whole.',
   },
   {
-    title: 'Augment the prompt, generate with citations',
+    title: '3 · Embed every chunk',
     body: (
       <>
-        <p>{`The retrieved chunks are pasted into a prompt template with their ids, under an instruction to answer only from them and cite. The whole prompt here is about ${r0.promptWords} words. The stage shows it line by line.`}</p>
-        <p>Our generator is deliberately simple: it quotes the best chunk and cites its id, which is exactly the information a real model would have. Citations let a reader (or an automatic check) verify every claim against its source, and "if it is not there, say so" gives the model permission to refuse instead of guessing.</p>
+        <p>An <b>embedding model</b> turns each chunk into a vector, a list of numbers that captures its meaning. Texts about the same thing get vectors that point the same way.</p>
+        <p>Real embedding models (OpenAI text-embedding-3, BGE, E5, Cohere embed) output 384 to 3,072 unlabelled numbers. To make this visible, our toy model outputs 8 numbers on named axes, such as <i>request</i>, <i>approval</i> and <i>timing</i>. Darker cells mean a stronger link to that concept.</p>
       </>
     ),
-    stage: <PromptMovie />,
-    takeaway: 'Context with ids + "answer only from context" + citations = a checkable answer.',
+    stage: <RagFlow stage="embed" />,
+    inMovie: false,
+    takeaway: 'Embedding: text in, meaning vector out. Similar meaning, similar direction.',
   },
   {
-    title: 'The failure case: wrong chunk, wrong answer',
+    title: '4 · Store in a vector index',
     body: (
       <>
-        <p>{`Pick "${r2.Q.q}". Retrieval returns ${r2.top.map((i) => SENTS[i].id).join(' and ')}; the answer chunk ${SENTS[r2.Q.gold].id} ("${SENTS[r2.Q.gold].t}") is rank ${r2.goldRank}, just outside the top ${TOPK}. The model, faithfully following the context, answers "${SENTS[r2.top[0]].t}" and implies "no". The citation is real, the answer is wrong.`}</p>
-        <p>This is the most common RAG failure: the generator is grounded, but in the wrong evidence. Fixes live upstream: bigger k with a re-ranker (previous lesson), better chunks, and query rewriting (next lesson). That is why RAG evaluation scores retrieval and generation separately.</p>
+        <p>Each vector is stored with its chunk text and metadata in a <b>vector database</b> or index. Indexing is now done, and it only reruns when documents change.</p>
+        <p>With a handful of rows we can compare a question with every vector exactly. At millions of rows that is too slow, so the index uses an approximate structure such as HNSW (a layered graph) or IVF (clusters). These find nearly the same neighbours in milliseconds.</p>
       </>
     ),
-    stage: <PromptMovie />,
-    takeaway: 'Most RAG errors are retrieval errors that look like confident answers.',
+    stage: <RagFlow stage="index" />,
+    inMovie: false,
+    takeaway: 'The index holds vector + text + metadata per chunk; approximate indexes keep search fast at scale.',
+  },
+  {
+    title: '5 · Embed the question',
+    body: (
+      <>
+        <p>Now a user asks the question. The querying phase starts by embedding the question with the <b>same embedding model</b> used for the chunks. Two models would produce numbers that mean different things, and comparing them would be meaningless.</p>
+        <p>Our question's vector loads mostly on <i>approval</i>, <i>timing</i> and <i>request</i>, the same concepts as the chunk that holds the answer.</p>
+      </>
+    ),
+    stage: <RagFlow stage="query" />,
+    inMovie: false,
+    takeaway: 'Embed the question with the same model as the chunks, so the vectors are comparable.',
+  },
+  {
+    title: '6 · Search: score every chunk, keep the top k',
+    body: (
+      <>
+        <p>The index compares the question vector with the chunk vectors using <b>cosine similarity</b>: 1 means the same direction (same meaning) and 0 means unrelated. The chunks are ranked by score and the top <code>k</code> are kept.</p>
+        <p>{`Chunk ${answerChunk}, which holds the answer, should rank first. Drag top_k: more chunks give a better chance of including the answer (recall), but also more text for the model to read and pay for. Production systems often retrieve 20–50 and then re-rank to 3–5 with a cross-encoder, as the Retrieval & Re-ranking lesson shows.`}</p>
+      </>
+    ),
+    stage: <RagFlow stage="search" interactiveK />,
+    inMovie: false,
+    takeaway: 'Rank chunks by cosine similarity and keep the top k: k trades recall against prompt length.',
+  },
+  {
+    title: '7 · Build the augmented prompt',
+    body: (
+      <>
+        <p>This is the "augmented" in RAG. The prompt is assembled from three parts:</p>
+        <ul>
+          <li>an <b>instruction</b>: answer only from the context, cite the number, and say "I don't know" if the context does not contain the answer;</li>
+          <li>the <b>retrieved chunks</b>, numbered and labelled with their source;</li>
+          <li>the <b>question</b>.</li>
+        </ul>
+        <p>That is the exact text on the right. The instruction matters as much as retrieval: without "only from the context", the model may mix in its own guesses.</p>
+      </>
+    ),
+    stage: <RagFlow stage="prompt" />,
+    inMovie: false,
+    takeaway: 'Prompt = grounding instruction + numbered retrieved chunks + the question.',
+  },
+  {
+    title: '8 · Generate a grounded, cited answer',
+    body: (
+      <>
+        <p>The LLM reads the prompt and writes the answer from the context, citing the chunk it used. The citation is what makes RAG trustworthy: a person (or an automatic check) can open context {`[${1}]`} and confirm the claim.</p>
+        <p>The model is the same as in the closed-book exam. Only its input changed, and that turned a confident guess into a grounded answer.</p>
+      </>
+    ),
+    stage: <RagFlow stage="answer" />,
+    inMovie: false,
+    takeaway: 'Same model, better input: the answer is grounded in retrieved text and cites it.',
+  },
+  {
+    title: 'When a stage fails, everything after it fails',
+    body: (
+      <>
+        <p>Now the same pipeline with one change: <b>fixed 100-character chunks</b> and <b>top_k = 1</b>. The answer sentence is cut across two chunks, so neither one holds it, and the single chunk retrieved does not contain the full answer.</p>
+        <p>The LLM can only be as good as its context. Instructed correctly, it says it does not know, which is the right behaviour. A careless prompt would let it guess. Most bad RAG answers are retrieval or chunking failures, not model failures, which is why evaluation measures retrieval and generation separately.</p>
+      </>
+    ),
+    stage: <RagFlow stage="answer" chunker="character-100" k={1} />,
+    inMovie: false,
+    takeaway: 'Debug RAG stage by stage: a chunking or retrieval failure cannot be fixed by the LLM.',
   },
   {
     title: 'Interview check',
     body: (
       <>
-        <dl className="lsn-qa"><dt>Walk through a RAG pipeline.</dt><dd>Offline: parse, chunk, embed, index. Online: embed query, retrieve top-k (often hybrid + re-rank), build prompt with chunk ids, generate with citations, optionally verify.</dd></dl>
-        <dl className="lsn-qa"><dt>RAG or fine-tuning for company knowledge?</dt><dd>RAG for facts that change or must be cited; fine-tuning for style, format or skills. They combine well.</dd></dl>
-        <dl className="lsn-qa"><dt>Why must the query use the same embedding model as the index?</dt><dd>Different models produce different vector spaces; cosines between them are meaningless. Changing models means re-embedding the corpus.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you reduce hallucination in RAG?</dt><dd>Instruct "answer only from context, else say you don't know", require citations, check claims against chunks (faithfulness), and improve retrieval recall.</dd></dl>
-        <dl className="lsn-qa"><dt>{`What went wrong in the vacation question?`}</dt><dd>{`Retrieval ranked the gold chunk ${r2.goldRank}, outside top-${TOPK}; the generator was faithful to the wrong context. Raising k, re-ranking or rewriting the query fixes it.`}</dd></dl>
+        <dl className="lsn-qa"><dt>Walk me through a RAG pipeline.</dt><dd>Indexing: load documents with metadata, chunk them, embed each chunk, store vectors with text and metadata in a vector index. Querying: embed the question with the same model, retrieve the top-k chunks by similarity (optionally re-rank), build a prompt with a grounding instruction and numbered chunks, and generate an answer with citations.</dd></dl>
+        <dl className="lsn-qa"><dt>Why must the question use the same embedding model?</dt><dd>Vectors from different models live in different spaces; similarity between them is meaningless.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you choose k?</dt><dd>Larger k raises recall but lengthens and dilutes the prompt. Retrieve generously (20–50), re-rank, and pass 3–5, tuned on a labelled question set.</dd></dl>
+        <dl className="lsn-qa"><dt>An answer is wrong. Where do you look first?</dt><dd>Check whether the right chunk was retrieved. If not, it's a chunking, embedding or retrieval problem. If it was retrieved but the answer is still wrong, look at the prompt and the generation (faithfulness).</dd></dl>
       </>
     ),
-    stage: <PromptMovie />,
-    takeaway: 'Index offline, retrieve online, ground and cite, debug retrieval first.',
+    stage: <RagFlow stage="search" />,
+    inMovie: false,
+    takeaway: 'Name every stage, why the same embedding model, how to pick k, and how to debug.',
   },
 ];
 

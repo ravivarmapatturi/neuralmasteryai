@@ -110,8 +110,10 @@ export const LLM_CURRICULUM: CurriculumModule[] = [
     id: 'llm-rag', number: '06', title: 'Retrieval-Augmented Generation',
     summary: 'Chunking, vector indexes, retrieval, re-ranking and evaluating RAG.',
     lessons: [
-      { slug: 'llm-chunking', title: 'Chunking Documents', summary: 'Split documents so each chunk holds one answerable idea.', minutes: 9,
-        world: 'one 3-section policy document', see: 'fixed-size vs overlap vs sentence/semantic splitting, a question that fails because its answer is cut in half' },
+      { slug: 'llm-what-is-rag', title: 'What Is RAG?', summary: 'An open-book exam for language models: retrieve the facts, add them to the prompt, generate a grounded answer.', minutes: 7,
+        world: 'one company leave policy and one question', see: 'closed-book guess vs open-book grounded answer, what R, A and G each do, knowledge sources, RAG vs fine-tuning, the indexing and querying halves' },
+      { slug: 'llm-chunking', title: 'Chunking Documents', summary: 'Every mainstream chunking strategy on one document, with chunk size and overlap you can change.', minutes: 14,
+        world: 'one 3-section policy document', see: 'fixed-size, overlap, recursive, token, sentence, structure/layout, semantic and parent-child chunking; live chunk_size and chunk_overlap; strategy comparison' },
       { slug: 'llm-vector-index', title: 'Vector Databases and Indexing', summary: 'Flat search, IVF clusters, HNSW graphs and product quantization.', minutes: 14,
         world: '200 2D/3D points + one query', see: 'brute force comparisons counter, IVF: k-means cells and probing nprobe cells, HNSW: layered graph and greedy descent, PQ codebooks, recall vs speed' },
       { slug: 'llm-retrieval-reranking', title: 'Retrieval and Re-Ranking', summary: 'Fast first-stage retrieval, hybrid BM25 + vectors, then a cross-encoder re-ranks.', minutes: 11,
