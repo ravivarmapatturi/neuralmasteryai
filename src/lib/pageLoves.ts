@@ -90,7 +90,7 @@ export function useTotalLoves() {
     fb().then(({ db, fs }) => {
       if (dead) return;
       off = fs.onSnapshot(fs.collection(db, 'pageLoves'),
-        (snap) => setTotal(snap.docs.reduce((s, d) => s + ((d.data().count as number) ?? 0), 0)),
+        (snap) => setTotal(snap.docs.filter((d) => !d.id.startsWith('asked__')).reduce((s, d) => s + ((d.data().count as number) ?? 0), 0)),
         () => setTotal(null));
     }).catch(() => {});
     return () => { dead = true; off?.(); };

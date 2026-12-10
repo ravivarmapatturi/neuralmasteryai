@@ -31,6 +31,8 @@ import { useInterviewAttempts } from '../../contexts/InterviewAttemptsContext';
 import { compareAttempts, type InterviewAttempt } from '../../lib/interviewAttempts';
 import { useGamification } from '../../contexts/GamificationContext';
 import { INTERVIEW_COMPLETED_POINTS, INTERVIEW_RATING_POINTS, hasAward } from '../../lib/gamification';
+import { guestId, setLove, usePageLove } from '../../lib/pageLoves';
+import { askedCountFor, askedRoute, useAskedCounts } from '../../lib/askedStars';
 import './interviewRoom.css';
 import './simpleInterview.css';
 
@@ -87,6 +89,30 @@ const topics = (practice.topics as {
 });
 const baseGraphTopics = topics.map((t) => ({ id: t.id, title: t.title, group: t.group, count: t.questions.length }));
 const totalQuestions = baseGraphTopics.reduce((sum, t) => sum + t.count, 0);
+/** Starter list for "Most asked" before votes arrive: the first (most basic, most common) question of each topic. */
+const MOST_ASKED_SEED = topics.map((t) => t.questions[0]?.id).filter(Boolean) as string[];
+const MOST_ASKED = 'most-asked';
+
+/** "Asked in an interview?" star: one vote per visitor, shared live count. */
+function AskedStar({ id, compact = false }: { id: string; compact?: boolean }) {
+  const { count, loved, setLoved } = usePageLove(askedRoute(id));
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    if (busy) return;
+    setBusy(true);
+    const next = !loved;
+    setLoved(next);
+    try { await setLove(askedRoute(id), await guestId(), next); } catch { setLoved(!next); } finally { setBusy(false); }
+  };
+  return (
+    <button type="button" className={`si-asked-star${loved ? ' on' : ''}${compact ? ' compact' : ''}`} aria-pressed={loved}
+      title="Were you asked this in a real interview? Tap the star. Questions with the most stars rise to the top of Most asked."
+      onClick={toggle}>
+      <span aria-hidden="true">{loved ? '★' : '☆'}</span>{compact ? '' : ' Asked in an interview?'} <b>{count ?? 0}</b>
+    </button>
+  );
+}
+
 const firstTopic = Math.max(0, topics.findIndex((t) => t.id === 'rag'));
 
 function locate(id: string | null) {
@@ -233,7 +259,7 @@ export default function SimpleInterviewPage() {
 
   const [topicFilter, setTopicFilter] = useState(() => {
     const pTopic = params.get('topic');
-    if (pTopic === 'all') return 'all';
+    if (pTopic === 'all' || pTopic === MOST_ASKED) return pTopic;
     if (pTopic && topics.some((t) => t.id === pTopic)) return pTopic;
     if (sharedTopic >= 0) return topics[sharedTopic].id;
     if (directQuestion) return topics[directQuestion.topic].id;
@@ -403,9 +429,14 @@ export default function SimpleInterviewPage() {
 
 
 
+  const askedCounts = useAskedCounts();
+  const allLike = topicFilter === 'all' || topicFilter === MOST_ASKED;
   const filteredList = useMemo(() => {
-    return allCatalogQuestions.filter(({ q, topicId, topicTitle }) => {
-      if (topicFilter !== 'all' && topicId !== topicFilter) return false;
+    const mostAsked = topicFilter === MOST_ASKED;
+    const seedRank = new Map(MOST_ASKED_SEED.map((id, i) => [id, i]));
+    const list = allCatalogQuestions.filter(({ q, topicId, topicTitle }) => {
+      if (mostAsked) { if (!seedRank.has(q.id) && askedCountFor(askedCounts, q.id) === 0) return false; }
+      else if (topicFilter !== 'all' && topicId !== topicFilter) return false;
       if (level && q.level !== level) return false;
       if (round && !(q.rounds ?? []).includes(round)) return false;
       if (role && !(q.roles ?? []).includes(role)) return false;
@@ -424,7 +455,10 @@ export default function SimpleInterviewPage() {
       }
       return true;
     });
-  }, [allCatalogQuestions, topicFilter, level, round, role, status, searchQuery, bookmarks, isDone]);
+    if (!mostAsked) return list;
+    // Most stars first; ties keep the starter order.
+    return list.sort((a, b) => askedCountFor(askedCounts, b.q.id) - askedCountFor(askedCounts, a.q.id) || (seedRank.get(a.q.id) ?? 1e9) - (seedRank.get(b.q.id) ?? 1e9));
+  }, [allCatalogQuestions, topicFilter, level, round, role, status, searchQuery, bookmarks, isDone, askedCounts]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { playing: focusPlaying, pause: pauseFocusMusic, play: playFocusMusic } = useFocusMusic();
@@ -455,7 +489,7 @@ export default function SimpleInterviewPage() {
     if (step !== 'topics' && question) {
       return `${question.title} | AI Engineering Interview`;
     }
-    if (topicFilter !== 'all' && topic) {
+    if (!allLike && topic) {
       return `${topic.title} Interview Questions | Neural Mastery`;
     }
     return 'AI Engineering Interview Practice | Neural Mastery';
@@ -465,7 +499,7 @@ export default function SimpleInterviewPage() {
     if (step !== 'topics' && question) {
       return `Practice this ${topic?.title || 'AI engineering'} interview question: "${question.title}". Answer out loud or in writing with on-device evaluation.`;
     }
-    if (topicFilter !== 'all' && topic) {
+    if (!allLike && topic) {
       return `${topic.title}: ${topic.about || `Practice ${topic.title} AI engineering interview questions.`}`;
     }
     return 'Practice 900+ AI engineering, deep learning, and system design interview questions with live feedback and worked model answers.';
@@ -1013,10 +1047,13 @@ export default function SimpleInterviewPage() {
             <p className="si-lede">
               <strong>{completedTotal}</strong> of <strong>{totalQuestions}</strong> questions completed across {graphTopics.length} topics.
             </p>
+            <button type="button" className={`si-most-asked-btn${topicFilter === MOST_ASKED ? ' on' : ''}`} onClick={() => { setTopicFilter(MOST_ASKED); updateUrlFilters({ topic: MOST_ASKED }); }}>
+              ★ Most asked questions <span>ranked by people who faced them</span>
+            </button>
             <div className="si-map">
               <InterviewGraph
                 topics={graphTopics}
-                activeId={topicFilter === 'all' ? '' : topic.id}
+                activeId={allLike ? '' : topic.id}
                 onActivate={(id) => {
                   setTopicFilter(id);
                   const idx = topics.findIndex((t) => t.id === id);
@@ -1026,10 +1063,10 @@ export default function SimpleInterviewPage() {
               />
               <aside className="si-panel" aria-live="polite">
                 <div className="si-panel-head">
-                <h2 className="si-ph-title">{topicFilter === 'all' ? 'All topics' : topic.title}</h2>
-                <p className="si-ph-about">{topicFilter === 'all' ? `Practise across all ${totalQuestions} AI engineering interview questions.` : topic.about}</p>
+                <h2 className="si-ph-title">{topicFilter === MOST_ASKED ? '★ Most asked' : allLike ? 'All topics' : topic.title}</h2>
+                <p className="si-ph-about">{topicFilter === MOST_ASKED ? 'Questions people say they were really asked. Tap ★ on any question you faced; the most-starred rise to the top.' : allLike ? `Practise across all ${totalQuestions} AI engineering interview questions.` : topic.about}</p>
                 {(() => {
-                  const pool = topicFilter === 'all' ? filteredList.map(({ q }) => q) : topic.questions;
+                  const pool = allLike ? filteredList.map(({ q }) => q) : topic.questions;
                   const done = pool.filter((q) => isDone(q.id)).length;
                   const pct = pool.length ? Math.round((done / pool.length) * 100) : 0;
                   return (
@@ -1060,11 +1097,11 @@ export default function SimpleInterviewPage() {
                       ? (resuming ? 'Resume where you left off' : 'Start the linked question')
                       : filteredList.some(({ q }) => isDone(q.id))
                         ? 'Next unsolved question'
-                        : topicFilter === 'all'
+                        : allLike
                           ? 'Start practicing'
                           : 'Start this topic'}
                   </button>
-                  {topicFilter !== 'all' && topic.questions.every((q) => isDone(q.id)) && (
+                  {!allLike && topic.questions.every((q) => isDone(q.id)) && (
                     <button type="button" onClick={shareTopic}>
                       Share this topic
                     </button>
@@ -1127,6 +1164,7 @@ export default function SimpleInterviewPage() {
                   }}
                 >
                   <option value="all">All topics ({totalQuestions})</option>
+                  <option value={MOST_ASKED}>★ Most asked</option>
                   {topics.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.title} ({t.questions.length})
@@ -1215,8 +1253,9 @@ export default function SimpleInterviewPage() {
                       >
                         {isDone(item.q.id) && <span className="si-tick">Completed</span>}
                         {item.q.problemId && <span className="si-coding-pill">Python</span>}
-                        {topicFilter === 'all' && <span className="si-topic-tag">{item.topicTitle}</span>}
+                        {allLike && <span className="si-topic-tag">{item.topicTitle}</span>}
                         <span className="si-q-text">{item.q.title}</span>
+                        {askedCountFor(askedCounts, item.q.id) > 0 && <span className="si-asked-count" title="People who were asked this">★ {askedCountFor(askedCounts, item.q.id)}</span>}
                         {item.q.level && <span className={`si-q-level si-level-${item.q.level}`}>{LEVELS[item.q.level] ?? item.q.level}</span>}
                       </button>
                       <button
@@ -1263,6 +1302,7 @@ export default function SimpleInterviewPage() {
                 </span>
               </div>
               <div className="si-slim-right">
+                <AskedStar key={question.id} id={question.id} />
                 <button
                   type="button"
                   className={`si-header-icon-btn${bookmarks.has(question.id) ? ' is-bookmarked' : ''}`}

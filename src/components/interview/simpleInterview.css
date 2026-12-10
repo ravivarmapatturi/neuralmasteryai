@@ -2511,3 +2511,14 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .simple-interview .si-mode button { border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; }
 .simple-interview .si-mode button[aria-pressed="true"] { background: var(--accent, #4338ca) !important; color: #fff !important; }
 .simple-interview .si-read-nav .si-read-next:not(:disabled) { background: var(--accent, #4338ca) !important; border-color: var(--accent, #4338ca) !important; color: #fff !important; }
+
+/* "Asked in an interview?" star votes and the Most asked list */
+.simple-interview .si-asked-star { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .7rem; border: 1.5px solid var(--nm-border, #ccc); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.simple-interview .si-asked-star span { color: #d99a00; font-size: 1.05rem; line-height: 1; }
+.simple-interview .si-asked-star.on { border-color: #d99a00; background: rgba(217, 154, 0, .12); }
+.simple-interview .si-asked-star b { font-weight: 600; }
+.simple-interview .si-asked-count { margin-left: .4rem; color: #b07d00; font-size: .8rem; white-space: nowrap; }
+@media (max-width: 560px) { .simple-interview .si-asked-star { padding: .25rem .5rem; font-size: .78rem; } }
+.simple-interview .si-most-asked-btn { display: inline-flex; gap: .5rem; align-items: baseline; margin: 0 0 1rem; padding: .5rem 1rem; border: 1.5px solid #d99a00; border-radius: 10px; background: rgba(217, 154, 0, .08); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.simple-interview .si-most-asked-btn span { font-weight: 400; font-size: .85rem; opacity: .75; }
+.simple-interview .si-most-asked-btn.on { background: rgba(217, 154, 0, .2); }
