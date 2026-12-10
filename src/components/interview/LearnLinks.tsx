@@ -32,7 +32,10 @@ export function learnLinksFor(questionId: string, topicQuestionIds: string[]): L
     const c = counts.get(link.path) ?? { link, n: 0 };
     counts.set(link.path, { link, n: c.n + 1 });
   }
-  return [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 3).map(c => c.link);
+  const fromTopic = [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 3).map(c => c.link);
+  // Questions added from outside lists (ext:<topic>:…) fall back to their topic's own pages.
+  const extTopic = /^ext:([^:]+):/.exec(questionId)?.[1];
+  return fromTopic.length || !extTopic ? fromTopic : TOPIC_PAGES[extTopic] ?? [];
 }
 
 export function LearnLinks({ questionId, topicQuestionIds }: { questionId: string; topicQuestionIds: string[] }) {
