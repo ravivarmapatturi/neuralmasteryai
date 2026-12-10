@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
+import RagFlow from '../rag/RagFlow';
+import { DbTable, FilterDemo, MetricPlayground } from '../rag/VectorBasics';
 import { BENCH, f2, FlatMovie, hnsw, PqMovie, HnswMovie, ivf, IvfMovie, N, NLIST, PQ_BENCH, QUERY, rec, TOP_IDS, TradeMovie } from '../three/llm/VectorIndexScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -11,6 +13,38 @@ const h10 = hnsw(QUERY, 10);
 const D = 768, FULL = D * 4, M = 96;
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'What a vector database does',
+    body: (
+      <>
+        <p><b>Where we are in RAG:</b> our leave policy has been chunked, and every chunk has been turned into an embedding vector. Now those vectors need a home that can answer one question fast: <i>which stored vectors are closest to this query vector?</i></p>
+        <p>A <b>vector database</b> stores, for every chunk, three things: the <b>vector</b>, the original <b>text</b> (what goes into the prompt) and <b>metadata</b> (source file, section, date, who may see it). On top sits an <b>index</b>, a data structure that finds nearest neighbours without checking every row.</p>
+        <p>The picture is stage 4 of the pipeline: our 4 policy chunks as index rows. This lesson explains how "closest" is measured, how indexes make search fast at millions of rows, how metadata filters work, and how to pick a database.</p>
+      </>
+    ),
+    stage: <RagFlow stage="index" />,
+    inMovie: false,
+    takeaway: 'A vector database = vector + text + metadata per chunk, plus an index that finds nearest vectors fast.',
+  },
+  {
+    title: 'Measuring "close": cosine, dot product, L2',
+    body: (
+      <>
+        <p>To find the closest vectors we need a number for "how close". Three are used everywhere:</p>
+        <ul>
+          <li><b>Cosine similarity</b> looks only at the angle between two vectors (1 = same direction, 0 = unrelated).</li>
+          <li><b>Dot product</b> multiplies angle by length, so longer vectors score higher.</li>
+          <li><b>Euclidean (L2) distance</b> is the straight-line gap between the two tips, where lower is closer.</li>
+        </ul>
+        <Tex block>{String.raw`\cos(a,b)=\frac{a\cdot b}{\lVert a\rVert\,\lVert b\rVert}`}</Tex>
+        <Tex block>{String.raw`\lVert a-b\rVert^2 = \lVert a\rVert^2+\lVert b\rVert^2-2\,a\cdot b`}</Tex>
+        <p>For normalized vectors (length 1), all three give the same ranking, which is why most RAG systems normalize and use the cheap dot product. Always use the metric your embedding model was trained with.</p>
+      </>
+    ),
+    stage: <MetricPlayground />,
+    inMovie: false,
+    takeaway: 'Cosine = angle, dot = angle × length, L2 = distance; for normalized vectors they agree.',
+  },
   {
     title: 'Nearest-neighbour search, the exact way',
     body: (
@@ -74,6 +108,34 @@ const STEPS: LessonStep[] = [
     ),
     stage: <TradeMovie />,
     takeaway: 'Pick an index by its recall-vs-latency curve on your own data.',
+  },
+  {
+    title: 'Metadata filters: pre-filter vs post-filter',
+    body: (
+      <>
+        <p>Real queries come with conditions: only documents this user may see, only this product, only the last 90 days. These conditions are applied to the <b>metadata</b> stored next to each vector, and there are two ways to apply them.</p>
+        <ul>
+          <li><b>Post-filtering</b> searches the top-k first and drops the rows that fail the filter. It is simple, but it can return fewer than k results, or none.</li>
+          <li><b>Pre-filtering</b> (filtered search) restricts the search to allowed rows from the start, so you always get the best k allowed chunks. Modern engines such as Qdrant, pgvector with a WHERE clause, and Weaviate filter during the index traversal.</li>
+        </ul>
+        <p>For permissions, filtering is a security control, not a nicety. Retrieving a chunk the user may not see leaks it into the answer.</p>
+      </>
+    ),
+    stage: <FilterDemo />,
+    inMovie: false,
+    takeaway: 'Filter during search (pre-filter) so you get k allowed results; post-filtering can return too few.',
+  },
+  {
+    title: 'Choosing a vector database',
+    body: (
+      <>
+        <p>All the options store vectors with text and metadata and run approximate nearest-neighbour search, usually HNSW. What differs is <b>operations</b> (a managed service or one you run yourself), <b>filtering and hybrid search</b>, and <b>scale</b>.</p>
+        <p>A sound default: if you already run PostgreSQL, start with pgvector. Move to a dedicated engine when you need heavy filtering at scale, built-in hybrid search, or billions of vectors.</p>
+      </>
+    ),
+    stage: <DbTable />,
+    inMovie: false,
+    takeaway: 'Pick by what you already operate, how you filter, and your scale, not by benchmarks alone.',
   },
   {
     title: 'Interview check',
