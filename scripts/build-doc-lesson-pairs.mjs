@@ -59,6 +59,17 @@ for (const [slug, route] of Object.entries(LLM)) {
 // LLM lessons lead on their pages (they are the newest, most detailed 3D lessons)
 for (const r of Object.keys(pairs)) pairs[r].sort((a, b) => (b.startsWith('llm-') ? 1 : 0) - (a.startsWith('llm-') ? 1 : 0));
 // hand-checked pairs win
+// Visual Lab tools: show the closest 3D lesson above the interactive tool.
+const VISUAL_LAB = {
+  '/docs/visual-lab/gradient-descent-explorer': ['lc-optimizers'], '/docs/visual-lab/linear-regression-studio': ['lc-linear-regression'],
+  '/docs/visual-lab/ridge-regression-studio': ['lc-ridge-regression'], '/docs/visual-lab/lasso-regression-studio': ['lc-lasso-regression'],
+  '/docs/visual-lab/logistic-regression-studio': ['lc-logistic-regression'], '/docs/visual-lab/decision-boundary-playground': ['lc-k-nearest-neighbors', 'lc-support-vector-machines'],
+  '/docs/visual-lab/neural-network-playground': ['lc-activation-functions'], '/docs/visual-lab/algorithm-selector': ['lc-supervised-learning'],
+  '/docs/visual-lab/attention-step-through': ['llm-self-attention'], '/docs/visual-lab/embedding-space-explorer': ['llm-embedding-space'],
+  '/docs/visual-lab/inference-flow-visualizer': ['llm-inference-prefill-decode', 'llm-decoding'], '/docs/visual-lab/rag-pipeline-simulator': ['llm-rag-pipeline'],
+  '/docs/visual-lab/agent-execution-graph': ['llm-agent-loop', 'llm-agent-evaluation'],
+};
+for (const [r, sl] of Object.entries(VISUAL_LAB)) pairs[r] = [...sl, ...(pairs[r] || []).filter((x) => !sl.includes(x))];
 const MANUAL = { '/docs/deep-learning/attention-transformers': ['llm-self-attention', 'llm-multi-head-attention', 'llm-transformer-block'] };
 for (const [r, s] of Object.entries(MANUAL)) pairs[r] = [...s, ...(pairs[r] || []).filter((x) => !s.includes(x))];
 
