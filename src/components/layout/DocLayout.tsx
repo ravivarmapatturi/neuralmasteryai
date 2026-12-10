@@ -4,7 +4,7 @@ import ErrorBoundary from '../ErrorBoundary';
 import Navbar from './Navbar';
 import Sidebar from './Sidebar';
 import TableOfContents from './TableOfContents';
-import DocLesson3D from './DocLesson3D';
+import DocLesson3D, { showsDocLesson } from './DocLesson3D';
 import MobileNavDrawer from './MobileNavDrawer';
 import PrevNext from './PrevNext';
 import MarkUnderstoodButton from './MarkUnderstoodButton';
@@ -131,7 +131,7 @@ export default function DocLayout() {
             <span>Neural Mastery</span>
             <span aria-hidden="true">·</span>
             <span>{formatDiaryDate(page.lastUpdated)}</span>
-            <span style={{ marginLeft: 'auto', userSelect: 'auto' }}><LoveButton route={page.route} /></span>
+            {!showsDocLesson(page.route) && <span style={{ marginLeft: 'auto', userSelect: 'auto' }}><LoveButton route={page.route} /></span>}
           </header>
           <article className="prose">
             {page.route.endsWith('/roadmap') && <RoadmapProgressBanner section={page.section} />}

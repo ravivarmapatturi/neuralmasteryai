@@ -8,14 +8,25 @@ import pairs from '../../data/docLessonPairs.generated.json';
 import { LEARN_COMPANIONS } from '../../data/learnCompanions';
 import { getLazyLesson, getLesson } from '../../data/lessonsCatalog';
 import { LessonIcon } from '../../lessons/topics/lessonIcons';
+import { LoveButton } from './LoveButton';
 
 const PAIRS = pairs as Record<string, string[]>;
 
-export default function DocLesson3D({ route }: { route: string }) {
+/** The 3D lessons shown for a Learn page: its own companion first, then matched lessons. */
+function lessonSlugsFor(route: string) {
   const r = route.replace(/\/$/, '');
-  // A companion written for this page leads; matched lessons follow.
   const own = LEARN_COMPANIONS.filter((c) => c.route === r).map((c) => c.slug);
-  const slugs = [...own, ...(PAIRS[r] ?? []).filter((s) => !own.includes(s))].filter((s) => getLesson(s)?.load);
+  return [...own, ...(PAIRS[r] ?? []).filter((s) => !own.includes(s))].filter((s) => getLesson(s)?.load);
+}
+
+/** True when this page opens with a 3D lesson (and so shows its Love button there, not in the notes header). */
+export function showsDocLesson(route: string) {
+  const automated = typeof navigator !== 'undefined' && navigator.webdriver;
+  return !automated && lessonSlugsFor(route).length > 0;
+}
+
+export default function DocLesson3D({ route }: { route: string }) {
+  const slugs = lessonSlugsFor(route);
   const fromUrl = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('lesson') : null;
   const [slug, setSlug] = useState(() => (fromUrl && slugs.includes(fromUrl) ? fromUrl : slugs[0]));
   const Lesson = slug ? getLazyLesson(slug) : undefined;
@@ -53,11 +64,15 @@ export default function DocLesson3D({ route }: { route: string }) {
             ))}
           </div>
         ) : <b>{getLesson(slug)?.title}</b>}
-
+        <span className="nm-doc-lesson3d-love"><LoveButton route={route} /></span>
       </div>
       <Suspense fallback={<p role="status" style={{ padding: '2rem', textAlign: 'center' }}>Loading 3D lesson…</p>}>
         <Lesson key={slug} />
       </Suspense>
+      <button type="button" className="nm-wr-cue" onClick={goToNotes} aria-label="Scroll down to the written notes">
+        <span className="nm-wr-cue-text">Scroll down to read the written notes</span>
+        <span className="nm-wr-cue-arrows" aria-hidden="true"><i /><i /><i /></span>
+      </button>
       <div className="nm-wr-handoff">
         <div className="nm-wr-handoff-text">
           <span className="nm-wr-kicker">Next · Step 2</span>

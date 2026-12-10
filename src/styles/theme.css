@@ -2058,3 +2058,14 @@ button.nm-wr-step:hover, a.nm-wr-step:hover { border-color: #0f766e; color: #0f7
 @keyframes nm-wr-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
 @media (max-width: 700px) { .nm-wr-handoff { grid-template-columns: 1fr; } .nm-wr-arrow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .nm-wr-float { animation: none; } }
+
+/* Love button on the 3D lesson header, and the animated "scroll down to the notes" cue */
+.nm-doc-lesson3d-love { margin-left: auto; align-self: center; }
+.nm-wr-cue { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin: 2rem auto .8rem; padding: .7rem 1.6rem .4rem; border: 0; background: transparent; color: var(--nm-accent-primary, #4338ca); font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+.nm-wr-cue:hover .nm-wr-cue-text { text-decoration: underline; text-underline-offset: 4px; }
+.nm-wr-cue-arrows { display: flex; flex-direction: column; align-items: center; height: 72px; padding-top: 6px; }
+.nm-wr-cue-arrows i { display: block; width: 26px; height: 26px; margin-top: -10px; border-right: 5px solid var(--nm-accent-primary, #4338ca); border-bottom: 5px solid var(--nm-accent-primary, #4338ca); border-radius: 0 0 4px 0; transform: rotate(45deg); opacity: 0; animation: nmCueWave 1.5s ease-in-out infinite; }
+.nm-wr-cue-arrows i:nth-child(2) { animation-delay: .18s; }
+.nm-wr-cue-arrows i:nth-child(3) { animation-delay: .36s; }
+@keyframes nmCueWave { 0% { opacity: 0; transform: translateY(-8px) rotate(45deg); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { .nm-wr-cue-arrows i { animation: none; opacity: .85; } }
