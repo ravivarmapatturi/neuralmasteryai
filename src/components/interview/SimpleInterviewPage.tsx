@@ -147,6 +147,10 @@ function questionFromPath(pathname: string) {
   return match ? decodeURIComponent(match[1]).replaceAll('__', ':') : null;
 }
 
+const READ_MODE_KEY = 'nm-interview-read-mode';
+function readModePreference(): boolean {
+  try { return localStorage.getItem(READ_MODE_KEY) === 'true'; } catch { return false; }
+}
 const READ_ALOUD_KEY = 'nm-interview-read-aloud';
 function readAloudPreference(): boolean {
   try {
@@ -255,6 +259,8 @@ export default function SimpleInterviewPage() {
     return linked?.question ?? 0;
   });
   const [readAloud, setReadAloud] = useState<boolean>(() => readAloudPreference());
+  // Read mode: browse questions with their answers shown, no voice and no microphone.
+  const [readMode, setReadMode] = useState<boolean>(() => readModePreference());
   const toggleReadAloud = useCallback(() => {
     setReadAloud((prev) => {
       const next = !prev;
@@ -714,7 +720,7 @@ export default function SimpleInterviewPage() {
         // Private mode: resume is simply unavailable.
       }
       const q = topics.flatMap((t) => t.questions).find((x) => x.id === id);
-      if (readAloudPreference()) {
+      if (readAloudPreference() && !readModePreference()) {
         const spoken = q ? q.title + (q.options ? ` The options are: ${q.options.join('. ')}` : '') : undefined;
         play(
           `${id}_q`,
@@ -1351,6 +1357,33 @@ export default function SimpleInterviewPage() {
                 </div>
                 <LearnLinks questionId={question.id} topicQuestionIds={topic.questions.map(q => q.id)} />
                 {step === 'asking' && (
+                  <div className="si-mode" role="group" aria-label="How to use this question">
+                    <button type="button" aria-pressed={!readMode} onClick={() => { setReadMode(false); try { localStorage.setItem(READ_MODE_KEY, 'false'); } catch { /* private mode */ } }}>
+                      <span aria-hidden="true">🎤</span> Practise out loud
+                    </button>
+                    <button type="button" aria-pressed={readMode} onClick={() => { stopAudio(); setReadMode(true); try { localStorage.setItem(READ_MODE_KEY, 'true'); } catch { /* private mode */ } }}>
+                      <span aria-hidden="true">📖</span> Read the answer
+                    </button>
+                  </div>
+                )}
+                {step === 'asking' && readMode && (
+                  <section className="si-read-answer" aria-label="Model answer">
+                    <h2>Model answer</h2>
+                    <p>{question.answer}</p>
+                    {question.keyPoints && question.keyPoints.length > 0 && (
+                      <>
+                        <h3>Key points</h3>
+                        <ul>{question.keyPoints.map((k) => <li key={k}>{k}</li>)}</ul>
+                      </>
+                    )}
+                    <div className="si-read-nav">
+                      <button type="button" disabled={!previousItem} onClick={previousQuestion}>← Previous</button>
+                      <span>{currentFilteredIndex >= 0 ? `${currentFilteredIndex + 1} / ${navigationList.length}` : ''}</span>
+                      <button type="button" className="si-read-next" disabled={!nextItem} onClick={nextQuestion}>Next question →</button>
+                    </div>
+                  </section>
+                )}
+                {step === 'asking' && !readMode && (
                   // Collapsed so learners try first; the full answer is still in the page for search engines.
                   <details className="si-peek">
                     <summary>Stuck? Show the model answer</summary>
@@ -1372,7 +1405,7 @@ export default function SimpleInterviewPage() {
           </header>
         )}
 
-        {step === 'asking' && (
+        {step === 'asking' && !readMode && (
           <div className="si-speaker-card si-speaker-asking">
             <div className="si-speaker-identity">
               <div className="si-speaker-avatar si-avatar-interviewer" aria-hidden="true">

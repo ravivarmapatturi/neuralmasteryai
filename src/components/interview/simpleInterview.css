@@ -2493,3 +2493,21 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .si-peek > summary { cursor: pointer; }
 .si-peek[open] { color: var(--fg); }
 .si-peek p { margin: 8px 0; line-height: 1.6; }
+
+/* ---- Practise out loud | Read the answer ---- */
+.si-mode { display: inline-flex; gap: 4px; padding: 4px; margin: 10px 0 4px; border-radius: 999px; border: 1.5px solid var(--line, #e2e8f0); background: var(--bg, #fff); }
+.si-mode button { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--soft, #64748b); }
+.si-mode button[aria-pressed="true"] { background: var(--accent, #4338ca); color: #fff; }
+.si-read-answer { margin: 14px 0 6px; padding: 18px 20px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--accent, #4338ca) 30%, transparent); background: color-mix(in srgb, var(--accent, #4338ca) 4%, var(--bg, #fff)); }
+.si-read-answer h2 { margin: 0 0 8px; font-size: 1.05rem; color: var(--accent, #4338ca); }
+.si-read-answer h3 { margin: 14px 0 6px; font-size: 0.95rem; }
+.si-read-answer p { margin: 0; line-height: 1.7; font-size: 15.5px; }
+.si-read-answer ul { margin: 0; padding-left: 1.2rem; line-height: 1.6; }
+.si-read-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line, #e2e8f0); font-size: 13px; color: var(--soft, #64748b); }
+.si-read-nav button { all: unset; cursor: pointer; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line, #e2e8f0); font-weight: 600; font-size: 14px; color: var(--fg); }
+.si-read-nav button:disabled { opacity: .4; cursor: default; }
+.si-read-nav .si-read-next { background: var(--accent, #4338ca); border-color: var(--accent, #4338ca); color: #fff; }
+.simple-interview .si-mode { align-self: flex-start; width: fit-content; max-width: 100%; }
+.simple-interview .si-mode button { border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; }
+.simple-interview .si-mode button[aria-pressed="true"] { background: var(--accent, #4338ca) !important; color: #fff !important; }
+.simple-interview .si-read-nav .si-read-next:not(:disabled) { background: var(--accent, #4338ca) !important; border-color: var(--accent, #4338ca) !important; color: #fff !important; }
