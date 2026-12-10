@@ -2036,3 +2036,25 @@ html.nm-teaching .nm-signin-nudge, html.nm-teaching .nm-love-nudge { display: no
 
 /* per-lesson topic logo on lesson cards */
 .lsn-lesson-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 10px; border: 1.5px solid var(--c, #2563eb); background: color-mix(in srgb, var(--c, #2563eb) 12%, white); color: var(--c, #2563eb); }
+
+/* ---- 3D lesson → written notes hand-off ---- */
+.nm-wr-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.nm-wr-step { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: 1.5px solid var(--nm-border, #cbd5e1); font-size: 14px; font-weight: 600; color: var(--nm-text-secondary, #475569); cursor: pointer; background: var(--nm-bg); }
+.nm-wr-step i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: color-mix(in srgb, #0f766e 14%, transparent); color: #0f766e; font-size: 13px; }
+.nm-wr-step.on { border-color: #7c3aed; color: #4c1d95; background: #f5f3ff; cursor: default; }
+.nm-wr-step.on i { background: #7c3aed; color: #fff; }
+button.nm-wr-step:hover, a.nm-wr-step:hover { border-color: #0f766e; color: #0f766e; }
+.nm-wr-arrow { color: var(--nm-text-muted, #94a3b8); }
+.nm-wr-handoff { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: center; margin: 20px 0 4px; padding: 20px 24px; border-radius: 16px; border: 2px solid #0f766e; background: linear-gradient(135deg, color-mix(in srgb, #0f766e 8%, var(--nm-bg)), var(--nm-bg)); }
+.nm-wr-handoff-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.nm-wr-kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0f766e; }
+.nm-wr-handoff-text b { font-size: 1.2rem; color: var(--nm-text-primary); }
+.nm-wr-handoff-text > span { font-size: 14px; color: var(--nm-text-secondary, #475569); }
+.nm-wr-toc { margin: 8px 0 0; padding-left: 1.2rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 18px; font-size: 13.5px; color: var(--nm-text-primary); }
+.nm-wr-toc .more { list-style: none; color: var(--nm-text-muted, #94a3b8); }
+.nm-wr-go { all: unset; cursor: pointer; padding: 12px 20px; border-radius: 10px; background: #0f766e; color: #fff; font-weight: 700; white-space: nowrap; }
+.nm-wr-go:hover { background: #115e59; }
+.nm-wr-float { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 50; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 999px; border: 0; background: #0f766e; color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 6px 20px rgba(15, 118, 110, .35); animation: nm-wr-bob 2.4s ease-in-out infinite; }
+@keyframes nm-wr-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+@media (max-width: 700px) { .nm-wr-handoff { grid-template-columns: 1fr; } .nm-wr-arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nm-wr-float { animation: none; } }
