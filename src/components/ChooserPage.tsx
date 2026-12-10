@@ -74,7 +74,7 @@ export default function ChooserPage() {
                 <span className="nm-hero2-l2"><Words text="Stay ahead of the curve." start={1250} /></span>
               </h1>
               <p className="nm-hero2-lede">
-                New topics are added as AI moves, and every one ends with interview questions so you can prove you know it.
+                New AI techniques, models, algorithms and interview questions, added every week.
               </p>
               <div className="nm-hero2-actions">
                 <Link className="nm-hero2-btn nm-hero2-btn--primary" to={completed ? '/progress' : '/learn'}>
