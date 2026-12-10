@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
+import RagFlow from '../rag/RagFlow';
+import HybridLab from '../rag/HybridLab';
 import { f2, SENTS } from '../three/llm/ChunkingScenes';
 import { HybridMovie, RerankMovie, twoStage } from '../three/llm/RerankScenes';
 
@@ -10,6 +12,23 @@ const [a, b, c] = R;
 const pos = (l: number[], i: number) => l.indexOf(i) + 1;
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'What retrieval is, and why it decides answer quality',
+    body: (
+      <>
+        <p><b>Where we are in RAG:</b> the policy is chunked, embedded and stored in an index. A user asks a question, and <b>retrieval</b> must pick the handful of chunks that go into the prompt. Its whole job is to return the chunks that contain the answer, ranked near the top.</p>
+        <p>Retrieval sets the ceiling for the whole system. If the right chunk is not retrieved, the best LLM in the world cannot answer correctly. The picture is stage 6 of the pipeline, a single vector search over our chunks.</p>
+        <p>This lesson upgrades that single search into what production systems run:</p>
+        <ol>
+          <li>a fast <b>first stage</b> that combines keyword search (BM25) with vector search, called hybrid search;</li>
+          <li>a slower, sharper <b>re-ranker</b> that reorders the shortlist.</li>
+        </ol>
+      </>
+    ),
+    stage: <RagFlow stage="search" />,
+    inMovie: false,
+    takeaway: 'Retrieval quality is the ceiling of a RAG system: no retrieved chunk, no correct answer.',
+  },
   {
     title: 'Two stages: fast recall, then careful precision',
     body: (
@@ -48,6 +67,24 @@ const STEPS: LessonStep[] = [
     ),
     stage: <HybridMovie />,
     takeaway: 'RRF fuses lists by rank; it needs no score calibration.',
+  },
+  {
+    title: 'Try it: keyword, vector and hybrid on four questions',
+    body: (
+      <>
+        <p>Pick a question and compare the three rankings. The green row is the sentence that answers it, and each column reports the rank where it landed.</p>
+        <ul>
+          <li><b>Module question:</b> BM25 puts the answer 2nd, vector search 1st, and the hybrid keeps it 1st. Fusion does not lose what one list got right.</li>
+          <li><b>"Different words, same meaning"</b> ("keep unused vacation days"): every method ranks the answer only 3rd or 4th, because the policy says <i>carryover</i>, not <i>keep</i> or <i>vacation</i>. This is the case a re-ranker (next step) or query rewriting (Advanced RAG) exists for.</li>
+          <li><b>Exact keywords</b> ("which portal"): all three find it, since the literal words match.</li>
+        </ul>
+        <p>On 10 short sentences the methods often agree. On real corpora with thousands of chunks, keyword search catches IDs, names and error codes that embeddings blur, while vectors catch paraphrases that share no words. That is why production systems run both.</p>
+        <p>Hybrid with reciprocal rank fusion (RRF) needs no score calibration, because it only uses ranks. A sentence near the top of <i>either</i> list rises. The constant <code>k</code> (60 by convention) controls how much the very top ranks dominate. Smaller k favours the top ranks, larger k flattens the fusion.</p>
+      </>
+    ),
+    stage: <HybridLab />,
+    inMovie: false,
+    takeaway: 'BM25 wins on exact terms, vectors on paraphrases; RRF hybrid keeps both strengths.',
   },
   {
     title: 'Re-ranking reads question and chunk together',

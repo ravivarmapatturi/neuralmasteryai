@@ -107,3 +107,5 @@
 .rag-scores { display: grid; gap: 8px; }
 .rag-score { display: grid; grid-template-columns: auto 1fr 44px 150px; gap: 10px; align-items: center; font-size: .84rem; opacity: .55; }
 .rag-score.in { opacity: 1; } .rag-score .rag-bar { height: 12px; } .rag-score b { font-variant-numeric: tabular-nums; } .rag-score em { font-style: normal; color: var(--rag-good); font-size: .78rem; }
+.rag-grid.rag-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 760px) { .rag-grid.rag-grid3 { grid-template-columns: 1fr; } }
