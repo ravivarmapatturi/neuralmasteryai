@@ -1,0 +1,191 @@
+---
+title: "Azure Data Lake Storage"
+sidebar_position: 11
+description: "Enable Hierarchical Namespace on ADLS Gen2 for O(1) directory renames, POSIX folder ACLs, Medallion zones, and zero-copy Spark queries over ABFS."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureStorageRedundancyDiagram } from '../../../viz/diagrams/AzureStorageRedundancyDiagram';
+
+# Azure Data Lake Storage
+
+<ELI5>
+
+Suppose three teams each export spreadsheets onto their laptops every Monday and tweak date filters by hand. Soon nobody agrees on last month's sales total. A data lake puts all raw records into one shared library. Better yet, turning on real folder shelves (Hierarchical Namespace) lets big Spark jobs rename a cabinet holding 100,000 files in one instant flip instead of moving every sheet one by one, while giving Finance a key strictly to their own summary shelf and locking Payroll away.
+
+</ELI5>
+
+## Why it exists
+
+Pulling daily CSV extracts from point-of-sale databases and merging clickstream JSONs on laptops multiplies stale copies (`3` conflicting team spreadsheets with mismatched sales sums). Yet pointing Apache Spark at plain flat Blob Storage hits a mechanical bottleneck: flat Blob fakes folders by putting slashes inside object names, so committing a Spark output folder of `100,000` files forces `100,000` copy-and-delete API calls—an $O(N)$ stall.
+
+<Key>Azure Data Lake Storage Gen2 (ADLS Gen2)</Key> isn't a separate storage engine; it is Azure Blob Storage upgraded at creation time with a <Key>Hierarchical Namespace (HNS)</Key>. Keeping all of Blob's cheap Hot/Cool tiers and redundancy, HNS tracks real directory metadata so folder renames finish atomically in $O(1)$ time while enabling per-folder POSIX permissions.
+
+## The big picture
+
+Events land raw in Medallion zones, transform into compressed Parquet/Delta tables, and serve multiple analytics engines concurrently over the ABFS driver without copying bytes.
+
+<PenFlow
+  title="Medallion layout and zero-copy ABFS readers on ADLS Gen2"
+  ariaLabel="Flowchart showing POS and Web events landing in /bronze, cleaning into /silver Delta tables, aggregating into /gold KPIs, and serving Databricks, Microsoft Fabric, and Azure Synapse in place over ABFS"
+  rows={[
+    { steps: { title: 'POS DB & Web Clickstreams', lines: ['Raw JSON & transaction logs'], tone: 'ink' } },
+    { arrow: 'lands untouched for replay', steps: { title: 'Bronze (/bronze)', lines: ['Immutable raw source files'], tone: 'orange' } },
+    { arrow: 'Spark cleans nulls & deduplicates', steps: { title: 'Silver (/silver)', lines: ['Cleaned Delta / Parquet tables'], tone: 'blue' } },
+    { arrow: 'aggregates store KPIs + POSIX ACLs', steps: { title: 'Gold (/gold/kpi)', lines: ['5x–10x compressed columnar files'], tone: 'purple' } },
+    { arrow: 'zero-copy reads over ABFS / Shortcut', steps: [
+      { title: 'Azure Databricks', lines: ['PySpark ML on /silver'], tone: 'green' },
+      { title: 'Microsoft Fabric & Synapse', lines: ['OneLake shortcut → Power BI'], tone: 'green' },
+    ] },
+  ]}
+  caption="One governed copy in ADLS Gen2 feeds Databricks, Fabric, and Synapse concurrently without duplicating terabytes."
+/>
+
+<AzureStorageRedundancyDiagram />
+
+<Worksheet
+  title="Compare flat Blob O(N) vs. ADLS Gen2 O(1) directory renames"
+  ariaLabel="Worksheet contrasting metadata operations for renaming a Spark output directory with 100,000 part files on flat Blob vs. ADLS Gen2"
+  stages={[
+    {
+      tag: 'Spark commit',
+      color: 'purple',
+      note: 'A PySpark job finishes writing 100,000 part files into _temporary and renames the directory to /silver/orders.',
+      grid: {
+        head: ['', 'Namespace model', 'API ops to rename', 'Access granularity'],
+        rows: [
+          { label: 'Flat Blob (HNS off)', cells: ['Slashes in name string', '200,000 ops (copy + delete)', 'Container RBAC / SAS'] },
+          { label: 'ADLS Gen2 (HNS on)', cells: ['Real directory tree', '1 atomic op (O(1))', 'POSIX ACLs per folder + RBAC'] },
+        ],
+        hide: [[0, 2], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Hierarchical Namespace, POSIX ACLs, and the ABFS Driver
+
+Turning on `--enable-hierarchical-namespace true` when provisioning a Storage Account activates ADLS Gen2's real directory index and the DFS endpoint (`dfs.core.windows.net`). Analytics clusters connect using the <Key>ABFS driver</Key> (`abfss://container@account.dfs.core.windows.net/...`), which translates Hadoop/Spark filesystem calls cleanly into DFS REST operations.
+
+```bash
+# Create an ADLS Gen2 Storage Account (Hierarchical Namespace enabled) and set a folder ACL
+az storage account create \
+  --name contosolake \
+  --resource-group analytics-prod-rg \
+  --location uksouth \
+  --sku Standard_ZRS \
+  --enable-hierarchical-namespace true
+
+az storage fs access set \
+  --acl "user::rwx,group:<finance-oid>:r-x,other::---" \
+  --path "gld/kpi" \
+  --file-system medallion \
+  --account-name contosolake
+```
+
+Because Contoso stores both sales KPIs (`/gld/kpi`) and sensitive payroll tables (`/brz/hr`) in one lake, <Key>POSIX Access Control Lists (ACLs)</Key> pair with Azure RBAC to lock access per directory: Finance gets Execute (`x`) traversal down `/` and `/gld` plus Read (`r-x`) on `/gld/kpi`, while `/brz/hr` stays strictly restricted to HR security groups.
+
+<PredictFirst
+  question="You grant the Finance group Read + Execute (r-x) permissions on /gld/kpi using POSIX ACLs, but leave Execute (x) off on the parent root / and /gld folders. What happens when an analyst opens /gld/kpi/daily.parquet?"
+  options={[
+    "It succeeds because Read on the leaf file overrides parent folder permissions.",
+    "Access fails with permission denied—POSIX path evaluation requires Execute (x) traversal rights on every ancestor directory from / down to /gld/kpi.",
+    "ADLS Gen2 automatically grants parent Read permissions too.",
+    "Only Spark jobs require Execute rights; Power BI bypasses ACLs."
+  ]}
+  correctIndex={1}
+  explanation="POSIX ACL evaluation traverses the tree from root (/) downward. A user or service principal needs Execute (x) permission—without needing Read (r) to list siblings—on every parent directory (/ and /gld) in order to walk into /gld/kpi."
+/>
+
+<NotebookCallout color="amber" title="Enable HNS at creation time">
+Enable Hierarchical Namespace when first creating the Storage Account. Upgrading an existing flat Blob account later requires running a migration check or copying objects into a new HNS-enabled account.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: why Parquet and Delta Lake fit ADLS Gen2">
+
+Raw JSON logs repeat column names on every line and force queries to parse entire files even when an analyst only needs `store_id` and `revenue`. Writing `/silver` and `/gold` zones in **Apache Parquet** and **Delta Lake** stores data in compressed columnar chunks (often `5×` to `10×` smaller than raw CSV/JSON) with min/max column statistics per row group—so Databricks, Microsoft Fabric OneLake Shortcuts, and Synapse skip unrelated columns and file partitions automatically over ABFS, while Delta transaction logs give ACID snapshots over immutable object files.
+
+</GoDeeper>
+
+## Worked example
+
+Consider a Spark pipeline emitting `100,000` Parquet part files into a staging directory that needs to be promoted to `/silver/orders`. On flat Blob Storage, renaming every object takes `100,000` copy operations plus `100,000` delete operations (`200,000` REST metadata calls, $O(N)$ scaling). With ADLS Gen2 Hierarchical Namespace enabled, promoting `/silver/orders` executes `1` atomic directory rename ($O(1)$), and compressing `100 GB` of raw `/bronze` JSON into `5×–10×` columnar Parquet yields `10–20 GB` in `/silver`.
+
+## Try it yourself
+
+Run this Python model to compare $O(N)$ flat-Blob rename operations against $O(1)$ ADLS Gen2 atomic directory renames and verify POSIX path traversal checks across `/` → `/gld` → `/gld/kpi`:
+
+<RunnableCode code={`# Worked example: O(N) flat rename vs O(1) ADLS Gen2 + POSIX path traversal check
+part_files = 100000
+flat_blob_ops = part_files * 2  # copy + delete per part file
+adls_hns_ops = 1                # single atomic metadata pointer rename
+
+print(f"Directory rename for {part_files:,} Spark files:")
+print(f"  Flat Blob ops: {flat_blob_ops:,} (O(N))")
+print(f"  ADLS Gen2 ops: {adls_hns_ops:,} (O(1)) -> {flat_blob_ops // adls_hns_ops:,}x fewer metadata calls")
+
+# Simulate POSIX ACL path traversal from / down to /gld/kpi
+folder_acls = {
+    "/":        {"finance": "x"},
+    "/gld":     {"finance": "x"},
+    "/gld/kpi": {"finance": "rx"},
+    "/brz/hr":  {"hr": "rwx"},
+}
+
+def can_read_leaf(user, path_parts):
+    # Must have 'x' on every ancestor and 'r' on the target folder
+    for i, folder in enumerate(path_parts):
+        perm = folder_acls.get(folder, {}).get(user, "")
+        need = "r" if i == len(path_parts) - 1 else "x"
+        if need not in perm:
+            return False, f"Denied at '{folder}' (missing '{need}')"
+    return True, "Allowed"
+
+print("\\nPOSIX ACL checks for 'finance':")
+print("  /gld/kpi ->", can_read_leaf("finance", ["/", "/gld", "/gld/kpi"]))
+print("  /brz/hr  ->", can_read_leaf("finance", ["/", "/brz/hr"]))
+
+# Try it: remove 'x' from '/gld' for finance and verify /gld/kpi traversal fails.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Creating an analytics lake account with HNS turned off | Default Storage Account templates omit `--enable-hierarchical-namespace` | Set HNS `true` at creation time for every analytics lakehouse |
+| Granting Read on `/gld/kpi` without Execute (`x`) on `/` and `/gld` | Admins only edit permissions on the target subfolder | Grant `x` traverse rights on all parent directories down to the target |
+| Pointing live checkout pages directly at ADLS Gen2 files | Teams try to avoid operating a transactional database | Use [Azure SQL Database](/docs/azure/azure-sql-database) or [Cosmos DB](/docs/azure/cosmos-db) for row-level live OLTP |
+| Copying terabytes separately for Databricks, Fabric, and Synapse | Each analytics team provisions its own isolated storage bucket | Share one open Parquet/Delta lake via ABFS and OneLake Shortcuts |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Live transactional shopping carts or inventory updates row by row | [Azure SQL Database](/docs/azure/azure-sql-database) or [Cosmos DB](/docs/azure/cosmos-db) | Lakes scan batch columns rather than committing millisecond row updates |
+| Mapped Windows `S:` drives for finance Excel macros | [Azure Files](/docs/azure/azure-files) | Desktop users expect SMB 3.1.1 byte-range locks, not Spark/ABFS endpoints |
+| Simple HTTPS delivery of static web assets or PDFs without Spark | [Azure Blob Storage](/docs/azure/blob-storage) | Flat containers suffice when no folder renames or POSIX ACLs are needed |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| ADLS Gen2 = Blob + HNS | Flipping Hierarchical Namespace gives Blob real folders with Blob pricing tiers |
+| Atomic $O(1)$ renames | Spark commits directories in 1 metadata op instead of $2N$ object copy/deletes |
+| Medallion zones | Organize `/bronze` (raw), `/silver` (cleaned Delta/Parquet), and `/gold` (KPIs) |
+| POSIX ACLs + RBAC | Grant traverse (`x`) down `/` and folder-level `r/w` per team inside one lake |
+| ABFS driver | `abfss://` streams Parquet/Delta in place across Databricks, Fabric, and Synapse |
+| Analytics boundary | Built for multi-million-row columnar scans, never live row-by-row checkout OLTP |
+
+Next: [Azure SQL Database](/docs/azure/azure-sql-database) — handle live ACID transactional orders with managed high availability, 35-day PITR, and Entra ID token login.
+
+## Sources
+
+- Microsoft Learn (2025). *Introduction to Azure Data Lake Storage Gen2*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-introduction](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-introduction)
+- Microsoft Learn (2025). *Hierarchical namespace in Azure Data Lake Storage*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-namespace](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-namespace)
+- Microsoft Learn (2025). *Access control lists (ACLs) in Azure Data Lake Storage*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-access-control](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-access-control)
+- Microsoft Learn (2025). *The ABFS driver for Azure Data Lake Storage*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-abfs-driver](https://learn.microsoft.com/azure/storage/blobs/data-lake-storage-abfs-driver)

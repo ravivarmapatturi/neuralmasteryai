@@ -1,0 +1,105 @@
+---
+title: "AIOps Overview"
+sidebar_position: 1
+description: "How operational AI collects telemetry, cleans schemas, groups alert storms, ranks probable causes, gates safe remediation, and learns from incidents."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+
+# AIOps Overview
+
+<ELI5>
+
+Imagine six separate alarm panels ringing across a power station at the same time. One person cannot read three thousand blinking lights fast enough to see which single tripped breaker caused all the others.
+
+AIOps is the automated operations desk that collects every panel reading onto one timeline, wipes away duplicate sirens, points at the earliest upstream fault, suggests or runs a tested fix, and remembers the result for next time. Engineers still make the risky calls, while software handles the sorting and searching at machine speed.
+
+</ELI5>
+
+## Why it exists
+
+At 20:15 on the first night of ShopKart's Diwali sale, checkout errors jump from 0.1% to 9%. Within ten minutes, six monitoring tools emit 3,400 alerts, shifting traffic from a normal baseline of 4 alerts per minute to 340 alerts per minute. Fourteen engineers join a bridge call and scroll separate dashboards for two hours trying to pinpoint what changed.
+
+Manual correlation breaks when alert volume exceeds human reading speed and clues sit in unconnected tools. **AIOps** (Artificial Intelligence for IT Operations) applies statistical models, graph analysis, and guarded automation to operational <Key>telemetry</Key>—the logs, metrics, traces, and change events emitted by running software. With an AIOps pipeline in place, the same 3,400 alerts collapse into one grouped incident pointing to config change `v7.3` on the payment service, letting the on-call engineer approve a rollback by 20:22 in 7 minutes.
+
+## What you will learn
+
+The section follows an eight-stage closed loop split across three architectural layers: **Data** at the foundation, **Models** in the middle, and **Automation** at the top. Notice in the diagram below how incident outcomes loop back into training data rather than ending when errors drop.
+
+<PenFlow
+  title="The eight-stage AIOps feedback loop"
+  ariaLabel="Eight-stage AIOps loop from collect and clean through group, detect, diagnose, predict, heal, and learn"
+  rows={[
+    { steps: [{ title: '1. Collect', lines: ['Ingest logs, metrics, traces, events'], tone: 'blue' }, { title: '2. Clean', lines: ['Normalize schema and enrich owner'], tone: 'blue' }] },
+    { steps: [{ title: '3. Group', lines: ['Dedupe and correlate alerts'], tone: 'purple' }, { title: '4. Detect', lines: ['Learn dynamic baselines'], tone: 'purple' }] },
+    { steps: [{ title: '5. Diagnose', lines: ['Walk dependencies to root cause'], tone: 'orange' }, { title: '6. Predict', lines: ['Forecast saturation and limits'], tone: 'orange' }] },
+    { steps: [{ title: '7. Heal', lines: ['Run guarded, verified runbooks'], tone: 'green' }, { title: '8. Learn', lines: ['Turn post-incident labels into data'], tone: 'green' }] },
+  ]}
+  caption="Signals flow downward from raw collection into models and actions, then human verdicts feed back to improve future incidents."
+/>
+
+<PenFlow
+  title="Three layers, with data as the foundation"
+  ariaLabel="Three AIOps layers: Data at the bottom, Models in the middle, Automation on top"
+  rows={[
+    { steps: { title: 'Automation layer', lines: ['Runbooks, approvals, rate limits, rollbacks'], tone: 'green' } },
+    { steps: { title: 'Models layer', lines: ['Dynamic baselines, alert correlation, RCA ranking'], tone: 'purple' } },
+    { steps: { title: 'Data layer', lines: ['Synced NTP clocks, service tags, complete telemetry'], tone: 'blue' } },
+  ]}
+  caption="Models and automated rollbacks depend directly on complete, time-synchronized telemetry from every service."
+/>
+
+<Worksheet
+  title="ShopKart 20:15 Diwali outage: before and after"
+  ariaLabel="Comparison of ShopKart 20:15 Diwali incident without and with AIOps"
+  stages={[
+    {
+      tag: 'Incident numbers',
+      color: 'yellow',
+      note: 'Observed numbers from the ShopKart 20:15 payment-config v7.3 incident.',
+      grid: {
+        head: ['', 'Without AIOps', 'With AIOps'],
+        rows: [
+          { label: 'Alert rate', cells: ['340 alerts/min (3,400 total)', '1 grouped incident'] },
+          { label: 'People paged', cells: ['14 engineers on bridge', '1 owning engineer'] },
+          { label: 'Probable cause', cells: ['Manual search across 6 tools', 'Config v7.3 flagged in 1 min'] },
+          { label: 'Time to recover', cells: ['120 minutes (2 hours)', '7 minutes (0.1% by 20:22)'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+<NotebookCallout color="amber" title="Garbage in, garbage out">
+No model fixes missing instrumentation or clock drift. If half your services emit no logs or host clocks disagree by 3 minutes, RCA ranks the wrong service first. Enforce NTP clock sync and consistent service tags before enabling automated remediation.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: how AIOps differs from MLOps">
+MLOps operates the lifecycle of ML models in production: versioning training data, tracking experiments, serving inference endpoints, and watching prediction drift. AIOps uses ML, graph traversal, and stream rules to operate IT infrastructure and distributed applications. An organization running large inference clusters uses [MLOps](/docs/mlops/overview) to deploy models and AIOps to correlate cluster hardware faults, deploy events, and latency spikes across services.
+</GoDeeper>
+
+## The chapters
+
+- [Data Ingestion and Aggregation](/docs/aiops/data-ingestion-and-aggregation) — unify logs, metrics, traces, and deploy events across a hot real-time stream and a cold history store while cutting noisy volume.
+- [Normalization and Enrichment](/docs/aiops/normalization-and-enrichment) — parse raw formats, align timestamps and severity scales, and join service ownership from an automated catalog.
+- [Noise Reduction and Event Correlation](/docs/aiops/noise-reduction-and-event-correlation) — fingerprint exact duplicates and cluster cross-service symptoms without swallowing unrelated faults.
+- [Anomaly Detection](/docs/machine-learning/anomaly-detection) — replace fixed static thresholds with dynamic baselines that distinguish normal evening peaks from creeping latency.
+- [Automated Root Cause Analysis](/docs/aiops/automated-root-cause-analysis) — walk dependency graphs backward using failure timing and recent changes to rank likely causes.
+- [Time Series Forecasting](/docs/machine-learning/time-series-forecasting) — project disk growth and traffic seasonality forward to act on saturation days before an outage hits.
+- [Automated Remediation and Self-Healing](/docs/aiops/automated-remediation) — match runbook autonomy to blast radius with human approval gates, post-fix verification, and action rate limits.
+- [Continuous Feedback Loop](/docs/aiops/continuous-feedback-loop) — convert post-incident verdicts into validated training labels and gate model promotions against historical incident benchmarks.
+
+## Start here
+
+Begin with [Data Ingestion and Aggregation](/docs/aiops/data-ingestion-and-aggregation) to bring scattered logs, metrics, traces, and deploy events into one reliable pipeline.
+
+## Sources
+
+- [OpenTelemetry Collector Documentation](https://opentelemetry.io/docs/collector/) — vendor-neutral telemetry collection, processors, and pipelines.
+- [Google SRE Book, Practical Alerting and Monitoring](https://sre.google/sre-book/monitoring-distributed-systems/) — signal taxonomy and incident signal-to-noise practices.
+- [Prometheus Alertmanager Architecture](https://prometheus.io/docs/alerting/latest/alertmanager/) — deduplication, grouping, and inhibition patterns.
+- [CNCF Observability Whitepaper](https://tag-observability.cncf.io/) — telemetry signals, correlation, and operational workflows.
+- [Microsoft Azure Architecture Center, Monitoring and Diagnostics](https://learn.microsoft.com/en-us/azure/architecture/best-practices/monitoring) — multi-tier hot and cold telemetry pipelines.

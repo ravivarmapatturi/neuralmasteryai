@@ -1,0 +1,227 @@
+---
+title: "Backend for Frontend and Strangler Fig"
+sidebar_position: 5.9
+description: "Eliminate mobile over-fetching with per-client BFF services and replace legacy monoliths safely behind a Strangler Fig router one route at a time."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import BffStranglerMigrationDiagram from '../../../viz/diagrams/BffStranglerMigrationDiagram';
+
+# Backend for Frontend and Strangler Fig
+
+<ELI5>
+
+Imagine a busy warehouse where retail shoppers, wholesale trucks, and bike couriers all receive the exact same giant pallet even if the courier only needed one small envelope. Repackaging a small pouch specifically for the bike courier saves huge weight and trips.
+
+A Backend for Frontend (BFF) acts like that custom packing desk for each device—a lean payload for phones and a rich layout for desktop browsers. Meanwhile, the Strangler Fig pattern lets you rebuild an old bridge one lane at a time behind a traffic signal so cars keep moving safely without closing the road for a risky all-at-once demolition.
+
+</ELI5>
+
+## Why it exists
+
+Two structural problems slow down aging web architectures. Generic APIs force Ananya's phone to fire five HTTP requests and download 180 KB of JSON just to render one order screen—wasting 96% of fields over a 4-second cellular load. Meanwhile, replacing a monolith (`ShopLegacy`) in one big-bang rewrite halts delivery and invites outage risk.
+
+The **Backend for Frontend (BFF)** pattern places one dedicated backend adapter per client experience—iOS, Android, or web—so each client team makes one call and gets a tailored 6 KB response. The **Strangler Fig** pattern places an HTTP router in front of `ShopLegacy` and migrates traffic route by route (`/products`, `/orders`, `/returns`, `/invoices`) to new services while keeping instant rollback one router rule away.
+
+## The big picture
+
+BFFs sit at the client-facing edge, turning `5` mobile round trips of `180 KB` into `1` internal fan-out returning `6 KB`. Behind them, a Strangler Fig router peels routes off `ShopLegacy` across `4` stages until zero traffic hits the monolith.
+
+<PenFlow
+  title="BFF client fan-out + Strangler Fig migration router"
+  ariaLabel="BFF fan-out from iOS app through iOS BFF and router to ShopLegacy and new services"
+  rows={[
+    { steps: [{ title: 'iOS app (1 call, 6 KB)', lines: ['Slow cellular link'], tone: 'blue' }, { title: 'Web app (rich view)', lines: ['Desktop browser'], tone: 'purple' }] },
+    { steps: [{ title: 'iOS BFF', lines: ['Fans out to 3 services internally'], tone: 'blue' }, { title: 'Web BFF', lines: ['Owns web payload shape'], tone: 'purple' }], arrow: 'Per-client team owns BFF' },
+    { steps: { title: 'Strangler Fig router', lines: ['Route-by-route cutover (0/4 -> 4/4)'], tone: 'orange' }, arrow: 'Incremental switch' },
+    { steps: [{ title: 'ShopLegacy (retiring)', lines: ['Remaining old routes'], tone: 'red' }, { title: 'New services', lines: ['Catalog, Orders, Billing'], tone: 'green' }] },
+  ]}
+  caption="Per-client BFFs trim external payload size; the Strangler Fig router shifts endpoints incrementally off ShopLegacy."
+/>
+
+<Worksheet
+  title="Mobile BFF payload savings and 4-route migration"
+  ariaLabel="Comparison of generic APIs vs iOS BFF and 4-step Strangler Fig cutover on ShopLegacy"
+  stages={[
+    {
+      tag: 'BFF edge',
+      color: 'blue',
+      note: 'Ananya order screen over cellular network: 5 generic calls vs. 1 iOS BFF call.',
+      grid: {
+        head: ['', 'Generic APIs', 'iOS BFF'],
+        rows: [
+          { label: 'Client HTTP calls', cells: ['5 calls', '1 call'] },
+          { label: 'Bytes downloaded', cells: ['180 KB', '6 KB'] },
+          { label: 'Payload saved', cells: ['0%', '96.7%'] },
+        ],
+        hide: [[2, 1]],
+      },
+    },
+    {
+      tag: 'Strangler routes',
+      color: 'green',
+      note: 'Incremental cutover of 4 routes off ShopLegacy.',
+      grid: {
+        head: ['', 'New owner', 'Data migration step'],
+        rows: [
+          { label: 'Step 1: /products', cells: ['Catalog service', 'Read catalog cut over'] },
+          { label: 'Step 2: /orders', cells: ['Orders service', 'Copy + sync, then old read-only'] },
+          { label: 'Step 3: /returns', cells: ['Billing service', 'Verify live traffic'] },
+          { label: 'Step 4: /invoices', cells: ['Billing service', 'ShopLegacy traffic = 0 -> off'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## Backend for Frontend: One Adapter Per Client Type
+
+A shared generic API forces every client team to negotiate schema changes with a central API team and download fields only desktop screens render. A **BFF** solves both technical and organizational bottlenecks: the iOS team owns the iOS BFF, the web team owns the web BFF, and neither waits on the other to release UI changes.
+
+When Ananya opens her order screen, the iOS app makes **1** request to the iOS BFF. Internally, the BFF queries `orders`, `shipping`, and `products` in parallel, strips unused fields, and returns **6 KB** instead of **180 KB**. Keep domain rules and record authorization inside core services (see [Reverse Proxies and API Gateways](/docs/software-system-design/reverse-proxies-and-api-gateways)); the BFF only shapes payloads for one client UX.
+
+<BffStranglerMigrationDiagram />
+
+<RunnableCode code={`generic_calls = 5
+generic_kb = 180
+bff_calls = 1
+bff_kb = 6
+
+# Compare mobile transfer on a slow 360 Kbps (45 KB/s) effective cellular link
+bandwidth_kb_s = 45.0
+generic_transfer_s = generic_kb / bandwidth_kb_s
+bff_transfer_s = bff_kb / bandwidth_kb_s
+payload_cut_pct = ((generic_kb - bff_kb) / generic_kb) * 100
+
+print(f"Generic APIs: {generic_calls} calls, {generic_kb} KB ({generic_transfer_s:.2f}s payload transfer)")
+print(f"iOS BFF:      {bff_calls} call,  {bff_kb} KB ({bff_transfer_s:.2f}s payload transfer)")
+print(f"Payload reduced by {payload_cut_pct:.1f}%")
+assert round(payload_cut_pct, 1) == 96.7
+# Try it: raise bff_kb to 18 KB and observe payload reduction drop from 96.7% to 90.0%.
+`} />
+
+## Strangler Fig: Replace Legacy Route by Route
+
+Named after fig vines that grow around a host tree before standing on their own, the **Strangler Fig** pattern places an L7 router in front of `ShopLegacy` and migrates capabilities one vertical slice at a time. Each route passes through three phases: coexist behind the router, validate on live traffic with instant rollback, and retire the legacy handler.
+
+Data is the hardest part of strangling a monolith. For read-heavy `/products` (Step 1), switching routes is simple once catalog caches warm. For stateful `/orders` (Step 2), copy historical order rows, keep both stores synchronized until parity passes, flip `/orders` traffic, and lock old `ShopLegacy` order tables **read-only**. Moving `/returns` (Step 3) and `/invoices` (Step 4) to billing leaves `ShopLegacy` with zero traffic before safe shutdown.
+
+<PredictFirst
+  question="In Step 2 of migrating ShopLegacy, your team flips /orders traffic to the new orders service while leaving ShopLegacy's old orders tables writable by a legacy admin script. What goes wrong?"
+  options={[
+    "The HTTP router immediately returns 404 for /products.",
+    "Writes split silently across two databases—admin updates written to ShopLegacy vanish from the new orders service, making rollback and reconciliation unsafe.",
+    "The iOS BFF starts returning 180 KB again."
+  ]}
+  correctIndex={1}
+  explanation="Switching route traffic without assigning a single owning writer causes silent data divergence. During Step 2, old order tables must become read-only as soon as the new orders service takes ownership of writes."
+/>
+
+<GoDeeper title="Go deeper: avoiding duplicated logic across multiple BFFs">
+When teams maintain separate iOS, Android, and web BFFs, duplication creeps in if every BFF re-implements pricing math, tax rules, or authorization checks. Keep the boundary strict: BFFs handle screen aggregation, field pruning, response formatting, and client-specific caching—while domain rules, billing calculations, and record ownership enforcement remain inside core backend services. If iOS and Android share identical screens and release cycles, collapse them onto a single mobile BFF rather than creating two identical codebases out of dogma.
+</GoDeeper>
+
+## NGINX Strangler Fig Routing Configuration
+
+A minimal reverse-proxy config sits at the front door of `ShopLegacy`, progressively peeling `/products/` and `/orders/` to new upstream clusters while leaving unmigrated routes on the monolith until Steps 3 and 4 complete:
+
+```nginx
+upstream shop_legacy    { server legacy.internal:8080; }
+upstream catalog_svc    { server catalog.internal:8081; }
+upstream orders_svc     { server orders.internal:8082; }
+
+server {
+    listen 80;
+    location /products/ { proxy_pass http://catalog_svc; }
+    location /orders/   { proxy_pass http://orders_svc; }
+    location /          { proxy_pass http://shop_legacy; }
+}
+```
+
+<NotebookCallout color="cobalt" title="Verify every route with dark reads before cutover">
+Before flipping live writes on `/orders`, shadow read requests or compare parity between `ShopLegacy` and `orders_svc` on real payloads, and keep the old route stanza ready to revert in seconds if error rates rise after cutover.
+</NotebookCallout>
+
+## Worked example
+
+Walk Ananya's mobile experience and `ShopLegacy`'s four-step retirement end to end:
+1. **Mobile BFF**: Ananya's iOS app replaces `5` generic API requests (`180 KB`, `4` seconds) with `1` BFF call returning `6 KB` (`96.7%` payload reduction).
+2. **Strangler Fig**: The router tracks `4` routes (`0/4` migrated initially). Step 1 switches `/products` to the catalog service (`1/4`). Step 2 copies and syncs order tables, flips `/orders` (`2/4`), and sets legacy tables read-only. Step 3 moves `/returns` (`3/4`) and Step 4 moves `/invoices` (`4/4`) to billing. With `0` routes left on `ShopLegacy`, final data checks pass and the legacy monolith powers down.
+
+## Try it yourself
+
+Run the Python Strangler Fig router state machine below to step `ShopLegacy` from `0/4` to `4/4` migrated routes, observe traffic counts shift from `ShopLegacy` to the new services, and verify safe rollback on any route.
+
+<RunnableCode code={`ROUTES = {
+    "/products": "ShopLegacy",
+    "/orders": "ShopLegacy",
+    "/returns": "ShopLegacy",
+    "/invoices": "ShopLegacy",
+}
+
+MIGRATION_PLAN = [
+    ("/products", "catalog_svc"),
+    ("/orders", "orders_svc"),
+    ("/returns", "billing_svc"),
+    ("/invoices", "billing_svc"),
+]
+
+def summary(routes):
+    migrated = sum(1 for target in routes.values() if target != "ShopLegacy")
+    return migrated, len(routes) - migrated
+
+print("Step 0 (initial):", summary(ROUTES), dict(ROUTES))
+for step, (path, new_target) in enumerate(MIGRATION_PLAN, 1):
+    ROUTES[path] = new_target
+    mig, leg = summary(ROUTES)
+    print(f"Step {step} moved {path:9s} -> {new_target:11s} | new={mig}, legacy={leg}")
+
+assert summary(ROUTES) == (4, 0)
+# Rollback check: revert /invoices instantly if error rate spikes
+ROUTES["/invoices"] = "ShopLegacy"
+assert summary(ROUTES) == (3, 1)
+print("After instant rollback of /invoices:", summary(ROUTES))
+# Try it: move /invoices back to "billing_svc" and assert legacy traffic returns to 0.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Putting domain business logic inside a BFF | Convenient to patch UI rules close to frontend code | Keep pricing, invariants, and record auth in core services; BFF only shapes payloads |
+| Building separate BFFs for identical clients | Following "one per OS" blindly when screens match | Create one BFF per diverging user experience (for example, mobile vs. web) |
+| Leaving legacy tables writable after route cutover | Legacy cron jobs or admin tools still hit old DB | Mark migrated tables read-only immediately upon route switch |
+| Migrating multiple coupled routes in a single giant jump | Impatience during long legacy retirements | Move one verifiable slice at a time with instant router-level rollback |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Single web client with simple uniform API needs | One clean REST or GraphQL API without an extra BFF proxy tier |
+| Small legacy tool with tiny traffic and few routes | Clean direct replacement during a scheduled maintenance window |
+| Clients needing arbitrary ad-hoc query flexibility | Bounded GraphQL gateway (see [GraphQL Execution](/docs/software-system-design/graphql)) |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| BFF edge | Build one tailored backend per diverging client UX (`180 KB` -> `6 KB`) |
+| Team ownership | Each frontend team evolves its own BFF without cross-team lockstep |
+| Strangler router | Put an L7 proxy in front of `ShopLegacy` and move 1 route at a time |
+| Data follows feature | Sync state first, cut over `/orders`, and lock old tables read-only |
+| Reversible exit | Keep instant rollback until `4/4` routes pass live traffic checks |
+
+Next: [Microservices and Modular Monolith Boundaries](/docs/software-system-design/microservices-vs-monolith) -- evaluating when splitting a backend boundary pays off and how to avoid building a distributed monolith.
+
+## Sources
+
+- [Sam Newman, Pattern: Backends For Frontends (2015)](https://samnewman.io/patterns/architectural/bff/) — original formulation of per-experience BFF boundaries and avoiding duplicated business logic.
+- [Martin Fowler, StranglerFigApplication (2004/2024)](https://martinfowler.com/bliki/StranglerFigApplication.html) — incremental interception and safe monolith retirement.
+- [Microsoft Azure Architecture Center, Backends for Frontends Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/backends-for-frontends) — client payload shaping, fan-out, and ownership trade-offs.
+- [Microsoft Azure Architecture Center, Strangler Fig Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/strangler-fig) — routing interception, coexistence, and data migration steps.
+- [NGINX HTTP Proxy Module Documentation](https://nginx.org/en/docs/http/ngx_http_proxy_module.html) — prefix-based `location` routing for incremental cutovers and fast rollback.

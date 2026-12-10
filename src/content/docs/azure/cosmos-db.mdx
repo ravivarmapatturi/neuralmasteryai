@@ -1,0 +1,200 @@
+---
+title: "Azure Cosmos DB"
+sidebar_position: 13
+description: "Serve sub-10 ms global JSON reads and writes in Azure Cosmos DB using balanced partition keys, RU/s autoscale, Session consistency, and Change Feed."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureDatabasePartitionDiagram } from '../../../viz/diagrams/AzureDatabasePartitionDiagram';
+
+# Azure Cosmos DB
+
+<ELI5>
+
+When a London shop expands to New York and Berlin, forcing every New York customer to wait for a message to cross the Atlantic Ocean every time they tap "Add to Cart" makes the app feel broken. Instead of keeping one single ledger in London, imagine opening local branches in both New York and London that write receipts locally in milliseconds and synchronize notebooks in the background—filing every customer's basket in the exact drawer labeled with their customer ID so any clerk finds it instantly.
+
+</ELI5>
+
+## Why it exists
+
+A single-region relational database in UK South forces New York shoppers to wait `145 ms` on cross-ocean row locks for every shopping cart tap, while product-specific loyalty badges and preferences demand rigid SQL schema migrations.
+
+<Key>Azure Cosmos DB</Key> is a globally distributed, multi-model NoSQL database (supporting the core JSON NoSQL API alongside MongoDB, Cassandra, Gremlin, and Table APIs). An Account replicates across chosen Azure regions, holding Databases and Containers whose arbitrary JSON documents are automatically indexed on every field—serving reads and writes locally in single-digit milliseconds (`8 ms` in UK South, `9 ms` in US East).
+
+## The big picture
+
+Cosmos DB routes requests straight to a single physical partition by hashing the partition key, replicates globally across active write regions, and streams mutations down the Change Feed.
+
+<PenFlow
+  title="Global multi-region write and Change Feed reactivity in Cosmos DB"
+  ariaLabel="Flowchart showing US East shopper committing cart update in 9 ms locally, async geo-sync updating UK South for 8 ms local reads, and Cosmos DB Change Feed triggering an Azure Function to update Azure AI Search"
+  rows={[
+    { steps: [
+      { title: 'New York Shopper', lines: ['Writes cart k92 locally in US East (9 ms)'], tone: 'blue' },
+      { title: 'London Shopper', lines: ['Reads/writes locally in UK South (8 ms)'], tone: 'green' },
+    ] },
+    { arrow: 'hashes /customerId directly to Partition H-N', steps: { title: 'Cosmos Container (carts)', lines: ['Autoscale 1,000 → 10,000 RU/s; Session consistency'], tone: 'purple' } },
+    { arrow: 'emits ordered mutation stream', steps: { title: 'Cosmos DB Change Feed → Azure Function', lines: ['Syncs loyalty updates into AI Search & emails'], tone: 'orange' } },
+  ]}
+  caption="High-cardinality partition keys and multi-region writes eliminate ocean round-trips while the Change Feed drives reactive pipelines."
+/>
+
+<AzureDatabasePartitionDiagram />
+
+<Worksheet
+  title="Check partition key routing, RU/s headroom, and regional latency"
+  ariaLabel="Worksheet comparing New York cart write latency on single-region UK SQL vs multi-region Cosmos DB and sizing Black Friday RU/s autoscale"
+  stages={[
+    {
+      tag: 'Latency',
+      color: 'blue',
+      note: 'Cart write round-trip times from the Cosmos DB lesson.',
+      grid: {
+        head: ['', 'Database region', 'Client location', 'Write round-trip', 'Speedup vs. UK SQL'],
+        rows: [
+          { label: 'Single SQL DB', cells: ['UK South', 'New York', '145 ms', '1.0× (baseline)'] },
+          { label: 'Cosmos (US)', cells: ['US East', 'New York', '9 ms', '16.1× faster'] },
+          { label: 'Cosmos (UK)', cells: ['UK South', 'London', '8 ms', '18.1× faster'] },
+        ],
+        hide: [[1, 3], [2, 3]],
+      },
+    },
+    {
+      tag: 'RU/s autoscale',
+      color: 'green',
+      note: '1 RU ≈ reading one 1 KB document by ID; Contoso autoscales between overnight baseline and Black Friday peak.',
+      grid: {
+        head: ['', 'Provisioned RU/s', '1 KB point reads/sec', 'Traffic window'],
+        rows: [
+          { label: 'Overnight floor', cells: ['1,000 RU/s', '1,000 reads/s', 'Quiet night baseline'] },
+          { label: 'Black Friday ceiling', cells: ['10,000 RU/s', '10,000 reads/s', '10× flash-sale burst'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Partition Keys and Request Units (RU/s)
+
+Cosmos DB scales horizontally by slicing containers into physical partitions via a <Key>Partition Key</Key> you pick at container creation time (which cannot be edited in place afterward). Passing `/customerId = 'k92'` on a read or write lets the Cosmos router hash directly to `Partition H-N` in under 10 ms without scanning other shards. Never choose a low-cardinality field like `/country`: one heavily used country floods a single physical partition and triggers `429 Too Many Requests` throttling.
+
+Throughput is metered in <Key>Request Units per second (RU/s)</Key>—a normalized cost covering CPU, memory, and IOPS where `1 RU` roughly equals a point read of one `1 KB` document by ID and partition key. Setting **Autoscale** (`1,000 RU/s` overnight up to `10,000 RU/s` during Black Friday bursts) absorbs traffic spikes without manual re-provisioning.
+
+```bash
+# Create a Cosmos DB NoSQL container partitioned by /customerId with 10,000 RU/s autoscale
+az cosmosdb sql container create \
+  --account-name contoso-carts-acct \
+  --resource-group shop-global-rg \
+  --database-name contoso-carts \
+  --name carts \
+  --partition-key-path "/customerId" \
+  --max-throughput 10000
+```
+
+<NotebookCallout color="amber" title="Point reads beat cross-partition SQL queries">
+Fetching a document via <code>read_item(id, partition_key)</code> costs roughly 1 RU for a 1 KB item, whereas a cross-partition query without the partition key fans out to every physical shard and burns far more RUs.
+</NotebookCallout>
+
+## Five Consistency Levels and the Change Feed
+
+Rather than forcing a binary choice between strict locking and stale eventual reads, Cosmos DB exposes five tunable consistency levels: **Strong**, **Bounded Staleness**, **Session** (the default, guaranteeing shoppers always read their own latest writes in order), **Consistent Prefix**, and **Eventual**.
+
+Every insert or update also appends an ordered record to the <Key>Change Feed</Key>, segmented by partition key ranges so parallel consumers—such as an Azure Function—react immediately to refresh Azure AI Search indexes or send loyalty points alerts without polling the database.
+
+<PredictFirst
+  question="Your team deploys a Cosmos DB container for shopping carts using /country as the partition key, provisioned at 10,000 RU/s across 5 physical partitions. A flash sale hits the UK (60% of traffic), and UK requests fail with 429 rate-limit errors while total RU/s sits near 3,500 RU/s. Why?"
+  options={[
+    "Cosmos DB disables Autoscale during UK hours.",
+    "Throughput is divided evenly across physical partitions (2,000 RU/s each); putting 60% of writes behind one partition key value ('UK') exceeds that single partition's 2,000 RU/s slice.",
+    "Session consistency locks all 5 partitions simultaneously.",
+    "Change Feed consumers reserve 7,000 RU/s by default."
+  ]}
+  correctIndex={1}
+  explanation="Container throughput splits evenly across underlying physical partitions. A 10,000 RU/s container with 5 physical partitions gives each partition 2,000 RU/s; routing 60% of traffic under 'UK' saturates that single hot shard long before the whole container reaches 10,000 RU/s. Partitioning by high-cardinality /customerId spreads load evenly."
+/>
+
+<GoDeeper title="Go deeper: what drives RU/s consumption per operation">
+
+Four variables set the exact RU charge of any Cosmos DB call:
+1. **Item size**: larger JSON documents consume proportionally more RUs to read, index, and replicate.
+2. **Indexing policy**: by default Cosmos indexes every JSON property path; excluding unused blob-like subtrees from indexing reduces write RU cost significantly.
+3. **Consistency level**: Strong and Bounded Staleness reads consume roughly twice the RUs of Session or Eventual reads because they read across quorum replicas.
+4. **Query scope**: single-partition point reads (`id` + `partitionKey`) stay minimal (`~1 RU` per `1 KB`), while `JOIN` or fan-out scans multiply RUs across shards.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso moves shopping carts and loyalty profiles onto Cosmos DB partitioned by `/customerId` across `UK South` and `US East`, while keeping final financial orders in [Azure SQL Database](/docs/azure/azure-sql-database). New York cart writes drop from `145 ms` (UK SQL) to `9 ms` (`16.1×` faster), and London stays at `8 ms`. Autoscale varies capacity smoothly from `1,000 RU/s` (`1,000` 1-KB point reads/s overnight) up to `10,000 RU/s` (`10,000` point reads/s during Black Friday) without 429 errors.
+
+## Try it yourself
+
+Run this Python simulator to check hot-partition saturation on `/country` vs. even spread on `/customerId`, and verify NY vs. UK latency improvements:
+
+<RunnableCode code={`# Worked example: Latency speedup & hot-partition RU/s simulation
+uk_sql_ny_ms = 145
+cosmos_us_ny_ms = 9
+cosmos_uk_lon_ms = 8
+print(f"New York speedup: {uk_sql_ny_ms / cosmos_us_ny_ms:.1f}x ({uk_sql_ny_ms} ms -> {cosmos_us_ny_ms} ms)")
+print(f"London local write: {cosmos_uk_lon_ms} ms ({uk_sql_ny_ms / cosmos_uk_lon_ms:.1f}x vs transatlantic)")
+
+# Simulate 5 physical partitions sharing 10,000 RU/s (2,000 RU/s budget per partition)
+total_rus = 10000
+num_partitions = 5
+per_partition_budget = total_rus // num_partitions
+peak_demand_rus = 3500
+
+bad_key_load = [peak_demand_rus * 0.60, peak_demand_rus * 0.15, peak_demand_rus * 0.10, peak_demand_rus * 0.10, peak_demand_rus * 0.05]
+good_key_load = [peak_demand_rus / num_partitions] * num_partitions
+
+print(f"\\nPer-partition budget: {per_partition_budget} RU/s (total demand {peak_demand_rus} RU/s)")
+for label, loads in [("Bad key (/country)", bad_key_load), ("Good key (/customerId)", good_key_load)]:
+    throttled = [i for i, l in enumerate(loads) if l > per_partition_budget]
+    print(f"  {label:<24} | Max shard: {max(loads):6.0f} RU/s | Throttled shards: {throttled if throttled else 'None'}")
+
+# Try it: raise peak_demand_rus to 9000 and see how /customerId holds steady at 1,800 RU/s per shard.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Picking `/country`, `/tenant`, or `/status` as partition key | Fields feel natural for filtering queries | Pick high-cardinality keys like `/customerId` or `/threadId` (immutable once created!) |
+| Running cross-partition `SELECT *` queries in hot paths | Developers ignore partition keys in SDK query calls | Pass the partition key or use `read_item(id, pk)` point reads |
+| Storing normalized multi-table foreign keys in Cosmos DB | Relational habits carried over into JSON documents | Store denormalized entities in Cosmos and keep normalized ledgers in [Azure SQL](/docs/azure/azure-sql-database) |
+| Indexing huge raw embedding arrays or unused log blobs | Default policy indexes every JSON path automatically | Exclude non-queried sub-paths from the container indexing policy |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Multi-table foreign-key joins, `GROUP BY` BI reports, or strict ledgers | [Azure SQL Database](/docs/azure/azure-sql-database) | Relational ACID engines execute joins and ad-hoc aggregations natively |
+| Sub-millisecond ephemeral rate limits or simple key-value caching | Azure Managed Redis | In-memory Redis serves `<1 ms` counters cheaper than persistent SSD RU/s |
+| Large binary PDFs, product images, or Spark Parquet datasets | [Blob Storage](/docs/azure/blob-storage) or [ADLS Gen2](/docs/azure/data-lake-storage) | Object tiers cost pennies per GB without RU provisioning |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Global NoSQL JSON | Multi-region writes and auto-indexed JSON serving `<10 ms` locally |
+| Partition key | Immutable hash key (`/customerId`) preventing hot shards and 429 throttling |
+| RU/s throughput | Unified CPU/RAM/IOPS currency (`1 RU` ≈ 1 KB point read); Autoscale handles bursts |
+| Five consistencies | Strong → Bounded Staleness → Session (default) → Consistent Prefix → Eventual |
+| Change Feed | Ordered insert/update log driving reactive Functions and AI Search updates |
+| SQL pairing | Keep carts and chat state in Cosmos DB; keep multi-table financial ledgers in SQL |
+
+Next: [Virtual Network (VNet)](/docs/azure/virtual-network) — hide your SQL databases, storage accounts, and AI endpoints behind private `10.x` IP addresses off the public internet.
+
+## Sources
+
+- Microsoft Learn (2025). *Welcome to Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/introduction](https://learn.microsoft.com/azure/cosmos-db/introduction)
+- Microsoft Learn (2025). *Partitioning and horizontal scaling in Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/partitioning-overview](https://learn.microsoft.com/azure/cosmos-db/partitioning-overview)
+- Microsoft Learn (2025). *Request Units in Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/request-units](https://learn.microsoft.com/azure/cosmos-db/request-units)
+- Microsoft Learn (2025). *Consistency levels in Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/consistency-levels](https://learn.microsoft.com/azure/cosmos-db/consistency-levels)
+- Microsoft Learn (2025). *Change feed in Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/change-feed](https://learn.microsoft.com/azure/cosmos-db/change-feed)

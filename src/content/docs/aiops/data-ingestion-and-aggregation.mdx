@@ -1,0 +1,264 @@
+---
+title: "Data Ingestion and Aggregation"
+sidebar_position: 2
+description: "Collect logs, metrics, traces, and deploy events into one platform across a real-time stream and cold history store while controlling ingestion volume."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsTelemetrySplitDiagram from '../../../viz/diagrams/AiopsTelemetrySplitDiagram';
+
+# Data Ingestion and Aggregation
+
+<ELI5>
+
+Imagine trying to reconstruct a kitchen accident when the thermostat sits in one notebook, the stove timer in another, the smoke alarm log in a hallway cabinet, and the delivery receipt in someone's pocket. Each clue exists, yet nobody sees them in the same room.
+
+Data ingestion places one collector next to every station so all four streams land on the same desk as they happen. One copy goes onto a live ticker for immediate alarms, and another copy goes into a long filing cabinet so engineers can look up last month's patterns.
+
+</ELI5>
+
+## Why it exists
+
+During ShopKart's 20:15 Diwali sale outage, checkout errors rise from 0.1% to 9%, yet every signal sits in a separate silo. Payment timeouts sit in a log index, database connection pool saturation sits in a metrics store, request timings live in a trace backend, and config change `v7.3` sits in a deploy chat channel. Engineers waste the first half of the outage copying timestamps between four browser tabs.
+
+**Data ingestion and aggregation** solves fragmentation by gathering all four <Key>operational signals</Key>—metrics, logs, traces, and change events—from every host and service into one pipeline. Once lined up on one clock, the 20:13 deploy event, the 20:14 pool spike to 100%, and the 20:14 payment errors tell one connected story. At the same time, unthrottled collection from 400 microservices can generate 4,000 GB per day, making storage and query bills outgrow the outages they prevent unless collection filters and samples deliberately.
+
+## The big picture
+
+Collectors sit beside each workload, normalize transport protocols, and split telemetry onto two paths: a low-latency stream for live anomaly detection and a durable store for baseline training. Notice that dropping noisy debug logs and sampling healthy traces cuts daily volume from 4,000 GB to 600 GB while retaining 100% of errors, metrics, and deploys.
+
+<PenFlow
+  title="End-to-end telemetry ingestion pipeline"
+  ariaLabel="Telemetry ingestion pipeline from services and collectors into hot stream and cold history store"
+  rows={[
+    { steps: { title: 'Services (400 workloads)', lines: ['Metrics, logs, traces, deploy events'], tone: 'blue' } },
+    { steps: { title: 'OpenTelemetry Collectors', lines: ['Batch, drop debug noise, tail-sample'], tone: 'purple' }, arrow: 'OTLP gRPC/HTTP' },
+    { steps: [{ title: 'Hot stream (Kafka)', lines: ['Seconds old · hours retained'], tone: 'orange' }, { title: 'Cold store (Object/TSDB)', lines: ['Months of history · baselines'], tone: 'green' }] },
+  ]}
+  caption="Every service emits four signal types through collectors that split live detection from long-term storage."
+/>
+
+<Worksheet
+  title="ShopKart 400-service daily volume budget"
+  ariaLabel="Telemetry volume and retention calculation for 400 services"
+  stages={[
+    {
+      tag: 'Daily volume',
+      color: 'yellow',
+      note: 'Calculated from 400 services: unfiltered collection vs. production debug filtering and trace sampling.',
+      grid: {
+        head: ['', 'Unfiltered', 'Sampled + filtered'],
+        rows: [
+          { label: 'Daily ingest', cells: ['4,000 GB/day', '600 GB/day'] },
+          { label: '90-day cold store', cells: ['360,000 GB', '54,000 GB'] },
+          { label: 'Error & deploy capture', cells: ['100%', '100%'] },
+        ],
+      },
+    },
+    {
+      tag: 'Savings check',
+      color: 'green',
+      note: 'Volume dropped by filtering debug logs and healthy spans.',
+      grid: {
+        head: ['', 'Saved per day', 'Reduction %'],
+        rows: [
+          { label: 'Ingestion reduction', cells: ['3,400 GB/day', '85.0%'] },
+        ],
+        hide: [[0, 0], [0, 1]],
+      },
+    },
+  ]}
+/>
+
+## Four Kinds of Operational Data
+
+AIOps models fail when fed only metrics or only logs because each signal answers a different diagnostic question. **Metrics** record pre-aggregated numeric measurements at fixed intervals (`CPU 85%`, `120 req/s`), making them compact and fast for threshold and seasonal checks. **Logs** record timestamped discrete text or JSON events (`ERROR payment timeout`) with rich local detail, while **traces** connect child spans of one user request across six downstream services.
+
+**Events** represent discrete state changes outside the request path, such as config `v7.3` rolling out at 20:13 or a Kubernetes pod eviction. Correlating a metric spike at 20:14 with a deploy event at 20:13 removes guesswork immediately. Missing deploy events turns every regression into an unexplained resource mystery.
+
+<RunnableCode code={`timeline = [
+    ("20:13:00", "event",  "deploy payment config v7.3 (pool 200 -> 20)"),
+    ("20:14:05", "metric", "payment db_pool_used = 100%"),
+    ("20:14:20", "log",    "ERROR payment timeout (checkout errors -> 9.0%)"),
+    ("20:15:00", "alert",  "3,400 alerts fire across 6 monitoring tools"),
+]
+
+for ts, kind, msg in timeline:
+    print(f"{ts} [{kind:6s}] {msg}")
+# Try it: filter out the 'event' line and see how the 20:14 pool spike loses its cause.
+`} />
+
+| Signal type | Example payload | Primary strength | Blind spot alone |
+| :--- | :--- | :--- | :--- |
+| Metrics | `db_pool_used = 100%` | Cheap long-term time series | Hides per-request error reasons |
+| Logs | `ERROR payment timeout` | Exact stack trace and context | Expensive at full debug volume |
+| Traces | `request_id -> 6 services` | Shows where latency sits | High overhead without sampling |
+| Events | `deploy v7.3 at 20:13` | Pins human and config changes | No continuous utilization curve |
+
+<PenFlow
+  title="Timeline view once all four signals land together"
+  ariaLabel="Timeline aligning 20:13 deploy v7.3, 20:14 pool at 100%, 20:14 errors rise, and 20:15 alert storm"
+  rows={[
+    { steps: { title: '20:13 · Event', lines: ['Deploy payment config v7.3'], tone: 'orange' } },
+    { steps: { title: '20:14 · Metric', lines: ['DB connection pool hits 100%'], tone: 'red' } },
+    { steps: { title: '20:14 · Log + Trace', lines: ['Payment timeout spans climb to 9%'], tone: 'red' } },
+    { steps: { title: '20:15 · Alert storm', lines: ['3,400 alerts fire across 6 tools'], tone: 'purple' } },
+  ]}
+  caption="When events, metrics, logs, and traces share one synchronized clock, the 20:13 change sits right before the 20:14 failure."
+/>
+
+## Hot Stream vs. Cold History Store
+
+Operational telemetry serves two opposing access patterns that cannot share one storage engine efficiently. Real-time correlation and alerting require sub-second visibility into events that arrived seconds ago, usually buffered for hours on an append-only stream such as Apache Kafka or Azure Event Hubs. Baseline training, seasonality modeling, and post-incident audits require scanning weeks or months of history on cheap columnar or object storage.
+
+<AiopsTelemetrySplitDiagram />
+
+To avoid overloading downstream storage, production pipelines apply filtering and <Key>tail-based sampling</Key> inside an OpenTelemetry Collector tier before data reaches either sink. Head-based sampling flips a coin at request entry and misses rare errors; tail-based sampling buffers each trace briefly so 100% of error or slow traces survive while healthy baseline traces sample down to a small fraction.
+
+$$
+V_{\text{total}} = V_{\text{metrics}} + V_{\text{events}} + (1 - r_{\text{drop}}) \cdot V_{\text{logs}} + s_{\text{tail}} \cdot V_{\text{ok\_traces}} + V_{\text{err\_traces}}
+$$
+
+where:
+- $V_{\text{total}}$ is total daily ingested telemetry volume in GB/day;
+- $V_{\text{metrics}}$ and $V_{\text{events}}$ are compact metric and change-event streams retained at 100%;
+- $r_{\text{drop}}$ is the fraction of verbose `DEBUG` logs dropped in production before export;
+- $V_{\text{logs}}$ is raw unfiltered log output across services;
+- $s_{\text{tail}}$ is the keep fraction for fast, error-free traces (`0 < s_tail <= 1`);
+- $V_{\text{ok\_traces}}$ and $V_{\text{err\_traces}}$ are daily volumes of healthy and failing traces.
+
+<PredictFirst
+  question="Your 400-service cluster emits 4,000 GB/day and query dashboards time out during incidents. You turn on 5% head-based sampling on the trace SDKs. What fails during the next rare checkout bug?"
+  options={[
+    "Metrics stop scraping because Prometheus uses trace IDs to store counters.",
+    "95% of the slow or failing traces are discarded before the error even occurs, leaving blind spots during root cause investigation.",
+    "Deploy events duplicate across Kafka partitions."
+  ]}
+  correctIndex={1}
+  explanation="Head-based sampling decides whether to keep a trace at the very first span before anyone knows whether the request will error or time out. Keeping only 5% at the head throws away 19 out of 20 rare failure traces. Tail sampling buffers spans briefly in the Collector so 100% of errors and high-latency traces are preserved while healthy baseline traffic is sampled down."
+/>
+
+<GoDeeper title="Go deeper: memory sizing for tail-based sampling">
+Tail sampling requires the OpenTelemetry Collector to hold active spans in RAM until the root trace completes or a `decision_wait` timer expires. Because all spans sharing one `trace_id` must land on the same Collector instance to evaluate status codes together, production clusters place a load-balancing exporter in front of the tail-sampling tier that hashes consistently on `trace_id`. Memory consumption scales linearly with `spans_per_second * decision_wait_seconds * avg_span_bytes`.
+</GoDeeper>
+
+## Collector Configuration That Filters Before Shipping
+
+Below is a minimal, valid OpenTelemetry Collector configuration snippet (`otel-collector-config.yaml`) that receives OTLP telemetry, batches spans, drops verbose debug log records, tail-samples errors, and exports metrics and sampled traces. Notice the `filter/drop_debug` processor removes `DEBUG` severity logs before storage while keeping `WARN` and `ERROR` intact.
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+processors:
+  batch:
+    timeout: 2s
+    send_batch_size: 1024
+  filter/drop_debug:
+    logs:
+      exclude:
+        match_type: strict
+        severity_texts: ["DEBUG"]
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - name: errors-only
+        type: status_code
+        status_code: { status_codes: [ERROR] }
+      - name: healthy-sample
+        type: probabilistic
+        probabilistic: { sampling_percentage: 5 }
+```
+
+<NotebookCallout color="cobalt" title="Collect deploys on the same clock">
+Configure your CI/CD runner or GitOps controller to emit a structured deployment event over OTLP or webhook into the same Kafka topic as metrics and logs. Deploy context is tiny (kilobytes per day) and delivers the highest diagnostic value per byte in the entire pipeline.
+</NotebookCallout>
+
+## Worked example
+
+Suppose ShopKart's 400 services emit 4,000 GB/day unfiltered: 2,200 GB of raw logs, 1,600 GB of healthy traces, 120 GB of error traces, 60 GB of metrics, and 20 GB of deploy events. Essential signals (`60 + 20 + 120 = 200` GB/day) stay untouched at 100%.
+
+Dropping verbose `DEBUG` logs brings raw logs from 2,200 GB down to 320 GB. Tail-sampling healthy traces at 5% cuts 1,600 GB down to 80 GB, bringing daily ingest to 600 GB/day:
+- Unfiltered daily total: `60 + 20 + 120 + 2,200 + 1,600 = 4,000 GB/day`.
+- Sampled and filtered daily total: `60 + 20 + 120 + 320 + 80 = 600 GB/day`.
+- Daily savings: `4,000 - 600 = 3,400 GB/day` (`85.0%` reduction).
+- Over 90 days in cold storage: `360,000 GB` unfiltered vs `54,000 GB` sampled.
+
+## Try it yourself
+
+Run the telemetry ingestion budget calculator below using ShopKart's exact 400-service breakdown. Notice how every critical signal (metrics, deploy events, and error traces) remains at 100% while daily volume drops from 4,000 GB to 600 GB.
+
+<RunnableCode code={`signals_unfiltered_gb = {
+    "metrics": 60,
+    "events": 20,
+    "error_traces": 120,
+    "raw_logs": 2200,
+    "healthy_traces": 1600,
+}
+
+log_keep_ratio = 320 / 2200      # drop noisy DEBUG logs, keep WARN/ERROR/sampled INFO
+healthy_trace_sample = 0.05      # 5% tail-sample on healthy requests
+
+unfiltered_daily = sum(signals_unfiltered_gb.values())
+sampled_daily = (
+    signals_unfiltered_gb["metrics"]
+    + signals_unfiltered_gb["events"]
+    + signals_unfiltered_gb["error_traces"]
+    + round(signals_unfiltered_gb["raw_logs"] * log_keep_ratio)
+    + round(signals_unfiltered_gb["healthy_traces"] * healthy_trace_sample)
+)
+
+saved_daily = unfiltered_daily - sampled_daily
+reduction_pct = (saved_daily / unfiltered_daily) * 100
+
+print(f"Unfiltered daily volume: {unfiltered_daily:,} GB/day (90d: {unfiltered_daily * 90:,} GB)")
+print(f"Sampled daily volume:    {sampled_daily:,} GB/day (90d: {sampled_daily * 90:,} GB)")
+print(f"Daily savings:           {saved_daily:,} GB/day ({reduction_pct:.1f}% reduction)")
+assert unfiltered_daily == 4000
+assert sampled_daily == 600
+# Try it: raise healthy_trace_sample from 0.05 to 0.25 and see daily volume jump by 320 GB/day.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Head-sampling traces at 1–5% | Configured cheaply in client SDKs before errors happen | Use tail-based sampling in Collectors to keep 100% of errors |
+| Shipping `DEBUG` logs in production | Forgotten dev logging flags across 400 services | Drop `DEBUG` at Collector edge and raise level dynamically only per incident |
+| Omitting deploy and config events | CI/CD treated separately from APM monitoring | Emit GitOps and config rollouts to the same telemetry bus |
+| Sending alerts directly from cold storage | Slow batch queries delay detection by minutes | Route live streams (Kafka/Event Hubs) to real-time detection |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Small single-node monolith with low traffic | Local structured logs plus basic host metrics and an error tracker |
+| Strict legal mandate to store every raw payload unchanged | Keep a dedicated compliance audit sink separate from operational AIOps sampling |
+| Teams still lacking synchronized NTP clocks | Fix host clock sync and standard `service.name` tags before building centralized streaming |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Four signals | AIOps needs metrics, logs, traces, and change events together |
+| Hot stream | Keeps seconds-old data for hours to drive live detection |
+| Cold store | Holds months of cheap history for baselines and postmortems |
+| Tail sampling | Preserves 100% of failures while sampling down healthy traces |
+| Intentional collection | Cutting 4,000 GB/day to 600 GB/day keeps signal while protecting cost |
+
+Next: [Normalization and Enrichment](/docs/aiops/normalization-and-enrichment) -- turning inconsistent raw formats and UTC/IST clocks into one uniform, owner-tagged schema.
+
+## Sources
+
+- [OpenTelemetry Collector Configuration](https://opentelemetry.io/docs/collector/configuration/) — receivers, processors, and OTLP pipeline model.
+- [OpenTelemetry Tail Sampling Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/tailsamplingprocessor) — error and latency retention policies.
+- [Apache Kafka Documentation](https://kafka.apache.org/documentation/) — partitioned log retention for hot telemetry streams.
+- [Google SRE Workbook, Monitoring](https://sre.google/workbook/monitoring/) — separating real-time alerting signals from analytical history.
+- [OpenTelemetry Semantic Conventions for Logs and Traces](https://opentelemetry.io/docs/specs/semconv/) — shared attribute naming across services.

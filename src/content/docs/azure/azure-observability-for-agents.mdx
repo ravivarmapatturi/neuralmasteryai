@@ -1,0 +1,221 @@
+---
+title: "Observability for AI Agents"
+sidebar_position: 3
+description: "Instrument Azure AI agents with OpenTelemetry traces, KQL log queries, token budgets, Foundry evaluations, and actionable on-call alerts."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureObservabilityTraceDiagram } from '../../../viz/diagrams/AzureObservabilityTraceDiagram';
+
+# Observability for AI Agents
+
+<ELI5>
+
+When a customer says a delivery bot promised them a refund it should never have offered, reading only the final chat message leaves you guessing. Did the system prompt change, did search fetch an outdated policy page, or did a backend tool return bad data? Observability acts like an airplane flight recorder: it saves every step inside the run—what search found, what the model read, which tool ran, and how long each step took—so you can replay the flight and fix the real cause.
+
+</ELI5>
+
+## Why it exists
+
+Traditional uptime checks only report whether an endpoint returned HTTP 200. An AI agent can return HTTP 200 in 2.4 seconds while still promising an unauthorized refund, burning triple its token budget on stale chat history, or silently failing 41 tool calls in a single hour.
+
+Without correlated <Key>OpenTelemetry</Key> traces, centralized logs in <Key>Log Analytics</Key>, token tracking, and quality evaluations, engineers cannot reproduce why an agent gave a wrong answer in production. Azure ties these signals together across Application Insights, Kusto Query Language (KQL), Microsoft Foundry evaluations, and Azure Monitor Action Groups.
+
+## The big picture
+
+Every user request creates one end-to-end trace whose child spans feed logs, quality evaluations, alerts, and team dashboards.
+
+<PenFlow
+  title="The continuous AI agent observability loop"
+  ariaLabel="Flowchart of the observability loop: instrument runs with OpenTelemetry, collect traces in Log Analytics, evaluate groundedness, alert on breaches, fix issues, and add new test cases"
+  rows={[
+    { steps: { title: 'Instrument every run', lines: ['1 trace per request; spans for search, LLM, tools'], tone: 'blue' } },
+    { arrow: 'stream telemetry to workspace', steps: { title: 'Collect in App Insights + Log Analytics', lines: ['Query spikes with KQL, track input/output tokens'], tone: 'purple' } },
+    { arrow: 'score test sets & live samples', steps: { title: 'Evaluate with Foundry', lines: ['Check groundedness, relevance, and safety'], tone: 'green' } },
+    { arrow: 'fire actionable thresholds', steps: { title: 'Alert → Fix → Add Test Case', lines: ['Teams/page on 429 > 5%, p95 > 8 s, eval < 85%'], tone: 'orange' } },
+  ]}
+  caption="Every production incident becomes a permanent regression test in the next release."
+/>
+
+<AzureObservabilityTraceDiagram />
+
+<Worksheet
+  title="Audit one trace, one token trim, and three alert rules"
+  ariaLabel="Worksheet summing span timings from the OpenTelemetry trace, calculating token trim savings, and checking alert rule thresholds"
+  stages={[
+    {
+      tag: 'Trace spans',
+      color: 'blue',
+      note: 'Latencies from the OpenTelemetry trace in the lesson.',
+      grid: {
+        head: ['', 'Search span', 'Model span', 'Refund tool span', 'Total trace'],
+        rows: [
+          { label: 'Duration', cells: ['120 ms', '1,400 ms', '900 ms', '2,420 ms'] },
+        ],
+        hide: [[0, 3]],
+      },
+    },
+    {
+      tag: 'Token trim',
+      color: 'green',
+      note: 'Trimming full chat history from 6,000 input tokens down to 2,000 input tokens per answer.',
+      grid: {
+        head: ['', 'Before trim', 'After trim', 'Reduction'],
+        rows: [
+          { label: 'Input tokens/turn', cells: ['6,000', '2,000', '66.7%'] },
+        ],
+        hide: [[0, 2]],
+      },
+    },
+    {
+      tag: 'Alert gates',
+      color: 'yellow',
+      note: 'Actionable alert thresholds vs. dashboard snapshot values.',
+      grid: {
+        head: ['', '429 error rate', 'p95 latency', 'Groundedness'],
+        rows: [
+          { label: 'Alert fires if', cells: ['> 5%', '> 8.0 s', '< 85%'] },
+          { label: 'Dashboard today', cells: ['0.7% (OK)', '3.8 s (OK)', '91% (OK)'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## OpenTelemetry traces and KQL log queries
+
+OpenTelemetry defines a vendor-neutral span tree for every agent invocation. One user question opens a root trace, and inside it each search lookup (`120 ms`), model inference (`1,400 ms`), and tool call (`refund tool 900 ms`) emits a child <Key>span</Key> tagged with timing, token counts, and sanitized inputs.
+
+Application Insights ingests those spans into a <Key>Log Analytics workspace</Key>, where engineers query raw telemetry using <Key>KQL</Key> (Kusto Query Language). Instead of scrolling through raw text files, a four-line KQL query surfaces exact failure spikes—like a jump from 3–5 failed tool calls per hour to 41 failures at 10:00 AM.
+
+```kusto
+// Count failed tool spans per hour over the last 24 hours in Application Insights
+dependencies
+| where timestamp > ago(24h)
+| where type == "AI.Tool" and success == false
+| summarize failed_calls = count() by bin(timestamp, 1h), name
+| order by timestamp desc
+```
+
+<NotebookCallout color="amber" title="Log attributes without leaking secrets">
+Record prompt templates, retrieved document IDs, and tool names on spans, but scrub bearer tokens, API keys, and sensitive customer fields before telemetry leaves the app.
+</NotebookCallout>
+
+## Token accounting, Foundry evaluations, and alerts
+
+Every input and output token adds both dollar spend and latency. Resending an entire raw chat transcript pushes an average request to 6,000 input tokens; summarizing or windowing conversation history down to 2,000 input tokens cuts prompt size by two-thirds:
+
+$$
+\text{Token savings} = 1 - \frac{T_{\text{after}}}{T_{\text{before}}}
+$$
+
+where:
+- $T_{\text{before}}$ is the average input tokens per answer before history trimming (6,000 tokens);
+- $T_{\text{after}}$ is the average input tokens per answer after trimming (2,000 tokens).
+
+Latency and cost mean little if answers drift from source documents. Microsoft Foundry runs automated evaluations for <Key>groundedness</Key> (whether claims match retrieved passages), relevance, and safety on offline test suites and sampled live traffic—catching a drop from 92% groundedness in v1 down to 78% in v2 before rollout, and verifying recovery to 94% in v3.
+
+<PredictFirst
+  question="Your team deploys a prompt tweak that cuts average latency from 3.8 s to 2.1 s, while Foundry groundedness drops from 92% to 78%. If alerts only watch HTTP 5xx errors and p95 latency, what happens?"
+  options={[
+    "Application Insights automatically rolls back the prompt.",
+    "HTTP uptime stays green and latency improves, so the team ships a silent hallucination regression until customers complain.",
+    "Azure Monitor detects the 78% score through CPU utilization.",
+    "KQL automatically blocks the refund tool."
+  ]}
+  correctIndex={1}
+  explanation="Uptime and latency telemetry only verify that code ran quickly without crashing. Without quality alerts tied to evaluation metrics (such as groundedness dropping below 85%), faster models can hallucinate confidently while dashboards look completely healthy."
+/>
+
+<GoDeeper title="Go deeper: designing actionable alerts without pager fatigue">
+
+Good alerts wake humans only on user pain or budget breaches, routed through an Azure Monitor **Action Group** to Teams, email, or an on-call paging tool. Keep the alert set small:
+1. **Rate limiting (`429` rate > 5%)**: catches quota exhaustion or retry storms before requests stall.
+2. **Tail latency (`p95 > 8 s`)**: surfaces slow tools or bloated context windows (for instance, a 11 s p95 jump over an 8 s threshold).
+3. **Quality regression (`groundedness < 85%`)**: blocks bad prompt or retriever deployments.
+4. **Daily budget threshold**: protects against runaway agent loops (such as exceeding a $100/day cap when normal spend sits around $84/day across 12,400 requests).
+
+</GoDeeper>
+
+## Worked example
+
+Suppose an agent processes a refund question across three sequential spans (`search: 120 ms`, `model: 1400 ms`, `refund_tool: 900 ms`), giving a total trace duration of $120 + 1400 + 900 = 2420\text{ ms}$. Simultaneously, trimming history cuts input tokens from $6000$ to $2000$ ($66.7\%$ reduction), and a shared dashboard tracks `12,400` daily requests, `3.8 s` p95 latency, `0.7%` errors, `$84` daily cost, and `91%` groundedness—all safely inside alert thresholds (`429 > 5%`, `p95 > 8 s`, `groundedness < 85%`).
+
+## Try it yourself
+
+Run this Python evaluator to compute trace totals, token savings, and whether sample metrics fire any Azure Monitor alert rules:
+
+<RunnableCode code={`# OpenTelemetry trace spans from the worked example
+spans_ms = {"search": 120, "model": 1400, "refund_tool": 900}
+total_trace_ms = sum(spans_ms.values())
+print(f"Trace total duration: {total_trace_ms} ms")
+for name, dur in spans_ms.items():
+    print(f"  - {name}: {dur} ms ({dur / total_trace_ms * 100:.1f}%)")
+
+# Token savings from history trimming
+before_tokens, after_tokens = 6000, 2000
+reduction_pct = (1 - after_tokens / before_tokens) * 100
+print(f"\\nHistory trim: {before_tokens} -> {after_tokens} tokens ({reduction_pct:.1f}% reduction)")
+
+# Evaluate alert thresholds against live dashboard vs. breach scenario
+thresholds = {"error_429_pct_max": 5.0, "p95_sec_max": 8.0, "groundedness_pct_min": 85.0}
+snapshots = [
+    ("Healthy dashboard", {"error_429_pct": 0.7, "p95_sec": 3.8, "groundedness_pct": 91.0}),
+    ("Version 2 breach",  {"error_429_pct": 1.2, "p95_sec": 11.0, "groundedness_pct": 78.0}),
+]
+
+for label, m in snapshots:
+    alerts = []
+    if m["error_429_pct"] > thresholds["error_429_pct_max"]:
+        alerts.append("429_SPIKE")
+    if m["p95_sec"] > thresholds["p95_sec_max"]:
+        alerts.append("P95_LATENCY")
+    if m["groundedness_pct"] < thresholds["groundedness_pct_min"]:
+        alerts.append("GROUNDEDNESS_DROP")
+    print(f"{label}: alerts = {alerts if alerts else ['NONE']}")
+
+# Try it: change Version 2 p95_sec to 7.5 and groundedness_pct to 88.0 to clear all alerts.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Recording only the final LLM response | Missing tool inputs and retrieved chunks makes bugs impossible to replay | Emit child OpenTelemetry spans for every retrieval and tool call |
+| Alerting on every individual 429 or single slow call | High alert noise trains engineers to ignore paging notifications | Alert on sustained rates or percentiles (`429 > 5%`, `p95 > 8 s`) |
+| Resending raw multi-turn transcripts forever | Context bloats past 6,000 tokens per turn, inflating cost and latency | Summarize or window history and track input tokens per turn |
+| Monitoring latency without answer-quality evals | Prompt regressions drop groundedness silently while HTTP stays 200 | Run Foundry groundedness evals on test sets and live samples |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Deterministic static-file serving or health ping | Standard HTTP metrics alone | No model reasoning, retrieval, or token spend to trace |
+| Security threat correlation across Entra, firewalls, and endpoints | [Microsoft Sentinel](/docs/azure/defender-and-sentinel) | SIEM/SOAR tools correlate attack patterns, whereas App Insights traces app performance |
+| Local single-function syntax checks during development | Standard unit tests | No need to emit remote cloud OTLP traces for local unit assertions |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| OpenTelemetry trace | Full story of one user run, nesting search, LLM, and tool spans |
+| Log Analytics + KQL | Centralized log store queried with KQL to isolate hourly failure spikes |
+| Token tracking | Input and output tokens drive both latency and bill; trim bloat early |
+| Foundry evaluations | Measure groundedness, relevance, and safety so quality cannot regress silently |
+| Actionable alerts | Trigger Teams or on-call pages only on real breaches (`429 > 5%`, `p95 > 8 s`, `eval < 85%`) |
+| Continuous loop | Instrument → collect → evaluate → alert → fix → promote incident to test case |
+
+Next: [Microsoft Foundry](/docs/azure/microsoft-foundry) — organize model deployments, tool-using agents, Prompt Shields, and automated evaluations inside one project.
+
+## Sources
+
+- Microsoft Learn (2025). *Tracing and observability for AI agents in Microsoft Foundry*. Microsoft Corporation. [https://learn.microsoft.com/azure/ai-foundry/how-to/develop/trace-agents-sdk](https://learn.microsoft.com/azure/ai-foundry/how-to/develop/trace-agents-sdk)
+- Microsoft Learn (2025). *Application Insights overview in Azure Monitor*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-monitor/app/app-insights-overview](https://learn.microsoft.com/azure/azure-monitor/app/app-insights-overview)
+- Microsoft Learn (2025). *Kusto Query Language (KQL) overview*. Microsoft Corporation. [https://learn.microsoft.com/kusto/query/](https://learn.microsoft.com/kusto/query/)
+- Microsoft Learn (2025). *Evaluate generative AI apps in Microsoft Foundry*. Microsoft Corporation. [https://learn.microsoft.com/azure/ai-foundry/concepts/evaluation-approach-gen-ai](https://learn.microsoft.com/azure/ai-foundry/concepts/evaluation-approach-gen-ai)
+- OpenTelemetry Authors (2024). *Semantic Conventions for Generative AI Operations*. OpenTelemetry Specification. [https://opentelemetry.io/docs/specs/semconv/gen-ai/](https://opentelemetry.io/docs/specs/semconv/gen-ai/)

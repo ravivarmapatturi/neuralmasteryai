@@ -1,0 +1,201 @@
+---
+title: "Defender for Cloud & Sentinel"
+sidebar_position: 17
+description: "Harden cloud posture with Defender for Cloud Secure Score and correlate Entra, network, and storage signals into Microsoft Sentinel SOAR playbooks."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzurePipelineAndSecurityDiagram } from '../../../viz/diagrams/AzurePipelineAndSecurityDiagram';
+
+# Defender for Cloud & Sentinel
+
+<ELI5>
+
+Protecting a building takes two different systems working together. First, a daytime safety inspector walks the hallways checking that nobody propped the fire exit open or left a filing cabinet open—that gives you a daily safety score before any thief ever shows up. Second, a night security desk watches every badge swipe, hallway camera, and vault sensor on one screen so if a stolen badge suddenly tries to open the storage room at 2 AM, the desk locks that badge automatically in seconds. In Azure, Defender for Cloud is that posture inspector and resource guard, while Microsoft Sentinel is the correlation desk with automatic response playbooks.
+
+</ELI5>
+
+## Why it exists
+
+During a rushed promo test, flipping `allowBlobPublicAccess` on a staging storage account holding `50,000` customer receipts leaves sensitive data exposed silently. Without posture scanning, nobody notices the misconfiguration; without centralized log correlation, automated internet scanners drain the bucket days later before security ever sees an alert.
+
+Cloud defense pairs <Key>Microsoft Defender for Cloud</Key> (continuous Cloud Security Posture Management via **Secure Score**, plus runtime Defender plans for Servers, SQL, Storage, and Containers) with <Key>Microsoft Sentinel</Key> (a cloud-native SIEM + SOAR platform ingesting logs into Log Analytics to correlate multi-stage attacks and trigger automated Logic Apps playbooks).
+
+## The big picture
+
+Defender posture checks harden weak configurations upfront, while Sentinel correlates live signals across identity, network, and storage to contain active compromises in seconds.
+
+<PenFlow
+  title="Posture hardening upward and 45-second SIEM/SOAR correlation"
+  ariaLabel="Flowchart showing Cloud Resources emitting posture and runtime alerts through Defender for Cloud into Log Analytics Workspace, where Microsoft Sentinel correlates Incident #409 and runs a Logic Apps SOAR playbook in 45 seconds"
+  rows={[
+    { steps: { title: 'Cloud Resources (VMs, SQL, Storage, Entra)', lines: ['Emit posture configs + live telemetry'], tone: 'ink' } },
+    { arrow: 'audits configs & guards runtime', steps: { title: 'Defender for Cloud (CSPM + Workload Plans)', lines: ['Secure Score 58% → 94% + storage anomaly alerts'], tone: 'blue' } },
+    { arrow: 'correlates user/IP entities in Log Analytics', steps: { title: 'Microsoft Sentinel SIEM (Incident #409)', lines: ['Merges risky Entra sign-in + mass Blob scan'], tone: 'orange' } },
+    { arrow: 'executes automated Logic Apps playbook', steps: { title: 'SOAR Containment (45 s)', lines: ['Revokes refresh tokens & disables account'], tone: 'green' } },
+  ]}
+  caption="CSPM closes doors before attackers arrive; Sentinel + SOAR contain compromised sessions in seconds."
+/>
+
+<AzurePipelineAndSecurityDiagram />
+
+<Worksheet
+  title="Track Contoso's Secure Score climb and 45-second incident containment"
+  ariaLabel="Worksheet summing Secure Score gains from 58% to 94% and walking through the 45-second Sentinel phishing containment timeline"
+  stages={[
+    {
+      tag: 'Secure Score',
+      color: 'green',
+      note: 'Posture remediation steps from the lesson raising Secure Score from 58% to 94%.',
+      grid: {
+        head: ['', 'Action taken', 'Score after step', 'Gain'],
+        rows: [
+          { label: 'Step 0', cells: ['Baseline (open RDP + public blob)', '58%', '—'] },
+          { label: 'Step 1', cells: ['Enforce MFA', '72%', '+14 pts'] },
+          { label: 'Step 2', cells: ['Close public RDP', '80%', '+8 pts'] },
+          { label: 'Step 3', cells: ['Lock Blob public access', '86%', '+6 pts'] },
+          { label: 'Step 4', cells: ['Encrypt VM disks', '94%', '+8 pts'] },
+        ],
+        hide: [[1, 2], [2, 2], [4, 2]],
+      },
+    },
+    {
+      tag: '45s SOAR',
+      color: 'yellow',
+      note: 'Timeline of a real phishing compromise caught and stopped automatically.',
+      grid: {
+        head: ['', 'Event', 'Layer triggered'],
+        rows: [
+          { label: '00s', cells: ['Normal London login', 'Entra ID'] },
+          { label: '12s', cells: ['Overseas anomalous IP login', 'Entra ID Identity Protection'] },
+          { label: '20s', cells: ['Mass Blob container scan', 'Defender for Storage'] },
+          { label: '32s', cells: ['High-severity Incident merged', 'Microsoft Sentinel SIEM'] },
+          { label: '45s', cells: ['Tokens revoked & user locked', 'Logic Apps SOAR Playbook'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## CSPM Secure Score vs. Defender Plans vs. Sentinel SIEM
+
+Microsoft's security tools divide along clean boundaries:
+- **Foundational CSPM (Defender for Cloud)**: continuously audits resource configurations (`allowBlobPublicAccess`, open RDP/SSH ports, missing disk encryption) and rolls recommendations into a percentage <Key>Secure Score</Key>.
+- **Defender Workload Plans**: monitor live runtime activity inside specific resources (Defender for Servers, SQL, Storage, Containers) to catch SQL injection or unusual mass blob enumeration.
+- **Microsoft Sentinel (SIEM + SOAR)**: ingests Entra sign-ins, Firewall logs, Defender alerts, and even AWS/M365 logs into a Log Analytics Workspace, using KQL analytic rules to correlate scattered signals into one prioritized **Security Incident** and run **Logic Apps** playbooks.
+- **Microsoft Defender XDR**: protects employee laptops, endpoints, and Office 365 email (complementing Azure cloud resources).
+
+```kusto
+// Sentinel analytic rule pattern: correlate risky Entra logins with Storage anomalous access
+SigninLogs
+| where TimeGenerated > ago(15m) and RiskLevelDuringSignIn in ("high", "medium")
+| join kind=inner (
+    SecurityAlert
+    | where ProductName == "Azure Defender for Storage"
+) on $left.UserPrincipalName == $right.CompromisedEntity
+```
+
+<PredictFirst
+  question="Your team achieves a 94% Secure Score in Defender for Cloud by enforcing MFA, shutting public RDP, locking Blob anonymous access, and encrypting disks. Can you now turn off Microsoft Sentinel SIEM because misconfigurations are closed?"
+  options={[
+    "Yes—94% Secure Score prevents all credential theft and phishing attacks.",
+    "No—CSPM hardens configurations before an attack, but cannot stop a valid user whose credentials get phished; you still need runtime Defender plans plus Sentinel SIEM/SOAR to detect anomalous sessions and revoke tokens.",
+    "Only if you turn on Azure Firewall FQDN rules.",
+    "Defender for Cloud automatically replaces Sentinel above 90%."
+  ]}
+  correctIndex={1}
+  explanation="Posture management (CSPM) eliminates accidental doors like open blobs and public RDP, but attackers also steal valid user passwords via phishing. Runtime alerts (Defender for Storage) correlated with identity signals (Entra risky sign-ins) inside Sentinel catch active compromises and freeze accounts automatically."
+/>
+
+<NotebookCallout color="cobalt" title="Correlate entities instead of triaging raw alerts">
+Configure Sentinel analytic rules to group alerts sharing the same user principal or source IP into a single Security Incident so analysts see one story instead of 100 disconnected alerts.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: how Sentinel SOAR playbooks execute safely via Logic Apps">
+
+Microsoft Sentinel runs SOAR playbooks on **Azure Logic Apps** triggered directly on Incident creation, Alert firing, or Entity action. An automated phishing-containment playbook reads the compromised `UserPrincipalName` entity from Incident `#409`, calls Microsoft Graph to revoke all active Entra ID refresh sessions, disables the account, posts the KQL timeline card into the SOC Teams channel, and logs an immutable audit entry—turning an hours-long human investigation into a `45-second` containment step while keeping high-impact host isolation playbooks gated on one-click analyst approval when needed.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso raises its preventive Secure Score step by step from `58%` (`+14%` MFA → `72%`, `+8%` close RDP → `80%`, `+6%` lock Blob public access → `86%`, `+8%` encrypt disks → `94%`)—eliminating the public receipt exposure. Weeks later, when a phished staff account signs in from an unfamiliar overseas IP at `12s` after a London login (`00s`) and enumerates Blob containers (`20s`), Sentinel correlates the Entra and Defender alerts into Incident `#409` at `32s` and fires a Logic Apps SOAR playbook at `45s` that revokes tokens before any `50,000`-receipt archive is exfiltrated.
+
+## Try it yourself
+
+Run this Python simulator to compute cumulative Secure Score gains across posture controls and replay Sentinel entity correlation across Entra and Defender alerts:
+
+<RunnableCode code={`# Worked example: Secure Score progression (58% -> 94%)
+controls = [
+    ("Enforce MFA", 14),
+    ("Close public RDP", 8),
+    ("Lock Blob public access", 6),
+    ("Encrypt VM disks", 8),
+]
+
+score = 58
+print(f"Baseline Secure Score: {score}%")
+for name, pts in controls:
+    score += pts
+    print(f"  + {name:<25} (+{pts:2d} pts) -> {score}%")
+
+# Simulate Sentinel entity correlation across 3 raw signals
+signals = [
+    {"t": 12, "source": "EntraID",  "user": "asha@contoso.com", "severity": "medium", "msg": "Anomalous overseas IP"},
+    {"t": 20, "source": "Defender", "user": "asha@contoso.com", "severity": "high",   "msg": "Mass Blob container scan"},
+    {"t": 25, "source": "Firewall", "user": "svc-etl",          "severity": "low",    "msg": "Blocked unknown FQDN"},
+]
+
+by_user = {}
+for s in signals:
+    by_user.setdefault(s["user"], []).append(s)
+
+print("\\nSentinel Incident Correlation:")
+for user, events in by_user.items():
+    if len(events) >= 2:
+        print(f"  [HIGH INCIDENT #409] {user}: correlated {len(events)} signals -> Trigger SOAR revoke+lock at 45s!")
+
+# Try it: add a second high-severity Defender alert for "svc-etl" and watch Sentinel raise a second incident.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Leaving `allowBlobPublicAccess` enabled on staging accounts | Engineers think staging lacks sensitive customer exports | Lock public blob access via Azure Policy and monitor Secure Score daily |
+| Investigating Defender, Entra, and Firewall logs in separate portals | Teams read isolated blade logs instead of unifying telemetry | Stream all security logs into one [Log Analytics](/docs/azure/monitor-policy-and-backup) Sentinel workspace |
+| Confusing Defender XDR with Defender for Cloud | Names look nearly identical in the Azure portal | Use Defender for Cloud for Azure resources; Defender XDR for laptops and email |
+| Enabling zero automated SOAR containment for high-confidence alerts | SOC teams fear false positives locking active users | Start with token-revocation playbooks gated on dual Entra + Defender correlation |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Debugging slow SQL queries or HTTP p95 latency spikes | [Azure Monitor & App Insights](/docs/azure/monitor-policy-and-backup) | App Insights traces app performance hops, whereas Sentinel hunts threats |
+| Blocking non-compliant cloud resource deployments upfront | [Azure Policy](/docs/azure/monitor-policy-and-backup) | Policy enforces `Deny` at ARM deployment time rather than scoring posture after creation |
+| Recovering files wiped by accidental scripts or ransomware | [Azure Backup](/docs/azure/monitor-policy-and-backup) | Immutable recovery vaults restore historical snapshots cleanly |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| CSPM Secure Score | Audits posture (`allowBlobPublicAccess`, RDP, encryption) to harden before attack |
+| Defender plans | Guard live VMs, SQL, Storage, and Containers against runtime anomalies |
+| Microsoft Sentinel | Cloud SIEM ingesting Azure, Entra, and Firewall logs into Log Analytics |
+| Entity correlation | Merges noisy raw alerts sharing a user or IP into one prioritized Incident |
+| SOAR playbooks | Logic Apps workflows auto-revoking tokens and locking accounts in seconds |
+| Defender XDR scope | Protects employee laptops and M365 email alongside Azure cloud security |
+
+Next: [Monitor, Policy & Backup](/docs/azure/monitor-policy-and-backup) — unify runtime app observability, preventive ARM deployment guardrails, and immutable recovery vaults.
+
+## Sources
+
+- Microsoft Learn (2025). *What is Microsoft Defender for Cloud?*. Microsoft Corporation. [https://learn.microsoft.com/azure/defender-for-cloud/defender-for-cloud-introduction](https://learn.microsoft.com/azure/defender-for-cloud/defender-for-cloud-introduction)
+- Microsoft Learn (2025). *Secure score in Microsoft Defender for Cloud*. Microsoft Corporation. [https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls](https://learn.microsoft.com/azure/defender-for-cloud/secure-score-security-controls)
+- Microsoft Learn (2025). *What is Microsoft Sentinel?*. Microsoft Corporation. [https://learn.microsoft.com/azure/sentinel/overview](https://learn.microsoft.com/azure/sentinel/overview)
+- Microsoft Learn (2025). *Automate threat response with playbooks in Microsoft Sentinel*. Microsoft Corporation. [https://learn.microsoft.com/azure/sentinel/automate-responses-with-playbooks](https://learn.microsoft.com/azure/sentinel/automate-responses-with-playbooks)

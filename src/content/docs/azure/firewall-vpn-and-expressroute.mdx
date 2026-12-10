@@ -1,0 +1,205 @@
+---
+title: "Firewall, VPN Gateway & ExpressRoute"
+sidebar_position: 15
+description: "Inspect spoke egress centrally with Azure Firewall and 0.0.0.0/0 UDRs, and link branch offices and headquarters via VPN Gateway or ExpressRoute."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureVnetPrivateLinkDiagram } from '../../../viz/diagrams/AzureVnetPrivateLinkDiagram';
+
+# Firewall, VPN Gateway & ExpressRoute
+
+<ELI5>
+
+Even inside a fenced business park, you do not let every delivery van drive directly onto the highway without passing the main security gate, and you do not ship sensitive cash boxes on public buses when you can use armored transport. Azure Firewall acts as that single inspected security gate in your central Hub VNet, checking every outbound domain name before letting traffic out. Meanwhile, VPN Gateway builds encrypted tunnels over regular office internet for small branches, while ExpressRoute lays dedicated private telecom fiber straight from headquarters into Microsoft's network.
+
+</ELI5>
+
+## Why it exists
+
+By default, every Azure VNet lets virtual machines send outbound traffic straight to the public internet—meaning a compromised script inside an ERP VM could exfiltrate files to an arbitrary external IP unchecked. At the same time, connecting `40` retail stores and a `400`-staff Head Office to private `10.x` cloud resources over public endpoints leaves critical gaps for security auditors.
+
+In a <Key>Hub-and-Spoke</Key> network, deploying shared perimeter controls once in the central Hub VNet (`10.0.0.0/16`) avoids duplicating firewalls across every spoke: <Key>Azure Firewall</Key> inspects L3–L7 egress and east-west flows, <Key>VPN Gateway</Key> terminates encrypted IPsec tunnels for branches, and <Key>ExpressRoute</Key> connects headquarters over dedicated carrier fiber.
+
+## The big picture
+
+User-Defined Routes steer spoke outbound packets (`0.0.0.0/0`) into Azure Firewall, while Gateway Transit lets branches and Head Office reach peered spokes privately.
+
+<PenFlow
+  title="Central hub egress inspection and hybrid connectivity"
+  ariaLabel="Flowchart showing ERP Spoke 10.20.0.0/16 sending 0.0.0.0/0 via UDR through Hub Azure Firewall 10.0.1.4 to api.stripe.com, while 40 stores connect via VPN Gateway and Head Office uses 1 Gbps ExpressRoute"
+  rows={[
+    { steps: [
+      { title: '40 Retail Stores', lines: ['IPsec VPN over store internet'], tone: 'blue' },
+      { title: 'Head Office (400 staff)', lines: ['1 Gbps ExpressRoute private fiber'], tone: 'green' },
+    ] },
+    { arrow: 'enters Hub VNet 10.0.0.0/16 GatewaySubnet', steps: { title: 'Hub Azure Firewall (10.0.1.4)', lines: ['Stateful L3–L7 FQDN rules & Threat Intel'], tone: 'purple' } },
+    { arrow: '0.0.0.0/0 UDR steers spoke traffic', steps: [
+      { title: 'ERP & Shop Spokes (.10, .20)', lines: ['Isolated workloads via VNet peering'], tone: 'orange' },
+      { title: 'Approved Egress', lines: ['api.stripe.com & updates.ubuntu.com logged'], tone: 'ink' },
+    ] },
+  ]}
+  caption="One Hub VNet centralizes L3–L7 egress inspection and hybrid office links across every spoke."
+/>
+
+<AzureVnetPrivateLinkDiagram />
+
+<Worksheet
+  title="Compare hybrid gateway bandwidths and UDR routing rules"
+  ariaLabel="Worksheet comparing VPN Gw1, VPN Gw5, ExpressRoute 1G/10G, and ExpressRoute Direct throughput and verifying Hub/Spoke UDR prefixes"
+  stages={[
+    {
+      tag: 'Throughput',
+      color: 'blue',
+      note: 'Maximum hybrid gateway capacities from the lesson comparison.',
+      grid: {
+        head: ['', 'Transport path', 'Max throughput', 'SLA & typical use'],
+        rows: [
+          { label: 'VPN Gw1', cells: ['Internet IPsec', '0.65 Gbps', 'Light branch office tunnels'] },
+          { label: 'VPN Gw5', cells: ['Internet IPsec', '10 Gbps', 'High-volume encrypted VPN'] },
+          { label: 'ExpressRoute 1G', cells: ['Private fiber', '1 Gbps', '99.95% SLA Head Office (400 staff)'] },
+          { label: 'ExpressRoute 10G', cells: ['Private fiber', '10 Gbps', '99.95% SLA regional core'] },
+          { label: 'ExpressRoute Direct', cells: ['Dedicated 100G port', '100 Gbps', 'Massive datacenter interconnect'] },
+        ],
+        hide: [[0, 1], [2, 1], [4, 1]],
+      },
+    },
+    {
+      tag: 'UDR routing',
+      color: 'green',
+      note: 'Next-hop settings keeping spoke egress and return traffic symmetric through Firewall 10.0.1.4.',
+      grid: {
+        head: ['', 'Route prefix', 'Next hop IP', 'Propagate gateway routes?'],
+        rows: [
+          { label: 'ERP Spoke subnet', cells: ['0.0.0.0/0', '10.0.1.4 (Firewall)', 'No (force via firewall)'] },
+          { label: 'Hub GatewaySubnet', cells: ['10.20.0.0/16 (exact spoke)', '10.0.1.4 (Firewall)', 'Yes (learn BGP on-prem)'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## Forcing Spoke Egress via User-Defined Routes (0.0.0.0/0)
+
+NSGs can only filter IP addresses and TCP/UDP ports—they cannot allow `api.stripe.com` by domain name because SaaS IPs rotate constantly. <Key>Azure Firewall</Key> is a managed stateful L3–L7 firewall featuring application FQDN rules (`api.stripe.com`, `updates.ubuntu.com`) and Microsoft Threat Intelligence feeds.
+
+To prevent spoke VMs from bypassing the hub firewall directly to the internet, you attach a <Key>User-Defined Route (UDR)</Key> to every spoke subnet (`10.20.1.0/24`) setting `0.0.0.0/0` → `VirtualAppliance` (`10.0.1.4`), with BGP route propagation disabled on the spoke table so default routing stays strictly locked onto the firewall.
+
+```bash
+# Steer all outbound spoke traffic (0.0.0.0/0) through Hub Azure Firewall (10.0.1.4)
+az network route-table create \
+  --resource-group net-hub-rg \
+  --name erp-spoke-rt \
+  --disable-bgp-route-propagation true
+
+az network route-table route create \
+  --resource-group net-hub-rg \
+  --route-table-name erp-spoke-rt \
+  --name force-to-hub-fw \
+  --address-prefix 0.0.0.0/0 \
+  --next-hop-type VirtualAppliance \
+  --next-hop-ip-address 10.0.1.4
+```
+
+<PredictFirst
+  question="Your team deploys a 0.0.0.0/0 UDR on the ERP Spoke pointing to Azure Firewall (10.0.1.4), and forgets to configure a route table on the Hub GatewaySubnet. When an on-premises server in Head Office sends traffic over ExpressRoute to ERP Spoke 10.20.1.10, what happens to the stateful firewall inspection?"
+  options={[
+    "ExpressRoute automatically passes inbound packets through Azure Firewall.",
+    "Asymmetric routing breaks connections: inbound traffic from ExpressRoute jumps straight to 10.20.1.10 bypassing the firewall, while return traffic routes back through the firewall, which drops unknown half-sessions.",
+    "BGP blocks all ExpressRoute packets until a 0.0.0.0/0 route is added to AzureFirewallSubnet.",
+    "Only UDP packets experience asymmetric routing."
+  ]}
+  correctIndex={1}
+  explanation="A stateful firewall must see both directions of a TCP flow. Without a GatewaySubnet route table explicitly steering exact spoke prefixes (10.20.0.0/16) to Firewall IP 10.0.1.4, ExpressRoute sends packets straight across peering to the spoke while the spoke replies via 0.0.0.0/0 through the firewall—causing the stateful firewall to drop unrecognized return packets."
+/>
+
+<NotebookCallout color="amber" title="Never add 0.0.0.0/0 onto AzureFirewallSubnet pointing away">
+Azure Firewall requires direct internet access on <code>AzureFirewallSubnet</code> for health probes and threat intelligence feeds. Also keep exact spoke CIDR prefixes (not broad <code>0.0.0.0/0</code>) on <code>GatewaySubnet</code>.
+</NotebookCallout>
+
+## VPN Gateway vs. ExpressRoute
+
+Choosing hybrid connectivity matches transport predictability, latency, and lead time to each site:
+- **VPN Gateway**: builds encrypted IPsec/IKE tunnels over regular broadband internet in minutes (`0.65 Gbps` entry Gw1 up to `10 Gbps` Gw5), plus Point-to-Site client VPN for remote laptops—ideal for Contoso's `40` light retail stores and as backup failover for ExpressRoute.
+- **ExpressRoute**: provisions private telecom carrier fiber directly into Microsoft's edge (`50 Mbps–10 Gbps`, or `100 Gbps` ExpressRoute Direct) with a **99.95% SLA**, bypassing internet jitter—ideal for Head Office (`400` staff running ERP clients, File Sync, and nightly migrations).
+
+<GoDeeper title="Go deeper: encryption over ExpressRoute">
+
+Unlike VPN Gateway—which always encrypts packets via IPsec over the public internet—standard ExpressRoute circuits provide physical circuit isolation over carrier MPLS/fiber without encrypting payloads by default. Regulated financial or healthcare workloads layer MACsec encryption (supported on ExpressRoute Direct physical ports) or run an IPsec VPN tunnel *inside* the ExpressRoute private peering path to achieve end-to-end cryptographic confidentiality over private fiber.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso links `40` retail stores via `VPN Gw1` (`0.65 Gbps` cap per gateway) and Head Office (`400` staff) via a `1 Gbps` ExpressRoute circuit into Hub `10.0.0.0/16`, keeping a secondary VPN tunnel as failover. Spoke `10.20.0.0/16` routes `0.0.0.0/0` to Azure Firewall (`10.0.1.4`), which allows outbound HTTPS strictly to `api.stripe.com` and `updates.ubuntu.com` while `GatewaySubnet` steers `10.20.0.0/16` inbound via `10.0.1.4` so every cross-premises session inspects symmetrically.
+
+## Try it yourself
+
+Run this Python route-table and firewall simulator to trace longest-prefix matching across spoke UDRs, GatewaySubnet UDRs, and FQDN allow rules:
+
+<RunnableCode code={`import ipaddress
+
+# Exact spoke and hub routing rules from the worked example
+spoke_udr = [("0.0.0.0/0", "Azure Firewall 10.0.1.4")]
+gateway_udr = [("10.10.0.0/16", "Azure Firewall 10.0.1.4"), ("10.20.0.0/16", "Azure Firewall 10.0.1.4")]
+fw_fqdn_allowlist = {"api.stripe.com", "updates.ubuntu.com"}
+
+def longest_prefix_match(dst_ip, routes):
+    ip = ipaddress.ip_address(dst_ip)
+    matches = [(ipaddress.ip_network(p).prefixlen, p, hop)
+               for p, hop in routes if ip in ipaddress.ip_network(p)]
+    return max(matches, key=lambda x: x[0]) if matches else None
+
+print("Spoke outbound check (destination 54.187.205.235 -> api.stripe.com):")
+print("  Matched route:", longest_prefix_match("54.187.205.235", spoke_udr))
+for fqdn in ["api.stripe.com", "unknown-exfil.example"]:
+    verdict = "ALLOW & LOG" if fqdn in fw_fqdn_allowlist else "DENY"
+    print(f"  Firewall FQDN check for {fqdn:<24} -> {verdict}")
+
+print("\\nGatewaySubnet inbound check (Head Office -> ERP 10.20.1.10):")
+print("  Matched route:", longest_prefix_match("10.20.1.10", gateway_udr))
+
+# Try it: add ("10.20.1.0/24", "Direct bypass") to gateway_udr and see longest-prefix (/24 > /16) steal the route.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Attaching `0.0.0.0/0` UDR on Spokes without GatewaySubnet spoke routes | Inbound ExpressRoute skips the firewall, breaking stateful TCP flows | Add exact spoke prefix routes (`10.20.0.0/16` → Firewall IP) on `GatewaySubnet` |
+| Putting a broad `0.0.0.0/0` UDR onto `AzureFirewallSubnet` pointing to an NVA or on-prem | BGP forced-tunneling hijacks firewall control-plane traffic | Keep `AzureFirewallSubnet` routing `0.0.0.0/0` straight to `Internet` |
+| Using NSGs expecting FQDN domain filtering for SaaS APIs | Engineers assume NSG rules inspect hostnames | Use Azure Firewall application rules for FQDN filtering (`api.stripe.com`) |
+| Relying on single ExpressRoute circuit without failover | Carrier fiber maintenance or cuts interrupt single links | Keep a site-to-site VPN Gateway backup tunnel or dual ExpressRoute locations |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Simple intra-VNet port filtering between web and SQL subnets | [Network Security Groups (NSGs)](/docs/azure/virtual-network) | Stateful L3/L4 port rules inside a VNet cost nothing extra |
+| Global HTTP/HTTPS caching, WAF, and multi-region load balancing | Azure Front Door / App Gateway | Built specifically for inbound L7 web traffic rather than egress/hybrid routing |
+| Exposing one SaaS/PaaS database privately to a VNet without internet hops | [Private Endpoints](/docs/azure/virtual-network) | Pulls the service directly into a `10.x` subnet NIC without firewall hairpins |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Hub centralization | Deploy Firewall, VPN Gateway, and ExpressRoute once in the `10.0.0.0/16` Hub |
+| Azure Firewall | Stateful L3–L7 inspection enforcing FQDN allowlists and Threat Intel |
+| `0.0.0.0/0` UDR | Forces all spoke egress through Firewall IP (`10.0.1.4`) instead of open internet |
+| Symmetric return paths | Route exact spoke prefixes on `GatewaySubnet` back through Azure Firewall |
+| VPN Gateway | Encrypted IPsec over internet (`0.65–10 Gbps`); fast setup for branches and laptops |
+| ExpressRoute | Private telecom fiber (`1–100 Gbps`, `99.95%` SLA) with predictable low latency |
+
+Next: [Azure Data Factory](/docs/azure/data-factory) — automate nightly and event-triggered ETL pipelines cleanly across hybrid on-premises and cloud data stores.
+
+## Sources
+
+- Microsoft Learn (2025). *Firewall and Application Gateway / Hub-spoke architectures*. Microsoft Corporation. [https://learn.microsoft.com/azure/architecture/networking/guide/secure-and-govern-workloads-with-network-level-segmentation](https://learn.microsoft.com/azure/architecture/networking/guide/secure-and-govern-workloads-with-network-level-segmentation)
+- Microsoft Learn (2025). *What is Azure Firewall?*. Microsoft Corporation. [https://learn.microsoft.com/azure/firewall/overview](https://learn.microsoft.com/azure/firewall/overview)
+- Microsoft Learn (2025). *What is Azure VPN Gateway?*. Microsoft Corporation. [https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-about-vpngateways](https://learn.microsoft.com/azure/vpn-gateway/vpn-gateway-about-vpngateways)
+- Microsoft Learn (2025). *What is Azure ExpressRoute?*. Microsoft Corporation. [https://learn.microsoft.com/azure/expressroute/expressroute-introduction](https://learn.microsoft.com/azure/expressroute/expressroute-introduction)

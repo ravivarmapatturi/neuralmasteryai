@@ -1,0 +1,198 @@
+---
+title: "Azure App Service"
+sidebar_position: 6
+description: "Host HTTP APIs and web apps on Azure App Service with managed OS patching, TLS front ends, zero-downtime slot swaps, autoscale, and VNet integration."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureComputeHostingSpectrumDiagram } from '../../../viz/diagrams/AzureComputeHostingSpectrumDiagram';
+
+# Azure App Service
+
+<ELI5>
+
+Running a busy online shop on two raw servers you patch by hand is like owning a restaurant where the chefs also have to rewire the kitchen lights and mop the boiler room every Tuesday at 2 AM. Azure App Service lets you lease a managed kitchen already wired for power, ventilation, and safety inspections. You bring the recipes and ingredients—your web code and config—and if a new dish isn't ready, you taste-test it on a second stove and swap it into service without making a single customer wait.
+
+</ELI5>
+
+## Why it exists
+
+Hosting `shop.contoso.com` on two manually managed VMs behind a reverse proxy turns routine maintenance into release risk. Every monthly Patch Tuesday forces engineers to drain traffic, apply OS security updates, reboot at `02:00`, and watch for Nginx configuration drift—while manual file copies over SSH break deploys in the middle of the workday.
+
+<Key>Azure App Service</Key> is a Platform as a Service (PaaS) built specifically for HTTP web apps and REST APIs. You choose an <Key>App Service Plan</Key> (such as Premium `P1v3` with 2 vCPUs and 8 GB RAM), push Python, Node.js, .NET, Java, or container code, and Azure patches the OS, updates runtimes, terminates TLS, and spreads traffic across healthy workers automatically.
+
+## The big picture
+
+Shoppers hit shared managed front ends that terminate HTTPS and balance traffic across your App Service Plan workers, while deployment slots and VNet integration handle safe rollouts and private database calls.
+
+<PenFlow
+  title="Request, swap, and private data path inside Azure App Service"
+  ariaLabel="Flowchart showing shopper HTTPS requests entering App Service Front Ends, routing to balanced P1v3 workers, swapping staging v2.4 to production, and reaching private Orders SQL via VNet integration and Managed Identity"
+  rows={[
+    { steps: { title: 'Shopper Browser (HTTPS :443)', lines: ['shop.contoso.com'], tone: 'ink' } },
+    { arrow: 'Front Ends terminate TLS & health-check', steps: [
+      { title: 'Prod Slot (3 × P1v3 Workers)', lines: ['Serves live traffic (v2.3 -> v2.4)'], tone: 'blue' },
+      { title: 'Staging Slot (warmed)', lines: ['Checks /health 200 OK before VIP swap'], tone: 'green' },
+    ] },
+    { arrow: 'outbound via Managed Identity & VNet', steps: [
+      { title: 'Key Vault (RBAC token)', lines: ['Zero static secrets in code'], tone: 'purple' },
+      { title: 'Orders SQL (10.10.2.15)', lines: ['Regional VNet bridge 10.10.3.0/24'], tone: 'orange' },
+    ] },
+  ]}
+  caption="Managed front ends handle TLS and balancing, VIP swaps keep releases warm, and VNet integration reaches private databases."
+/>
+
+<AzureComputeHostingSpectrumDiagram />
+
+<Worksheet
+  title="Size App Service Plan workers for a Black Friday burst"
+  ariaLabel="Worksheet sizing P1v3 worker instances (2 vCPU, 8 GB RAM each) from overnight baseline (2 workers) to peak sales traffic (8 workers)"
+  stages={[
+    {
+      tag: 'Worker capacity',
+      color: 'blue',
+      note: 'Each Premium P1v3 instance provides 2 vCPUs and 8 GB RAM; autoscale adjusts between 2 and 8 workers.',
+      grid: {
+        head: ['', 'Workers', 'Total vCPUs', 'Total RAM'],
+        rows: [
+          { label: 'Overnight baseline', cells: ['2', '4 vCPUs', '16 GB'] },
+          { label: 'Steady daytime', cells: ['3', '6 vCPUs', '24 GB'] },
+          { label: 'Black Friday 5× burst', cells: ['8', '16 vCPUs', '64 GB'] },
+        ],
+        hide: [[1, 1], [2, 2]],
+      },
+    },
+  ]}
+/>
+
+## Managed Front Ends, Deployment Slots, and VIP Swaps
+
+Incoming HTTPS requests never hit your worker VMs directly. Shared <Key>App Service Front Ends</Key> terminate TLS, enforce custom domain bindings, check worker health, and spread connections across the healthy instances in your plan (`Worker 1`, `Worker 2`, `Worker 3`).
+
+To ship version `2.4` on Black Friday without cold-start hiccups or dropped requests, you deploy to a separate <Key>Deployment Slot</Key> (`staging`) inside the same App Service Plan. Once caches warm and `/health` returns `200 OK`, a swap flips the virtual IP (VIP) pointers between `staging` and `production` in seconds—keeping `v2.3` alive in the staging slot for an instant one-click rollback if needed.
+
+<PredictFirst
+  question="You configure Regional VNet Integration on your production App Service slot so it can query a private SQL database at 10.10.2.15. Next, you deploy v2.4 to the staging slot for pre-swap warmup. What happens if /health checks that database?"
+  options={[
+    "The staging slot automatically inherits VNet integration from production.",
+    "The staging slot cannot reach 10.10.2.15 until you enable VNet integration explicitly on the staging slot as well.",
+    "Deployment slots automatically open a temporary public SQL firewall rule.",
+    "App Service skips /health checks during slot swaps."
+  ]}
+  correctIndex={1}
+  explanation="VNet integration and slot-sticky settings live per slot. Because staging runs as its own web app endpoint inside the plan before swapping, any private database connectivity required during staging warmup must also be attached to the staging slot."
+/>
+
+```bash
+# Attach Regional VNet Integration to production and swap staging in with zero downtime
+az webapp vnet-integration add \
+  --resource-group shop-prod-rg \
+  --name shop-contoso-app \
+  --vnet contoso-vnet \
+  --subnet app-integration-subnet
+
+az webapp deployment slot swap \
+  --resource-group shop-prod-rg \
+  --name shop-contoso-app \
+  --slot staging \
+  --target-slot production
+```
+
+<NotebookCallout color="cobalt" title="Sticky vs. swapped settings">
+Connection strings marked as "deployment slot settings" stay pinned to each slot during a swap, while regular app code and unpinned settings travel with the swapped build.
+</NotebookCallout>
+
+## Autoscale, VNet Integration, and Managed Identity
+
+Autoscale watches CPU utilization and HTTP queue length, expanding Contoso's plan from `2` workers overnight up to `8` workers during Black Friday peaks and scaling back down automatically when traffic cools.
+
+To talk to an internal orders database (`10.10.2.15`) without opening the database to the public internet or pasting passwords into app settings, pair <Key>Regional VNet Integration</Key> (routing outbound calls through dedicated subnet `10.10.3.0/24`) with <Key>Managed Identity</Key> (fetching short-lived Entra ID tokens to access Key Vault secrets or Azure SQL directly).
+
+<GoDeeper title="Go deeper: how an App Service Plan shares compute across apps and slots">
+
+An App Service Plan is the billing and compute boundary—a pool of managed VMs of one chosen tier (for example, `P1v3` with 2 vCPUs and 8 GB RAM per worker). Multiple apps and all of an app's deployment slots share that same worker pool unless isolated into separate plans. That means running heavy load tests against a `staging` slot inside the production plan consumes CPU and RAM from the exact same workers serving live shoppers; isolate load testing into its own plan when testing saturation limits.
+
+</GoDeeper>
+
+## Worked example
+
+Consider `shop.contoso.com` running on `P1v3` workers (`2 vCPUs`, `8 GB RAM` per worker) with autoscale bounds `[2, 8]` and staging-slot verification enabled. Overnight at `2` workers the plan provides `4 vCPUs` and `16 GB RAM`. During steady daytime traffic (`3` workers), capacity scales to `6 vCPUs` and `24 GB RAM`, and a Black Friday burst (`8` workers) scales up to `16 vCPUs` and `64 GB RAM` while slot swaps promote `v2.4` only after `/health` passes.
+
+## Try it yourself
+
+Run this Python model matching the worksheet numbers to calculate total vCPUs, RAM, and autoscale decisions across traffic snapshots:
+
+<RunnableCode code={`# P1v3 instance specs from the worked example
+VCPU_PER_WORKER = 2
+RAM_GB_PER_WORKER = 8
+MIN_WORKERS, MAX_WORKERS = 2, 8
+
+def plan_capacity(workers):
+    clamped = max(MIN_WORKERS, min(MAX_WORKERS, workers))
+    return clamped, clamped * VCPU_PER_WORKER, clamped * RAM_GB_PER_WORKER
+
+scenarios = [
+    ("Overnight baseline", 2),
+    ("Steady daytime", 3),
+    ("Black Friday 5x burst", 8),
+    ("Excess demand request (12)", 12),
+]
+
+for label, requested in scenarios:
+    w, vcpu, ram = plan_capacity(requested)
+    print(f"{label:<28} -> {w} workers | {vcpu:2d} vCPUs | {ram:2d} GB RAM")
+
+# Simulated slot swap health gate
+def swap_slot(staging_health_status, slot_has_vnet_link):
+    if not slot_has_vnet_link:
+        return "FAIL: staging cannot reach private SQL 10.10.2.15"
+    if staging_health_status != 200:
+        return f"ABORT: staging /health returned {staging_health_status}"
+    return "SWAP COMPLETE: VIP flipped to v2.4 with zero dropped requests; v2.3 on standby."
+
+print("\\n" + swap_slot(200, True))
+
+# Try it: pass slot_has_vnet_link=False or staging_health_status=503 to observe the swap gate block rollout.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running load tests on a staging slot during peak hours | Staging shares the exact same App Service Plan VMs as production | Spin up a separate test App Service Plan for heavy load testing |
+| Forgetting VNet integration on the staging slot | Engineers only configure VNet links on the production slot | Attach VNet integration to each slot that runs pre-swap DB warmup checks |
+| Putting connection passwords in App Settings plaintext | Quick prototypes paste connection strings manually | Use Managed Identity tokens against Key Vault and Azure SQL |
+| Hosting GPU inference or 45-minute jobs on App Service | HTTP web workers target quick request/response cycles | Move GPU inference or heavy container meshes to AKS / Container Apps |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| GPU-accelerated model serving or custom kernel drivers | AKS or [Virtual Machines](/docs/azure/virtual-machines) | Standard App Service plans do not provide custom GPU nodes or host root |
+| Dense microservices requiring service meshes and sidecar proxies | [Kubernetes](/docs/mlops/kubernetes) (AKS) | Kubernetes manages pod-to-pod mesh routing and custom scheduling natively |
+| Short event triggers sleeping at zero cost overnight | [Azure Functions](/docs/azure/azure-functions) | Consumption plans stop billing completely when no events arrive |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| App Service (PaaS) | Push web code or containers while Azure patches OS, runtimes, and TLS |
+| App Service Plan | Shared pool of typed workers (such as `P1v3`: 2 vCPU, 8 GB RAM) |
+| Front Ends | Managed edge proxies terminating HTTPS and health-balancing workers |
+| Deployment slots | Warm up releases in staging and flip production VIP in seconds |
+| Regional VNet Integration | Connects App Service privately to `10.x` databases via a dedicated subnet |
+| Managed Identity | Authenticates to Key Vault and SQL via Entra tokens with zero hardcoded secrets |
+
+Next: [Azure Functions](/docs/azure/azure-functions) — execute short, trigger-driven event glue behind blobs and queues that scales all the way to zero.
+
+## Sources
+
+- Microsoft Learn (2025). *Azure App Service overview*. Microsoft Corporation. [https://learn.microsoft.com/azure/app-service/overview](https://learn.microsoft.com/azure/app-service/overview)
+- Microsoft Learn (2025). *Set up staging environments in Azure App Service*. Microsoft Corporation. [https://learn.microsoft.com/azure/app-service/deploy-staging-slots](https://learn.microsoft.com/azure/app-service/deploy-staging-slots)
+- Microsoft Learn (2025). *Integrate your app with an Azure virtual network*. Microsoft Corporation. [https://learn.microsoft.com/azure/app-service/overview-vnet-integration](https://learn.microsoft.com/azure/app-service/overview-vnet-integration)
+- Microsoft Learn (2025). *Managed identities in Azure App Service*. Microsoft Corporation. [https://learn.microsoft.com/azure/app-service/overview-managed-identity](https://learn.microsoft.com/azure/app-service/overview-managed-identity)

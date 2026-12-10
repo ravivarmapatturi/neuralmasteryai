@@ -1,0 +1,186 @@
+---
+title: "Azure Data Factory"
+sidebar_position: 16
+description: "Build and schedule serverless ETL/ELT pipelines in Azure Data Factory using Linked Services, Activities, Triggers, and Cloud or Self-Hosted IRs."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzurePipelineAndSecurityDiagram } from '../../../viz/diagrams/AzurePipelineAndSecurityDiagram';
+
+# Azure Data Factory
+
+<ELI5>
+
+If your morning sales dashboard depends on someone waking up at 6:30 AM, logging onto a jump box, and running a Python script by hand, the whole team goes blind whenever that script crashes or that person takes a vacation. Azure Data Factory replaces brittle desktop scripts with an automated assembly line in the cloud: a timer or file arrival wakes the pipeline, a managed worker copies fresh tables safely across 90+ data stores, retries automatically if a network hiccup strikes, and runs your cleaning notebooks before anyone pours coffee.
+
+</ELI5>
+
+## Why it exists
+
+Ad-hoc cron scripts running on jump boxes lack retry policies, execution lineage, backfill windows, and central failure alerts (`06:30` manual login → `07:10` script crash → `08:30` leadership standup blind).
+
+<Key>Azure Data Factory (ADF)</Key> is a serverless ETL/ELT orchestration service built from five clear pieces: **Linked Services** (connection endpoints using Managed Identity), **Datasets** (table or folder schemas), **Activities** (steps such as Copy Data, Databricks notebook, or stored procedure), **Pipelines** (directed acyclic graphs chaining activities with retry rules), and **Triggers** (schedule, tumbling window, or storage event launchers).
+
+## The big picture
+
+Triggers fire a Pipeline whose Activities run over either Azure Cloud Integration Runtime (with Managed VNet) or an on-premises Self-Hosted Integration Runtime without exposing inbound office firewall ports.
+
+<PenFlow
+  title="Five building blocks of Contoso's 02:00 UTC sales pipeline"
+  ariaLabel="Flowchart showing 02:00 UTC Schedule Trigger launching Sales Pipeline, Copy Activity using Azure IR to read 4.2 GB from Orders SQL DB into ADLS /bronze Parquet, then conditionally triggering Databricks to produce /gold KPIs"
+  rows={[
+    { steps: { title: 'Trigger (02:00 UTC Cron or Blob Drop)', lines: ['Starts pipeline or tumbling backfill'], tone: 'ink' } },
+    { arrow: 'executes DAG with 3 retries (30 s interval)', steps: { title: 'Pipeline → Copy Activity (4.2 GB Delta)', lines: ['Uses Linked Services + Datasets'], tone: 'blue' } },
+    { arrow: 'delegates movement to Integration Runtime', steps: [
+      { title: 'Azure IR / Managed VNet', lines: ['Cloud-to-cloud parallel copy'], tone: 'purple' },
+      { title: 'Self-Hosted IR (SHIR)', lines: ['On-prem ERP push over HTTPS out'], tone: 'orange' },
+    ] },
+    { arrow: 'chains downstream transform on success', steps: { title: 'ADLS /bronze → Databricks → /gold', lines: ['Ready cleanly before 08:30 standup'], tone: 'green' } },
+  ]}
+  caption="Chaining Copy and Databricks activities guarantees heavy Spark transformations run only after raw data lands safely."
+/>
+
+<AzurePipelineAndSecurityDiagram />
+
+<Worksheet
+  title="Trace Contoso's 02:00 UTC ETL schedule and retry recovery"
+  ariaLabel="Worksheet tracing Contoso's nightly 4.2 GB pipeline execution, 3-retry resilience policy, and component mapping"
+  stages={[
+    {
+      tag: 'Nightly run',
+      color: 'blue',
+      note: 'Steps from the 02:00 UTC Contoso pipeline and transient-failure recovery timeline.',
+      grid: {
+        head: ['', 'Trigger / step', 'Payload / outcome', 'Next action'],
+        rows: [
+          { label: '02:00 UTC', cells: ['Schedule Trigger fires', '4.2 GB Orders delta', 'Start Copy Activity'] },
+          { label: '02:04 UTC', cells: ['Transient network blip', 'Attempt 1 fails', 'Wait 30 s, retry 2/3'] },
+          { label: '02:06 UTC', cells: ['Copy succeeds to /bronze', '4.2 GB Parquet written', 'Launch Databricks Job'] },
+          { label: '02:09 UTC', cells: ['Databricks /gold done', 'KPIs ready for 08:30', 'Emit Azure Monitor metric'] },
+        ],
+        hide: [[1, 2], [2, 2]],
+      },
+    },
+  ]}
+/>
+
+## Integration Runtimes: Azure Cloud IR vs. Self-Hosted IR
+
+Activities describe *what* to move or transform; the <Key>Integration Runtime (IR)</Key> provides the compute that executes the move:
+- **Azure IR (and Managed VNet IR)**: serverless Microsoft-managed compute executing cloud-to-cloud Copy activities across 90+ connectors (Azure SQL, ADLS Gen2, S3, Snowflake, SAP) and connecting securely via managed private endpoints when Managed VNet is enabled.
+- **Self-Hosted Integration Runtime (SHIR)**: a lightweight agent installed inside an on-premises server or private VNet that initiates outbound HTTPS connections to Azure—allowing ADF to extract on-premises ERP tables securely **without opening inbound office firewall ports**.
+
+```json
+{
+  "name": "CopyOrdersToBronze",
+  "type": "Copy",
+  "policy": { "retry": 3, "retryIntervalInSeconds": 30, "timeout": "0.02:00:00" },
+  "inputs": [{ "referenceName": "OrdersSqlDeltaDataset", "type": "DatasetReference" }],
+  "outputs": [{ "referenceName": "AdlsBronzeParquetDataset", "type": "DatasetReference" }]
+}
+```
+
+<NotebookCallout color="cobalt" title="Use Tumbling Windows for backfills">
+When loading strict hourly or daily slices that may need independent re-runs for a failed Tuesday last month, pick a Tumbling Window trigger rather than a plain cron Schedule trigger.
+</NotebookCallout>
+
+## Triggers, Retries, and Batch vs. Event Services
+
+Instead of waiting for `02:00 UTC` clocks, **Storage Event Triggers** invoke pipelines automatically the instant a supplier drops a stock CSV into Blob Storage, while per-activity retry rules (`3` retries spaced `30 s` apart) recover quietly from brief network blips before paging Azure Monitor.
+
+<PredictFirst
+  question="Your team needs to respond in under 1 second whenever a shopper completes checkout by sending a single JSON receipt email and updating a cart status webhook. Should you trigger an Azure Data Factory pipeline per shopper order?"
+  options={[
+    "Yes—ADF triggers start immediately with zero startup latency for per-order JSON.",
+    "No—ADF targets bulk batch ETL/ELT across gigabytes of rows; per-order real-time events belong in Azure Functions or Logic Apps.",
+    "Yes, as long as you install a Self-Hosted Integration Runtime.",
+    "Only if you use Mapping Data Flows instead of Copy Activity."
+  ]}
+  correctIndex={1}
+  explanation="Azure Data Factory shines at orchestrating bulk batch tables (like 4.2 GB SQL-to-Parquet copies) and Spark notebooks across 90+ connectors, where pipeline startup takes seconds. Per-order low-latency webhook or email workflows belong in Azure Functions or Logic Apps."
+/>
+
+<GoDeeper title="Go deeper: Azure Data Factory vs. Fabric Data Pipelines">
+
+Microsoft Fabric's Data Pipelines share the same underlying orchestration model and copy engine as Azure Data Factory inside a unified SaaS analytics workspace (OneLake + Power BI). Choose standalone **Azure Data Factory** when your data estate integrates heavily across Azure VNets, custom Self-Hosted IR servers, Terraform/ARM CI/CD, and Azure Databricks; choose **Fabric Data Pipelines** when your analytics team already operates end-to-end inside Fabric OneLake.
+
+</GoDeeper>
+
+## Worked example
+
+Every night at `02:00 UTC`, Contoso's schedule trigger starts its Sales Pipeline to move `4.2 GB` of daily order deltas from Azure SQL into ADLS Gen2 `/bronze/sales` Parquet via Azure IR (`3` retries at `30 s` intervals). Even when a network blip drops attempt 1 at `02:04`, Retry 2 succeeds at `02:06`, launching the downstream Databricks notebook that writes `/silver` and `/gold` KPIs by `02:09`—hours ahead of the `08:30` standup.
+
+## Try it yourself
+
+Run this Python simulator to model ADF activity dependency chaining (`On Success` vs. `On Failure`), retry recovery (`3` retries × `30 s`), and runtime selection between Azure IR and SHIR:
+
+<RunnableCode code={`# Worked example: ADF Pipeline DAG + 3-retry 30s policy simulator
+def run_copy_activity(payload_gb, fail_attempts, max_retries=3, retry_sec=30):
+    elapsed_sec = 60  # initial run setup
+    for attempt in range(1, max_retries + 2):
+        if attempt <= fail_attempts:
+            print(f"  [Copy] Attempt {attempt} failed (network blip). Waiting {retry_sec}s...")
+            if attempt > max_retries:
+                return False, elapsed_sec
+            elapsed_sec += retry_sec
+        else:
+            print(f"  [Copy] Attempt {attempt} succeeded: {payload_gb} GB copied to ADLS /bronze.")
+            return True, elapsed_sec + 120
+    return False, elapsed_sec
+
+def run_pipeline(fail_attempts=1):
+    print("02:00 UTC Trigger fired -> Sales Pipeline")
+    ok, sec = run_copy_activity(4.2, fail_attempts=fail_attempts)
+    if ok:
+        print(f"  [On Success] Launching Databricks Job -> /silver -> /gold KPIs ready (+{sec}s).")
+    else:
+        print(f"  [On Failure] All retries exhausted -> Alerting Teams via Azure Monitor (+{sec}s).")
+
+run_pipeline(fail_attempts=1)  # Recovers on Retry 2/3 cleanly
+print()
+run_pipeline(fail_attempts=4)  # Exhausts 3 retries and alerts on-call
+
+# Try it: test fail_attempts=3 (max allowed retries) to verify the exact boundary where Retry 3 succeeds.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running real-time per-order HTTP workflows inside ADF | Teams pick one orchestration tool for both ETL and API webhooks | Use [Azure Functions](/docs/azure/azure-functions) or Logic Apps for per-event APIs |
+| Embedding SQL/Blob passwords inside Linked Service JSON | Developers skip Managed Identity setup during initial authoring | Authenticate Linked Services via Managed Identity + Key Vault references |
+| Opening inbound office firewall ports for on-prem database reads | Admins treat cloud ETL like a direct client connecting inward | Install Self-Hosted IR inside the office network (outbound HTTPS only) |
+| Leaving retry count at `0` on Copy and Databricks activities | Default templates can fail the entire morning pipeline on one transient blip | Set `retry: 3` with `30s` intervals and wire Monitor failure alerts |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Per-request HTTP webhook processing or order confirmation emails | [Azure Functions](/docs/azure/azure-functions) | Serverless triggers respond in milliseconds instead of pipeline scheduling |
+| SaaS approvals, Slack/Teams cards, and lightweight email connectors | Azure Logic Apps | Purpose-built low-code connector workflow for SaaS rows and messages |
+| High-throughput event streaming millions of IoT telemetry messages/sec | [Event Hubs / Kafka](/docs/software-system-design/kafka-and-event-streaming) | Streaming brokers ingest sub-second continuous streams rather than batch copies |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Five ADF parts | Linked Services, Datasets, Activities, Pipelines (DAG), and Triggers |
+| Integration Runtimes | Azure IR (cloud + Managed VNet) and Self-Hosted IR (on-prem outbound HTTPS) |
+| Triggers | Schedule (cron), Tumbling Window (backfill slices), and Storage Event (file arrival) |
+| Built-in resilience | Configure activity retries (`3× 30s`) plus Azure Monitor alerts on failure |
+| Dependency gating | Run heavy Databricks transforms conditionally only after `/bronze` copy succeeds |
+| Batch ETL focus | Use ADF for gigabyte bulk movement across 90+ connectors; Functions for live events |
+
+Next: [Defender for Cloud & Sentinel](/docs/azure/defender-and-sentinel) — harden posture before attackers probe open storage and automate 45-second SIEM/SOAR incident containment.
+
+## Sources
+
+- Microsoft Learn (2025). *Introduction to Azure Data Factory*. Microsoft Corporation. [https://learn.microsoft.com/azure/data-factory/introduction](https://learn.microsoft.com/azure/data-factory/introduction)
+- Microsoft Learn (2025). *Integration runtime in Azure Data Factory*. Microsoft Corporation. [https://learn.microsoft.com/azure/data-factory/concepts-integration-runtime](https://learn.microsoft.com/azure/data-factory/concepts-integration-runtime)
+- Microsoft Learn (2025). *Pipeline execution and triggers in Azure Data Factory*. Microsoft Corporation. [https://learn.microsoft.com/azure/data-factory/concepts-pipeline-execution-triggers](https://learn.microsoft.com/azure/data-factory/concepts-pipeline-execution-triggers)
+- Microsoft Learn (2025). *Azure Data Factory Managed Virtual Network*. Microsoft Corporation. [https://learn.microsoft.com/azure/data-factory/managed-virtual-network-private-endpoint](https://learn.microsoft.com/azure/data-factory/managed-virtual-network-private-endpoint)

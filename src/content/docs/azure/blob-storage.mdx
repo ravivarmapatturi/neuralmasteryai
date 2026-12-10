@@ -1,0 +1,211 @@
+---
+title: "Azure Blob Storage"
+sidebar_position: 8
+description: "Store unlimited unstructured blobs over HTTPS with Entra ID auth, SAS tokens, automated Hot-to-Archive lifecycle tiering, and LRS, ZRS, or GRS redundancy."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureStorageRedundancyDiagram } from '../../../viz/diagrams/AzureStorageRedundancyDiagram';
+
+# Azure Blob Storage
+
+<ELI5>
+
+Imagine a shipping warehouse with endless shelf space that charges only for the boxes sitting inside it. You drop in millions of photos, PDF receipts, and videos, each stamped with a label so anyone with a pass can fetch the exact box over the web. Whenever old receipts sit untouched for months, a night crew automatically slides them to cheaper back rooms, while backup teams keep three or six identical copies across separate rooms or distant cities so a single fire never loses a file.
+
+</ELI5>
+
+## Why it exists
+
+Unstructured files—product photos like `boot-red.jpg` (`1.8 MB`), training datasets, and `12 million` customer PDF receipts—double year after year (`400 GB` in 2023 to `4.8 TB` in 2026 and `8.5 TB` projected in 2027). Every time a fixed VM hard drive reaches `90%`, engineers have to halt jobs, resize partitions, and move directories around manually.
+
+<Key>Azure Blob Storage</Key> stores flat unstructured objects over HTTPS without fixed capacity limits, exposing three blob types inside containers under a <Key>Storage Account</Key>: **Block Blobs** (split into parallel chunks like `4 MB` blocks for fast uploads), **Append Blobs** (streaming append-only logs), and **Page Blobs** (random-access `512`-byte pages backing VM disks).
+
+## The big picture
+
+Apps authenticate writes via Entra ID Managed Identity, deliver public photos through an edge CDN, gate private receipts with short-lived SAS links, and automatically transition aging files down storage tiers.
+
+<PenFlow
+  title="Write, edge delivery, and lifecycle path in Azure Blob Storage"
+  ariaLabel="Flowchart showing Web App uploading boot-red.jpg via Managed Identity over HTTPS, Edge CDN caching public photos to load in 12 ms, SAS links protecting private receipts, and Lifecycle rules sliding files from Hot to Cool, Cold, Archive, and 7-year deletion"
+  rows={[
+    { steps: { title: 'Web App (Managed Identity)', lines: ['Zero storage keys in config'], tone: 'blue' } },
+    { arrow: 'HTTPS PUT 4 MB block chunks', steps: { title: 'Storage Account → Container (/photos, /receipts)', lines: ['LRS (3x), ZRS (3 zones), or GRS (6x)'], tone: 'purple' } },
+    { arrow: 'serves shoppers or ages automatically', steps: [
+      { title: 'Edge CDN + 5-min SAS', lines: ['Public photos in 12 ms; private PDFs gated'], tone: 'green' },
+      { title: 'Lifecycle Policy', lines: ['Hot (0d) → Cool (30d) → Cold (90d) → Archive (180d)'], tone: 'orange' },
+    ] },
+  ]}
+  caption="Entra RBAC secures internal writes while Front Door CDN, short SAS URLs, and lifecycle tiering control reads and cost."
+/>
+
+<AzureStorageRedundancyDiagram />
+
+<Worksheet
+  title="Track Contoso's 4.8 TB unstructured growth and 7-year lifecycle"
+  ariaLabel="Worksheet comparing Contoso yearly file growth and replica counts across LRS, ZRS, and GRS"
+  stages={[
+    {
+      tag: 'File growth',
+      color: 'yellow',
+      note: 'Unstructured photos and PDF receipts across five years from the lesson.',
+      grid: {
+        head: ['', '2023', '2024', '2025', '2026', '2027 Est'],
+        rows: [
+          { label: 'Total volume (TB)', cells: ['0.4 TB', '1.2 TB', '2.6 TB', '4.8 TB', '8.5 TB'] },
+        ],
+        hide: [[0, 3], [0, 4]],
+      },
+    },
+    {
+      tag: 'Replica counts',
+      color: 'blue',
+      note: 'Total durable copies maintained across zones and paired regions.',
+      grid: {
+        head: ['', 'Zone 1', 'Zone 2', 'Zone 3', 'Paired region', 'Total copies'],
+        rows: [
+          { label: 'LRS', cells: ['3x', '0', '0', '0', '3 copies'] },
+          { label: 'ZRS', cells: ['1x', '1x', '1x', '0', '3 copies'] },
+          { label: 'GRS', cells: ['3x', '0', '0', '3x', '6 copies'] },
+        ],
+        hide: [[0, 4], [1, 4], [2, 4]],
+      },
+    },
+  ]}
+/>
+
+## Access control, SAS tokens, and Blob Lifecycle Management
+
+Locking anonymous public access off by default prevents bucket exposure. Internal apps write objects using their <Key>Entra ID Managed Identity</Key> over Azure RBAC (`Storage Blob Data Contributor`), while public product images flow through Azure Front Door edge caching (`12 ms` shopper loads). For private customer PDF receipts, the backend mints a user-delegation <Key>Shared Access Signature (SAS)</Key> token valid for only `5 minutes`.
+
+To keep `12 million` tax receipts across a 7-year retention period without paying Hot rates forever, <Key>Lifecycle Management</Key> policies automate tier moves by age: **Hot** (Day `0`), **Cool** (Day `30`, 30-day minimum hold), **Cold** (Day `90`, 90-day minimum hold), **Archive** (Day `180`, 180-day minimum hold, offline until rehydrated over hours), and automatic deletion at **Year 7**.
+
+```json
+{
+  "rules": [{
+    "enabled": true,
+    "name": "receipt-7yr-tiering",
+    "type": "Lifecycle",
+    "definition": {
+      "actions": {
+        "baseBlob": {
+          "tierToCool": { "daysAfterModificationGreaterThan": 30 },
+          "tierToCold": { "daysAfterModificationGreaterThan": 90 },
+          "tierToArchive": { "daysAfterModificationGreaterThan": 180 },
+          "delete": { "daysAfterModificationGreaterThan": 2555 }
+        }
+      },
+      "filters": { "blobTypes": ["blockBlob"], "prefixMatch": ["receipts/"] }
+    }
+  }]
+}
+```
+
+<PredictFirst
+  question="Your compliance team moves 10 TB of receipts to the Archive tier to save storage fees, and a tax auditor suddenly demands a file immediately for a 10:00 AM meeting. What happens when your app sends a standard HTTPS GET to that archived blob?"
+  options={[
+    "Blob Storage streams the file at 12 ms with a small extra read fee.",
+    "The GET fails because Archive blobs are offline—you must rehydrate the blob back to Hot or Cool first, which takes hours.",
+    "Azure automatically moves the whole container back to Hot tier for free.",
+    "Archive tier only restricts uploads, not reads."
+  ]}
+  correctIndex={1}
+  explanation="Unlike Cool and Cold (which stay online and readable immediately with higher per-read transaction fees), the Archive tier stores data offline. Reading an archived blob requires issuing a rehydration request back to Hot or Cool, which typically takes several hours depending on priority."
+/>
+
+<NotebookCallout color="green" title="Turn on recovery safeguards">
+Enable 14-day Soft Delete and Blob Versioning on production storage accounts so an accidental overwrite or buggy cleanup script restores the prior version in one click.
+</NotebookCallout>
+
+## Durability: LRS, ZRS, and GRS
+
+Azure always stores multiple synchronous replicas so single-drive hardware failures never lose data:
+- **LRS (Locally Redundant Storage)**: `3` synchronous copies inside one physical datacenter zone—lowest cost, vulnerable to a full zone outage.
+- **ZRS (Zone-Redundant Storage)**: `3` synchronous copies spread `1x` across each of three separate Availability Zones in the primary region—survives an entire building loss with zero downtime (note: Archive tier is supported on LRS and GRS/RA-GRS accounts, not pure ZRS).
+- **GRS (Geo-Redundant Storage)**: `3` copies locally plus `3` asynchronous copies in a paired region hundreds of miles away (`6` copies total; RA-GRS adds read access to the secondary copy).
+
+<GoDeeper title="Go deeper: how Block Blobs parallelize large uploads">
+
+Uploading a 400 MB model checkpoint or product video in a single HTTP `PUT` risks timeouts and re-sending from byte 0 if a socket drops. Azure SDKs split large Block Blobs into independent chunks (e.g., `4 MB` blocks) uploaded concurrently via `Put Block` with unique Base64 block IDs, then atomically finalize the visible object with one `Put Block List` commit call. Uncommitted blocks older than 7 days are automatically garbage-collected if an upload aborts mid-stream.
+
+</GoDeeper>
+
+## Worked example
+
+Consider Contoso's `4.8 TB` unstructured store (`4,800 GB` in 2026) holding `400 GB` of fresh product images and 30-day receipts in Hot (`$0.020/GB-mo`), `1,000 GB` in Cool (`$0.010/GB-mo`), and `3,400 GB` of older receipts in Archive (`$0.002/GB-mo`) under illustrative lesson rates. Hot storage costs $400 \times 0.020 = \$8.00$, Cool costs $1000 \times 0.010 = \$10.00$, and Archive costs $3400 \times 0.002 = \$6.80$—a total of `$24.80/month`, versus `$96.00/month` if all `4,800 GB` stayed in Hot (`74.2%` lower monthly storage bill).
+
+## Try it yourself
+
+Run this Python calculator matching the 2026 `4.8 TB` split and lifecycle schedule to compute monthly storage bills and check tier eligibility by blob age:
+
+<RunnableCode code={`# Illustrative rates from the Azure Data & Blob Storage lessons ($/GB-month)
+rates = {"Hot": 0.020, "Cool": 0.010, "Archive": 0.002}
+split_gb = {"Hot": 400, "Cool": 1000, "Archive": 3400}  # sums to 4,800 GB (4.8 TB)
+
+tiered_total = sum(split_gb[t] * rates[t] for t in split_gb)
+all_hot_total = sum(split_gb.values()) * rates["Hot"]
+savings_pct = (1 - tiered_total / all_hot_total) * 100
+
+print(f"Total volume: {sum(split_gb.values())} GB (4.8 TB)")
+print(f"Tiered monthly cost: \${tiered_total:.2f} vs. All-Hot: \${all_hot_total:.2f} (saves {savings_pct:.1f}%)")
+
+def lifecycle_tier(age_days):
+    if age_days >= 2555:
+        return "Auto Delete (Year 7)"
+    if age_days >= 180:
+        return "Archive"
+    if age_days >= 90:
+        return "Cold"
+    if age_days >= 30:
+        return "Cool"
+    return "Hot"
+
+print("\\nLifecycle check by receipt age:")
+for days in [5, 45, 120, 400, 2600]:
+    print(f"  Day {days:>4}: {lifecycle_tier(days)}")
+
+# Try it: update split_gb to 8,500 GB (2027 estimate) with 7,000 GB in Archive and recalculate savings.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Leaving `allowBlobPublicAccess` enabled on private containers | Engineers test downloads in a browser and forget to lock the account | Disable public blob access and issue 5-minute SAS links or Front Door |
+| Archiving files that teams read randomly on short notice | Archive tier looks cheapest per GB on pricing tables | Keep audit-ready files in Cool or Cold; Archive requires hours to rehydrate |
+| Using Blob Storage for mapped Windows `S:` drives | Both hold files, so teams confuse object keys with file shares | Mount [Azure Files](/docs/azure/azure-files) for SMB/NFS shared drives |
+| Skipping Soft Delete and Versioning on production accounts | Teams assume LRS/GRS backups protect against human deletions | Enable 14-day Soft Delete and Blob Versioning (LRS/GRS only protect hardware) |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Mapped Windows `S:` drives or multi-VM POSIX directories | [Azure Files](/docs/azure/azure-files) | Applications expect SMB 3.1.1 / NFS 4.1 file locks and byte-range writes |
+| Sub-millisecond VM boot volumes or live database block I/O | [Managed Disks](/docs/azure/managed-disks) | Virtual machines need block volumes formatted as NTFS, ext4, or XFS |
+| Petabyte Spark analytics needing `O(1)` folder renames and POSIX ACLs | [Azure Data Lake Storage](/docs/azure/data-lake-storage) | Enable Hierarchical Namespace (HNS) on the account for real directories |
+| Updating single structured rows and running SQL `JOIN` queries | [Azure SQL Database](/docs/azure/azure-sql-database) | Object storage replaces whole blobs rather than updating individual table rows |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Object hierarchy | Storage Account → Containers (`/photos`, `/receipts`) → Blobs over HTTPS |
+| Blob types | Block Blobs (`4 MB` chunks for files), Append Blobs (logs), Page Blobs (VM disks) |
+| Secure access | Entra Managed Identity for apps; Front Door CDN for public; short SAS for private |
+| Lifecycle tiers | Slide files Hot (0d) → Cool (30d) → Cold (90d) → Archive (180d) → Delete (7 yr) |
+| Redundancy | LRS (`3x` zone), ZRS (`3` zones), GRS (`6x` across paired regions) |
+| Mistake shield | Enable 14-day Soft Delete and Versioning so accidental overwrites undo cleanly |
+
+Next: [Azure Files](/docs/azure/azure-files) — mount managed SMB 3.1.1 and NFS 4.1 cloud drives with Entra/NTFS permissions and local office File Sync caching.
+
+## Sources
+
+- Microsoft Learn (2025). *Introduction to Azure Blob Storage*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/storage-blobs-introduction](https://learn.microsoft.com/azure/storage/blobs/storage-blobs-introduction)
+- Microsoft Learn (2025). *Optimize costs by automatically managing the data lifecycle*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview](https://learn.microsoft.com/azure/storage/blobs/lifecycle-management-overview)
+- Microsoft Learn (2025). *Azure Storage redundancy*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/common/storage-redundancy](https://learn.microsoft.com/azure/storage/common/storage-redundancy)
+- Microsoft Learn (2025). *Create a user delegation SAS for a container or blob*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/storage-blob-user-delegation-sas-create-cli](https://learn.microsoft.com/azure/storage/blobs/storage-blob-user-delegation-sas-create-cli)

@@ -1,0 +1,188 @@
+---
+title: "Azure Functions"
+sidebar_position: 7
+description: "Run event-driven serverless code triggered by Blob Storage, Service Bus queues, timers, or HTTP webhooks with declarative bindings and scale-to-zero billing."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureComputeHostingSpectrumDiagram } from '../../../viz/diagrams/AzureComputeHostingSpectrumDiagram';
+
+# Azure Functions
+
+<ELI5>
+
+Keeping a full-time taxi idling outside your house all night just in case you need a three-minute ride to the bakery at 9 AM wastes fuel and money. You only want to pay for the exact minutes the car drives you somewhere. Azure Functions works the same way for small pieces of code: it stays completely asleep at zero compute cost until an event—like a new photo upload or an order message—wakes it up for a fraction of a second, finishes the job, and goes right back to sleep.
+
+</ELI5>
+
+## Why it exists
+
+When Contoso's merchandising team uploads ~200 product photos per day between `09:00` and `17:00`, resizing each `2 MB` image into a thumbnail takes roughly `200 ms`—only `40 seconds` of actual compute per day. Keeping a Linux VM alive 24 hours a day leaves it sitting at `0%–1%` CPU overnight (`00:00` to `04:00`) and peaking around `24%` at `13:00`, burning compute charges and patching effort for idle hours.
+
+<Key>Azure Functions</Key> runs small event-driven functions in Python, C#, TypeScript, or Java that wake only when a <Key>trigger</Key> fires, pull or push data cleanly through declarative <Key>bindings</Key>, and bill only for active runtime and memory-seconds under Consumption plans.
+
+## The big picture
+
+Events from Blob Storage, Service Bus, timers, or HTTP invoke your function code through declarative bindings while the scale controller adjusts worker count from `0` to `N`.
+
+<PenFlow
+  title="Blob-triggered thumbnail resize and Service Bus order receipt pipelines"
+  ariaLabel="Flowchart showing Merch Team uploading boot.jpg to Blob /uploads triggering a Python Pillow resize function that writes 180 KB to /thumbs, alongside Checkout API enqueueing Order #8412 on Service Bus"
+  rows={[
+    { steps: [
+      { title: 'Blob /uploads (boot.jpg, 2 MB)', lines: ['Storage event fires trigger'], tone: 'blue' },
+      { title: 'Service Bus (Order #8412)', lines: ['Durable peek-and-lock queue'], tone: 'purple' },
+    ] },
+    { arrow: 'input binding streams payload to code', steps: { title: 'Azure Function Code (~200 ms)', lines: ['Shrinks to 400×400 px or sends email'], tone: 'green' } },
+    { arrow: 'output binding writes result', steps: [
+      { title: 'Blob /thumbs (180 KB)', lines: ['Under 2 s end-to-end'], tone: 'orange' },
+      { title: 'Communication Services', lines: ['Marks message lock complete'], tone: 'ink' },
+    ] },
+  ]}
+  caption="Triggers start the run, bindings wire inputs and outputs without boilerplate SDK polling, and locks protect queue retries."
+/>
+
+<AzureComputeHostingSpectrumDiagram />
+
+<Worksheet
+  title="Compare 24-hour VM billing against 200 serverless executions"
+  ariaLabel="Worksheet calculating daily compute duration for 200 photo uploads at 200 ms per upload compared against an 86,400-second always-on VM"
+  stages={[
+    {
+      tag: 'Daily runtime',
+      color: 'yellow',
+      note: '200 product photos uploaded per day, each resized in 200 ms (0.2 s).',
+      grid: {
+        head: ['', 'Uploads / day', 'Time per run', 'Active seconds / day', 'Idle fraction (of 86,400 s)'],
+        rows: [
+          { label: 'Always-on VM (24h)', cells: ['200', '0.2 s', '86,400 s billed', '99.95% idle'] },
+          { label: 'Azure Functions', cells: ['200', '0.2 s', '40.0 s billed', '0% idle billed'] },
+        ],
+        hide: [[0, 3], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Triggers, Bindings, and Queue Reliability
+
+Every Azure Function has exactly one <Key>Trigger</Key> defining what event invokes it (an HTTP request, timer cron, Blob upload, Cosmos DB Change Feed, or Service Bus queue message). Optional <Key>Input Bindings</Key> and <Key>Output Bindings</Key> wire external data streams straight into function arguments and return values without hand-coding storage SDK clients or queue loops.
+
+In Contoso's checkout flow, the checkout API drops order `#8412` onto an <Key>Azure Service Bus</Key> queue so shoppers get an immediate confirmation rather than waiting on external email servers. The email function wakes on the Service Bus trigger, reads the message under peek-and-lock, calls Azure Communication Services, and completes the lock—automatically retrying if the mail API blips transiently.
+
+```python
+# Python v2 programming model: Blob trigger resizing uploaded images into /thumbs
+import azure.functions as func
+app = func.FunctionApp()
+
+@app.blob_trigger(arg_name="src", path="uploads/{name}", connection="AzureWebJobsStorage")
+@app.blob_output(arg_name="dst", path="thumbs/{name}", connection="AzureWebJobsStorage")
+def resize_photo(src: func.InputStream, dst: func.Out[bytes]):
+    payload = src.read()  # process image bytes (e.g. 400x400 thumbnail) and write output
+    dst.set(payload)
+```
+
+<NotebookCallout color="amber" title="Keep functions idempotent">
+Queue and Blob triggers guarantee at-least-once delivery. Design every function so processing the same message or file key twice produces the same clean outcome without duplicate side effects.
+</NotebookCallout>
+
+## Hosting Plans: Flex Consumption, Premium, and Durable Functions
+
+Picking the hosting plan sets cold-start behavior, VNet reach, timeout caps, and idle cost:
+
+- **Flex Consumption / Consumption**: scales down to `0` workers overnight and bills strictly for active execution count and memory-seconds, with short default timeouts (5–10 minutes on classic Consumption) and occasional cold starts when waking from zero.
+- **Elastic Premium / Dedicated App Service Plan**: keeps pre-warmed workers ready (eliminating cold starts), integrates natively inside private VNets, and supports longer execution durations in exchange for a fixed baseline bill.
+- **Durable Functions**: orchestrates stateful fan-out/fan-in workflows (like fanning out `100` subtasks or waiting hours for human approval) by checkpointing state to storage and sleeping without compute charges while paused.
+
+<PredictFirst
+  question="Your finance workflow triggers 100 parallel invoice checks and then waits 4 hours for a manager's email approval before archiving. What happens if you implement that 4-hour wait with time.sleep(14400) inside a Consumption-plan function?"
+  options={[
+    "The Consumption plan pauses billing during time.sleep() automatically.",
+    "The function burns active execution time until it hits the Consumption timeout (5–10 minutes) and fails mid-wait.",
+    "Azure Functions converts time.sleep() into a Service Bus lock.",
+    "The manager receives 100 duplicate approval emails."
+  ]}
+  correctIndex={1}
+  explanation="A plain function holds a running instance open during time.sleep(), billing memory-seconds until the Consumption timeout terminates the run. Use Durable Functions' orchestrator await/wait_for_external_event pattern so the orchestrator checkpoints state, hibernates at zero compute cost, and replays cleanly when the approval arrives."
+/>
+
+<GoDeeper title="Go deeper: how Durable Functions avoid paying while waiting">
+
+Durable Functions uses **event sourcing** behind an orchestrator trigger (`orchestrationTrigger`) and activity triggers (`activityTrigger`). When the orchestrator schedules `100` activity calls or awaits an external approval event, it writes an entry to its history table and exits cleanly—releasing its worker slot and halting compute billing. When the activities finish or the approval HTTP webhook raises an external event, the runtime wakes the orchestrator, replays past history entries deterministically from storage without re-running completed activities, and advances to the next step. On Flex Consumption, configure at least one always-ready instance for the durable scaling group and keep queue polling intervals at or below `10` seconds for snappy wakeups.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso uploads `200` product photos (`2 MB` each) per business day between `09:00` and `17:00`, shrinking each via Pillow to a `400×400` pixel (`180 KB`) thumbnail in `200 ms` (`0.2 s`). Total daily active compute is $200 \times 0.2 = 40.0\text{ s}$ out of $86{,}400\text{ s}$ in a 24-hour day—meaning an always-on VM wastes $86{,}360\text{ s}$ (`99.95%` of the day) sitting idle, whereas Flex Consumption wakes on the `/uploads` blob trigger, writes `/thumbs` in under 2 seconds end to end, and bills zero overnight compute.
+
+## Try it yourself
+
+Run this Python calculator to compare active serverless seconds against always-on VM hours and simulate the `2 MB` to `180 KB` thumbnail pipeline:
+
+<RunnableCode code={`# Worked example parameters matching the worksheet
+uploads_per_day = 200
+run_duration_ms = 200
+raw_kb = 2048  # 2 MB original photo
+thumb_kb = 180 # 180 KB thumbnail
+
+active_sec = uploads_per_day * (run_duration_ms / 1000.0)
+seconds_per_day = 24 * 3600
+idle_pct = ((seconds_per_day - active_sec) / seconds_per_day) * 100
+
+raw_total_mb = (uploads_per_day * raw_kb) / 1024.0
+thumb_total_mb = (uploads_per_day * thumb_kb) / 1024.0
+
+print(f"Active function compute: {active_sec:.1f} s / {seconds_per_day} s day ({idle_pct:.2f}% VM idle time avoided)")
+print(f"Daily image volume:      {raw_total_mb:.1f} MB raw -> {thumb_total_mb:.1f} MB thumbnails ({thumb_kb/raw_kb*100:.1f}% of original size)")
+
+# Simulate Service Bus order receipt retry queue
+queue = [{"order_id": 8412, "attempts": 0}]
+for msg in queue:
+    msg["attempts"] += 1
+    print(f"\\nService Bus peek-and-lock -> Order #{msg['order_id']} receipt sent on attempt {msg['attempts']}; lock completed.")
+
+# Try it: raise uploads_per_day to 20000 and run_duration_ms to 400 to check when active hours justify a dedicated plan.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running long `time.sleep()` or polling loops inside a function | Developers port synchronous scripts straight into triggers | Use Durable Functions for multi-step waits and fan-out workflows |
+| Leaving storage secrets hardcoded in function code | Quick tests read keys directly instead of using binding names | Use identity-based connections (`Managed Identity`) on triggers and bindings |
+| Putting an entire multi-route monolithic website on Functions | Mixing dozens of cold-starting HTTP routes degrades tail latency | Host steady web monoliths on [Azure App Service](/docs/azure/app-service) |
+| Expecting zero cold starts on pure scale-to-zero Consumption | Idle apps unload workers completely when no events arrive | Enable always-ready instances on Flex Consumption or use Elastic Premium |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Full multi-route web application with sticky sessions | [Azure App Service](/docs/azure/app-service) | Avoids cold starts and gives built-in deployment slots and front ends |
+| 45-minute CPU-heavy video transcoding or GPU inference | Container Apps / AKS / Batch VMs | Exceeds serverless function timeout caps and lacks GPU runtimes |
+| Stateful legacy ERP requiring custom OS kernel drivers | [Virtual Machines](/docs/azure/virtual-machines) | Serverless sandboxes disallow OS-level driver installs |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Trigger | Single event source (Blob, Service Bus, Timer, HTTP) that starts a function |
+| Bindings | Declarative input/output data connections eliminating boilerplate SDK plumbing |
+| Scale to zero | Flex/Consumption plans bill per execution and sleep at zero cost overnight |
+| Premium / Dedicated | Always-warm workers inside private VNets with longer execution caps |
+| Durable Functions | Checkpointed orchestrators that sleep for free across fan-outs and approvals |
+| Event-glue sweet spot | Ideal for short asynchronous reactions; use App Service for steady web apps |
+
+Next: [Azure Blob Storage](/docs/azure/blob-storage) — understand the object store behind `/uploads`, `/thumbs`, lifecycle tiers, and LRS/ZRS/GRS durability.
+
+## Sources
+
+- Microsoft Learn (2025). *Azure Functions overview*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-functions/functions-overview](https://learn.microsoft.com/azure/azure-functions/functions-overview)
+- Microsoft Learn (2025). *Azure Functions triggers and bindings concepts*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-functions/functions-triggers-bindings](https://learn.microsoft.com/azure/azure-functions/functions-triggers-bindings)
+- Microsoft Learn (2025). *Azure Functions Flex Consumption plan hosting*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan)
+- Microsoft Learn (2025). *Durable Functions overview*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-functions/durable/durable-functions-overview](https://learn.microsoft.com/azure/azure-functions/durable/durable-functions-overview)

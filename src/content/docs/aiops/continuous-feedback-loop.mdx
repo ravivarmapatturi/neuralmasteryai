@@ -1,0 +1,223 @@
+---
+title: "Continuous Feedback Loop"
+sidebar_position: 7
+description: "Convert post-incident review verdicts into validated labels, test retrained AIOps models on golden historical benchmarks, and promote safely with rollback."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsFeedbackCalibrationDiagram from '../../../viz/diagrams/AiopsFeedbackCalibrationDiagram';
+
+# Continuous Feedback Loop
+
+<ELI5>
+
+Imagine a kitchen apprentice who spills salt twice in two months because nobody mentions the first mistake after dinner service ends. Without honest feedback after each shift, next month looks identical to the first.
+
+A continuous feedback loop makes every resolved incident a short lesson for the AIOps platform. After the fire is out, engineers mark what the platform grouped right, which cause it missed, and which rule needs a tighter safety check—so models improve month after month instead of repeating the same blind spot.
+
+</ELI5>
+
+## Why it exists
+
+Three months after ShopKart's Diwali incident, another config edit disrupts search. The correlation engine misses the link between search and recommendations again because nobody recorded corrections after earlier outages. Models deployed once without labeled outcomes stay frozen at day-one accuracy—or slowly drift out of date as infrastructure evolves.
+
+**Continuous feedback** closes the eight-stage AIOps loop by capturing human verdicts during post-incident reviews and turning them into curated training and evaluation data. With dual-reviewed labels and a fixed historical incident benchmark, root cause accuracy climbs from 61% in month 1 to 72% in month 3 and 84% in month 6—while bad labels get caught before hurting live paging.
+
+## The big picture
+
+The feedback pipeline runs five steps after each resolved outage: **record** incident state, **review** predictions with responders, **retrain** on verified labels, **test** on past incidents, and **go live** behind quick rollback.
+
+<PenFlow
+  title="Five steps closing the AIOps learning loop"
+  ariaLabel="Five-step AIOps feedback loop: record, review, retrain, test on past incidents, and go live with rollback"
+  rows={[
+    { steps: [{ title: '1. Record', lines: ['Snapshot alerts, graph, RCA guess'], tone: 'blue' }, { title: '2. Review', lines: ['Mark grouping, cause, fix verdicts'], tone: 'blue' }] },
+    { steps: { title: '3. Retrain', lines: ['Add 2-reviewer verified labels'], tone: 'purple' }, arrow: 'Clean training set' },
+    { steps: [{ title: '4. Benchmark test', lines: ['Replay fixed past incidents'], tone: 'orange' }, { title: '5. Go live safely', lines: ['Promote if better · keep old model'], tone: 'green' }] },
+  ]}
+  caption="Every candidate model must beat the active model on a fixed benchmark of past incidents before promotion."
+/>
+
+<Worksheet
+  title="Priya's Diwali review and 6-month trajectory"
+  ariaLabel="Post-incident review verdicts and monthly root cause accuracy gains"
+  stages={[
+    {
+      tag: "Priya's review",
+      color: 'yellow',
+      note: 'Verdicts recorded after the Diwali 20:15 payment-config v7.3 outage.',
+      grid: {
+        head: ['', 'Platform output', 'Human verdict & action'],
+        rows: [
+          { label: 'Grouping', cells: ['1 checkout incident', 'Correct, except 1 search alert split out'] },
+          { label: 'Cause', cells: ['config v7.3 (87%)', 'Correct'] },
+          { label: 'Fix', cells: ['rollback v7.2', 'Worked (0.1% errors at 20:20)'] },
+          { label: 'New policy', cells: ['pool configs', 'Tagged high-risk (HITL required)'] },
+        ],
+      },
+    },
+    {
+      tag: 'Accuracy curve',
+      color: 'green',
+      note: 'Top-1 root cause accuracy on held-out incidents as validated feedback grows.',
+      grid: {
+        head: ['', 'Month 1', 'Month 3', 'Month 6'],
+        rows: [
+          { label: 'Top-1 RCA accuracy', cells: ['61%', '72%', '84%'] },
+        ],
+        hide: [[0, 1], [0, 2]],
+      },
+    },
+  ]}
+/>
+
+## Turning Post-Incident Reviews Into Clean Labels
+
+Post-incident reviews already ask three questions humans care about: what alerts belonged together, what actually broke the system, and whether the fix restored health. Capturing those answers as structured fields (`grouping_ok`, `split_alert_ids`, `true_root_cause`, `remediation_worked`) turns routine incident hygiene into training data with near-zero extra engineer effort.
+
+<RunnableCode code={`incidents = [
+    {"id": "INC-101", "pred": "config v7.3", "true": "config v7.3"},
+    {"id": "INC-102", "pred": "database",    "true": "config v7.3"},
+    {"id": "INC-103", "pred": "network",     "true": "network"},
+    {"id": "INC-104", "pred": "config v7.3", "true": "config v7.3"},
+]
+
+correct = sum(1 for row in incidents if row["pred"] == row["true"])
+print(f"Golden set accuracy: {correct}/{len(incidents)} ({correct / len(incidents):.0%})")
+# Try it: correct INC-102's prediction to "config v7.3" and observe benchmark accuracy hit 100%.
+`} />
+
+<AiopsFeedbackCalibrationDiagram />
+
+Notice in the diagram above that **not all feedback should enter training automatically**. Rushed midnight reviews frequently rubber-stamp a wrong guess or mislabel an anomalous one-off migration. Production teams guard the training store with three controls: two-reviewer verification on ambiguous verdicts, a held-out golden benchmark of historical incidents, and one-click model rollback to the prior production artifact.
+
+$$
+A_{\text{bench}}(M_{\text{cand}}) \ge A_{\text{bench}}(M_{\text{prod}}) + \delta_{\text{min}}
+$$
+
+where:
+- $A_{\text{bench}}(M_{\text{cand}})$ is top-1 root-cause accuracy of the retrained candidate model on the fixed past-incident benchmark;
+- $A_{\text{bench}}(M_{\text{prod}})$ is the currently deployed model's accuracy on that same benchmark;
+- $\delta_{\text{min}}$ is the minimum improvement margin required to justify promotion (preventing noisy churn from replacing a stable model).
+
+<PredictFirst
+  question="During a hectic Friday incident, one tired engineer marks 'database' as the root cause even though a connection-pool config change caused it. The platform retrains nightly without dual review or a fixed benchmark gate. What happens?"
+  options={[
+    "The model ignores single bad rows automatically because neural nets filter label noise.",
+    "The bad label biases RCA toward blaming the database on similar future config outages, dropping accuracy until rolled back.",
+    "The correlation model stops grouping alerts completely."
+  ]}
+  correctIndex={1}
+  explanation="Ungated online retraining copies human labeling mistakes straight into model weights. Requiring two-reviewer agreement on labels and gating every candidate against a fixed golden incident benchmark catches regressions like a drop from 84% to 76% before deployment."
+/>
+
+<GoDeeper title="Go deeper: rule promotion alongside model retraining">
+Notice in Priya's review that not every lesson belongs inside a statistical model. Her observation—that edits to database connection pools carry high blast radius—is captured immediately as a deterministic policy rule (`pool_configs = high_risk`) requiring human-in-the-loop approval before rollback or rollout. Pairing fast deterministic guardrails with slower validated model updates delivers safety on day one while improving ranking recall over months.
+</GoDeeper>
+
+## Golden Benchmark Promotion Policy in CI
+
+Treat AIOps model promotions with the same rigor as application CI/CD tests ([CI/CD & ML CI/CD](/docs/mlops/cicd-and-ml-cicd)). A lightweight GitHub Actions or pipeline step evaluates the retrained bundle against a frozen JSON suite of past incidents and fails the promotion job if accuracy slips below the live baseline:
+
+```yaml
+jobs:
+  evaluate-aiops-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replay golden past incidents
+        run: |
+          python scripts/eval_rca.py \
+            --candidate models/rca-candidate.json \
+            --golden tests/golden_incidents.json \
+            --min-accuracy 0.84
+```
+
+<NotebookCallout color="green" title="Keep the previous model warm">
+Never overwrite the previous RCA or correlation model artifact in place. Retain versioned pointers (`prod` vs `prev`) so if responder split-clicks spike after a rollout, reverting takes seconds rather than waiting hours to retrain.
+</NotebookCallout>
+
+## Worked example
+
+Follow Priya's Diwali review through labeling, benchmarking, and safe promotion:
+1. At incident close, Priya logs four facts: grouping was correct except for `1` wrongly merged `search` alert; `config v7.3` (`87%`) was the true cause; rollback to `v7.2` worked; and `pool_configs` are flagged `high_risk`.
+2. A second reviewer confirms those verdicts (`2/2` agreement), admitting the incident into the verified dataset alongside earlier months' reviews (`Month 1: 61%` -> `Month 3: 72%` -> `Month 6: 84%`).
+3. When a healthy retrain candidate scores `86%` (`>= 84%`) on the fixed past-incident benchmark, it promotes cleanly.
+4. When a poisoned test candidate trained on unreviewed noisy labels scores `76%` (`< 84%`), the benchmark gate rejects promotion and keeps the `84%` production model active.
+
+## Try it yourself
+
+Run the Python feedback gate below to verify dual-reviewer label admission, golden-benchmark gating across the `61% -> 72% -> 84%` trajectory, and automatic rollback protection when a noisy candidate drops to `76%`.
+
+<RunnableCode code={`def admit_label(verdict_a, verdict_b):
+    # Require two reviewers to agree before training on a post-incident verdict
+    return verdict_a == verdict_b
+
+def evaluate_and_promote(prod_acc, cand_acc, min_margin=0.0):
+    if cand_acc >= prod_acc + min_margin:
+        return {"promoted": True, "active_acc": cand_acc, "rollback_to": prod_acc}
+    return {"promoted": False, "active_acc": prod_acc, "reason": f"{cand_acc:.0%} < {prod_acc:.0%}"}
+
+priya_ok = admit_label(
+    {"cause": "config_v7.3", "split_alert": "search_disk"},
+    {"cause": "config_v7.3", "split_alert": "search_disk"},
+)
+noisy_ok = admit_label({"cause": "database"}, {"cause": "config_v7.3"})
+
+trajectory = [("Month 1", 0.61), ("Month 3", 0.72), ("Month 6", 0.84)]
+gate_good = evaluate_and_promote(prod_acc=0.84, cand_acc=0.86, min_margin=0.01)
+gate_bad = evaluate_and_promote(prod_acc=0.84, cand_acc=0.76, min_margin=0.01)
+
+print("Priya 2-reviewer label admitted:", priya_ok)
+print("Disputed label admitted:        ", noisy_ok)
+print("Monthly accuracy trajectory:    ", [(m, f"{a:.0%}") for m, a in trajectory])
+print("Clean candidate (86% vs 84%):   ", gate_good)
+print("Noisy candidate (76% vs 84%):   ", gate_bad)
+
+assert priya_ok is True
+assert noisy_ok is False
+assert gate_good["promoted"] is True
+assert gate_bad["promoted"] is False and gate_bad["active_acc"] == 0.84
+# Try it: raise min_margin to 0.03 and see whether gate_good still promotes at 86%.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Training directly on single-reviewer midnight verdicts | Tired responders rush post-incident forms | Require two-reviewer agreement before admitting labels to training |
+| Retraining without a frozen benchmark | Every new dataset shifts both train and test splits | Gate promotion against a fixed golden set of past incidents |
+| Overwriting production models in place | Missing versioned registry for ops models | Store immutable versions and keep the prior model ready for instant rollback |
+| Ignoring deterministic policy updates | Trying to solve explicit safety rules via ML weights | Encode clear blast-radius policies (like pool configs = high risk) directly as rules |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Fewer than ~30 resolved incidents per quarter | Tune deterministic correlation rules and runbooks manually; too few samples for retraining |
+| Teams without post-incident review discipline | Establish reliable blameless reviews first; automated learning amplifies missing or bad verdicts |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Close the loop | Turn post-incident verdicts on grouping, cause, and fix into labeled data |
+| Dual review | Protect training data by validating ambiguous verdicts with two reviewers |
+| Fixed benchmark | Test every retrained candidate against frozen historical incidents before promotion |
+| Safe rollout | Keep the prior model (`84%`) ready to prevent regressions (`76%`) from sticking |
+| Policy rules | Promote explicit safety insights (`pool configs = high risk`) straight into runbook guards |
+
+Next: return to [AIOps Overview](/docs/aiops/overview) to review the complete eight-stage loop, or explore [MLOps Monitoring and Drift](/docs/mlops/monitoring-and-drift) to apply similar feedback checks to prediction models.
+
+## Sources
+
+- [Google SRE Book, Postmortem Culture: Learning from Failure](https://sre.google/sre-book/postmortem-culture/) — structured incident reviews and action-item follow-through.
+- [Google ML Rules, Monitoring and Feedback Loops](https://developers.google.com/machine-learning/guides/rules-of-ml) — guarding against feedback loops and training-serving skew.
+- [MLflow Model Registry Concepts](https://mlflow.org/docs/latest/ml/model-registry/) — versioned candidate evaluation, aliases, and rapid rollback.
+- [Sculley et al., Hidden Technical Debt in Machine Learning Systems (NeurIPS, 2015)](https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html) — analysis of direct and hidden feedback loops in production ML.
+- [GitHub Actions Workflow Syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions) — gating model artifacts via automated benchmark jobs.

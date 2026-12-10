@@ -1,0 +1,194 @@
+---
+title: "Azure Files"
+sidebar_position: 9
+description: "Mount managed cloud file shares over SMB 3.1.1 or NFS 4.1 with Entra ID and NTFS permissions, Azure File Sync office caching, and point-in-time snapshots."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureStorageRedundancyDiagram } from '../../../viz/diagrams/AzureStorageRedundancyDiagram';
+
+# Azure Files
+
+<ELI5>
+
+Every office has a shared cabinet where finance puts Excel workbooks and scanners drop invoices under drive letter `S:`. If that cabinet lives on one aging computer in an office closet and its disk fails, forty people stop working at once. Azure Files moves that exact shared cabinet into Microsoft's cloud so laptops and servers still mount `S:` with normal folders and file locks—plus you can keep a small fast shelf at head office that automatically syncs changes back up to the cloud.
+
+</ELI5>
+
+## Why it exists
+
+Legacy ERP export scripts, FSLogix user profiles, and finance Excel workbooks (`2 TB` of shared spreadsheets and vendor scans) expect real directory trees, byte-range updates, and concurrent file locks over a mounted drive letter like `S:\invoices`. Rewriting decades of desktop workflows to speak HTTPS object APIs isn't realistic, yet keeping everything on a single Windows server at `94%` RAID capacity creates an instant company-wide single point of failure.
+
+<Key>Azure Files</Key> exposes fully managed network file shares inside a Storage Account over standard filesystem protocols: **SMB 3.1.1** (TCP port `445`) for Windows, macOS, and Linux, and **NFS 4.1** for Linux and containerized workloads.
+
+## The big picture
+
+Users sign in with their own corporate identities to mount cloud shares directly, or read hot files at 2 ms LAN speed through a local Azure File Sync cache while cloud tiering offloads cold files over HTTPS 443.
+
+<PenFlow
+  title="Identity mount and Azure File Sync hybrid caching path"
+  ariaLabel="Flowchart showing HQ staff opening S:\Q4.xlsx at 2 ms LAN speed from a 500 GB local File Sync server that syncs deltas over HTTPS 443 to a 2 TB Azure File Share guarded by Entra RBAC and NTFS ACLs"
+  rows={[
+    { steps: { title: 'HQ Finance & Store PCs (S: drive)', lines: ['User authenticates with Entra ID / AD Kerberos'], tone: 'ink' } },
+    { arrow: 'LAN 2 ms reads for hot files', steps: { title: 'Azure File Sync Server (500 GB SSD cache)', lines: ['Cloud Tiering turns old files into stubs'], tone: 'blue' } },
+    { arrow: 'HTTPS :443 delta sync (no exposed SMB :445)', steps: { title: 'Storage Account (contosofiles)', lines: ['Checks share RBAC + Windows NTFS folder ACLs'], tone: 'purple' } },
+    { arrow: 'commits byte-range edits & daily snapshots', steps: { title: 'Azure File Share (\\\\...\\finance, 2 TB)', lines: ['Standard HDD (1k–10k IOPS) or Premium SSD (up to 100k)'], tone: 'green' } },
+  ]}
+  caption="File Sync avoids WAN latency and ISP port 445 blocks by syncing encrypted deltas over HTTPS 443."
+/>
+
+<AzureStorageRedundancyDiagram />
+
+<Worksheet
+  title="Compare Azure Files IOPS tiers and File Sync local tiering"
+  ariaLabel="Worksheet comparing Standard Base, Large Standard, and Premium SSD share IOPS and calculating local SSD vs cloud capacity for 2 TB with 500 GB hot cache"
+  stages={[
+    {
+      tag: 'Share IOPS',
+      color: 'blue',
+      note: 'Maximum baseline IOPS by tier from the Azure Files lesson.',
+      grid: {
+        head: ['', 'Storage media', 'Max share IOPS', 'Typical fit'],
+        rows: [
+          { label: 'Standard Base', cells: ['HDD', '1,000 IOPS', 'Everyday office shares'] },
+          { label: 'Large Standard', cells: ['HDD', '10,000 IOPS', 'Busy multi-team shares'] },
+          { label: 'Premium SSD', cells: ['SSD', '100,000 IOPS', 'App profiles & shared DBs'] },
+        ],
+        hide: [[0, 2], [1, 2], [2, 2]],
+      },
+    },
+    {
+      tag: 'File Sync cache',
+      color: 'green',
+      note: 'Contoso keeps 500 GB of active files locally out of a 2,000 GB (2 TB) cloud share.',
+      grid: {
+        head: ['', 'Total cloud share', 'Local SSD cache', 'Tiered as stubs'],
+        rows: [
+          { label: 'HQ File Sync', cells: ['2,000 GB', '500 GB (25%)', '1,500 GB (75%)'] },
+        ],
+        hide: [[0, 2]],
+      },
+    },
+  ]}
+/>
+
+## Identity-Based SMB Auth, NFS 4.1, and Azure File Sync
+
+Sharing one master storage account key across 40 laptops would give everyone admin access to every folder. Instead, Azure Files integrates with <Key>Microsoft Entra ID</Key>, Entra Domain Services, or on-premises Active Directory: when Asha signs in, Kerberos obtains a ticket, Azure checks share-level RBAC (`Storage File Data SMB Share Contributor`), and Windows enforces <Key>NTFS ACLs</Key> down to individual subdirectories. (Note that each share uses either SMB 3.1.1 or NFS 4.1 exclusively—never both protocols on the same share.)
+
+```bash
+# Create an Azure file share and mount it via SMB or attach Azure File Sync
+az storage share-rm create \
+  --resource-group corp-storage-rg \
+  --storage-account contosofiles \
+  --name finance \
+  --quota 2048 \
+  --enabled-protocols SMB
+```
+
+Because many ISPs block outbound SMB port `445` and opening 150 MB drawings over a WAN lags, <Key>Azure File Sync</Key> turns an on-premises Windows server into a local cache synced over HTTPS `443`. With <Key>Cloud Tiering</Key> enabled, hot workbooks stay locally (`500 GB` cache serving `2 ms` LAN reads) while untouched six-month-old scans stay in Azure as lightweight stubs that recall on demand when clicked.
+
+<PredictFirst
+  question="Your head office mounts an Azure File share directly from 40 laptops over home broadband connections, and half your remote staff report 'port 445 connection timed out' errors even though the Azure firewall allows their IPs. Why does this fail, and what fixes it?"
+  options={[
+    "Azure Files limits each share to 10 concurrent laptops.",
+    "Many residential and corporate ISPs block outbound TCP port 445 (SMB) over the public internet; connect via Azure VPN/ExpressRoute, Private Endpoint, or Azure File Sync over HTTPS 443.",
+    "You must switch the share from SMB 3.1.1 to Blob Storage SAS tokens.",
+    "Windows laptops cannot mount SMB 3.1.1 without NFS drivers."
+  ]}
+  correctIndex={1}
+  explanation="Public ISPs routinely drop TCP port 445 to block legacy SMB worm traffic. Mounting Azure Files remotely requires either tunneling inside a private VNet (VPN Gateway, ExpressRoute, Private Endpoint) or caching on premises via Azure File Sync over port 443."
+/>
+
+<NotebookCallout color="cobalt" title="Instant file recovery with snapshots">
+Pair point-in-time Share Snapshots with Azure Backup and share soft delete so users can right-click a deleted folder and restore it directly via Windows Previous Versions.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: how IOPS and I/O block size determine share throughput">
+
+File share speed depends on both IOPS (operations per second) and throughput ($\text{MiB/s}$):
+
+$$
+\text{Throughput (MiB/s)} = \text{IOPS} \times \text{I/O Block Size (MiB)}
+$$
+
+where:
+- $\text{IOPS}$ is the number of metadata or read/write operations per second allowed by your share tier (`1,000` Standard base, `10,000` Large Standard, up to `100,000` Premium SSD);
+- $\text{I/O Block Size (MiB)}$ is the bytes transferred per request (e.g., `4 KiB = 1/256 MiB` for small spreadsheet edits vs. `1 MiB` for sequential scans).
+
+Small `4 KiB` random metadata operations saturate the IOPS ceiling long before hitting bandwidth limits, whereas large sequential file copies hit the MiB/s ceiling first.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso replaces its single `2 TB` (`2,000 GB`) closet server with `\\contosofiles.file.core.windows.net\finance` backed by a local `500 GB` Azure File Sync server. Active files (`25%`, `500 GB`) stay on local SSD for `2 ms` LAN access, while `1,500 GB` (`75%`) of older invoices tier transparently to Azure as stubs over HTTPS `443`, saving three-quarters of local server disk space while preserving full `S:` drive paths and NTFS permissions.
+
+## Try it yourself
+
+Run this Python model to calculate File Sync local cache ratios and compute share throughput across `4 KiB` random operations vs. `1 MiB` sequential transfers:
+
+<RunnableCode code={`# Worked example: File Sync Cloud Tiering + Azure Files IOPS -> MiB/s math
+total_share_gb = 2000
+local_ssd_gb = 500
+tiered_cloud_gb = total_share_gb - local_ssd_gb
+print(f"File Sync split: {local_ssd_gb} GB local ({local_ssd_gb/total_share_gb*100:.0f}%), "
+      f"{tiered_cloud_gb} GB stubs ({tiered_cloud_gb/total_share_gb*100:.0f}%)")
+
+tiers_iops = {
+    "Standard Base": 1000,
+    "Large Standard": 10000,
+    "Premium SSD": 100000,
+}
+
+# Compare 4 KiB random ops (4/1024 MiB) vs 64 KiB ops (64/1024 MiB)
+print("\\nTheoretical throughput = IOPS * block_size_MiB (before tier bandwidth cap):")
+for name, iops in tiers_iops.items():
+    tp_4k = iops * (4 / 1024)
+    tp_64k = iops * (64 / 1024)
+    print(f"  {name:<15} | {iops:>6} IOPS | 4 KiB: {tp_4k:6.1f} MiB/s | 64 KiB: {tp_64k:7.1f} MiB/s")
+
+# Try it: add a 1 MiB (1024 KiB) block calculation and compare which limit is reached first.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Trying to mount SMB port `445` straight over public home ISPs | Works on test VMs inside Azure, fails from office/home networks | Connect via VPN/ExpressRoute Private Endpoint or use Azure File Sync (`443`) |
+| Distributing the storage account key to staff laptops | Account keys bypass per-user ACLs and grant full share admin rights | Enable Entra ID / Active Directory Kerberos authentication with NTFS ACLs |
+| Enabling both SMB and NFS protocols on the same share | Teams try to share one folder between Windows and Linux apps | Provision separate SMB 3.1.1 and NFS 4.1 shares for each OS protocol |
+| Using Azure Files when teams actually want live doc co-authoring | Mapped drives only handle byte locks, not simultaneous spreadsheet edits | Use Microsoft 365 SharePoint / OneDrive for live browser co-authoring |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Team Word/Excel live co-authoring and version comments | SharePoint / OneDrive | Purpose-built for browser collaboration rather than raw SMB file locks |
+| Public web image delivery, backups, or petabyte logs | [Azure Blob Storage](/docs/azure/blob-storage) | Cheaper per GB over HTTPS with CDN and Archive tiering |
+| Dedicated VM operating system boot drive or high-IOPS DB volume | [Managed Disks](/docs/azure/managed-disks) | Single-VM block storage gives lower latency and OS boot support |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| SMB 3.1.1 & NFS 4.1 | Mount managed cloud shares directly as Windows `S:` drives or Linux POSIX mounts |
+| Identity ACLs | Enforce Entra ID / AD Kerberos sign-in plus granular Windows NTFS folder permissions |
+| Azure File Sync | Cache hot files locally (`2 ms` LAN) and tier cold files to Azure over HTTPS `443` |
+| Performance tiers | Choose Standard HDD (`1k–10k` IOPS) or Premium SSD (up to `100k` IOPS) |
+| Share Snapshots | Restore accidentally deleted folders in seconds via Previous Versions or Azure Backup |
+| Co-authoring boundary | Use Azure Files for legacy drives and multi-VM mounts; use SharePoint for Office collaboration |
+
+Next: [Managed Disks](/docs/azure/managed-disks) — see how virtual machines get dedicated, three-way-replicated block volumes with live-tunable IOPS.
+
+## Sources
+
+- Microsoft Learn (2025). *What is Azure Files?*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/files/storage-files-introduction](https://learn.microsoft.com/azure/storage/files/storage-files-introduction)
+- Microsoft Learn (2025). *Identity-based authentication over SMB for Azure Files*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/files/storage-files-active-directory-overview](https://learn.microsoft.com/azure/storage/files/storage-files-active-directory-overview)
+- Microsoft Learn (2025). *Planning for an Azure File Sync deployment*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/file-sync/file-sync-planning](https://learn.microsoft.com/azure/storage/file-sync/file-sync-planning)
+- Microsoft Learn (2025). *Azure Files scalability and performance targets*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/files/storage-files-scale-targets](https://learn.microsoft.com/azure/storage/files/storage-files-scale-targets)

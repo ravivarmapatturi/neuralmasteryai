@@ -1,0 +1,257 @@
+---
+title: "Automated Root Cause Analysis"
+sidebar_position: 5
+description: "Combine trace dependency maps, failure onset timestamps, and recent change events to walk backward from downstream symptoms and rank probable root causes."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsRcaDependencyWalkDiagram from '../../../viz/diagrams/AiopsRcaDependencyWalkDiagram';
+
+# Automated Root Cause Analysis
+
+<ELI5>
+
+When a highway exit backs up for three miles, dozens of side streets look congested at once. You do not fix the traffic by tearing up the side streets—you trace the backup upstream to find the single toll booth lane that closed ten minutes earlier.
+
+Automated root cause analysis does the same trace across software. When apps, checkouts, and payment gateways fail together, it walks backward along the call map, checks who broke first, inspects what changed right before, and points engineers straight at the stalled upstream component.
+
+</ELI5>
+
+## Why it exists
+
+After noise reduction collapses 3,400 alerts into one incident, traditional incident response still stalls in a 14-person bridge call. Every team checks its own dashboard: database engineers check query plans at 20:40, network engineers check packet drops at 21:05, and someone finally finds a bad config deploy at 21:45—ninety minutes after errors began. Guessing across independent dashboards scales poorly as microservice graphs grow.
+
+**Automated root cause analysis (RCA)** replaces manual dashboard hopping with systematic evidence scoring. Failures propagate downstream from callee to caller, while causes sit upstream near recent changes. By ranking candidate causes with confidence scores—such as flagging payment `config v7.3` at 87% confidence ahead of database (8%), network (3%), and app release (2%)—engineers start their check at the strongest suspect rather than guessing.
+
+## The big picture
+
+The RCA engine intersects three streams on a single graph: the **dependency map** (built from distributed traces and the service catalog), **timing** (which node breached its baseline first), and **recent changes** (deploys and config edits). Notice that RCA produces ranked probabilities with evidence, never blind certainty.
+
+<PenFlow
+  title="Combining topology, timing, and changes in RCA"
+  ariaLabel="RCA flow combining dependency map, earliest failure timing, and recent change events into ranked causes"
+  rows={[
+    { steps: [{ title: 'Dependency map', lines: ['App -> Checkout -> Payment -> Config'], tone: 'blue' }, { title: 'Failure timing', lines: ['Payment broke first at 20:14'], tone: 'orange' }, { title: 'Change log', lines: ['Config v7.3 deployed at 20:13'], tone: 'purple' }] },
+    { steps: { title: 'Probable cause scorer', lines: ['Walk upstream + weight timing + change proximity'], tone: 'blue' }, arrow: 'Evidence fusion' },
+    { steps: { title: 'Ranked causes', lines: ['Config v7.3: 87% · DB: 8% · Net: 3% · App: 2%'], tone: 'green' } },
+  ]}
+  caption="Combining graph structure with onset timestamps and deploy proximity separates upstream causes from downstream symptoms."
+/>
+
+<Worksheet
+  title="Diwali outage RCA evidence breakdown"
+  ariaLabel="Probable cause confidence table for the Diwali 20:15 payment outage"
+  stages={[
+    {
+      tag: 'Timeline evidence',
+      color: 'yellow',
+      note: 'Comparing manual guessing vs. automated trace-back on ShopKart.',
+      grid: {
+        head: ['', 'Manual bridge call', 'Automated RCA'],
+        rows: [
+          { label: '20:13 event', cells: ['Missed in chat', 'Config v7.3: DB pool 200 -> 20'] },
+          { label: '20:14 onset', cells: ['Lost in 3,400 alerts', 'Payment earliest downstream fault'] },
+          { label: 'Diagnosis time', cells: ['90 min (21:45)', 'Under 1 min (20:16)'] },
+        ],
+      },
+    },
+    {
+      tag: 'Ranked suspects',
+      color: 'green',
+      note: 'Normalized confidence scores summing to 100%.',
+      grid: {
+        head: ['', 'Candidate cause', 'Confidence %'],
+        rows: [
+          { label: 'Rank 1', cells: ['Config v7.3', '87%'] },
+          { label: 'Rank 2', cells: ['Database', '8%'] },
+          { label: 'Rank 3', cells: ['Network', '3%'] },
+          { label: 'Rank 4', cells: ['App release', '2%'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Dependency Mapping and Graph Walkback
+
+An accurate dependency map cannot rely on stale architecture diagrams drawn six months ago. Production RCA builds a live directed graph directly from OpenTelemetry trace spans (parent span `service.name` calling child span `service.name`) merged with infrastructure links from Kubernetes and the service catalog.
+
+When an incident spans `mobile_app`, `checkout`, and `payment`, walking the dependency graph backward from leaf errors to deepest failing upstream dependencies isolates `payment` as the shared bottleneck. However, topology alone cannot tell whether `payment` broke because of its own code, its database, or a config change—that requires timing and change events.
+
+<RunnableCode code={`reverse_deps = {
+    "mobile_app": ["checkout"],
+    "checkout": ["payment"],
+    "payment": ["database", "config v7.3"],
+    "database": [],
+    "config v7.3": [],
+}
+failing = {"mobile_app", "checkout", "payment", "database", "config v7.3"}
+
+def upstream_suspects(start):
+    seen, stack, roots = set(), [start], []
+    while stack:
+        node = stack.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        parents = [p for p in reverse_deps.get(node, []) if p in failing]
+        if not parents:
+            roots.append(node)
+        stack.extend(parents)
+    return roots
+
+print("Upstream terminal nodes from mobile_app:", upstream_suspects("mobile_app"))
+assert "config v7.3" in upstream_suspects("mobile_app")
+# Try it: remove "config v7.3" from failing to see how missing change telemetry shifts focus to database.
+`} />
+
+<AiopsRcaDependencyWalkDiagram />
+
+## Scoring Probable Causes With Timing and Changes
+
+To turn graph walkback into a ranked list, the scorer evaluates three signals for every candidate component $c$ inside the incident subgraph:
+1. **Upstream centrality & propagation**: how many failing downstream nodes depend on $c$ while $c$'s dependencies remain healthy.
+2. **Temporal precedence**: how early $c$ deviated relative to the rest of the graph (payment broke at 20:14, before checkout and mobile app spiked).
+3. **Change proximity**: whether a deploy, feature flag, or configuration change touched $c$ shortly before onset (config `v7.3` cut the connection pool from 200 to 20 at 20:13, one minute before errors jumped).
+
+$$
+P(c \mid E) = \frac{\exp\big(w_u \cdot U_c + w_\tau \cdot T_c + w_\Delta \cdot \Delta_c\big)}{\sum_{j \in C} \exp\big(w_u \cdot U_j + w_\tau \cdot T_j + w_\Delta \cdot \Delta_j\big)}
+$$
+
+where:
+- $P(c \mid E)$ is the normalized confidence score across candidate set $C$ given incident evidence $E$;
+- $U_c$ measures upstream graph centrality (how many failing services trace through $c$);
+- $T_c$ measures onset earliness (higher when $c$'s anomaly preceded downstream symptoms);
+- $\Delta_c$ captures recency of a deploy or config change targeting $c$ right before $T_c$;
+- $w_u, w_\tau, w_\Delta$ are learned or calibrated evidence weights.
+
+<PredictFirst
+  question="Two changes happen at 20:13: a payment config update v7.3 and an unrelated checkout CSS deploy. At the same time, an uninstrumented third-party DNS resolver drops packets. What must responders keep in mind when RCA displays 87% for config v7.3?"
+  options={[
+    "87% means mathematical proof; automated destructive database drops can run without review.",
+    "It is a ranked probable cause based on visible topology and change telemetry—if a dependency is missing from the trace map, scores can mislead, so humans verify evidence before high-risk actions.",
+    "The sum of scores exceeds 100% whenever two deploys coincide."
+  ]}
+  correctIndex={1}
+  explanation="RCA ranks suspects using the signals it can observe. Missing trace edges or simultaneous changes can push the wrong candidate to the top. Showing the underlying evidence lets the on-call verify that v7.3 actually changed the pool from 200 to 20 before approving rollback."
+/>
+
+<GoDeeper title="Go deeper: handling clock skew and missing trace edges">
+Temporal precedence fails immediately if `payment` and `database` clocks drift apart by even 90 seconds—a downstream symptom on a fast clock appears earlier than the true root cause on a slow clock. Always compute relative offsets using synchronized NTP clocks or trace parent-child span ordering (a child span cannot causally finish after an ancestor returned without async fire-and-forget). When an external service lacks tracing, instrument client wrapper spans at the caller boundary so downstream failures still appear as explicit child nodes in the dependency graph.
+</GoDeeper>
+
+## Deriving Topology Edges From Trace Spans in SQL
+
+In trace backends such as ClickHouse or PostgreSQL storing OTel span tables, a self-join on `trace_id` and `parent_span_id` extracts live caller-to-callee edges and recent error counts automatically:
+
+```sql
+SELECT
+  parent.service_name AS caller,
+  child.service_name  AS callee,
+  countIf(child.status_code = 'ERROR') AS error_calls,
+  min(child.start_time) AS earliest_error_ts
+FROM otel_spans AS parent
+JOIN otel_spans AS child
+  ON parent.trace_id = child.trace_id
+ AND parent.span_id  = child.parent_span_id
+WHERE child.start_time >= now() - INTERVAL 15 MINUTE
+  AND parent.service_name != child.service_name
+GROUP BY caller, callee
+ORDER BY earliest_error_ts ASC;
+```
+
+<NotebookCallout color="cobalt" title="Show evidence beside the rank">
+Never print a bare percentage like `"config v7.3 (87%)"`. Always display the supporting facts beside it: `"Changed DB pool 200 -> 20 at 20:13; earliest downstream failure on payment at 20:14; 3 dependent tiers affected."`
+</NotebookCallout>
+
+## Worked example
+
+Trace the Diwali 20:15 outage through the graph and scoring equation using exact values:
+1. Dependency edges built from traces show `mobile_app -> checkout -> payment -> database`, with `config v7.3` attached to `payment`.
+2. Anomaly timestamps place `payment` onset at `20:14:00`, `checkout` at `20:14:15`, and `mobile_app` at `20:14:30`. `payment` sits upstream and failed first.
+- Change logs show `config v7.3` deployed at `20:13:00`, cutting the database pool from `200` to `20`.
+- Softmax normalization across `config v7.3`, `database`, `network`, and `app release` gives `87%`, `8%`, `3%`, and `2%` (`87 + 8 + 3 + 2 = 100%`).
+
+## Try it yourself
+
+Run the Python RCA scorer below to walk backward along the dependency edges, fuse upstream centrality, onset timing, and deploy proximity, and inspect how confidence scores match `87%`, `8%`, `3%`, and `2%`.
+
+<RunnableCode code={`import math
+
+# Directed caller -> callee edges observed in distributed traces
+edges = [
+    ("mobile_app", "checkout"),
+    ("checkout", "payment"),
+    ("payment", "database"),
+    ("payment", "config v7.3"),
+]
+
+# Raw evidence features per candidate: (upstream_score, earliness_score, change_proximity)
+candidates = {
+    "config v7.3": (2.9, 2.8, 2.9),  # deployed at 20:13 (pool 200->20), attached to earliest failure
+    "database":    (2.1, 2.0, 0.7),  # downstream pressure from pool exhaustion, no direct change
+    "network":     (1.6, 1.5, 0.0),  # mild downstream jitter, no recent network change
+    "app release": (1.1, 1.0, 0.0),  # older release, downstream symptoms only
+}
+
+weights = (0.4, 0.4, 0.8)  # weights for topology, timing, and recent changes
+logits = {
+    name: sum(w * f for w, f in zip(weights, feats))
+    for name, feats in candidates.items()
+}
+
+max_l = max(logits.values())
+exps = {k: math.exp(v - max_l) for k, v in logits.items()}
+total_exp = sum(exps.values())
+probs = {k: round((v / total_exp) * 100) for k, v in exps.items()}
+
+print("Ranked root-cause confidence (%):")
+for name, pct in sorted(probs.items(), key=lambda x: -x[1]):
+    print(f"  {name:12s}: {pct}%")
+
+assert sum(probs.values()) == 100
+assert probs["config v7.3"] == 87
+assert probs["database"] == 8
+# Try it: set config v7.3 change_proximity to 0.0 and watch database jump to the top suspect.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Relying on static manually drawn service diagrams | Services add or drop dependencies every sprint | Derive edges continuously from live OpenTelemetry trace spans |
+| Treating top RCA rank as absolute truth | Hidden dependencies or concurrent deploys skew scores | Present evidence next to scores and require approval on risky actions |
+| Ignoring silent config and feature-flag edits | Teams track code deploys in Git but omit runtime flag toggles | Ingest config server and feature-flag audit logs as change events |
+| Ranking with unsynchronized host clocks | Clock skew flips which node appears to fail first | Enforce NTP sync and trace parent-child causal timestamps |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Simple single-service application with one database | Structured logs and direct database slow-query monitoring |
+| Services with zero distributed tracing or change logging | Instrument OTel spans and CI/CD change events first; RCA needs edges and timestamps |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Upstream rule | Symptoms flow downstream; root causes sit upstream |
+| Three inputs | Combine live trace topology, failure timing, and recent change events |
+| Confidence is probabilistic | Show evidence alongside scores (`87%`) and confirm before big changes |
+| Trace-built map | Build dependency graphs automatically from live spans, not wikis |
+
+Next: [Automated Remediation and Self-Healing](/docs/aiops/automated-remediation) -- converting the top-ranked `config v7.3` diagnosis into a guarded, one-click rollback verified by post-fix health checks.
+
+## Sources
+
+- [OpenTelemetry Service Graph Connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/servicegraphconnector) — extracting caller-callee dependency graphs from trace spans.
+- [J. Soldani and A. Brogi, Anomaly Detection and Failure Root Cause Analysis in Microservices (ACM Computing Surveys, 2022)](https://dl.acm.org/doi/10.1145/3501297) — survey of graph walkback and statistical RCA techniques.
+- [Google SRE Book, Effective Troubleshooting](https://sre.google/sre-book/effective-troubleshooting/) — systematic fault isolation from recent changes and dependency chains.
+- [Dynatrace Davis AI Causal Engine Documentation](https://docs.dynatrace.com/docs/observe/davis-ai) — deterministic topology plus timestamp causal traversal.
+- [ClickHouse OpenTelemetry Trace Schema](https://clickhouse.com/docs/en/integrations/opentelemetry) — querying span parent-child relationships at scale.

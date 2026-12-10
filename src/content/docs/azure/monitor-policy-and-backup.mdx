@@ -1,0 +1,216 @@
+---
+title: "Monitor, Policy & Backup"
+sidebar_position: 18
+description: "Trace slow dependencies in Azure Monitor, enforce ARM guardrails with Azure Policy, and protect data inside immutable Azure Backup vaults."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureObservabilityTraceDiagram } from '../../../viz/diagrams/AzureObservabilityTraceDiagram';
+
+# Monitor, Policy & Backup
+
+<ELI5>
+
+Running a busy cloud platform without management guardrails is like flying an airplane with covered dashboard gauges, no checklist stopping someone from taking off without fuel, and no spare parachute. Azure gives you three distinct safety tools for those three jobs: Azure Policy checks every new resource against company rules before it is built, Azure Monitor watches live speed and errors while code runs, and Azure Backup keeps locked point-in-time copies in a separate safe so even a bad script or ransomware attack cannot wipe your history.
+
+</ELI5>
+
+## Why it exists
+
+During peak Black Friday traffic, three failures frequently strike together: checkout latency jumps past `2.1 seconds` with no clue which microservice stalled, an engineer creates an unapproved public VM in `US West` instead of `UK South`, and a buggy cleanup script deletes seven days of ERP reports with no clean snapshot.
+
+Operating reliably requires separating three questions across three dedicated services: **Azure Policy** (*"Are we allowed to deploy this?"*), **Azure Monitor** (*"What is slow or failing right now?"*), and **Azure Backup** (*"Can we restore clean data from last Tuesday after deletion or ransomware?"*).
+
+## The big picture
+
+Every ARM deployment passes through Policy rules first, running apps stream metrics and distributed traces into Azure Monitor, and scheduled snapshots lock daily history inside an immutable Recovery Services Vault.
+
+<PenFlow
+  title="Deploy gate, runtime telemetry, and immutable recovery path"
+  ariaLabel="Flowchart showing ARM Deploy checked by Azure Policy (Allow/Deny), approved Shop & SQL Apps streaming Metrics, KQL Logs, and App Insights Traces to Azure Monitor, and daily snapshots locking into an immutable Backup Vault"
+  rows={[
+    { steps: { title: 'ARM Deploy Request (VM, DB, Disk)', lines: ['Checked before resource creation'], tone: 'ink' } },
+    { arrow: 'RBAC asks who; Policy restricts what', steps: { title: 'Azure Policy Gate (Deny / Tag / Audit)', lines: ['UK South / West EU only; no public DB IPs; CostCenter tag'], tone: 'blue' } },
+    { arrow: 'live workloads run in Prod Subscription', steps: { title: 'Shop & SQL Apps', lines: ['Serve Black Friday traffic'], tone: 'purple' } },
+    { arrow: 'emits live telemetry & offline history', steps: [
+      { title: 'Azure Monitor + App Insights', lines: ['Metrics, KQL Logs, traces & Action Groups'], tone: 'green' },
+      { title: 'Immutable Azure Backup Vault', lines: ['Multi-User Auth; survives ransomware'], tone: 'orange' },
+    ] },
+  ]}
+  caption="Policy stops misconfigurations upfront, Monitor pinpoints slow hops in minutes, and Backup isolates history off-disk."
+/>
+
+<AzureObservabilityTraceDiagram />
+
+<Worksheet
+  title="Diagnose Contoso's 1,547 ms Black Friday checkout trace"
+  ariaLabel="Worksheet summing distributed trace hops from Application Insights (App Gateway 12 ms, API 28 ms, Redis 2 ms, Payment 85 ms, SQL Query #9 1,420 ms) and checking Policy/Backup roles"
+  stages={[
+    {
+      tag: 'Trace hops',
+      color: 'blue',
+      note: 'Hop-by-hop span latencies from Application Insights in the lesson.',
+      grid: {
+        head: ['', 'App Gateway', 'Checkout API', 'Redis', 'Payment API', 'SQL Query #9'],
+        rows: [
+          { label: 'Duration (ms)', cells: ['12 ms', '28 ms', '2 ms', '85 ms', '1,420 ms'] },
+          { label: 'Share of 1,547 ms', cells: ['0.8%', '1.8%', '0.1%', '5.5%', '91.8%'] },
+        ],
+        hide: [[1, 4]],
+      },
+    },
+    {
+      tag: 'Ops triad',
+      color: 'green',
+      note: 'Keep each tool distinct from its look-alike neighbour.',
+      grid: {
+        head: ['', 'Primary question answered', 'Look-alike neighbour'],
+        rows: [
+          { label: 'Azure Monitor', cells: ['App latency, KQL logs, CPU health', 'Microsoft Sentinel (security SIEM)'] },
+          { label: 'Azure Policy', cells: ['What resource settings are legal', 'Azure RBAC (who has permission)'] },
+          { label: 'Azure Backup', cells: ['Restore historical copies (weeks/yrs)', 'Zone/Geo HA (instant live failover)'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## Azure Monitor, Application Insights, and KQL
+
+<Key>Azure Monitor</Key> collects platform Metrics, Log Analytics logs, and <Key>Application Insights</Key> distributed traces, routing threshold breaches through Action Groups (`p95 > 500 ms` → Teams / PagerDuty).
+
+When checkout crawls past `1.5 seconds`, Application Insights breaks the single request span across every hop: App Gateway (`12 ms`), Checkout API (`28 ms`), Redis (`2 ms`), and Payment API (`85 ms`) all look fast—while `SQL Query #9` burns `1,420 ms` (`91.8%` of total time). One KQL query in Log Analytics confirms a missing index on `OrderDate`, and adding the index resolves the slowdown in minutes.
+
+```kusto
+// Find the slowest SQL dependency calls over the last hour in Application Insights
+dependencies
+| where timestamp > ago(1h) and type == "SQL"
+| summarize p95_ms = percentile(duration, 95), calls = count() by target, data
+| order by p95_ms desc
+| take 5
+```
+
+## Azure Policy and Immutable Azure Backup Vaults
+
+Even a subscription **Owner** cannot override a `Deny` rule in <Key>Azure Policy</Key>: RBAC governs *who* may create resources, whereas Policy enforces *what* shapes are legal at the Azure Resource Manager (ARM) gate—such as allowing deployments only in `UK South` and `West Europe`, denying public IPs on data subnets, and requiring `CostCenter` tags.
+
+<PredictFirst
+  question="Your team already runs Zone-Redundant Storage (ZRS) and Geo-Replication (GRS) for databases and VMs. If a buggy cleanup script drops seven days of tables—or ransomware encrypts live disks—will ZRS or GRS recover yesterday's clean files?"
+  options={[
+    "Yes—ZRS automatically holds back a 7-day unencrypted copy.",
+    "No—live high-availability replication mirrors deletions and ransomware encryption onto replicas immediately; you need point-in-time historical copies inside an immutable Azure Backup vault.",
+    "Yes, as long as Azure Policy has CostCenter tags enabled.",
+    "Application Insights restores deleted tables from trace spans."
+  ]}
+  correctIndex={1}
+  explanation="ZRS and geo-replication optimize live uptime by syncing writes across zones and regions immediately—which also replicates accidental DELETEs or ransomware writes. Azure Backup isolates historical point-in-time snapshots in a separate Recovery Services Vault, and turning on Immutable Vaults + Multi-User Authorization stops attackers from shortening retention or deleting backups."
+/>
+
+```bash
+# Lock a Recovery Services Vault with immutability so backups resist deletion and ransomware
+az backup vault create \
+  --resource-group ops-prod-rg \
+  --name contoso-rsv \
+  --location uksouth
+
+az backup vault update \
+  --resource-group ops-prod-rg \
+  --name contoso-rsv \
+  --immutability-state Locked
+```
+
+<NotebookCallout color="amber" title="Enable Multi-User Authorization on critical vaults">
+Enabling Immutable Vaults plus Multi-User Authorization (MUA) in Azure Backup prevents even a compromised Owner credential from lowering retention windows or wiping historical snapshots.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: Policy evaluation modes (Deny vs. Modify vs. AuditIfNotExists)">
+
+Azure Policy evaluates JSON definitions against ARM resource requests before writes commit:
+- **Deny**: rejects non-compliant deployments immediately (e.g., blocking public IPs on data subnets or unapproved regions outside `UK South`/`West Europe`).
+- **Modify**: automatically injects or fixes required tags (such as adding default `CostCenter` metadata during deployment).
+- **AuditIfNotExists**: flags existing resources that miss companion compliance settings (like Recovery Services vaults lacking immutability locks) without breaking running production workloads.
+
+</GoDeeper>
+
+## Worked example
+
+On Black Friday, Application Insights captures a `1,547 ms` slow checkout trace (`12 + 28 + 2 + 85 + 1,420 = 1,547 ms`), revealing `SQL Query #9` accounts for `91.8%` of total latency (`1,420 / 1,547`). Simultaneously, Azure Policy blocks an unauthorized `US West` public VM (`Deny` rule), and at `02:00` Azure Backup snapshots the production disks into an immutable Recovery Services Vault—ensuring a simulated ransomware encryption event restores cleanly from offline points.
+
+## Try it yourself
+
+Run this Python simulator to break down distributed trace bottlenecks by percentage, evaluate ARM requests against Contoso's Azure Policy rules, and verify immutable vault deletion guards:
+
+<RunnableCode code={`# 1. Black Friday Checkout Trace Breakdown (ms)
+hops_ms = {
+    "App Gateway": 12,
+    "Checkout API": 28,
+    "Redis Cache": 2,
+    "Payment API": 85,
+    "SQL Query #9": 1420,
+}
+total_ms = sum(hops_ms.values())
+print(f"Checkout trace total: {total_ms} ms")
+for name, dur in hops_ms.items():
+    pct = (dur / total_ms) * 100
+    flag = " <-- BOTTLENECK" if pct > 50 else ""
+    print(f"  {name:<14}: {dur:4d} ms ({pct:5.1f}%){flag}")
+
+# 2. Azure Policy ARM Deployment Gate
+ALLOWED_REGIONS = {"uksouth", "westeurope"}
+def check_policy(deploy):
+    if deploy["region"] not in ALLOWED_REGIONS:
+        return f"DENY: region '{deploy['region']}' outside approved {sorted(ALLOWED_REGIONS)}"
+    if deploy["has_public_ip"] and deploy["subnet"] == "data":
+        return "DENY: public IP forbidden on data subnet"
+    if "CostCenter" not in deploy["tags"]:
+        return "DENY: missing mandatory CostCenter tag"
+    return "ALLOW: compliant deployment"
+
+print("\\nPolicy evaluation:")
+print("  Bad deploy ->", check_policy({"region": "westus", "subnet": "data", "has_public_ip": True, "tags": {}}))
+print("  Good deploy ->", check_policy({"region": "uksouth", "subnet": "data", "has_public_ip": False, "tags": {"CostCenter": "retail"}}))
+
+# Try it: optimize SQL Query #9 from 1420 ms down to 18 ms with an OrderDate index and recompute total_ms.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Relying on ZRS or geo-replication instead of Azure Backup | Teams equate 3-copy HA with point-in-time recovery | Keep isolated snapshots in Azure Backup vaults with immutability locked |
+| Confusing RBAC Owner rights with Azure Policy compliance | Admins assume Owner permissions override governance limits | Use Azure Policy `Deny` rules to constrain every role, including Owners |
+| Leaving Recovery Services Vault immutability disabled | Default vaults let admins reduce retention or delete backups | Lock vault immutability and enable Multi-User Authorization against ransomware |
+| Checking only CPU charts during high-latency incidents | Database index stalls leave app VM CPU nearly idle | Instrument distributed traces with Application Insights and query KQL dependencies |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Investigating multi-stage identity + storage cyber intrusions | [Microsoft Sentinel](/docs/azure/defender-and-sentinel) | Sentinel correlates security incidents across logs and triggers SOAR playbooks |
+| Inspecting per-turn LLM prompt text, token counts, and groundedness | [Observability for AI Agents](/docs/azure/azure-observability-for-agents) | Pairs OpenTelemetry GenAI spans with Foundry groundedness evaluations |
+| Managing database-second PITR within the last 35 days | [Azure SQL PITR](/docs/azure/azure-sql-database) | Native SQL PITR restores to any exact second inside the 35-day log window |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Azure Policy | Evaluates ARM deployments (`Deny`, `Modify`, `Audit`) regardless of RBAC Owner rights |
+| Azure Monitor | Collects metrics, KQL logs, and Action Group alerts for live operational health |
+| Application Insights | Traces distributed hops (`1,420 ms` SQL query) to isolate exact tail bottlenecks |
+| Azure Backup | Stores point-in-time recovery snapshots off-disk inside Recovery Services Vaults |
+| Immutable vaults + MUA | Stops stolen credentials or ransomware from shortening or deleting backups |
+| Look-alike boundaries | Monitor = health (not Sentinel SIEM); Policy = config (not RBAC); Backup = history (not live HA) |
+
+Next: [Azure for AI Engineers Overview](/docs/azure/overview) — review the complete Azure stack map or jump back to [Observability for AI Agents](/docs/azure/azure-observability-for-agents) to apply these telemetry tools to LLM spans.
+
+## Sources
+
+- Microsoft Learn (2025). *Azure Monitor overview*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-monitor/overview](https://learn.microsoft.com/azure/azure-monitor/overview)
+- Microsoft Learn (2025). *What is Azure Policy?*. Microsoft Corporation. [https://learn.microsoft.com/azure/governance/policy/overview](https://learn.microsoft.com/azure/governance/policy/overview)
+- Microsoft Learn (2025). *What is Azure Backup?*. Microsoft Corporation. [https://learn.microsoft.com/azure/backup/backup-overview](https://learn.microsoft.com/azure/backup/backup-overview)
+- Microsoft Learn (2025). *Immutable vault for Azure Backup*. Microsoft Corporation. [https://learn.microsoft.com/azure/backup/backup-azure-immutable-vault-concept](https://learn.microsoft.com/azure/backup/backup-azure-immutable-vault-concept)

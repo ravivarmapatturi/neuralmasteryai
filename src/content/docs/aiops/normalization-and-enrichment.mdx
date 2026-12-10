@@ -1,0 +1,248 @@
+---
+title: "Normalization and Enrichment"
+sidebar_position: 3
+description: "Convert inconsistent logs, severities, units, and timestamps into one unified schema, then enrich alerts with service owners and recent deploy events."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsNormalizationLayersDiagram from '../../../viz/diagrams/AiopsNormalizationLayersDiagram';
+
+# Normalization and Enrichment
+
+<ELI5>
+
+Imagine three hospitals sending patient notes using different abbreviations, different temperature scales, and different time zones. One writes `39 C` in New York time, another writes `102.2 F` in UTC, and neither mentions which ward the patient sits in. Before a doctor can spot a pattern, someone must translate every form into the same chart and attach the room number.
+
+Normalization translates every monitoring tool's spelling, unit, and clock into one shared template. Enrichment then attaches the missing team name, region, and recent change history so an alert immediately explains who owns the problem and what changed right before it.
+
+</ELI5>
+
+## Why it exists
+
+During ShopKart's 20:15 Diwali alert storm, three monitoring tools report the exact same payment slowdown in completely incompatible shapes. Tool A emits `sev=CRIT host=pay-03 msg=timeout`, Tool B emits `severity: P1, node: payment-3`, and Tool C logs Unix epoch `1733237100` in UTC while the local dashboard reads India Standard Time (IST). To a downstream correlation engine, one failing payment node looks like three unrelated machines failing at different hours.
+
+Even after unifying the fields, a clean alert reading `severity=critical host=pay-03` still leaves the responder asking three questions: which service runs on `pay-03`, which team holds the pager, and did anyone deploy there two minutes ago? **Normalization** solves format mismatch by enforcing one schema, unit scale, and timezone. **Enrichment** solves missing context by joining each record against a service catalog (CMDB), region map, and deployment log before correlation runs.
+
+## The big picture
+
+Normalization always runs before enrichment so lookup keys match reliably. First parse unstructured text into fields, convert units and timestamps, and map severity and host aliases onto one scale; only then look up `pay-03` in the service catalog to attach `service=payment`, `team=Payments-India`, `region=Mumbai`, and `last_change=v7.3`.
+
+<PenFlow
+  title="Four transformation steps before enrichment"
+  ariaLabel="Pipeline from raw alerts through parse, convert, map, and catalog lookup to enriched alerts"
+  rows={[
+    { steps: [{ title: '1. Parse', lines: ['Extract key=value or regex'], tone: 'blue' }, { title: '2. Convert', lines: ['ms to s · UTC to IST'], tone: 'blue' }] },
+    { steps: { title: '3. Map', lines: ['CRIT and P1 -> critical', 'payment-3 -> pay-03'], tone: 'purple' }, arrow: 'Uniform schema' },
+    { steps: { title: '4. Enrich (Lookup)', lines: ['Add service, team, region, v7.3'], tone: 'green' }, arrow: 'Catalog + change join' },
+  ]}
+  caption="Normalization cleans and aligns the shape of each alert; enrichment joins external business and deployment context."
+/>
+
+<Worksheet
+  title="Diwali 20:15 payment alert transformation"
+  ariaLabel="Transformation of three raw tool alerts into one normalized and enriched record"
+  stages={[
+    {
+      tag: 'Raw inputs',
+      color: 'orange',
+      note: 'Three incoming records describing the same 20:15 IST timeout event.',
+      grid: {
+        head: ['', 'Severity text', 'Host string', 'Raw time / duration'],
+        rows: [
+          { label: 'Tool A', cells: ['CRIT', 'pay-03', '20:15 IST / 4500 ms'] },
+          { label: 'Tool B', cells: ['P1', 'payment-3', '20:15 IST / 4.5 s'] },
+          { label: 'Tool C', cells: ['sev-1', 'pay-03.internal', '1733237100 (UTC)'] },
+        ],
+      },
+    },
+    {
+      tag: 'Normalized',
+      color: 'blue',
+      note: 'Parsed, converted to seconds and IST (UTC+05:30), and mapped to one dictionary.',
+      grid: {
+        head: ['', 'severity', 'host', 'timestamp_ist / duration_s'],
+        rows: [
+          { label: 'All 3 alerts', cells: ['critical', 'pay-03', '20:15:00 IST / 4.5 s'] },
+        ],
+        hide: [[0, 0], [0, 1]],
+      },
+    },
+    {
+      tag: 'Enriched',
+      color: 'green',
+      note: 'Joined against CMDB and deploy stream.',
+      grid: {
+        head: ['', 'service / region', 'owner team', 'recent change'],
+        rows: [
+          { label: 'Joined clue', cells: ['payment / Mumbai', 'Payments-India', 'config v7.3 (20:13)'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## Normalization vs. Enrichment
+
+Engineers frequently blur normalization and enrichment into a single "ETL" step, yet they fail in completely different ways. Normalization is stateless and deterministic: given a mapping dictionary (`CRIT -> critical`, `payment-3 -> pay-03`) and timezone math (`UTC + 05:30 = IST`), the output depends only on the incoming record. Enrichment depends on external state—service catalogs, on-call schedules, and recent CI/CD logs—which drifts whenever infrastructure moves without updating the registry.
+
+<AiopsNormalizationLayersDiagram />
+
+A practical pipeline normalizes into OpenTelemetry or Elastic Common Schema (ECS) field names as early as the Collector or stream processor (`Vector` or `Logstash`). Standardizing units right at ingest prevents silent math errors later, such as comparing a latency gauge reported in milliseconds (`4500`) against a threshold written in seconds (`4.5`).
+
+<RunnableCode code={`def check_stale_catalog(host, real_owner, catalog):
+    paged_team = catalog.get(host, "unassigned")
+    return {
+        "host": host,
+        "paged_team": paged_team,
+        "real_owner": real_owner,
+        "misrouted": paged_team != real_owner,
+    }
+
+stale = check_stale_catalog("pay-03", real_owner="Orders", catalog={"pay-03": "Payments-India"})
+fresh = check_stale_catalog("pay-03", real_owner="Orders", catalog={"pay-03": "Orders"})
+print("Stale CMDB:", stale)
+print("Synced CMDB:", fresh)
+assert stale["misrouted"] is True and fresh["misrouted"] is False
+# Try it: add a second host "search-01" owned by "Search" and confirm an unmapped host hits "unassigned".
+`} />
+
+| Dimension | Normalization | Enrichment |
+| :--- | :--- | :--- |
+| Primary goal | Make every tool record share one structure | Add operational context missing from raw events |
+| Dependency | Stateless rules and lookup dictionaries | External CMDB, deploy log, and team roster |
+| Common transformation | `P1 -> critical`, `4500 ms -> 4.5 s`, UTC -> IST | `host=pay-03 -> team=Payments-India, v7.3` |
+| Failure mode | Unparsed log changes drop fields silently | Stale CMDB pages the wrong engineering team |
+
+<PredictFirst
+  question="Host pay-03 was reassigned from Payments-India to the Orders team last month, while CI/CD deploy automation did not update the CMDB. Normalization runs cleanly and parses pay-03. What happens at 20:15?"
+  options={[
+    "Normalization automatically reads Kubernetes labels and fixes the team name.",
+    "The alert enriches cleanly with the wrong owner (Payments-India) and wakes up the wrong on-call team.",
+    "The correlation engine drops the alert because owner and host disagree."
+  ]}
+  correctIndex={1}
+  explanation="Normalization only standardizes the host string into pay-03. Enrichment blindly trusts the CMDB lookup, stamps team=Payments-India onto the alert, and routes the page to engineers who no longer own the failing service."
+/>
+
+<GoDeeper title="Go deeper: keeping enrichment low-latency without hammering databases">
+Enriching 50,000 log lines per second with live SQL queries against a CMDB will saturate the catalog database during an outage—precisely when traffic spikes. Production stream processors (like Apache Flink or Vector) maintain an in-memory broadcast table refreshed asynchronously via CDC or periodic snapshots, turning per-event enrichment into an O(1) local hash lookup. Keep a short TTL on recent-deploy joins (for example, changes within the last 60 minutes) so only plausible recent changes attach to new incidents.
+</GoDeeper>
+
+## Real Stream Normalization Rules in Vector (VRL)
+
+In production telemetry routers such as Vector, Vector Remap Language (VRL) applies type-safe parsing, unit scaling, severity mapping, and catalog lookups per event before forwarding to Kafka or OpenSearch:
+
+```yaml
+transforms:
+  normalize_alerts:
+    type: remap
+    inputs: ["raw_alerts"]
+    source: |
+      .severity = downcase(string!(.raw_sev))
+      if .severity == "crit" || .severity == "p1" { .severity = "critical" }
+      .host = replace(string!(.host), "payment-3", "pay-03")
+      .duration_s = float!(.duration_ms) / 1000.0
+  enrich_owner:
+    type: remap
+    inputs: ["normalize_alerts"]
+    source: |
+      meta = get_enrichment_table_record!("service_catalog", {"host": .host})
+      .service = meta.service
+      .team = meta.owner_team
+```
+
+<NotebookCallout color="green" title="Automate catalog updates from deploy pipelines">
+Treat human-edited spreadsheets as stale by default. Populate the service catalog directly from Kubernetes pod annotations, Terraform ownership tags, and GitOps service manifests on every deploy so ownership and recent change metadata stay accurate automatically.
+</NotebookCallout>
+
+## Worked example
+
+Walk all three raw Diwali 20:15 records through the pipeline:
+
+- Tool A sends `sev=CRIT host=pay-03 duration_ms=4500`. Mapping `CRIT -> critical`, dividing `4500 / 1000 = 4.5 s`, and joining `pay-03` adds `service=payment`, `team=Payments-India`, `region=Mumbai`, and `last_change=v7.3 (20:13)`.
+- Tool B sends `severity=P1 node=payment-3 duration_s=4.5`. Aliasing `node -> host` and `payment-3 -> pay-03` yields the same `(critical, pay-03, 4.5 s)` record.
+- Tool C sends `sev-1 host=pay-03.internal ts_utc=1733237100`. Stripping `.internal` and adding `+05:30` maps `14:45:00 UTC` to `20:15:00 IST`.
+- Moving `pay-03` to `Orders` without updating the catalog causes alerts to page `Payments-India` by mistake.
+
+## Try it yourself
+
+Run the Python normalizer and catalog enricher below to verify that all three tool formats produce identical normalized output, convert `1733237100` UTC cleanly to `20:15:00 IST`, and expose how a stale catalog misroutes the alert.
+
+<RunnableCode code={`from datetime import datetime, timezone, timedelta
+
+IST = timezone(timedelta(hours=5, minutes=30))
+SEVERITY_MAP = {"CRIT": "critical", "P1": "critical", "SEV-1": "critical", "WARN": "warning"}
+HOST_ALIASES = {"payment-3": "pay-03", "pay-03.internal": "pay-03"}
+
+CATALOG = {
+    "pay-03": {"service": "payment", "team": "Payments-India", "region": "Mumbai"},
+}
+RECENT_CHANGES = {
+    "payment": {"version": "config v7.3", "time_ist": "20:13"},
+}
+
+raw_alerts = [
+    {"tool": "A", "sev": "CRIT", "host": "pay-03", "duration_ms": 4500, "ts_utc": 1733237100},
+    {"tool": "B", "sev": "P1", "host": "payment-3", "duration_s": 4.5, "ts_utc": 1733237100},
+    {"tool": "C", "sev": "sev-1", "host": "pay-03.internal", "duration_ms": 4500, "ts_utc": 1733237100},
+]
+
+def normalize_and_enrich(rec, catalog):
+    host = HOST_ALIASES.get(rec["host"], rec["host"])
+    sev = SEVERITY_MAP[rec["sev"].upper()]
+    duration_s = rec.get("duration_s", rec.get("duration_ms", 0) / 1000.0)
+    ist_str = datetime.fromtimestamp(rec["ts_utc"], tz=IST).strftime("%H:%M:%S IST")
+    meta = catalog[host]
+    change = RECENT_CHANGES.get(meta["service"], {})
+    return {
+        "severity": sev, "host": host, "duration_s": duration_s,
+        "time": ist_str, **meta, "last_change": change,
+    }
+
+outputs = [normalize_and_enrich(r, CATALOG) for r in raw_alerts]
+for i, out in enumerate(outputs, 1):
+    print(f"Alert {i}:", out)
+assert outputs[0] == outputs[1] == outputs[2]
+print("All three formats collapsed to identical standard fields.")
+# Try it: change CATALOG["pay-03"]["team"] to "Orders" or stale "Payments-India" and inspect routing.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Comparing raw metric values across tools | One agent emits milliseconds while another emits seconds | Convert all durations to seconds and bytes at ingest |
+| Relying on local server timezones | Mixed UTC and regional timestamps shift correlation windows | Convert timestamps to UTC internally and format IST/local only in UI |
+| Maintaining the CMDB in a manual wiki | Service ownership drifts after org or cluster changes | Populate catalog records automatically from CI/CD and Kubernetes tags |
+| Silently dropping unparsed lines | Regex fails when a service updates its log text | Emit structured JSON logs and route parse failures to a dead-letter index |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Single-framework stack already exporting native OTel JSON | Enforce OTel semantic conventions at the SDK rather than adding heavy regex transforms |
+| Raw forensic archival logs required verbatim for legal audits | Write raw unparsed copies straight to immutable cold storage before normalizing copies |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Normalize first | Align field names, units, severity levels, and timezones into one schema |
+| Enrich second | Join service, owner team, region, and recent deploy events via standard host ID |
+| Units and clocks | Convert `ms -> s` and UTC -> single standard before correlation |
+| Fresh catalog | Drive CMDB ownership automatically from deploy tooling, never static wikis |
+
+Next: [Noise Reduction and Event Correlation](/docs/aiops/noise-reduction-and-event-correlation) -- using normalized schemas and service topology to collapse 3,400 alerts into one actionable incident.
+
+## Sources
+
+- [Elastic Common Schema (ECS) Reference](https://www.elastic.co/guide/en/ecs/current/ecs-reference.html) — standardized field names, units, and host/service schemas.
+- [OpenTelemetry Semantic Conventions](https://opentelemetry.io/docs/specs/semconv/general/attributes/) — shared `service.name`, `host.name`, and deployment attributes.
+- [Vector Remap Language (VRL) Documentation](https://vector.dev/docs/reference/vrl/) — stream-time parsing, unit conversion, and enrichment table lookups.
+- [RFC 3339, Date and Time on the Internet](https://www.rfc-editor.org/rfc/rfc3339) — unambiguous timezone-aware timestamp representation.
+- [Google SRE Workbook, Configuration and Ownership](https://sre.google/workbook/how-sre-relates/) — keeping service ownership metadata tied to automated deployments.

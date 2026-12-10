@@ -1,0 +1,216 @@
+---
+title: "Azure SQL Database"
+sidebar_position: 12
+description: "Run managed SQL Server workloads on Azure SQL Database with vCore tiers, built-in high availability, 35-day PITR backups, Failover Groups, and Entra ID auth."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureDatabasePartitionDiagram } from '../../../viz/diagrams/AzureDatabasePartitionDiagram';
+
+# Azure SQL Database
+
+<ELI5>
+
+Running a busy shop's order ledger on one aging SQL Server machine is like having a single accountant working at one desk while backups lock the filing cabinet and disk fills to 92%. If that server crashes at peak afternoon checkout, everyone waits while an engineer hunts down last night's backup. Azure SQL Database gives you the full relational database engine with automatic replicas waiting on standby, continuous 5-to-10-minute log backups, and passwordless app login—without an operating system server to patch.
+
+</ELI5>
+
+## Why it exists
+
+A `320 GB` relational orders database handling invoices, payments, and stock rows hits hard limits on a single self-hosted SQL Server 2016 box: nightly backups collide with reporting queries, disk fills past `92%`, afternoon CPU pins at `100%`, and a crash forces `40 minutes` of manual backup restores.
+
+<Key>Azure SQL Database</Key> is a PaaS deployment of Microsoft SQL Server. At the top sits a <Key>Logical Server</Key> (purely an administrative container for firewall rules, Entra ID admins, and Failover Groups—not a VM you patch), holding your database billed either by explicit **vCores** (`8 vCores` General Purpose / Business Critical) or legacy DTUs while Azure manages OS upgrades, patching, and storage hardware underneath.
+
+## The big picture
+
+Transactions commit across replicated storage with automated backups, while online migration and Entra ID Managed Identities replace manual tape restores and hardcoded SQL passwords.
+
+<PenFlow
+  title="High-availability commit, backup vault, and passwordless auth in Azure SQL"
+  ariaLabel="Flowchart showing Checkout API obtaining a short-lived JWT from Entra ID, committing ACID transactions to Primary SQL DB (8 vCore), syncing logs to HA standby and PITR vault, and migrating 320 GB online via Azure DMS"
+  rows={[
+    { steps: [
+      { title: 'Checkout App (Managed Identity)', lines: ['Requests JWT token from Entra ID'], tone: 'blue' },
+      { title: 'On-Prem SQL (320 GB)', lines: ['Streams initial + delta via Azure DMS'], tone: 'orange' },
+    ] },
+    { arrow: 'passwordless login & <2 min DNS cutover', steps: { title: 'Logical SQL Server → Primary Orders DB (8 vCore)', lines: ['ACID T-SQL tables & indexes'], tone: 'purple' } },
+    { arrow: 'replicates state & backs up automatically', steps: [
+      { title: 'Sync HA Standby', lines: ['3-copy Storage (GP) or sync replicas (BC)'], tone: 'green' },
+      { title: 'Auto PITR Vault (35 days)', lines: ['Weekly full + 12h diff + 5–10m logs'], tone: 'ink' },
+    ] },
+  ]}
+  caption="Built-in high availability, continuous log backups, and Entra token auth eliminate manual server administration."
+/>
+
+<AzureDatabasePartitionDiagram />
+
+<Worksheet
+  title="Verify Azure SQL backup cadence and SQL deployment choices"
+  ariaLabel="Worksheet checking automated PITR backup schedule (weekly full, 12-hour diff, 5-10 min logs, 35-day retention) and comparing SQL DB, Managed Instance, and SQL on VM"
+  stages={[
+    {
+      tag: 'Auto PITR schedule',
+      color: 'blue',
+      note: 'Built-in Azure SQL backup cadence up to 35-day Point-in-Time Restore.',
+      grid: {
+        head: ['', 'Full backup', 'Differential', 'Transaction logs', 'Max short-term PITR'],
+        rows: [
+          { label: 'Azure SQL DB', cells: ['Weekly', 'Every 12 hours', 'Every 5–10 min', '35 days'] },
+        ],
+        hide: [[0, 2], [0, 3]],
+      },
+    },
+    {
+      tag: 'SQL flavours',
+      color: 'green',
+      note: 'Choose the cleanest PaaS fit from the comparison grid.',
+      grid: {
+        head: ['', 'PaaS managed', 'Cross-DB joins', 'OS / RDP control'],
+        rows: [
+          { label: 'Single SQL DB', cells: ['Full', 'No', 'No'] },
+          { label: 'SQL Managed Instance', cells: ['Full', 'Yes', 'No'] },
+          { label: 'SQL Server on VM', cells: ['Self-managed', 'Yes', 'Yes'] },
+        ],
+        hide: [[0, 1], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## High Availability, Automated PITR, and Azure DMS Migration
+
+Unlike a single-box database, General Purpose Azure SQL Database stores data files on three-copy Azure Storage and boots a warm spare automatically on hardware loss, while Business Critical and Zone-Redundant tiers keep synchronous local replicas ready for sub-second failover. Automated backups run continuously—full weekly, differential every `12 hours`, and transaction log backups every `5–10 minutes`—enabling <Key>Point-in-Time Restore (PITR)</Key> to any second up to `35 days` back.
+
+To move a `320 GB` production ledger into Azure without prolonged downtime, <Key>Azure Database Migration Service (DMS)</Key> streams initial tables and live delta changes online so final DNS cutover finishes in under two minutes, paired with <Key>Entra ID authentication</Key> so apps never embed `sa` passwords in connection strings.
+
+```bash
+# Provision a vCore Azure SQL DB with Geo backups and a multi-region Failover Group
+az sql db create \
+  --resource-group orders-prod-rg \
+  --server contoso-sql-uks \
+  --name orders \
+  --edition GeneralPurpose \
+  --family Gen5 \
+  --capacity 8 \
+  --backup-storage-redundancy Geo
+
+az sql failover-group create \
+  --name orders-fg \
+  --resource-group orders-prod-rg \
+  --server contoso-sql-uks \
+  --partner-server contoso-sql-weu \
+  --failover-policy Automatic \
+  --grace-period-with-data-loss-hours 1 \
+  --add-db orders
+```
+
+<NotebookCallout color="cobalt" title="Drop static sa SQL passwords">
+Assign an Entra ID Admin on the Logical Server and grant the Checkout App's Managed Identity database roles so connections exchange short-lived Entra JWT tokens instead of shared passwords.
+</NotebookCallout>
+
+## Scaling Models and Choosing SQL DB vs. Managed Instance vs. VM
+
+Azure SQL adapts across four workload shapes:
+- **Failover Groups**: maintain a readable geo-replica in a paired region (e.g., West Europe backing UK South) behind one stable listener DNS name.
+- **Elastic Pools**: let multi-tenant SaaS apps share one pooled vCore budget across dozens of spiky customer databases.
+- **Serverless**: scales vCores per second dynamically and auto-pauses compute completely during idle nights.
+- **Hyperscale**: decouples storage architecture to scale past `100 TB` with fast snapshot restores and read-only scale-out replicas.
+
+<PredictFirst
+  question="Your finance team wants to lift a legacy ERP database that executes three-part cross-database joins (`SELECT ... FROM InventoryDB.dbo.Stock JOIN BillingDB.dbo.Orders`), invokes SQL Agent jobs nightly, and uses custom CLR assemblies. Should you migrate it to Single Azure SQL Database?"
+  options={[
+    "Yes—Single Azure SQL Database supports cross-database joins and SQL Agent automatically.",
+    "No—Single Azure SQL Database scopes queries to one database and omits SQL Agent/CLR; pick Azure SQL Managed Instance for near-100% PaaS surface compatibility.",
+    "Only if you enable Hyperscale tier.",
+    "Switch to Azure Cosmos DB so joins run in JSON."
+  ]}
+  correctIndex={1}
+  explanation="Single Azure SQL Database is the cleanest PaaS option for modern single-database apps, but it intentionally omits SQL Agent, CLR assemblies, and cross-database three-part queries. Lifted ERPs needing those features fit Azure SQL Managed Instance (or SQL on a VM if custom OS extensions are required)."
+/>
+
+<GoDeeper title="Go deeper: General Purpose vs. Business Critical vs. Hyperscale durability">
+
+All Azure SQL tiers deliver managed patching and automated backups, but separate storage mechanics underneath:
+1. **General Purpose**: separates compute from three-copy remote Azure Storage—ideal for most SaaS and business apps needing solid availability without ultra-low I/O latency.
+2. **Business Critical**: attaches local SSD storage directly to synchronous Always On replicas (including a free readable secondary), matching strict sub-millisecond transaction SLAs and Zone-Redundant survival.
+3. **Hyperscale**: splits transaction log consumption across dedicated page servers so storage scales past `100 TB` without slow size-dependent backup/restore windows.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso migrates its `320 GB` orders ledger onto an `8 vCore` General Purpose Azure SQL Database in UK South paired via a Failover Group to West Europe, cutting cutover downtime under `2 minutes` with online DMS. With 5-minute log backups across a `35-day` PITR window, an accidental `DELETE FROM Invoices` at `14:03` can be restored cleanly to `14:02:50` without losing transactions from earlier in the day, while Entra ID tokens eliminate static database passwords.
+
+## Try it yourself
+
+Run this Python helper to choose the right SQL deployment option from workload constraints and check PITR restore window coverage across backup frequencies:
+
+<RunnableCode code={`def recommend_sql_flavour(needs_os_access, needs_cross_db_or_agent, over_100tb):
+    if needs_os_access:
+        return "SQL Server on Azure VM (full OS & driver control)"
+    if needs_cross_db_or_agent:
+        return "Azure SQL Managed Instance (PaaS + cross-DB joins & SQL Agent)"
+    if over_100tb:
+        return "Azure SQL Database — Hyperscale (>100 TB + fast snapshots)"
+    return "Azure SQL Database — Single vCore / Serverless / Elastic Pool"
+
+workloads = [
+    ("Modern Checkout Orders (320 GB)", False, False, False),
+    ("Legacy ERP (SQL Agent + cross-DB)", False, True, False),
+    ("120 TB Telemetry Analytics SQL", False, False, True),
+    ("Legacy Host Kernel Plugin App", True, True, False),
+]
+
+for name, os_acc, xdb, big in workloads:
+    print(f"{name:<36} -> {recommend_sql_flavour(os_acc, xdb, big)}")
+
+# PITR log granularity check (5-10 min logs, 35-day retention)
+pitr_days = 35
+log_interval_min = 5
+max_log_slices_per_day = (24 * 60) // log_interval_min
+print(f"\\nPITR retention: {pitr_days} days | Log points/day at {log_interval_min}-min cadence: {max_log_slices_per_day}")
+
+# Try it: flip Legacy ERP's needs_cross_db_or_agent to False after refactoring SQL Agent into Azure Functions.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Exposing the Logical Server to `0.0.0.0/0` ("Allow Azure services") | Developers enable broad access during initial setup | Disable public access and route app traffic through a [Private Endpoint](/docs/azure/virtual-network) |
+| Picking Single Azure SQL DB for a multi-DB ERP using SQL Agent | Teams pick the default Azure SQL option without checking three-part queries | Audit with Azure DMS compatibility checks and use SQL Managed Instance |
+| Leaving static SQL admin passwords inside app config files | Connection string snippets default to SQL authentication | Configure Entra ID authentication with Managed Identities |
+| Keeping idle dev/test databases provisioned 24/7 on fixed vCores | Engineers copy production vCore templates into non-prod environments | Use the Serverless tier with auto-pause enabled for intermittent dev/test DBs |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Global shopping carts & JSON profiles needing `<10 ms` multi-region writes | [Azure Cosmos DB](/docs/azure/cosmos-db) | Distributed key-based JSON beats single-region relational locks across continents |
+| Petabyte log archives or Spark Parquet data lakes | [Azure Data Lake Storage](/docs/azure/data-lake-storage) | Columnar lake storage compresses terabytes far cheaper than SQL rows |
+| Open-source PostgreSQL apps relying on `pgvector` | [PostgreSQL](/docs/databases/relational/postgresql) | Native PostgreSQL extensions run unmodified without rewriting T-SQL |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Logical Server | Admin boundary for firewall, Entra admins, and failover—not a VM you patch |
+| Built-in HA & PITR | Replicated storage plus weekly full, 12h diff, and 5–10m logs up to 35 days |
+| Azure DMS + Entra | Migrate online with `<2 min` cutover and connect passwordlessly via Managed ID |
+| Scaling flavours | Failover Groups (geo), Elastic Pools (multi-tenant), Serverless (pause), Hyperscale (`>100 TB`) |
+| Three SQL options | Single SQL DB (modern 1-DB), Managed Instance (ERP cross-DB), VM (raw OS) |
+| ACID relational core | Best fit for structured multi-table financial ledgers and orders |
+
+Next: [Azure Cosmos DB](/docs/azure/cosmos-db) — serve globally distributed, schemaless JSON workloads in single-digit milliseconds using balanced partition keys and RU/s autoscale.
+
+## Sources
+
+- Microsoft Learn (2025). *What is Azure SQL Database?*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-sql/database/sql-database-paas-overview](https://learn.microsoft.com/azure/azure-sql/database/sql-database-paas-overview)
+- Microsoft Learn (2025). *Automated backups in Azure SQL Database*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-sql/database/automated-backups-overview](https://learn.microsoft.com/azure/azure-sql/database/automated-backups-overview)
+- Microsoft Learn (2025). *Failover groups overview and best practices*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-sql/database/failover-group-sql-db](https://learn.microsoft.com/azure/azure-sql/database/failover-group-sql-db)
+- Microsoft Learn (2025). *Microsoft Entra authentication with Azure SQL*. Microsoft Corporation. [https://learn.microsoft.com/azure/azure-sql/database/authentication-aad-overview](https://learn.microsoft.com/azure/azure-sql/database/authentication-aad-overview)

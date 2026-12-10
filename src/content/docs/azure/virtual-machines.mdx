@@ -1,0 +1,189 @@
+---
+title: "Virtual Machines"
+sidebar_position: 5
+description: "Run Windows or Linux Azure Virtual Machines with separate OS and data disks, NSG rules, Availability Zones for 99.99% SLA, and Reserved pricing."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureComputeHostingSpectrumDiagram } from '../../../viz/diagrams/AzureComputeHostingSpectrumDiagram';
+
+# Virtual Machines
+
+<ELI5>
+
+Buying a physical office server is like buying a delivery truck sized for December holiday rush: it sits mostly empty in April, and when an axle snaps you wait days for spare parts. An Azure Virtual Machine lets you rent the exact truck size you need by the second. Microsoft maintains the highway, garage, and physical engine underneath, while you still hold the steering wheel, change the oil, and patch the dashboard yourself.
+
+</ELI5>
+
+## Why it exists
+
+An ageing physical server running legacy software—such as Contoso's Windows Server 2016 ERP box with 8 CPU cores, 32 GB RAM, and a 512 GB disk—eventually hits hardware failure while spare parts take days to ship. Buying a new physical machine forces teams to guess peak capacity five years ahead and absorb a four-hour outage when hardware fails.
+
+<Key>Azure Virtual Machines</Key> (VMs) provide Infrastructure as a Service (IaaS): Microsoft operates the datacenter power, cooling, physical racks, and hypervisor isolation, while your team gets full control from the guest OS upward to install legacy binaries, custom kernel modules, or GPU drivers.
+
+## The big picture
+
+Every production Azure VM pairs virtualized CPU and RAM with separated OS and data disks, a private network card, a Network Security Group firewall, and multi-zone placement.
+
+<PenFlow
+  title="Anatomy and lift-and-shift path of an Azure Virtual Machine"
+  ariaLabel="Flowchart showing Office Client passing through NSG TCP 443 to Virtual NIC 10.1.1.10, ERP VM D8s_v5, OS Disk C:, and Data Disk E:"
+  rows={[
+    { steps: { title: 'Office Client (198.51.100.5)', lines: ['Sends HTTPS :443 traffic'], tone: 'ink' } },
+    { arrow: 'NSG blocks raw RDP; allows TCP 443', steps: { title: 'Virtual NIC (10.1.1.10)', lines: ['Private VNet address'], tone: 'blue' } },
+    { arrow: 'attaches CPU, RAM, and disks', steps: { title: 'ERP VM (D8s_v5: 8 vCPU, 32 GB RAM)', lines: ['Windows Server or Linux OS'], tone: 'purple' } },
+    { arrow: 'isolates boot from data', steps: [
+      { title: 'OS Disk C: (128 GB SSD)', lines: ['Operating system boot volume'], tone: 'orange' },
+      { title: 'Data Disk E: (512 GB SSD)', lines: ['Accounting ledgers & app files'], tone: 'green' },
+    ] },
+  ]}
+  caption="Separating OS and data disks keeps software upgrades clean while the NSG locks inbound ports."
+/>
+
+<AzureComputeHostingSpectrumDiagram />
+
+<Worksheet
+  title="Compare VM commitments and multi-zone uptime"
+  ariaLabel="Worksheet comparing Pay-As-You-Go, 1-Yr Reserved, 3-Yr Reserved, and Spot relative pricing from the VM lesson"
+  stages={[
+    {
+      tag: 'Pricing tier',
+      color: 'yellow',
+      note: 'Relative VM prices (% of Pay-As-You-Go list rate) from the lesson for an illustrative $1,000/month Pay-As-You-Go ERP workload.',
+      grid: {
+        head: ['', 'Relative %', 'Monthly example ($1,000 base)', 'Best fit'],
+        rows: [
+          { label: 'Pay-As-You-Go', cells: ['100%', '$1,000', 'Short-lived dev or bursts'] },
+          { label: '1-Yr Reserved', cells: ['60%', '$600', '12-month steady workloads'] },
+          { label: '3-Yr Reserved', cells: ['38%', '$380', '24/7 ERP servers (~62% off)'] },
+          { label: 'Spot VM', cells: ['20%', '$200', 'Interruptible batch jobs'] },
+        ],
+        hide: [[1, 1], [2, 1], [3, 1]],
+      },
+    },
+  ]}
+/>
+
+## Compute sizes, attached disks, and Azure Migrate
+
+When provisioning a VM—for instance a `Standard_D8s_v5` (8 vCPUs, 32 GB RAM)—you pick an operating system image and separate storage volumes: a `128 GB` OS disk (`C:`) for booting and a `512 GB` data disk (`E:`) for application state. On the network side, a virtual NIC assigns a private VNet address like `10.1.1.10`, guarded by a <Key>Network Security Group (NSG)</Key> that blocks public RDP/SSH and allows only required ports such as HTTPS TCP `443`.
+
+Rather than rewriting a decade-old ERP application before leaving on-premises hardware, <Key>Azure Migrate</Key> runs an agentless appliance that captures an initial snapshot and continuously replicates disk blocks (all `512 GB`) into Azure. Engineers test-boot the replica inside an isolated virtual network before running one final delta sync and flipping DNS.
+
+```bash
+# Deploy two VMs across Availability Zones 1 and 2 for the 99.99% uptime SLA
+az vm create \
+  --resource-group erp-prod-rg \
+  --name erp-vm-z1 \
+  --image Win2022Datacenter \
+  --size Standard_D8s_v5 \
+  --zone 1 \
+  --subnet web-subnet
+
+az vm create \
+  --resource-group erp-prod-rg \
+  --name erp-vm-z2 \
+  --image Win2022Datacenter \
+  --size Standard_D8s_v5 \
+  --zone 2 \
+  --subnet web-subnet
+```
+
+<NotebookCallout color="amber" title="Stop vs. deallocate billing">
+Shutting down a VM inside the guest OS keeps virtual hardware reserved and still bills compute charges. Run <code>az vm deallocate</code> to release the underlying host slot and pause compute billing.
+</NotebookCallout>
+
+## Availability Zones, VMSS, and shared responsibility
+
+A single VM inside one datacenter still goes down during planned host maintenance or a building power fault. Deploying two or more VMs across separate <Key>Availability Zones</Key> (physically independent buildings with separate power and cooling) earns Azure's **99.99% uptime SLA**, while a <Key>Virtual Machine Scale Set (VMSS)</Key> automatically adds or removes identical VMs when CPU crosses `75%`.
+
+<PredictFirst
+  question="Your team lifts a Windows ERP server onto an Azure VM and enables automatic OS image selection. Six months later, an unpatched Windows vulnerability is exploited on that server. Who was responsible for applying Windows security patches?"
+  options={[
+    "Microsoft, because Azure runs the datacenter hardware.",
+    "Your team, because IaaS responsibility stops at the hypervisor—OS patching, antivirus, local firewalls, and backup schedules remain yours.",
+    "Azure Migrate automatically patches every migrated VM weekly.",
+    "Network Security Groups strip OS vulnerabilities at port 443."
+  ]}
+  correctIndex={1}
+  explanation="Moving to an Azure VM eliminates physical rack failures and hardware swaps, but IaaS leaves guest OS patching, local firewall rules, antivirus agents, and runtime upgrades entirely under your team's ownership."
+/>
+
+<GoDeeper title="Go deeper: how Reservations and Spot VMs change cloud economics">
+
+Commitment and interruptibility are the two main levers on VM compute cost:
+- **Reserved Instances (1-Year or 3-Year)**: billing discounts applied automatically when running VMs match the reserved family and region. A 3-year reservation cuts steady 24/7 ERP compute down to ~38% of Pay-As-You-Go cost (~62% savings in the lesson benchmark).
+- **Spot VMs**: purchase unused Azure capacity at deep discounts (down to ~20% of list price, up to 80% savings) in exchange for a 30-second eviction notice whenever pay-as-you-go demand spikes—ideal for checkpointed batch ETL or offline ML training, never for a primary ERP server.
+
+</GoDeeper>
+
+## Worked example
+
+Contoso migrates its 8-core, 32 GB ERP box (`512 GB` ledger disk) to `Standard_D8s_v5` across two Availability Zones (`zone 1` and `zone 2`) behind a private subnet `10.1.1.10`, reserving 3-year capacity for steady 24/7 use. Against an illustrative `$1,000/month` Pay-As-You-Go compute baseline, a 1-year reservation costs `$600/month` (60%), a 3-year reservation drops to `$380/month` (38%), and interruptible Spot batch workers drop to `$200/month` (20%).
+
+## Try it yourself
+
+Run this Python calculator using the exact commitment ratios from the worksheet to model annual VM spend across Pay-As-You-Go, 1-Yr Reserved, 3-Yr Reserved, and Spot fleets:
+
+<RunnableCode code={`# Relative pricing percentages matching the worksheet and diagram
+pricing_pct = {
+    "Pay-As-You-Go": 1.00,
+    "1-Yr Reserved": 0.60,
+    "3-Yr Reserved": 0.38,
+    "Spot VM":       0.20,
+}
+
+monthly_payg_base = 1000.0  # illustrative single-ERP monthly PAYG baseline ($)
+months = 12
+
+print(f"Annual compute cost for a \${monthly_payg_base:.0f}/mo PAYG workload:")
+for tier, ratio in pricing_pct.items():
+    monthly = monthly_payg_base * ratio
+    annual = monthly * months
+    savings = (monthly_payg_base * months) - annual
+    print(f"  {tier:<15} | {ratio*100:3.0f}% | \${monthly:7.2f}/mo | \${annual:8.2f}/yr | Saves \${savings:7.2f}/yr")
+
+# Try it: split a fleet into 2 steady 3-Yr Reserved VMs plus 4 Spot batch VMs and sum the annual total.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Exposing RDP (`3389`) or SSH (`22`) directly to `0.0.0.0/0` | Admins open management ports during initial troubleshooting | Lock NSG inbound rules to HTTPS `443` and connect privately via VNet/Bastion |
+| Putting database files on the local Temporary Disk (`D:` / `/mnt`) | Temporary NVMe disks look fast and empty on fresh VMs | Store persistent state only on OS (`C:`) or Data (`E:`) [Managed Disks](/docs/azure/managed-disks) |
+| Running only one VM and expecting 99.99% uptime | Single-instance VMs still reboot for host maintenance | Deploy 2+ instances across Availability Zones behind a load balancer |
+| Neglecting OS patching after migrating off physical hardware | Teams assume cloud hosting auto-patches the guest OS | Schedule automated OS updates or move stateless web apps to [App Service](/docs/azure/app-service) |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Standard HTTP web app or REST API with no custom OS drivers | [Azure App Service](/docs/azure/app-service) | Eliminates OS patching, reverse-proxy config, and manual TLS setup |
+| Short event handlers (resizing blobs, queue emails) running seconds per day | [Azure Functions](/docs/azure/azure-functions) | Scales to zero overnight instead of billing an idle VM 24/7 |
+| Multi-service container fleet needing rolling deploys and pod autoscaling | [Kubernetes](/docs/mlops/kubernetes) (AKS) | Orchestrates containers declaratively without managing per-VM scripts |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Azure VM (IaaS) | Rent virtualized CPU/RAM by the second while owning everything from the OS up |
+| Separate disks | Keep boot files on OS disk (`C:`) and databases/ledgers on Data disks (`E:`) |
+| NIC + NSG | Every VM attaches to a private VNet IP guarded by stateful NSG port rules |
+| Azure Migrate | Agentlessly replicates on-prem disks for isolated test failover before cutover |
+| Availability Zones | Two+ VMs across independent zones raise uptime SLA to 99.99% |
+| Reservations & Spot | 3-Yr Reserved cuts steady 24/7 cost (~38% of PAYG); Spot (~20%) fits evictable batch |
+
+Next: [Azure App Service](/docs/azure/app-service) — offload OS patching, TLS termination, and zero-downtime slot swaps for web apps and HTTP APIs.
+
+## Sources
+
+- Microsoft Learn (2025). *Virtual machines in Azure*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/overview](https://learn.microsoft.com/azure/virtual-machines/overview)
+- Microsoft Learn (2025). *SLA for Virtual Machines*. Microsoft Corporation. [https://learn.microsoft.com/azure/reliability/reliability-virtual-machines](https://learn.microsoft.com/azure/reliability/reliability-virtual-machines)
+- Microsoft Learn (2025). *Create a Windows or Linux VM across availability zones using Azure CLI*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/create-cli-availability-zones](https://learn.microsoft.com/azure/virtual-machines/create-cli-availability-zones)
+- Microsoft Learn (2025). *Azure Migrate overview*. Microsoft Corporation. [https://learn.microsoft.com/azure/migrate/migrate-services-overview](https://learn.microsoft.com/azure/migrate/migrate-services-overview)

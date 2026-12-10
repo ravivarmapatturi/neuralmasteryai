@@ -1,0 +1,229 @@
+---
+title: "Automated Remediation and Self-Healing"
+sidebar_position: 6
+description: "Convert diagnosed causes into guarded runbooks with risk tiers, human approval gates, post-fix metric verification, undo steps, and rate limits."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsRemediationRiskGateDiagram from '../../../viz/diagrams/AiopsRemediationRiskGateDiagram';
+
+# Automated Remediation and Self-Healing
+
+<ELI5>
+
+When a circuit breaker in a house trips from an overloaded outlet, you do not want a robot randomly ripping out wires in the wall—yet restarting a stuck porch light automatically is completely safe.
+
+Automated remediation puts clear safety rails around repairs. Routine, reversible fixes like restarting one stalled worker run on their own, while risky production rollbacks prepare the exact repair button and wait one click for an engineer to say yes. Afterward, the system checks that lights came back on and stops if it tries too many fixes in an hour.
+
+</ELI5>
+
+## Why it exists
+
+Pinpointing `config v7.3` in one minute still leaves customers blocked if recovery takes another twenty-five minutes of manual toil. At night under incident stress, an engineer must SSH or log into a console, locate the prior `v7.2` snapshot, verify syntax, apply the rollback, and stare at dashboards hoping errors decline. One typo during a rushed 20:17 rollback can widen an outage instead of ending it.
+
+**Automated remediation (self-healing)** encodes tested recovery procedures as <Key>runbooks</Key> triggered by diagnosed causes, gated by blast radius. Low-risk repairs execute in seconds, while high-risk production rollbacks pause for one-click human-in-the-loop approval with RCA evidence attached. On ShopKart's Diwali night, approving the prepared rollback at 20:17 executes `v7.2` at 20:18 and returns checkout errors from 9% back to 0.1% by 20:20—cutting 25 minutes of manual recovery down to 3 minutes.
+
+## The big picture
+
+Every remediation workflow enforces four mandatory guards: match a known cause to a tested runbook, check its risk tier and rate limit, execute only if permitted, and verify recovery metrics afterward (running the undo step if metrics stay degraded).
+
+<PenFlow
+  title="Four-step guarded remediation pipeline"
+  ariaLabel="Guarded remediation pipeline from trigger and risk check through execution and metric verification"
+  rows={[
+    { steps: { title: '1. Trigger', lines: ['Known cause from RCA (e.g. v7.3, 87%)'], tone: 'blue' } },
+    { steps: { title: '2. Risk & rate check', lines: ['Low risk: auto · High risk: human click', 'Cap: max 3 actions/hour'], tone: 'orange' }, arrow: 'Safety gate' },
+    { steps: { title: '3. Runbook execute', lines: ['Tested steps + attached undo plan'], tone: 'purple' } },
+    { steps: { title: '4. Verify health', lines: ['Errors < 0.5% for 5 min (else undo)'], tone: 'green' } },
+  ]}
+  caption="Every automated action passes both a pre-execution risk/rate gate and a post-execution health check."
+/>
+
+<Worksheet
+  title="ShopKart v7.3 rollback timeline and safety rules"
+  ariaLabel="Comparison of manual 25-minute rollback vs guarded one-click remediation on ShopKart"
+  stages={[
+    {
+      tag: 'Recovery timing',
+      color: 'blue',
+      note: 'Manual recovery vs. one-click guarded runbook after RCA finds config v7.3 at 20:16.',
+      grid: {
+        head: ['', 'Manual rollback', 'Guarded runbook'],
+        rows: [
+          { label: '20:16', cells: ['Log in, hunt v7.2', 'Approval sent (v7.3, 87%)'] },
+          { label: '20:17–20:18', cells: ['Edit config by hand', '1-click approve -> rollback v7.2'] },
+          { label: 'Healthy at', cells: ['20:41 (25 min)', '20:20 (0.1% errors, 4 min)'] },
+        ],
+      },
+    },
+    {
+      tag: 'Safety invariants',
+      color: 'green',
+      note: 'Numeric thresholds enforced by the remediation controller.',
+      grid: {
+        head: ['', 'Guard setting', 'Purpose'],
+        rows: [
+          { label: 'Health check', cells: ['errors < 0.5% for 5 min', 'Confirm recovery or undo'] },
+          { label: 'Rate limit', cells: ['max 3 actions/hour', 'Stop fleet restart loops'] },
+          { label: 'Undo step', cells: ['Required per runbook', 'Revert faulty automation'] },
+        ],
+        hide: [[0, 0], [1, 0]],
+      },
+    },
+  ]}
+/>
+
+## Matching Autonomy to Blast Radius
+
+Not every recovery action carries the same risk. Restarting a single crashed Kubernetes pod, scaling out stateless workers, or clearing stale temp caches is easily reversible and scoped to one unit—making full automation safe under a rate limit. By contrast, rolling back production config, failing over an entire database region, or purging persistent queues affects every user at once and stays gated behind **human-in-the-loop (HITL)** approval.
+
+<RunnableCode code={`RUNBOOKS = {
+    "restart_pod": {"risk": "low", "undo": "reschedule_replica"},
+    "add_server": {"risk": "low", "undo": "drain_and_terminate"},
+    "rollback_config": {"risk": "high", "undo": "reapply_v7.3"},
+    "region_failover": {"risk": "high", "undo": "failback_primary"},
+}
+
+for name, spec in RUNBOOKS.items():
+    gate = "auto-run" if spec["risk"] == "low" else "1-click approval"
+    print(f"{name:16s} -> {gate:18s} (undo: {spec['undo']})")
+# Try it: add "delete_data" with risk "high" and inspect which gate it selects.
+`} />
+
+<AiopsRemediationRiskGateDiagram />
+
+| Autonomy tier | Eligible actions | Approval requirement | Rate limit example |
+| :--- | :--- | :--- | :--- |
+| Fully automatic | Restart stuck pod, scale replicas, clear `/tmp` | None (pre-approved runbook) | Max `3` restarts / service / hour |
+| Human-in-the-loop | Prod config rollback (`v7.3 -> v7.2`), region failover, data delete | 1-click approval with RCA evidence | Max `1` concurrent rollout |
+| Manual only | Schema drops, irreversible billing corrections | Explicit change review | Not eligible for auto-trigger |
+
+## Post-Fix Verification, Undo Paths, and Rate Limits
+
+Running a fix without checking whether it helped turns one bad deploy into two blind changes. Every runbook declares an explicit **health invariant** (such as `checkout_error_rate < 0.5%` sustained for `5 minutes`), an **undo action** if the metric fails to recover, and a strict **rate limiter** capping executions at `max 3 actions/hour`.
+
+<PredictFirst
+  question="A memory leak causes payment pods to OOM-kill every 90 seconds. An unthrottled self-healing script restarts every failing pod as soon as an alert fires. What happens next?"
+  options={[
+    "The memory leak fixes itself after three restarts.",
+    "The automation enters a restart storm, draining every pod simultaneously and worsening the outage unless rate-limited.",
+    "Post-fix health checks automatically patch the application code."
+  ]}
+  correctIndex={1}
+  explanation="Restarting a crashing pod treats the symptom without clearing the trigger. Without a rate limit such as max 3 actions per hour and a healthy stabilization window, automation repeatedly cycles pods across the fleet, turning a partial degradation into a total service outage."
+/>
+
+<GoDeeper title="Go deeper: circuit breakers and cooldowns inside automation controllers">
+Production remediation engines borrow the circuit-breaker pattern from distributed systems: after `N` actions within window `W` (for example, `3` actions in `1 hour`), the controller trips to `OPEN` for that service, stops executing runbooks automatically, and escalates straight to an on-call engineer with full execution history. Pairing cooldowns with idempotent execution keys guarantees that duplicate alerts from a slow metric scrape never trigger the same rollback twice.
+</GoDeeper>
+
+## Guarded Argo Rollouts / Kubernetes Analysis Config
+
+In Kubernetes progressive delivery controllers like Argo Rollouts, an automated `AnalysisTemplate` enforces the exact post-change verification rule (`error_rate < 0.005`, i.e., `0.5%`, checked every minute for 5 consecutive minutes) and rolls back automatically if breached:
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: payment-post-remediation-check
+spec:
+  metrics:
+    - name: checkout-error-rate
+      interval: 1m
+      count: 5
+      successCondition: result[0] < 0.005
+      failureLimit: 0
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring:9090
+          query: sum(rate(checkout_errors_total[1m])) / sum(rate(checkout_requests_total[1m]))
+```
+
+<NotebookCallout color="coral" title="Never automate an action that has no undo">
+If a remediation script cannot describe how to reverse its own change—or if the health check cannot distinguish recovery from silence due to zero traffic—keep that runbook manual until both exist.
+</NotebookCallout>
+
+## Worked example
+
+Trace ShopKart's `v7.3` rollback alongside a low-risk pod-restart loop using exact thresholds:
+- At `20:16`, RCA flags `config v7.3` at `87%` confidence while errors sit at `9.0%` (`> 0.5%`).
+- Because production config rollback is tagged `high` risk, the controller asks for one-click approval at `20:17` citing the `200 -> 20` pool edit.
+- Approving at `20:17` consumes `1` action from the `3/hour` budget, runs rollback `v7.2` at `20:18`, and restores `0.1%` errors by `20:20` (`< 0.5%` for `5 min`).
+- During a separate crash loop (`4` restarts attempted in `1 hour`), actions `1` through `3` run automatically while attempt `4` hits the `3/hour` limit and pages a human.
+
+## Try it yourself
+
+Run the Python remediation policy simulator below to verify risk gating, rate limiting (`max 3/hour`), post-fix verification (`errors < 0.5%`), and automatic undo when a fix fails to heal the metric.
+
+<RunnableCode code={`MAX_ACTIONS_PER_HOUR = 3
+HEALTH_THRESHOLD_PCT = 0.5
+
+def run_remediation(action, risk, recent_actions_1h, approved, post_error_pct):
+    if recent_actions_1h >= MAX_ACTIONS_PER_HOUR:
+        return {"status": "BLOCKED_RATE_LIMIT", "actions_used": recent_actions_1h}
+    if risk == "high" and not approved:
+        return {"status": "AWAITING_HUMAN_APPROVAL", "actions_used": recent_actions_1h}
+
+    used = recent_actions_1h + 1
+    if post_error_pct < HEALTH_THRESHOLD_PCT:
+        return {"status": "VERIFIED_HEALTHY", "error_pct": post_error_pct, "actions_used": used}
+    return {"status": "ROLLED_BACK_UNDO", "error_pct": post_error_pct, "actions_used": used}
+
+# Case 1: v7.3 high-risk rollback approved at 20:17 -> errors drop to 0.1%
+c1 = run_remediation("rollback_v7.2", "high", recent_actions_1h=0, approved=True, post_error_pct=0.1)
+# Case 2: high-risk without human click -> blocked waiting
+c2 = run_remediation("rollback_v7.2", "high", recent_actions_1h=0, approved=False, post_error_pct=0.1)
+# Case 3: low-risk pod restart on 4th attempt in 1h -> rate limit blocks storm
+c3 = run_remediation("restart_pod", "low", recent_actions_1h=3, approved=False, post_error_pct=0.2)
+# Case 4: low-risk fix leaves error at 3.2% (>= 0.5%) -> triggers undo
+c4 = run_remediation("clear_cache", "low", recent_actions_1h=1, approved=False, post_error_pct=3.2)
+
+for label, res in [("v7.3 approved", c1), ("v7.3 unapproved", c2), ("4th pod restart", c3), ("failed verify", c4)]:
+    print(f"{label:16s}: {res}")
+
+assert c1["status"] == "VERIFIED_HEALTHY"
+assert c2["status"] == "AWAITING_HUMAN_APPROVAL"
+assert c3["status"] == "BLOCKED_RATE_LIMIT"
+assert c4["status"] == "ROLLED_BACK_UNDO"
+# Try it: lower HEALTH_THRESHOLD_PCT to 0.05 and observe c1 fall back to ROLLED_BACK_UNDO.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Running destructive actions without approval | Overconfidence in early correlation scores | Gate config rollbacks, failovers, and deletes behind one-click HITL approval |
+| Omitting an automation rate limit | Tested on single isolated crashes, never crash loops | Enforce per-service caps (such as max 3 actions/hour) with automatic escalation |
+| Skipping post-fix metric verification | Assuming exit code `0` means users recovered | Poll error and latency SLIs for a 5-minute window and undo on breach |
+| Triggering runbooks on raw ungrouped alerts | Same outage fires 1,900 times in 10 minutes | Trigger only from correlated incidents with an idempotent lock |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Novel, unseen failure mode with no tested runbook | Page the owning engineer with RCA evidence instead of guessing an automated script |
+| Low-confidence RCA split across several unrelated suspects | Present diagnostic clues to a human rather than auto-mutating production state |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Match risk | Auto-run reversible local fixes (`restart pod`); approve risky production changes (`v7.2`) |
+| Verify afterward | Define healthy explicitly (`errors < 0.5% for 5 min`) and check it after execution |
+| Keep an undo | Every automated step ships with its tested reversal action |
+| Rate-limit loops | Cap executions (`max 3 actions/hour`) so buggy automation cannot sweep the fleet |
+
+Next: [Continuous Feedback Loop](/docs/aiops/continuous-feedback-loop) -- closing the AIOps loop by converting post-incident reviews into validated training data and safe model rollouts.
+
+## Sources
+
+- [Google SRE Workbook, Automated Mitigation and Canarying](https://sre.google/workbook/canarying-releases/) — post-change metric verification and rollback discipline.
+- [Argo Rollouts Analysis Documentation](https://argoproj.github.io/argo-rollouts/features/analysis/) — declarative metric verification and automated rollback templates.
+- [AWS Systems Manager Automation Runbooks](https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-automation.html) — idempotent, rate-controlled operational runbooks.
+- [Kubernetes Pod Disruption Budgets & Controllers](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/) — bounding concurrent automated restarts.
+- [NIST SP 800-184, Cybersecurity Event Recovery](https://csrc.nist.gov/publications/detail/sp/800-184/final) — verification and safe rollback requirements for automated recovery.

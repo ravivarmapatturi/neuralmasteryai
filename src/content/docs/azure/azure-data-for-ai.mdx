@@ -1,0 +1,237 @@
+---
+title: "Azure Data for AI Apps"
+sidebar_position: 2
+description: "Route chat history, source PDFs, vector chunks, product tables, and semantic caches to the Azure data store built for each access pattern."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureDataRouterDiagram } from '../../../viz/diagrams/AzureDataRouterDiagram';
+
+# Azure Data for AI Apps
+
+<ELI5>
+
+A restaurant kitchen does not keep frozen meat, fresh herbs, printed recipes, and hot soup in the same cupboard. Frozen stock goes in a deep freezer, daily ingredients sit in a cool fridge, and ready soup stays warm on the pass where waiters can grab it in seconds. An AI app has the same split: original PDFs sit in cheap cold storage, recent chat messages live in a fast global drawer, searchable chunks sit in a search index, and repeated answers wait in memory so the model never recomputes them.
+
+</ELI5>
+
+## Why it exists
+
+A single support assistant handles five completely different kinds of state on every turn: conversation threads and agent memory, original source PDFs, chunked embeddings for retrieval, structured product prices and inventory, and short-lived session caches. Forcing all five into one database creates slow reads, awkward schema migrations, or runaway storage bills.
+
+Azure splits those responsibilities across five purpose-built stores so each workload runs at the latency and cost per gigabyte it actually needs. Treating <Key>Azure AI Search</Key> as a synced retrieval copy rather than a primary database keeps source-of-truth writes clean while still answering hybrid vector-and-keyword queries in milliseconds.
+
+## The big picture
+
+Every user question touches memory, retrieval, structured tools, and caching along separate storage paths.
+
+<PenFlow
+  title="Five data stores behind one AI assistant turn"
+  ariaLabel="Flowchart showing an AI agent reading chat history from Cosmos DB, checking semantic cache in Redis, querying chunks in AI Search, reading SQL prices, and linking back to Blob Storage PDFs"
+  rows={[
+    { steps: { title: 'User sends question', lines: ['Include thread_id and query text'], tone: 'ink' } },
+    { arrow: 'check cache and thread first', steps: [
+      { title: 'Redis Cache (~2 ms)', lines: ['Semantic match >= 97% skips model'], tone: 'red' },
+      { title: 'Cosmos DB', lines: ['Loads last 20 messages by thread_id'], tone: 'blue' },
+    ] },
+    { arrow: 'retrieve context and live rows', steps: [
+      { title: 'Azure AI Search', lines: ['Chunks + vectors synced from sources'], tone: 'purple' },
+      { title: 'Azure SQL / PostgreSQL', lines: ['Structured prices, stock, pgvector'], tone: 'orange' },
+    ] },
+    { arrow: 'cite original source file', steps: { title: 'Azure Blob Storage', lines: ['Original PDFs, images, Hot/Cool/Archive'], tone: 'green' } },
+  ]}
+  caption="Each store owns one access pattern instead of forcing one engine to hold everything."
+/>
+
+<AzureDataRouterDiagram />
+
+<Worksheet
+  title="Size the five stores for one support assistant"
+  ariaLabel="Worksheet computing monthly storage cost and latency savings across Azure Blob tiers, Cosmos DB threads, and Redis semantic cache"
+  stages={[
+    {
+      tag: 'Blob PDFs',
+      color: 'yellow',
+      note: 'Illustrative storage rates from the 3D lesson: Hot $0.02, Cool $0.01, Archive $0.002, Premium SSD $0.15 per GB-month.',
+      grid: {
+        head: ['', 'Volume', 'Rate ($/GB-mo)', 'Monthly cost'],
+        rows: [
+          { label: 'Hot PDFs (active)', cells: ['200 GB', '$0.020', '$4.00'] },
+          { label: 'Cool PDFs (30d+)', cells: ['500 GB', '$0.010', '$5.00'] },
+          { label: 'Archive PDFs (180d+)', cells: ['2,000 GB', '$0.002', '$4.00'] },
+        ],
+      },
+    },
+    {
+      tag: 'Cache savings',
+      color: 'green',
+      note: 'Illustrative turn latency: 1,800 ms for a model call vs. 2 ms on a 97%-similar Redis cache hit.',
+      grid: {
+        head: ['', 'Cache misses (1,800 ms)', 'Cache hits (2 ms)', 'Mean latency'],
+        rows: [
+          { label: '0% hit rate (100 calls)', cells: ['100', '0', '1,800.0 ms'] },
+          { label: '30% hit rate (100 calls)', cells: ['70', '30', '1,260.6 ms'] },
+        ],
+        hide: [[0, 2], [1, 2]],
+      },
+    },
+  ]}
+/>
+
+## Cosmos DB and partition keys for chat memory
+
+An agent loads the last 20 messages of a conversation before every reply, often for users spread across continents. <Key>Azure Cosmos DB</Key> stores JSON documents (one document per message or thread slice) and answers single-partition reads in single-digit milliseconds.
+
+Scaling depends on picking a balanced <Key>partition key</Key>—the JSON field Cosmos hashes to assign each document to a physical partition. Keying on `thread_id` spreads millions of chats evenly while keeping all 20 messages of one thread together on one shard.
+
+<PredictFirst
+  question="Your support assistant launches globally with 70% of traffic coming from India. If you partition your Cosmos DB chat container by /country instead of /thread_id, what happens during peak hours?"
+  options={[
+    "Queries get faster because India's messages sit in one place.",
+    "One physical partition absorbs 70% of all writes and reads, hitting RU/s limits and throttling traffic with 429 errors while other partitions sit idle.",
+    "Cosmos DB automatically switches the partition key to /thread_id once traffic exceeds 50%.",
+    "Only cold threads slow down; active chats stay at 2 ms."
+  ]}
+  correctIndex={1}
+  explanation="A partition key cannot be changed in place on an existing container, and Cosmos DB routes all items sharing a key value onto the same logical partition. Putting 70% of requests behind 'India' creates a classic hot partition that triggers 429 throttling even when total container RU/s looks under-utilized."
+/>
+
+<NotebookCallout color="cobalt" title="Thread memory rule">
+Store one JSON document per message with <code>/thread_id</code> as the partition key, then read the newest 20 items in one single-partition query ordered by timestamp.
+</NotebookCallout>
+
+## Blob Storage, AI Search, and pgvector in Postgres
+
+Original PDFs, Word manuals, and scanned receipts live in <Key>Azure Blob Storage</Key> because object tiers cost pennies per gigabyte and grow without fixed disk ceilings. An <Key>Azure AI Search</Key> indexer reads new blobs, splits text into chunks, generates embeddings, and stores a searchable copy supporting keyword, vector, and semantic ranking—while citation links still point back to the original Blob URL.
+
+When an application must filter vectors alongside live transactional columns—such as finding similar products under 2,000 rupees that are currently in stock—running two separate systems forces synchronization code. Storing embeddings right inside <Key>Azure Database for PostgreSQL</Key> with the `pgvector` extension (or Azure SQL vector support) executes the price filter, stock check, and vector similarity in a single query.
+
+```sql
+-- Combined relational filter + pgvector cosine distance in PostgreSQL
+SELECT id, name, price_inr
+FROM products
+WHERE in_stock = TRUE AND price_inr <= 2000
+ORDER BY embedding <=> $1::vector
+LIMIT 5;
+```
+
+```bash
+# Trigger an Azure AI Search indexer run after uploading new source PDFs
+az search indexer run \
+  --service-name contoso-search \
+  --resource-group ai-prod-rg \
+  --name pdf-manuals-indexer
+```
+
+<GoDeeper title="Go deeper: how semantic caching trades recall precision for latency">
+
+A semantic cache stores `(question_embedding, answer_text)` pairs in Redis rather than hashing exact string characters. For a new query vector $\mathbf{q}$ and cached query vector $\mathbf{c}$, cosine similarity checks whether the intent matches closely enough to reuse the saved reply:
+
+$$
+\text{sim}(\mathbf{q}, \mathbf{c}) = \frac{\mathbf{q} \cdot \mathbf{c}}{\lVert \mathbf{q} \rVert \, \lVert \mathbf{c} \rVert} \ge \tau
+$$
+
+where:
+- $\mathbf{q}$ is the embedding of the incoming user question;
+- $\mathbf{c}$ is the embedding of a previously answered question in Redis;
+- $\tau$ is the similarity threshold (for example, $0.97$).
+
+Setting $\tau$ too low (such as $0.80$) risks returning an answer meant for a different product SKU, whereas setting $\tau = 0.97$ restricts hits to near-paraphrases while cutting a 1,800 ms model call down to a 2 ms Redis lookup. Always exclude user-private queries or session-specific tool outputs from shared semantic caches.
+
+</GoDeeper>
+
+## Redis semantic caching and sessions
+
+Even fast language models take roughly 1,800 ms to generate a full support answer and charge per token. <Key>Azure Managed Redis</Key> holds short-lived session state, rate-limit counters, and semantic cache entries in memory, responding in roughly 2 ms.
+
+If a user's question vector scores at least 97% similarity against an entry stored an hour earlier for public FAQ content, the app returns the cached answer immediately and skips the LLM call. The weighted latency across $N$ requests with cache hit fraction $h$ follows:
+
+$$
+T_{\text{avg}} = (1 - h) \cdot T_{\text{model}} + h \cdot T_{\text{cache}}
+$$
+
+where:
+- $h$ is the fraction of requests served from the Redis semantic cache (between $0$ and $1$);
+- $T_{\text{model}}$ is the full model response latency (1,800 ms in our example);
+- $T_{\text{cache}}$ is the Redis cache lookup latency (2 ms in our example).
+
+## Worked example
+
+Consider a support assistant storing 200 GB of active manuals in Hot Blob ($0.020/GB-mo), 500 GB of older docs in Cool ($0.010/GB-mo), and 2,000 GB of compliance PDFs in Archive ($0.002/GB-mo), alongside 100 user queries where 30 hit the Redis semantic cache at 2 ms and 70 call the model at 1,800 ms.
+
+1. **Blob monthly storage cost**: $(200 \times 0.020) + (500 \times 0.010) + (2000 \times 0.002) = \$4.00 + \$5.00 + \$4.00 = \$13.00$. Keeping all 2,700 GB in Hot would cost $\$54.00$, and putting it on Premium SSD ($\$0.150$/GB-mo) would cost $\$405.00$.
+2. **Weighted request latency**: $0.70 \times 1800 + 0.30 \times 2 = 1260.0 + 0.6 = 1260.6\text{ ms}$ average latency—nearly 540 ms saved per request on average, plus 30 fewer LLM calls billed.
+
+## Try it yourself
+
+Run this Python simulator using the exact numbers from the worksheet above to compute tiered Blob storage costs and cache-weighted latency:
+
+<RunnableCode code={`# Illustrative rates and latencies matching the worked example
+blob_rates = {"hot": 0.020, "cool": 0.010, "archive": 0.002, "premium_ssd": 0.150}
+volumes_gb = {"hot": 200, "cool": 500, "archive": 2000}
+
+tiered_cost = sum(volumes_gb[t] * blob_rates[t] for t in volumes_gb)
+all_hot_cost = sum(volumes_gb.values()) * blob_rates["hot"]
+ssd_cost = sum(volumes_gb.values()) * blob_rates["premium_ssd"]
+
+print(f"Tiered Blob monthly cost: \${tiered_cost:.2f}")
+print(f"All-Hot Blob monthly cost: \${all_hot_cost:.2f}")
+print(f"All-Premium SSD cost:      \${ssd_cost:.2f}")
+
+# Latency across 100 requests with 30% semantic cache hit rate
+total_requests = 100
+hit_rate = 0.30
+model_ms = 1800
+cache_ms = 2
+
+hits = int(total_requests * hit_rate)
+misses = total_requests - hits
+avg_ms = (misses * model_ms + hits * cache_ms) / total_requests
+print(f"\\nRequests: {misses} model calls + {hits} cache hits -> Mean latency = {avg_ms:.1f} ms")
+
+# Try it: raise hit_rate to 0.50 and watch avg_ms drop below 905 ms.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Using `/country` or `/tenant_tier` as Cosmos DB partition key | Low-cardinality values put most traffic onto one physical shard | Partition chat containers by `/thread_id` or `/user_id` |
+| Treating Azure AI Search as the sole copy of user files | Indexers store chunked text and vectors, not original binary PDFs | Keep originals in [Blob Storage](/docs/azure/blob-storage) and index copies into AI Search |
+| Syncing prices across PostgreSQL and a separate vector DB | Product updates leave vector metadata stale until the next sync job | Use `pgvector` in PostgreSQL when filters and vectors join tightly |
+| Caching personalized answers globally in Redis | Semantic similarity matches two users asking the same private question | Partition cache keys by tenant or restrict semantic cache to public docs |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Under 50,000 structured rows with vectors and price filters | [PostgreSQL](/docs/databases/relational/postgresql) with `pgvector` | Avoids operating and syncing both SQL and AI Search |
+| Storing 100 GB of cold PDFs for 7-year compliance | [Azure Blob Storage](/docs/azure/blob-storage) Archive tier | Block SSD or Cosmos DB costs orders of magnitude more per GB |
+| Transactional order ledgers with multi-table foreign keys | [Azure SQL Database](/docs/azure/azure-sql-database) | Relational ACID joins fit order lines better than denormalized JSON |
+| Shared Windows office drives mapped as `S:` | [Azure Files](/docs/azure/azure-files) | Apps need SMB 3.1.1 file locks, not REST object endpoints |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Cosmos DB | Stores JSON chat threads and memory in single-digit ms globally |
+| Partition key | High-cardinality key (`/thread_id`) prevents hot-partition throttling |
+| Blob Storage | Holds original PDFs and images cheaply across Hot, Cool, and Archive |
+| Azure AI Search | Serves a synced retrieval copy combining keyword, vector, and semantic rank |
+| PostgreSQL + `pgvector` | Joins relational filters (`price`, `in_stock`) with vector similarity in one query |
+| Redis semantic cache | Returns ~97%-similar FAQ hits in ~2 ms to skip 1,800 ms model calls |
+
+Next: [Observability for AI Agents](/docs/azure/azure-observability-for-agents) — instrument every model call, search step, and tool span so you can trace latency, token cost, and quality regressions.
+
+## Sources
+
+- Microsoft Learn (2025). *Partitioning and horizontal scaling in Azure Cosmos DB*. Microsoft Corporation. [https://learn.microsoft.com/azure/cosmos-db/partitioning-overview](https://learn.microsoft.com/azure/cosmos-db/partitioning-overview)
+- Microsoft Learn (2025). *Hybrid search using vectors and full text in Azure AI Search*. Microsoft Corporation. [https://learn.microsoft.com/azure/search/hybrid-search-overview](https://learn.microsoft.com/azure/search/hybrid-search-overview)
+- Microsoft Learn (2025). *Access tiers for blob data*. Microsoft Corporation. [https://learn.microsoft.com/azure/storage/blobs/access-tiers-overview](https://learn.microsoft.com/azure/storage/blobs/access-tiers-overview)
+- Microsoft Learn (2025). *Use pgvector on Azure Database for PostgreSQL*. Microsoft Corporation. [https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-use-pgvector](https://learn.microsoft.com/azure/postgresql/flexible-server/how-to-use-pgvector)
+- Microsoft Learn (2025). *Azure Managed Redis documentation*. Microsoft Corporation. [https://learn.microsoft.com/azure/redis/](https://learn.microsoft.com/azure/redis/)

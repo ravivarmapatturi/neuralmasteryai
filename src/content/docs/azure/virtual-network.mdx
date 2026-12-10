@@ -1,0 +1,216 @@
+---
+title: "Virtual Network (VNet)"
+sidebar_position: 14
+description: "Carve non-overlapping CIDR subnets, filter traffic with NSGs, connect PaaS privately via Private Endpoints, and link VNets with Hub-and-Spoke peering."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureVnetPrivateLinkDiagram } from '../../../viz/diagrams/AzureVnetPrivateLinkDiagram';
+
+# Virtual Network (VNet)
+
+<ELI5>
+
+Leaving your database on a public internet address—even behind a password and an IP allowlist—is like putting your company's cash vault right on a busy city sidewalk with a bouncer at the door. Strangers will rattle the handle 14,000 times an hour waiting for someone to leave it unlatched. An Azure Virtual Network moves the vault inside a private fenced courtyard where there isn't even a street door: only workers inside your courtyard know the private address, and public internet traffic can never even knock.
+
+</ELI5>
+
+## Why it exists
+
+When Contoso exposes its orders SQL database on a public endpoint protected solely by an allowlist, firewall logs record `14,000` failed port-`1433` scans every hour from automated internet bots. A single careless `0.0.0.0/0` test rule would expose customer orders globally.
+
+An <Key>Azure Virtual Network (VNet)</Key> gives you a private RFC 1918 address block inside an Azure region (for instance, `10.10.0.0/16` with `65,536` IP addresses), carved into tiered subnets (`10.10.1.0/24` for web workers, `10.10.2.0/24` for databases) and connected to PaaS databases via <Key>Private Endpoints</Key> so public endpoints turn off completely.
+
+## The big picture
+
+Subnets communicate across system routes guarded by stateful NSG rules, Private DNS resolves database hostnames to real `10.x` Private Link cards, and Hub-and-Spoke VNet peering connects team networks over Microsoft's private fiber backbone.
+
+<PenFlow
+  title="Private Endpoint lookup and Hub-and-Spoke peering path"
+  ariaLabel="Flowchart showing Web Subnet 10.10.1.10 resolving orders.database.windows.net via Private DNS to 10.10.2.15, passing Data NSG TCP 1433 into Orders SQL DB with public access disabled, while Hub VNet 10.0.0.0/16 peers Shop, ERP, and Data spokes"
+  rows={[
+    { steps: { title: 'Web Worker (10.10.1.10)', lines: ['Lives inside Web Subnet 10.10.1.0/24'], tone: 'blue' } },
+    { arrow: 'queries Private DNS Zone', steps: { title: 'Private DNS → Private Endpoint (10.10.2.15)', lines: ['Resolves orders.database.windows.net to private NIC'], tone: 'purple' } },
+    { arrow: 'Data NSG checks TCP 1433 from 10.10.1.0/24 only', steps: { title: 'Orders SQL DB (Public Access Disabled)', lines: ['Zero public IP exposure; 14k/hr probes vanish'], tone: 'green' } },
+    { arrow: 'scales across teams via non-overlapping peering', steps: { title: 'Hub VNet (10.0.0.0/16) ↔ Spokes (.10, .20, .30)', lines: ['Shared firewall, gateway, and Private DNS'], tone: 'orange' } },
+  ]}
+  caption="Private DNS maps PaaS hostnames to 10.x Private Endpoints inside your subnet while Hub peering links multiple team VNets."
+/>
+
+<AzureVnetPrivateLinkDiagram />
+
+<Worksheet
+  title="Calculate usable subnet IPs and plan non-overlapping spokes"
+  ariaLabel="Worksheet computing usable IP counts after Azure's 5 reserved addresses per subnet and checking Hub-and-Spoke CIDR ranges"
+  stages={[
+    {
+      tag: 'CIDR math',
+      color: 'blue',
+      note: 'Azure reserves 5 IPs in every subnet (.0 network, .1 gateway, .2/.3 DNS, last broadcast).',
+      grid: {
+        head: ['', 'Total IPs (2^(32-p))', 'Azure reserved', 'Usable host IPs'],
+        rows: [
+          { label: '10.10.0.0/16 (VNet)', cells: ['65,536', 'n/a (split into subnets)', 'Carve into subnets'] },
+          { label: '10.10.1.0/24 (Web)', cells: ['256', '5', '251'] },
+          { label: '10.10.2.0/28 (Small PE)', cells: ['16', '5', '11'] },
+        ],
+        hide: [[1, 2], [2, 2]],
+      },
+    },
+    {
+      tag: 'Hub & Spokes',
+      color: 'green',
+      note: 'VNet Peering requires non-overlapping CIDR blocks across every connected network.',
+      grid: {
+        head: ['', 'CIDR block', 'Usable role'],
+        rows: [
+          { label: 'Hub VNet', cells: ['10.0.0.0/16', 'Central Firewall, VPN/ExRt, Private DNS'] },
+          { label: 'Shop Spoke', cells: ['10.10.0.0/16', 'Storefront web & app tiers'] },
+          { label: 'ERP Spoke', cells: ['10.20.0.0/16', 'Internal ERP VMs & data disks'] },
+          { label: 'Data Spoke', cells: ['10.30.0.0/16', 'Lakehouse, Databricks & ML endpoints'] },
+        ],
+      },
+    },
+  ]}
+/>
+
+## CIDR Subnets, System Routes, and NSGs
+
+In every Azure subnet, the platform reserves **5 IP addresses**: `.0` (network address), `.1` (default gateway), `.2` and `.3` (Azure DNS mapping), and the final broadcast address (`.255` in a `/24`). That leaves $2^{32 - p} - 5$ assignable IPs—so a `/24` (`256` total) yields `251` usable IPs:
+
+$$
+\text{Usable IPs} = 2^{32 - p} - 5
+$$
+
+where:
+- $p$ is the CIDR prefix length (for example, `24` in `10.10.1.0/24`, or `28` in `10.10.2.0/28`);
+- $5$ is the fixed count of Azure-reserved addresses per subnet (`.0`, `.1`, `.2`, `.3`, and the broadcast address).
+
+By default, Azure programs <Key>System Routes</Key> so subnets inside the same VNet can reach each other immediately. You attach stateful <Key>Network Security Groups (NSGs)</Key> to filter allowed ports and source prefixes—for example, allowing inbound TCP `1433` on the Data subnet exclusively from Web subnet `10.10.1.0/24` and denying everything else.
+
+```bash
+# Create VNet, Web/Data subnets, and restrict Data NSG to port 1433 from Web subnet only
+az network vnet create \
+  --resource-group net-prod-rg \
+  --name shop-vnet \
+  --address-prefix 10.10.0.0/16 \
+  --subnet-name web-subnet \
+  --subnet-prefix 10.10.1.0/24
+
+az network vnet subnet create \
+  --resource-group net-prod-rg \
+  --vnet-name shop-vnet \
+  --name data-subnet \
+  --address-prefix 10.10.2.0/24
+```
+
+<NotebookCallout color="amber" title="Pick unique CIDRs on day one">
+VNet Peering fails completely if two VNets share overlapping address ranges (such as putting two teams on `10.0.0.0/16`). Assign non-overlapping `/16` blocks before deploying production VMs and AKS clusters.
+</NotebookCallout>
+
+## Private Endpoints vs. Service Endpoints and Hub-and-Spoke
+
+Two Azure features lock down PaaS services like Azure SQL or Storage, and picking the wrong one breaks hybrid reachability:
+- **Service Endpoints**: advertise your subnet's private identity to the PaaS service over Azure's backbone at zero cost and zero DNS setup, **but the service keeps its public IP** and cannot be reached across on-premises VPN/ExpressRoute links or peered VNets reliably.
+- **Private Endpoints (Azure Private Link)**: drop an actual network card (`10.10.2.15`) inside your subnet, pair with a <Key>Private DNS Zone</Key> so `orders.database.windows.net` resolves to `10.10.2.15`, work cleanly across peered VNets and office VPN/ExpressRoute, and let you shut off public SQL access completely.
+
+<PredictFirst
+  question="You create a Private Endpoint (10.10.2.15) for Orders Azure SQL and disable public network access on the server, but skip linking the Private DNS Zone to your Web App's VNet. What happens when your Web App resolves orders.database.windows.net?"
+  options={[
+    "Azure automatically rewrites DNS packets inside the NIC to 10.10.2.15.",
+    "Public DNS still resolves orders.database.windows.net to Microsoft's public gateway IP, so connections fail with a 'public access disabled' error even though the Private Endpoint exists.",
+    "The Web App falls back to Service Endpoints transparently.",
+    "VNet peering broadcasts ARP requests across regions."
+  ]}
+  correctIndex={1}
+  explanation="Private Link requires Private DNS resolution (privatelink.database.windows.net linked to the caller's VNet) so clients receive private IP 10.10.2.15 instead of the public gateway IP. Without the Private DNS Zone link, callers still hit the disabled public endpoint."
+/>
+
+<GoDeeper title="Go deeper: Hub-and-Spoke VNet Peering without full-mesh tangles">
+
+Connecting 10 team VNets directly to every other VNet requires $10 \times 9 / 2 = 45$ separate peering links and duplicates firewalls everywhere. A **Hub-and-Spoke topology** peers every spoke (`Shop 10.10.0.0/16`, `ERP 10.20.0.0/16`, `Data 10.30.0.0/16`) solely to one central **Hub VNet** (`10.0.0.0/16`) using non-transitive peering. Notice that spokes cannot automatically talk to each other *through* the hub unless you enable User-Defined Routes pointing spoke-to-spoke traffic through a central appliance like [Azure Firewall](/docs/azure/firewall-vpn-and-expressroute).
+
+</GoDeeper>
+
+## Worked example
+
+Contoso eliminates all `14,000` hourly public port-`1433` bot scans by replacing the SQL public endpoint with a `10.10.0.0/16` VNet (`65,536` total IPs): `10.10.1.0/24` (`251` usable IPs) for web apps, `10.10.2.0/24` (`251` usable IPs) holding SQL Private Endpoint `10.10.2.15`, an NSG allowing TCP `1433` solely from `10.10.1.0/24`, and a Private DNS link mapping `orders.database.windows.net → 10.10.2.15`. Hub `10.0.0.0/16` peers cleanly with `10.10.0.0/16`, `10.20.0.0/16`, and `10.30.0.0/16` with zero CIDR overlap.
+
+## Try it yourself
+
+Run this Python validator using the exact CIDR blocks from the worksheet to compute usable subnet IPs and detect overlapping VNet ranges before peering:
+
+<RunnableCode code={`import ipaddress
+
+def usable_subnet_ips(cidr):
+    net = ipaddress.ip_network(cidr)
+    total = net.num_addresses
+    reserved = 5  # .0, .1 gateway, .2/.3 DNS, broadcast
+    return total, max(0, total - reserved)
+
+print("Azure subnet capacity checks (5 reserved IPs per subnet):")
+for cidr in ["10.10.1.0/24", "10.10.2.0/24", "10.10.2.0/28"]:
+    total, usable = usable_subnet_ips(cidr)
+    print(f"  {cidr:<14} -> {total:>3} total IPs | {usable:>3} usable host IPs")
+
+# Check Hub-and-Spoke VNet peering overlap
+vnets = {
+    "Hub":        "10.0.0.0/16",
+    "Shop Spoke": "10.10.0.0/16",
+    "ERP Spoke":  "10.20.0.0/16",
+    "Data Spoke": "10.30.0.0/16",
+}
+
+print("\\nChecking VNet CIDR non-overlap:")
+nets = [(name, ipaddress.ip_network(c)) for name, c in vnets.items()]
+overlaps = []
+for i in range(len(nets)):
+    for j in range(i + 1, len(nets)):
+        if nets[i][1].overlaps(nets[j][1]):
+            overlaps.append((nets[i][0], nets[j][0]))
+print("  Overlaps found:", overlaps if overlaps else "None (safe to peer!)")
+
+# Try it: change Data Spoke to "10.10.128.0/17" and confirm the overlap detector catches it.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Reusing `10.0.0.0/16` across multiple VNets during prototyping | Default portal templates suggest `10.0.0.0/16` repeatedly | Assign distinct `/16` ranges (`10.0`, `10.10`, `10.20`, `10.30`) upfront |
+| Creating a Private Endpoint without linking Private DNS | Engineers expect private IPs to take effect automatically | Link the `privatelink.*` Private DNS Zone to every caller VNet |
+| Picking Service Endpoints for databases needed over office VPN | Service Endpoints look simpler because they need no Private DNS | Use Private Endpoints (`10.x` NIC) for true hybrid VPN/ExpressRoute access |
+| Sizing a subnet `/29` and running out of IPs immediately | Forgetting Azure subtracts 5 reserved IPs (`8 - 5 = 3` left) | Size subnets `/24` or `/27`+ to leave room for Private Endpoints and growth |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Inspecting outbound HTTPS domain names (`api.stripe.com`) across spokes | [Azure Firewall](/docs/azure/firewall-vpn-and-expressroute) | NSGs only inspect L3/L4 IPs and ports, not L7 FQDNs or threat feeds |
+| Connecting 40 physical branch offices or HQ privately to Azure | [VPN Gateway & ExpressRoute](/docs/azure/firewall-vpn-and-expressroute) | VNets only span cloud subnets until linked via hybrid gateways |
+| Routing global HTTP user traffic across regional edge PoPs | Azure Front Door / App Gateway | Edge proxies handle L7 TLS, WAF, and multi-region health routing |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| VNet & Subnets | Regional RFC 1918 space (`10.10.0.0/16`) sliced into subnets (`2^(32-p) - 5` usable IPs) |
+| System Routes + NSG | Default intra-VNet routing filtered by stateful port/prefix NSG allow rules |
+| Private Endpoint | Places a real `10.x` NIC in your subnet and shuts off public PaaS endpoints |
+| Private DNS Zone | Maps `orders.database.windows.net` to `10.10.2.15` for VNet callers |
+| Hub-and-Spoke | Peers isolated non-overlapping team spokes around one shared Hub VNet |
+| Service vs. Private | Prefer Private Endpoints whenever hybrid VPN/ExRt or true private IP isolation matters |
+
+Next: [Firewall, VPN Gateway & ExpressRoute](/docs/azure/firewall-vpn-and-expressroute) — centralize outbound FQDN filtering in the Hub VNet and connect retail branches and head office privately.
+
+## Sources
+
+- Microsoft Learn (2025). *What is Azure Virtual Network?*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-network/virtual-networks-overview](https://learn.microsoft.com/azure/virtual-network/virtual-networks-overview)
+- Microsoft Learn (2025). *Virtual network subnets and 5 reserved IPs*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-network/virtual-networks-faq](https://learn.microsoft.com/azure/virtual-network/virtual-networks-faq)
+- Microsoft Learn (2025). *What is a private endpoint?*. Microsoft Corporation. [https://learn.microsoft.com/azure/private-link/private-endpoint-overview](https://learn.microsoft.com/azure/private-link/private-endpoint-overview)
+- Microsoft Learn (2025). *Hub-spoke network topology in Azure*. Microsoft Corporation. [https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke](https://learn.microsoft.com/azure/architecture/networking/architecture/hub-spoke)

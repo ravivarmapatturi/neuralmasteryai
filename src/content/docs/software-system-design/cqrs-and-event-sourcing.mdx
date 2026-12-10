@@ -1,0 +1,256 @@
+---
+title: "CQRS and Event Sourcing"
+sidebar_position: 5.8
+description: "Separate write commands from read projections, append state changes as immutable order events, and speed up replay with periodic snapshots."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import CqrsEventReplayDiagram from '../../../viz/diagrams/CqrsEventReplayDiagram';
+
+# CQRS and Event Sourcing
+
+<ELI5>
+
+Imagine a busy ticket counter at a train station where every clerk shares one paper binder. When a thousand travelers flip pages looking up arrival times, clerks trying to sell new tickets have to wait for the binder, slowing the line down for everyone.
+
+CQRS puts ticket sales on one private desk with the official rulebook, while digital departure boards in the lobby show copies formatted just for reading. Event sourcing takes that one step further by saving every stamped receipt in order—issued, upgraded, refunded—instead of erasing old values, so you can always reconstruct how any seat reached its current state.
+
+</ELI5>
+
+## Why it exists
+
+During a high-traffic sale night, thousands of shoppers browse order history while active checkouts write new orders. In a single shared table, 12,000 reads per second contend for indexes, buffer cache, and row locks with 400 writes per second. Complex read joins slow down checkout transactions, while read schemas rarely match normalized write constraints.
+
+**Command Query Responsibility Segregation (CQRS)** splits a system into a **command side** that validates business rules and mutates state, and a **query side** that serves pre-shaped read views. **Event sourcing** stores every state change as an append-only sequence of domain events rather than overwriting a single current row in place. Together they let teams scale 6 read replicas separately from 1 write database, retain a complete audit history, and build new query views retroactively from historical events.
+
+## The big picture
+
+Commands check invariants and append events to an immutable log (`1` write DB handling `400 writes/s`). A projector consumes that stream asynchronously to maintain denormalized read tables across `6` read replicas (`12,000 reads/s`), while periodic snapshots every `100` events keep entity reload latency bounded (`40` tail events instead of `1,200`).
+
+<PenFlow
+  title="CQRS paired with an event-sourced log"
+  ariaLabel="CQRS and event sourcing flow from command validation and event log through projector to query view"
+  rows={[
+    { steps: { title: 'Command (PlaceOrder)', lines: ['Check stock & limits · 400 writes/s'], tone: 'blue' } },
+    { steps: { title: 'Append-only event log', lines: ['Placed -> ItemAdded -> Paid -> Shipped'], tone: 'purple' }, arrow: 'Write once (1 write DB)' },
+    { steps: { title: 'Async projector', lines: ['Transform event -> screen-shaped view'], tone: 'orange' }, arrow: 'OrderPlaced event' },
+    { steps: { title: 'Query view (GetOrderHistory)', lines: ['12,000 reads/s · 6 read replicas'], tone: 'green' } },
+  ]}
+  caption="Commands validate and persist facts; projectors asynchronously update fast read views scaled independently."
+/>
+
+<Worksheet
+  title="Sale-night CQRS load and snapshot replay"
+  ariaLabel="Read/write traffic imbalance and snapshot replay math for order 981"
+  stages={[
+    {
+      tag: 'CQRS split',
+      color: 'blue',
+      note: 'Traffic ratio is 12,000 reads/s to 400 writes/s (30:1).',
+      grid: {
+        head: ['', 'Command side', 'Query side'],
+        rows: [
+          { label: 'Traffic rate', cells: ['400 writes/s', '12,000 reads/s'] },
+          { label: 'Store instances', cells: ['1 write DB', '6 read replicas (2,000/s each)'] },
+          { label: 'Data shape', cells: ['Normalized / event log', 'Denormalized history view'] },
+        ],
+      },
+    },
+    {
+      tag: 'Event replay',
+      color: 'green',
+      note: 'Replaying order history without snapshots vs. checkpointing every 100 events.',
+      grid: {
+        head: ['', 'Events replayed', 'Saved work'],
+        rows: [
+          { label: 'No snapshot', cells: ['1,200 events', '0%'] },
+          { label: 'With snapshot', cells: ['40 tail events', '96.7% fewer events'] },
+        ],
+        hide: [[1, 0], [1, 1]],
+      },
+    },
+  ]}
+/>
+
+## Separating Commands From Queries
+
+A **command** expresses intent to change state (`PlaceOrder`), validates stock and spending limits against the current write model, and emits a past-tense fact (`OrderPlaced`) once accepted. It returns only an acceptance status or identifier, never assembling nested UI payloads. A **query** (`GetOrderHistory`) enforces zero business mutations and reads straight from a denormalized view tailored to the screen.
+
+<CqrsEventReplayDiagram />
+
+Notice that CQRS does not require event sourcing. A relational database with an outbox ([Sagas, Compensation, and the Transactional Outbox](/docs/software-system-design/sagas-and-outbox)) can already project events onto separate Elasticsearch or Redis read stores. However, separating read and write stores introduces **eventual consistency**: right after `PlaceOrder` commits, `GetOrderHistory` lags until the projector processes `OrderPlaced`.
+
+<RunnableCode code={`write_qps = 400
+read_qps = 12000
+read_replicas = 6
+
+ratio = read_qps / write_qps
+per_replica_qps = read_qps / read_replicas
+
+print(f"Read/write imbalance: {ratio:.0f}:1 ({read_qps:,} reads/s vs {write_qps} writes/s)")
+print(f"Load per read replica ({read_replicas} replicas): {per_replica_qps:,.0f} reads/s")
+assert ratio == 30
+assert per_replica_qps == 2000
+# Try it: raise read_qps to 18000 and compute how many replicas keep load at 2,000 reads/s each.
+`} />
+
+## Event Sourcing and Snapshot Replay
+
+Traditional CRUD updates an `orders` row in place (`UPDATE orders SET status = 'shipped'`), erasing *when* items were added or addresses changed. **Event sourcing** appends each transition as an immutable record on an entity stream—for order `981`: `Placed`, `ItemAdded`, `AddressChanged`, `Paid`, `Shipped`. Current state is computed by folding all events from version `0` forward:
+
+$$
+S_N = \text{apply}\big(\dots \text{apply}(S_k, e_{k+1}) \dots, e_N\big)
+$$
+
+where:
+- $S_N$ is the reconstructed state of the entity at event sequence $N$;
+- $S_k$ is a saved **snapshot** at checkpoint version $k$ ($S_0$ is the empty initial state when no snapshot exists);
+- $e_{k+1}, \dots, e_N$ are the remaining tail events appended after version $k$;
+- $\text{apply}(S, e)$ is a pure, deterministic transition function with no external side effects.
+
+Replaying `1,200` events on every write command slows checkout under load. Checkpointing a snapshot every `100` events lets the handler load $S_k$ and fold only the `40` tail events (`N - k = 40`). This keeps the full audit log, time-travel inspection, and the ability to populate brand-new read projections later.
+
+<PredictFirst
+  question="A payment processor updates an order row in place for months, then wants to know what shipping address was on order 981 before a customer changed it on Tuesday, and wants to launch a new analytics dashboard over past address edits. What does CQRS without event sourcing fail to supply?"
+  options={[
+    "Read replicas cannot serve concurrent SELECT queries.",
+    "In-place row updates overwrite historical transitions, so past state and intermediate address changes are gone unless recorded as an event log.",
+    "Projectors cannot read from a single database table."
+  ]}
+  correctIndex={1}
+  explanation="CQRS alone only separates write tables from read views. Unless changes are preserved as immutable events (event sourcing) or change logs, an UPDATE overwrites the old shipping address permanently, preventing time travel and backfilling new projections from lost transitions."
+/>
+
+<GoDeeper title="Go deeper: optimistic concurrency and event schema versioning">
+Two concurrent commands writing to order `981` at the same time must never interleave conflicting transitions. Event stores prevent lost updates using **optimistic concurrency control**: each append passes `expected_version = N`, and the database enforces `UNIQUE (aggregate_id, sequence_num)` so the second writer fails cleanly and retries against the newly committed events. Because immutable events live for years while code evolves, version every event payload (`OrderPlaced.v1` -> `v2`) and write deterministic upcasters at read time rather than mutating historical rows in the log.
+</GoDeeper>
+
+## Minimal PostgreSQL Event Store Schema
+
+A single PostgreSQL table enforces stream ordering and optimistic concurrency without specialized infrastructure. Notice the composite unique constraint `(aggregate_id, seq_num)` rejects concurrent conflicting appends on the same order:
+
+```sql
+CREATE TABLE order_events (
+  aggregate_id TEXT NOT NULL,
+  seq_num      INT  NOT NULL,
+  event_type   TEXT NOT NULL,
+  payload      JSONB NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (aggregate_id, seq_num)
+);
+
+CREATE TABLE order_snapshots (
+  aggregate_id TEXT PRIMARY KEY,
+  seq_num      INT NOT NULL,
+  state        JSONB NOT NULL
+);
+```
+
+<NotebookCallout color="amber" title="Design for eventual consistency on the UI">
+When a customer submits `PlaceOrder` and refreshes order history 50 milliseconds later, the async projector may still be catching up. Return the accepted command summary directly to the caller or render optimistic confirmation while displaying the projection watermark, and keep projections idempotent using `(aggregate_id, seq_num)` so replays never double-count totals.
+</NotebookCallout>
+
+## Worked example
+
+Trace order `981` through both mechanisms with matching numbers:
+1. On the **CQRS path**, `400 writes/s` hit `1` write database executing `PlaceOrder`, while `12,000 reads/s` hit `6` read replicas serving pre-built `GetOrderHistory` views (`2,000 reads/s` per replica, a `30:1` read/write split).
+2. On the **event-sourced log** for order `981`, five core transitions append sequentially: `Placed` (`total: 500`), `ItemAdded` (`+250 = 750`), `AddressChanged` (`Mumbai -> Pune`), `Paid` (`paid: True`), `Shipped` (`status: shipped`).
+3. On an order reaching `1,200` events, loading without a snapshot replays all `1,200` transitions; loading from the latest checkpoint replays just `40` tail events (`96.7%` fewer).
+
+## Try it yourself
+
+Run the Python event-sourcing replay and snapshot benchmark for order `981` below. Notice how replaying from scratch and replaying from a snapshot produce the exact same final state while cutting replayed events from `1,200` to `40`.
+
+<RunnableCode code={`def apply_event(state, event):
+    kind = event["type"]
+    if kind == "Placed":
+        return {"order_id": event["id"], "total": event["amount"], "address": event["address"], "paid": False, "status": "placed"}
+    if kind == "ItemAdded":
+        return {**state, "total": state["total"] + event["amount"]}
+    if kind == "AddressChanged":
+        return {**state, "address": event["address"]}
+    if kind == "Paid":
+        return {**state, "paid": True}
+    if kind == "Shipped":
+        return {**state, "status": "shipped"}
+    return state
+
+# Order 981 core lifecycle events
+order_981_events = [
+    {"type": "Placed", "id": 981, "amount": 500, "address": "Mumbai"},
+    {"type": "ItemAdded", "amount": 250},
+    {"type": "AddressChanged", "address": "Pune"},
+    {"type": "Paid"},
+    {"type": "Shipped"},
+]
+
+state_full = None
+for ev in order_981_events:
+    state_full = apply_event(state_full, ev)
+print("Order 981 final state:", state_full)
+
+# Compare replay cost: 1,200 events vs latest 100-event snapshot leaving 40 tail events
+long_stream = [{"type": "ItemAdded", "amount": 1} for _ in range(1200)]
+base = {"order_id": 981, "total": 0, "address": "Pune", "paid": True, "status": "open"}
+
+s_no_snap = dict(base)
+replayed_full = 0
+for ev in long_stream:
+    s_no_snap = apply_event(s_no_snap, ev)
+    replayed_full += 1
+
+snapshot_at_1160 = {"order_id": 981, "total": 1160, "address": "Pune", "paid": True, "status": "open"}
+s_with_snap = dict(snapshot_at_1160)
+replayed_snap = 0
+for ev in long_stream[1160:]:
+    s_with_snap = apply_event(s_with_snap, ev)
+    replayed_snap += 1
+
+print(f"No snapshot replayed: {replayed_full} events -> total={s_no_snap['total']}")
+print(f"With snapshot replayed: {replayed_snap} events -> total={s_with_snap['total']}")
+assert s_no_snap == s_with_snap
+assert replayed_full == 1200 and replayed_snap == 40
+# Try it: change snapshot boundary from 1160 to 1100 and see replayed_snap grow to 100 events.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Applying CQRS and event sourcing to every CRUD table | Over-engineering simple admin screens | Reserve for high read/write imbalance, complex rules, or strict audit trails |
+| Mutating external side effects inside `apply_event` | Calling payment or email APIs during state fold | Keep `apply` pure; trigger external calls via an outbox or saga handler |
+| Skipping idempotency in read projectors | Assuming message brokers deliver each event once | Track `(aggregate_id, seq_num)` watermark inside the projection store |
+| Rebuilding un-snapshotted streams with thousands of events | Forgetting entity growth over years of edits | Save periodic snapshots every ~100 events and fold only the tail |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Simple CRUD screens with balanced reads and writes | Standard single relational schema with indexes and read replicas |
+| Strict immediate read-your-writes consistency everywhere without lag | Single database transaction or synchronous read-primary routing |
+| Short-lived state where historical transitions have zero business value | Mutable table rows with standard updated timestamps |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| CQRS split | Separate command validation (`400 writes/s`) from optimized read views (`12,000 reads/s`) |
+| Projectors | Transform domain events asynchronously into denormalized query tables |
+| Event log | Store transitions (`Placed -> Paid -> Shipped`) instead of overwriting rows |
+| Snapshots | Checkpoint every ~100 events so replay folds `40` events instead of `1,200` |
+| Pure replay | Keep `apply(state, event)` deterministic so time travel and new views remain safe |
+
+Next: [Backend for Frontend and Strangler Fig](/docs/software-system-design/bff-and-strangler-fig) -- tailoring client read models behind dedicated edge layers and migrating legacy systems route by route.
+
+## Sources
+
+- [Martin Fowler, CQRS (2011)](https://martinfowler.com/bliki/CQRS.html) — foundational distinction between command and query models and its trade-offs.
+- [Martin Fowler, Event Sourcing (2005)](https://martinfowler.com/eaaDev/EventSourcing.html) — event logs, deterministic replay, and snapshotting semantics.
+- [Microsoft Azure Architecture Center, CQRS Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs) — independent read/write scaling, eventual consistency, and projection design.
+- [Microsoft Azure Architecture Center, Event Sourcing Pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing) — append-only streams, concurrency control, and snapshots.
+- [PostgreSQL Documentation, Constraints and JSONB](https://www.postgresql.org/docs/current/ddl-constraints.html) — enforcing per-aggregate sequence uniqueness in relational event stores.

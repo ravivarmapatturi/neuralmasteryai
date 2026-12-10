@@ -1,0 +1,82 @@
+---
+title: "Azure for AI Engineers — Overview"
+sidebar_position: 1
+description: "Learn how Azure compute, storage, databases, private networking, Foundry, pipelines, and observability fit together around production AI workloads."
+---
+
+import { ELI5 } from '../../../components/content/ExpandableDepth';
+import PenFlow from '../../../components/notebook/PenFlow';
+import { AzureDataRouterDiagram } from '../../../viz/diagrams/AzureDataRouterDiagram';
+
+# Azure for AI Engineers
+
+<ELI5>
+
+Running an AI application in production takes more than a model endpoint. You need somewhere for your code to run, safe places for chats, source files, and vectors to live, private networks so databases never sit open to the internet, pipelines that keep data fresh, and traces that show why an agent took an action. Azure gives you each of those building blocks as managed services that snap together with shared identity and security controls.
+
+</ELI5>
+
+## What you will learn
+
+This track covers 17 core Azure services grouped from AI workloads down through compute, storage, databases, networking, pipelines, and operations. Every chapter pairs real Azure CLI commands and trade-offs with worked calculations, so you learn both how each service behaves under the hood and when to choose a simpler alternative.
+
+<PenFlow
+  title="How Azure services layer around an AI application"
+  ariaLabel="Flowchart showing how AI Foundry, observability, compute, data stores, private networking, pipelines, and security fit together on Azure"
+  rows={[
+    { steps: { title: 'AI Agents & Telemetry', lines: ['Microsoft Foundry, OpenTelemetry, AI Search'], tone: 'purple' } },
+    { arrow: 'runs code on', steps: { title: 'Compute Layer', lines: ['Virtual Machines, App Service, Azure Functions'], tone: 'blue' } },
+    { arrow: 'reads and writes', steps: { title: 'Storage & Databases', lines: ['Blob, Files, Disks, ADLS Gen2, SQL, Cosmos DB, Redis'], tone: 'green' } },
+    { arrow: 'isolated inside', steps: { title: 'Private Networking & Governance', lines: ['VNet, Private Link, Firewall, Data Factory, Defender, Monitor'], tone: 'orange' } },
+  ]}
+  caption="Every AI feature sits on compute, state, private networks, and operational guardrails."
+/>
+
+<AzureDataRouterDiagram />
+
+## The chapters
+
+### AI Architecture, Data & Telemetry
+
+- **[Azure Data for AI Apps](/docs/azure/azure-data-for-ai)** — Route chat history, source PDFs, vectors, relational products, and semantic caches to the right Azure store.
+- **[Observability for AI Agents](/docs/azure/azure-observability-for-agents)** — Capture OpenTelemetry spans, query logs with KQL, trim prompt token bloat, and alert on groundedness drops.
+- **[Microsoft Foundry](/docs/azure/microsoft-foundry)** — Organize models, tool-calling agents, Prompt Shields, automated evaluations, and keyless Entra auth inside one workspace.
+
+### Compute
+
+- **[Virtual Machines](/docs/azure/virtual-machines)** — Rent Windows or Linux compute by the second when legacy apps or custom drivers demand full OS control.
+- **[Azure App Service](/docs/azure/app-service)** — Host HTTP APIs and web apps with managed TLS, zero-downtime slot swaps, VNet integration, and zero OS patching.
+- **[Azure Functions](/docs/azure/azure-functions)** — Execute short event-driven handlers triggered by blobs, queues, or webhooks that scale down to zero cost.
+
+### Storage
+
+- **[Azure Blob Storage](/docs/azure/blob-storage)** — Store unlimited unstructured objects with automated Hot-to-Archive lifecycle tiering and LRS/ZRS/GRS redundancy.
+- **[Azure Files](/docs/azure/azure-files)** — Mount shared SMB 3.1.1 or NFS 4.1 cloud drives with Entra/NTFS permissions and local Azure File Sync caching.
+- **[Managed Disks](/docs/azure/managed-disks)** — Attach replicated block volumes to VMs and tune Premium SSD v2 or Ultra Disk IOPS live without reboots.
+- **[Azure Data Lake Storage](/docs/azure/data-lake-storage)** — Enable Hierarchical Namespace on Blob Storage for atomic O(1) directory renames, POSIX ACLs, and Medallion analytics.
+
+### Databases
+
+- **[Azure SQL Database](/docs/azure/azure-sql-database)** — Run managed T-SQL with built-in high availability, 35-day point-in-time restore, and Entra ID token sign-in.
+- **[Azure Cosmos DB](/docs/azure/cosmos-db)** — Serve global JSON workloads in single-digit milliseconds using balanced partition keys, RU/s autoscale, and the Change Feed.
+
+### Networking & Hybrid Links
+
+- **[Virtual Network (VNet)](/docs/azure/virtual-network)** — Carve non-overlapping CIDR subnets, filter traffic with NSGs, and hide PaaS services behind Private Endpoints.
+- **[Firewall, VPN Gateway & ExpressRoute](/docs/azure/firewall-vpn-and-expressroute)** — Funnel spoke egress through a central hub firewall via 0.0.0.0/0 UDRs and link offices over IPsec or private fiber.
+
+### Pipelines, Security & Operations
+
+- **[Azure Data Factory](/docs/azure/data-factory)** — Schedule serverless ETL pipelines across 90+ connectors using Cloud or Self-Hosted Integration Runtimes.
+- **[Defender for Cloud & Sentinel](/docs/azure/defender-and-sentinel)** — Raise preventive Secure Score with CSPM and correlate threats into 45-second SOAR containment playbooks.
+- **[Monitor, Policy & Backup](/docs/azure/monitor-policy-and-backup)** — Trace slow dependencies with Application Insights, enforce deployment rules with Policy, and lock immutable vaults.
+
+## Start here
+
+Begin with [Azure Data for AI Apps](/docs/azure/azure-data-for-ai) to see how one support assistant splits its state across five Azure data stores, then follow the sections down into compute, storage, databases, networking, and operations.
+
+## Sources
+
+- Microsoft Learn (2025). *Azure Architecture Center*. Microsoft Corporation. [https://learn.microsoft.com/azure/architecture/](https://learn.microsoft.com/azure/architecture/)
+- Microsoft Learn (2025). *Cloud Adoption Framework for Azure*. Microsoft Corporation. [https://learn.microsoft.com/azure/cloud-adoption-framework/](https://learn.microsoft.com/azure/cloud-adoption-framework/)
+- Microsoft Learn (2025). *AI Architectures on Azure*. Microsoft Corporation. [https://learn.microsoft.com/azure/architecture/ai-ml/](https://learn.microsoft.com/azure/architecture/ai-ml/)

@@ -1,0 +1,264 @@
+---
+title: "Noise Reduction and Event Correlation"
+sidebar_position: 4
+description: "Fingerprint duplicate alerts and correlate related symptoms across topology, time windows, and text without swallowing separate incidents."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import AiopsAlertCorrelationFunnelDiagram from '../../../viz/diagrams/AiopsAlertCorrelationFunnelDiagram';
+
+# Noise Reduction and Event Correlation
+
+<ELI5>
+
+When one water pipe bursts under a building, five smoke alarms, three water sensors, and forty apartment buzzers ring at the same time. Paging forty different plumbers to forty rooms only creates chaos.
+
+Noise reduction first merges identical buzzers from the same room into one note with a repeat count. Event correlation then notices which sensors sit downstream of the broken pipe and bundles them onto one repair ticket so one crew walks straight to the leak.
+
+</ELI5>
+
+## Why it exists
+
+At 20:15 on Diwali sale night, ShopKart's six monitoring tools emit 3,400 alerts in ten minutes: 1,900 payment timeout repeats, 620 database alerts, 480 load balancer alerts, and 400 mobile app errors. Fourteen engineers are paged into an emergency bridge call and cannot read alerts as fast as Slack and PagerDuty scroll. Critical upstream clues disappear inside sheer repetition.
+
+**Noise reduction** and **event correlation** separate exact repetition from causal spread. Deduplication collapses identical repeats into one open record with a counter, shrinking 3,400 raw alerts to 40 distinct signals. Correlation then links those 40 alerts across connected services into 1 incident (`Checkout failures`, anchored on `payment`), paging one owning team instead of fourteen.
+
+## The big picture
+
+The pipeline runs two distinct filters in strict order: deterministic fingerprinting first, then scored correlation second. Notice that fingerprinting is reversible and exact, while correlation relies on a tuned time window and dependency map—which creates a risk of swallowing unrelated faults if made too loose.
+
+<PenFlow
+  title="Two-stage alert reduction funnel"
+  ariaLabel="Alert reduction funnel from 3,400 raw alerts through fingerprinting to 40 deduped alerts and 1 incident"
+  rows={[
+    { steps: { title: '3,400 raw alerts', lines: ['Payment 1,900 · DB 620 · LB 480 · App 400'], tone: 'red' } },
+    { steps: { title: 'Fingerprint dedupe', lines: ['Hash(service, check, host)'], tone: 'blue' }, arrow: 'Exact match' },
+    { steps: { title: '40 distinct alerts', lines: ['Count preserved · storm silenced'], tone: 'purple' }, arrow: 'Time + topology + text' },
+    { steps: { title: '1 grouped incident', lines: ['Checkout failures · 1 owner paged'], tone: 'green' } },
+  ]}
+  caption="Deterministic deduplication cuts 98.8% of noise first; topology correlation then binds the 40 survivors into one incident."
+/>
+
+<Worksheet
+  title="Diwali 20:15 storm compression math"
+  ariaLabel="Alert count compression across raw alerts, deduplication, and correlation"
+  stages={[
+    {
+      tag: 'Raw storm',
+      color: 'orange',
+      note: 'Total alerts across four layers in ten minutes.',
+      grid: {
+        head: ['', 'Raw alerts', 'Share of storm'],
+        rows: [
+          { label: 'Payment', cells: ['1,900', '55.9%'] },
+          { label: 'Database', cells: ['620', '18.2%'] },
+          { label: 'Load balancer', cells: ['480', '14.1%'] },
+          { label: 'Mobile app', cells: ['400', '11.8%'] },
+        ],
+      },
+    },
+    {
+      tag: 'Reduction stages',
+      color: 'green',
+      note: 'After fingerprint dedupe and dependency correlation.',
+      grid: {
+        head: ['', 'Count', 'Engineers paged'],
+        rows: [
+          { label: 'Raw input', cells: ['3,400', '14'] },
+          { label: 'After dedupe', cells: ['40', '—'] },
+          { label: 'Correlated incident', cells: ['1', '1'] },
+        ],
+        hide: [[1, 0], [2, 0]],
+      },
+    },
+  ]}
+/>
+
+## Deduplication vs. Event Correlation
+
+Deduplication asks a mechanical question: have we already seen this exact failure on this host while the alert is open? Each normalized alert computes a deterministic <Key>fingerprint</Key> from `(service, check_name, host)`. Repeating alerts increment an occurrence counter and update `last_seen` without firing extra pages, making deduplication safe to run automatically.
+
+Event correlation links *different* alerts—say `payment timeout`, `db pool saturated`, and `mobile 504`—into one incident. It scores signals across three features: **temporal proximity** (arrivals within a 5-minute window), **dependency topology** (paths across `checkout -> payment -> db`), and **shared tags or text**.
+
+<RunnableCode code={`import math
+
+def link_score(delta_s, same_graph, text_sim, tau=120.0):
+    return 0.4 * math.exp(-abs(delta_s) / tau) + 0.4 * (1.0 if same_graph else 0.0) + 0.2 * text_sim
+
+checkout_pair = link_score(delta_s=45, same_graph=True, text_sim=0.5)
+search_pair = link_score(delta_s=45, same_graph=False, text_sim=0.2)
+print(f"Payment + DB score:        {checkout_pair:.3f} (merge >= 0.55)")
+print(f"Payment + Search score:    {search_pair:.3f} (keep separate < 0.55)")
+assert checkout_pair >= 0.55 and search_pair < 0.55
+# Try it: raise the weight on time from 0.4 to 0.8 and drop topology to 0.0 to see over-grouping merge search.
+`} />
+
+<AiopsAlertCorrelationFunnelDiagram />
+
+| Technique | Input scope | Matching basis | Risk profile |
+| :--- | :--- | :--- | :--- |
+| Fingerprint deduplication | Same alert firing repeatedly | Exact hash of `(service, check, host)` | Very low risk; hides only repeats |
+| Time-window grouping | Alerts arriving close together | Shared time bucket (e.g. 5 min) | Medium; unrelated coincidence can merge |
+| Topology correlation | Alerts across distinct services | Graph path in trace dependency map | Medium; stale maps break edges |
+| Text / tag clustering | Heterogeneous messages | Shared attributes or TF-IDF similarity | Higher; over-eager thresholds hide faults |
+
+## Balancing Precision Against Over-Grouping
+
+Correlation fails asymmetrically. Under-grouping creates duplicate tickets that waste time, whereas over-grouping hides an unrelated outage inside a noisy existing incident so nobody looks at it. Suppose `search-02` emits a `disk-full` warning at 20:16 while the payment storm is firing. If the correlator merges every alert arriving within 5 minutes regardless of topology distance, the `search` disk alert gets buried inside `Checkout failures` and crashes search thirty minutes later.
+
+<PenFlow
+  title="Balanced vs. over-eager grouping"
+  ariaLabel="Comparison showing balanced correlation keeping search disk-full separate vs over-eager grouping swallowing it"
+  rows={[
+    { steps: [{ title: 'Checkout + Payment + DB + LB', lines: ['Connected on dependency graph'], tone: 'blue' }, { title: 'Search disk-full', lines: ['No graph edge to payment'], tone: 'orange' }] },
+    { steps: [{ title: 'Balanced rule (Topology + Time)', lines: ['2 incidents · both get owners'], tone: 'green' }, { title: 'Too eager (Time only)', lines: ['1 incident · search failure hidden'], tone: 'red' }] },
+  ]}
+  caption="Requiring a dependency edge or shared failure domain keeps unrelated services like search in their own incident."
+/>
+
+$$
+S_{\text{link}}(a, b) = w_t \cdot \exp\!\left(-\frac{|\Delta t|}{\tau}\right) + w_g \cdot \mathbb{I}[\text{dist}(a, b) \le k] + w_s \cdot \text{sim}(a, b)
+$$
+
+where:
+- $S_{\text{link}}(a, b)$ is the correlation score between alert $a$ and alert $b$;
+- $\Delta t$ is the timestamp difference between the two alerts and $\tau$ is the time-decay constant;
+- $\text{dist}(a, b)$ is the hop distance between the two services on the dependency graph (up to $k$ hops);
+- $\text{sim}(a, b)$ is tag or message text similarity (`0` to `1`);
+- $w_t, w_g, w_s$ weight time, graph closeness, and text similarity so alerts link only when score exceeds a threshold.
+
+<PredictFirst
+  question="Your team sees 3,400 alerts during a payment outage and raises the correlation time window from 3 minutes to 15 minutes while dropping the topology-edge requirement. What happens during the next outage?"
+  options={[
+    "Root cause accuracy improves because every incident gets more training samples.",
+    "Unrelated failures like a search disk-full alert merge into the payment incident and never page the search team.",
+    "Fingerprint deduplication stops counting repeats."
+  ]}
+  correctIndex={1}
+  explanation="Removing the topology requirement turns time-based correlation into a single catch-all bucket. Any concurrent alert within 15 minutes gets swallowed into the active checkout incident, hiding real independent problems until they escalate."
+/>
+
+<GoDeeper title="Go deeper: explainable clusters and one-click splits">
+Because no correlation threshold is right 100% of the time, production AIOps UIs must expose *why* an alert joined an incident (for instance, `"linked via edge checkout -> payment within 48s"`) and allow an on-call engineer to split an alert out into a new incident with one click. That split action both recovers the missed page immediately and records a negative label for future model tuning.
+</GoDeeper>
+
+## Real Prometheus Alertmanager Grouping Rules
+
+Alertmanager handles first-line deduplication and static grouping before ML correlation runs. Notice how `group_by: ['service', 'region']` and `inhibit_rules` prevent downstream symptom alerts from paging when an upstream critical outage is already active:
+
+```yaml
+route:
+  group_by: ['service', 'region']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: oncall-pager
+inhibit_rules:
+  - source_matchers: [severity="critical", service="payment"]
+    target_matchers: [severity="warning", service="checkout"]
+    equal: ['region']
+```
+
+<NotebookCallout color="amber" title="Never drop suppressed alerts completely">
+Deduplicated repeats and inhibited downstream warnings should be folded into the incident record, not deleted at ingest. Engineers investigating blast radius still need to know that 1,900 payment timeouts and 400 mobile app errors occurred.
+</NotebookCallout>
+
+## Worked example
+
+Walk the ShopKart 20:15 storm step by step with exact numbers:
+
+- Over ten minutes, `3,400` raw alerts arrive (`1,900` payment, `620` database, `480` load balancer, `400` mobile app).
+- Hashing `(service, check, host)` folds repeats into `12 + 10 + 8 + 10 = 40` unique fingerprinted alerts.
+- Trace edges connect `mobile_app -> load_balancer -> checkout -> payment -> database` within 2 hops, merging the `40` alerts into `1` incident and paging `1` engineer instead of `14`.
+- An unrelated `search` disk-full alert at `20:16` has no graph edge to `payment`, so balanced correlation keeps `2` separate incidents rather than burying it.
+
+## Try it yourself
+
+Run this Python deduplicator and topology correlator using the exact 3,400-alert storm and separate `search` disk-full test case.
+
+<RunnableCode code={`import hashlib
+
+# 3,400 raw alerts across 4 layers (1,900 + 620 + 480 + 400) plus 1 unrelated search alert
+storm_counts = [
+    ("payment", "timeout", 12, 1900),
+    ("database", "pool_exhausted", 10, 620),
+    ("load_balancer", "upstream_504", 8, 480),
+    ("mobile_app", "checkout_fail", 10, 400),
+]
+
+deduped = {}
+raw_total = 0
+for service, check, host_count, total_msgs in storm_counts:
+    for i in range(total_msgs):
+        raw_total += 1
+        host = f"{service}-{i % host_count:02d}"
+        fp = hashlib.sha256(f"{service}:{check}:{host}".encode()).hexdigest()[:12]
+        if fp not in deduped:
+            deduped[fp] = {"service": service, "check": check, "host": host, "count": 0}
+        deduped[fp]["count"] += 1
+
+deduped["search01"] = {"service": "search", "check": "disk_full", "host": "search-01", "count": 1}
+
+DEPENDENCY_COMPONENT = {
+    "payment": "checkout_graph",
+    "database": "checkout_graph",
+    "load_balancer": "checkout_graph",
+    "mobile_app": "checkout_graph",
+    "search": "search_graph",
+}
+
+incidents = {}
+for item in deduped.values():
+    group = DEPENDENCY_COMPONENT[item["service"]]
+    incidents.setdefault(group, []).append(item)
+
+print(f"Raw storm alerts (checkout layers): {raw_total}")
+print(f"Unique alerts after dedupe (storm): {len(deduped) - 1}")
+print(f"Incidents created (with search disk-full isolated): {len(incidents)}")
+for name, members in incidents.items():
+    print(f"  - {name}: {len(members)} distinct alerts, {sum(m['count'] for m in members)} raw events")
+assert raw_total == 3400
+assert len(deduped) - 1 == 40
+assert len(incidents) == 2
+# Try it: change DEPENDENCY_COMPONENT["search"] to "checkout_graph" to observe over-grouping hide disk_full.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Grouping purely on time window | Easier to deploy without building a service graph | Combine time proximity with trace dependency edges |
+| Including timestamps or request IDs in fingerprints | Every repeat generates a unique hash | Hash only stable fields: `(service, check, host)` |
+| Hiding correlation logic from responders | Engineers cannot tell why alerts were merged | Show grouping reason on every alert and offer one-click split |
+| Deleting duplicate payloads completely | Storage savings tempt aggressive drops | Keep occurrence counter, first/last timestamp, and sample payload |
+
+## When not to use it
+
+| Situation | Better choice |
+| :--- | :--- |
+| Low-volume system firing under 10 alerts per day | Simple static Alertmanager `group_by` routing without ML clustering |
+| Independent security or compliance breach alerts | Page every security alert individually; never fold security rules into infra noise |
+
+## Remember
+
+| Idea | One line |
+| :--- | :--- |
+| Dedupe first | Hash `(service, check, host)` to fold 3,400 repeats into 40 alerts safely |
+| Correlate second | Group distinct services using time, dependency topology, and tags |
+| Topology anchor | Dependency paths prevent unrelated outages from merging by timing coincidence |
+| Explain and split | Let responders inspect why alerts grouped and split false merges in one click |
+
+Next: [Automated Root Cause Analysis](/docs/aiops/automated-root-cause-analysis) -- walking the dependency graph backward from the grouped incident to rank `config v7.3` at 87% confidence.
+
+## Sources
+
+- [Prometheus Alertmanager Configuration](https://prometheus.io/docs/alerting/latest/configuration/) — grouping, deduplication, and inhibition rules.
+- [Google SRE Book, Practical Alerting](https://sre.google/sre-book/monitoring-distributed-systems/) — reducing page fatigue and separating symptoms from causes.
+- [OpenTelemetry Service Graph Connector](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/connector/servicegraphconnector) — deriving live topology edges from distributed traces.
+- [PagerDuty Event Intelligence Architecture](https://support.pagerduty.com/main/docs/event-intelligence) — intelligent alert grouping and suppression signals.
+- [Google SRE Workbook, Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) — separating urgent symptoms from noise with multi-window alerts.

@@ -1,0 +1,184 @@
+---
+title: "Managed Disks"
+sidebar_position: 10
+description: "Attach replicated block virtual hard drives to Azure VMs, avoid Temp Disk data loss, and scale Premium SSD v2 or Ultra Disk IOPS live without reboots."
+---
+
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import RunnableCode from '../../../components/content/RunnableCode';
+import PenFlow from '../../../components/notebook/PenFlow';
+import Worksheet from '../../../components/notebook/Worksheet';
+import { AzureStorageRedundancyDiagram } from '../../../viz/diagrams/AzureStorageRedundancyDiagram';
+
+# Managed Disks
+
+<ELI5>
+
+A cloud virtual machine still needs hard drives plugged into it, just like a physical PC. Instead of bolting spinning drives inside an office tower, Azure plugs virtual hard drives over its storage fabric that look like normal `C:` and `E:` drives to Windows or Linux. Behind the scenes, every single save goes onto three separate physical drives at once—and on modern tiers you can crank the speed dial up right before month-end payroll without even restarting the computer.
+
+</ELI5>
+
+## Why it exists
+
+When Contoso's lifted ERP server runs month-end closing at `23:00` and flushes `40,000` ledger postings, disk queue depth spikes to `64` and write latency climbs past `45 ms`. Even with spare CPU and RAM, the VM freezes for nearly two hours because its `512 GB` Standard SSD is capped at `500 IOPS`.
+
+<Key>Azure Managed Disks</Key> deliver persistent block-level virtual hard drives formatted as NTFS, ext4, or XFS without manually provisioning storage accounts. Older disk tiers coupled speed to capacity—forcing teams to buy a huge `2 TB` disk just to get high IOPS for `500 GB` of data—whereas **Premium SSD v2** and **Ultra Disk** decouple capacity, IOPS, and throughput so you tune performance live.
+
+## The big picture
+
+Every VM separates boot, persistent database data, and ephemeral scratch across distinct disk roles while Azure commits every block write synchronously across three replicas.
+
+<PenFlow
+  title="Synchronous three-replica block commit on an Azure Managed Disk"
+  ariaLabel="Flowchart showing ERP VM writing a 64 KB transaction block to Data Disk E:, Azure Storage Fabric encrypting it with Platform or Customer-Managed Keys, committing synchronously to 3 physical rack replicas (LRS or ZRS), and returning acknowledgement"
+  rows={[
+    { steps: { title: 'ERP VM Data Disk (E: / /dev/sdb)', lines: ['Flushes 64 KB ledger block'], tone: 'blue' } },
+    { arrow: 'Server-Side Encryption (PMK or Key Vault CMK)', steps: { title: 'Azure Storage Fabric', lines: ['Handles routing without RAID rebuilds'], tone: 'purple' } },
+    { arrow: 'commits synchronously to 3 copies', steps: [
+      { title: 'Replica 1', lines: ['Rack / Zone A'], tone: 'green' },
+      { title: 'Replica 2', lines: ['Rack / Zone B'], tone: 'green' },
+      { title: 'Replica 3', lines: ['Rack / Zone C'], tone: 'green' },
+    ] },
+    { arrow: 'acknowledges write only after all 3 commit', steps: { title: 'Zero-data-loss ACK + Incremental Snapshots', lines: ['Changed 4 MB blocks backed to Blob'], tone: 'orange' } },
+  ]}
+  caption="Three synchronous replicas guarantee zero data loss on single rack failures while incremental snapshots protect against bad upgrades."
+/>
+
+<AzureStorageRedundancyDiagram />
+
+<Worksheet
+  title="Compare Azure Managed Disk families and live-tuning headroom"
+  ariaLabel="Worksheet comparing latency, max IOPS, and live tuning across Standard HDD, Standard SSD, Premium SSD v1, Premium SSD v2, and Ultra Disk"
+  stages={[
+    {
+      tag: 'Disk tiers',
+      color: 'yellow',
+      note: 'Latency, IOPS ceilings, and live tuning values matching the Managed Disks lesson.',
+      grid: {
+        head: ['', 'Typical latency', 'Max IOPS', 'Decoupled live tune?'],
+        rows: [
+          { label: 'Standard HDD', cells: ['~15 ms', '2,000', 'No'] },
+          { label: 'Standard SSD', cells: ['~5 ms', '6,000', 'No'] },
+          { label: 'Premium SSD v1', cells: ['Low ms', '20,000', 'No (size-coupled)'] },
+          { label: 'Premium SSD v2', cells: ['~1 ms', '80,000', 'Yes (live, no reboot)'] },
+          { label: 'Ultra Disk', cells: ['< 1 ms', '160,000 (up to 400k)', 'Yes (live, no reboot)'] },
+        ],
+        hide: [[2, 2], [3, 2], [4, 2]],
+      },
+    },
+  ]}
+/>
+
+## OS Disk, Data Disks, and the Temporary Disk Trap
+
+Every Azure VM relies on three distinct drive roles:
+1. **OS Disk (`C:` / `/dev/sda`)**: persistent boot volume holding Windows or Linux (note that Premium SSD v2 and Ultra Disk target Data Disks rather than OS boot disks, so Contoso keeps `C:` on Premium SSD v1).
+2. **Data Disks (`E:` / `/dev/sdb`)**: persistent block volumes sized and tuned specifically for databases, logs, and ledgers (`512 GB` Premium SSD v2 with `3,000` baseline free IOPS dialed live to `12,000` IOPS at month-end).
+3. **Temporary Disk (`D:` / `/mnt`)**: fast local host NVMe scratch space present on certain VM families whose contents are **wiped whenever the VM deallocates or heals onto a new host**.
+
+<PredictFirst
+  question="A developer installs a Redis cache dump and a nightly database export onto drive D: (Temporary Storage) because benchmark tests show blazing local NVMe throughput. Three weeks later, you resize the VM from 8 cores to 16 cores. What happens to the files on D:?"
+  options={[
+    "Azure migrates D: across to the larger host transparently.",
+    "Drive D: is local ephemeral host storage—resizing or deallocating moves the VM to a new physical host, wiping everything stored on D: permanently.",
+    "Incremental snapshots automatically restore D: after resize.",
+    "Only unencrypted files on D: are erased."
+  ]}
+  correctIndex={1}
+  explanation="Temporary disks (D: on Windows, /mnt on Linux) reside on physical scratch drives attached to a specific host blade rather than replicated Azure Storage. Any operation that reallocates or moves the VM—resize, deallocate, or host hardware replacement—starts with a clean empty Temporary disk."
+/>
+
+```bash
+# Attach a 512 GB Premium SSD v2 data disk and dial IOPS up to 12,000 live without rebooting
+az vm disk attach \
+  --resource-group erp-prod-rg \
+  --vm-name erp-vm-z1 \
+  --name erp-ledger-v2 \
+  --new \
+  --size-gb 512 \
+  --sku PremiumV2_LRS \
+  --lun 0
+
+az disk update \
+  --resource-group erp-prod-rg \
+  --name erp-ledger-v2 \
+  --disk-iops-read-write 12000
+```
+
+<NotebookCallout color="cobalt" title="Take incremental snapshots before upgrades">
+Managed Disk incremental snapshots copy only changed 4 MB blocks into Blob storage, letting you checkpoint a 512 GB disk cheaply before applying schema or ERP patches.
+</NotebookCallout>
+
+<GoDeeper title="Go deeper: how Zone-Redundant Storage (ZRS) disks protect single-VM state">
+
+Locally Redundant Storage (`LRS`) commits all `3` replicas within a single datacenter zone. Turning on **ZRS** for a Managed Disk distributes those `3` synchronous replicas across three physically separated Availability Zones. If a zonal power or cooling event brings down the host running your VM, Azure can detach the ZRS disk and reattach it to a healthy VM in a surviving zone with zero data loss—preventing stale storage from blocking recovery. Pair ZRS data disks with Platform-Managed Keys or Customer-Managed Keys (CMK) stored in Azure Key Vault for full encryption at rest.
+
+</GoDeeper>
+
+## Worked example
+
+Consider Contoso's `40,000` month-end ledger writes (`64 KB` per write block) running against an `80%` saturated disk queue. On the old `500 IOPS` Standard SSD, flushing `40,000` sequential/random writes takes at least $40{,}000 / 500 = 80\text{ s}$ even at theoretical peak saturation (and nearly two hours in practice once reads, index updates, and queue stalls stack up). Moving drive `E:` (`512 GB`) to **Premium SSD v2** (`3,000` baseline IOPS dialed live to `12,000` IOPS on billing night and dialed back to `3,000` on the 1st) boosts maximum write IOPS by **24×** (`12,000 / 500`) with zero VM reboot.
+
+## Try it yourself
+
+Run this Python calculator to compare flush times across Standard SSD (`500` IOPS), Premium SSD v2 baseline (`3,000` IOPS), and dialed-up month-end (`12,000` IOPS) for `40,000` ledger postings:
+
+<RunnableCode code={`# Worked example: 40,000 month-end ledger postings (64 KB blocks)
+total_writes = 40000
+block_kb = 64
+total_mb = (total_writes * block_kb) / 1024
+
+disk_configs = [
+    ("Old 512 GB Std SSD", 500),
+    ("Prem SSD v2 baseline", 3000),
+    ("Prem SSD v2 month-end dial", 12000),
+    ("Prem SSD v2 max ceiling", 80000),
+]
+
+print(f"Total payload: {total_writes:,} blocks x {block_kb} KB = {total_mb:,.0f} MB\\n")
+for label, iops in disk_configs:
+    min_flush_sec = total_writes / iops
+    throughput_mbs = (iops * block_kb) / 1024
+    print(f"  {label:<28} | {iops:>6,} IOPS | {throughput_mbs:7.1f} MB/s | Min flush: {min_flush_sec:6.2f} s")
+
+# Try it: increase block_kb to 256 KB and observe which tier crosses 2,000 MB/s.
+`} />
+
+## Common mistakes
+
+| Mistake | Why it happens | Fix |
+| :--- | :--- | :--- |
+| Putting application state or logs on `D:` (Temp Disk) | Developers mistake the fast local drive for persistent data storage | Store persistent state only on Data Disks (`E:`) or OS Disk (`C:`) |
+| Over-provisioning a `2 TB` Premium v1 disk solely for IOPS | Older v1 SKUs tie IOPS tightly to capacity size | Switch data volumes to Premium SSD v2 and size capacity and IOPS separately |
+| Trying to mount one regular Managed Disk RW from 20 VMs | Teams expect block drives to behave like shared network folders | Use [Azure Files](/docs/azure/azure-files) for multi-VM shared directories |
+| Attempting to use Ultra Disk or Premium v2 as an OS boot disk | Engineers pick the fastest SKU uniformly for `C:` and `E:` | Keep `C:` on Premium SSD v1 and attach Premium SSD v2 / Ultra for `E:` data |
+
+## When not to use it
+
+| Situation | Better choice | Why |
+| :--- | :--- | :--- |
+| Shared `S:` folders or multi-VM Linux mounts | [Azure Files](/docs/azure/azure-files) | SMB 3.1.1 and NFS 4.1 coordinate concurrent locks across clients |
+| Millions of product images, PDFs, or static web assets | [Azure Blob Storage](/docs/azure/blob-storage) | HTTPS object storage costs far less per GB and needs no VM attached |
+| Petabyte analytics datasets queried by Spark and Databricks | [Azure Data Lake Storage](/docs/azure/data-lake-storage) | HNS directories and ABFS streaming scale across parallel cluster nodes |
+
+## Remember
+
+| Idea | In one line |
+| :--- | :--- |
+| Disk roles | Keep boot on OS (`C:`), databases on Data (`E:`), and never trust Temp (`D:`) |
+| Three sync replicas | Storage fabric writes every block to 3 replicas before acknowledging |
+| Premium SSD v2 / Ultra | Decouple GB size, IOPS (up to 80k / 160k+), and MB/s—tune live without reboots |
+| Incremental snapshots | Back up only changed 4 MB blocks to Blob before risky updates |
+| Encryption & ZRS | Encrypt with platform or Key Vault CMK and spread replicas across zones with ZRS |
+| Single-VM block scope | Dedicated to one VM's bus; pick Azure Files when servers share files |
+
+Next: [Azure Data Lake Storage](/docs/azure/data-lake-storage) — flip Hierarchical Namespace on Blob Storage for atomic O(1) directories, POSIX ACLs, and zero-copy analytics.
+
+## Sources
+
+- Microsoft Learn (2025). *Introduction to Azure managed disks*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview](https://learn.microsoft.com/azure/virtual-machines/managed-disks-overview)
+- Microsoft Learn (2025). *Azure managed disk types (Premium SSD v2 & Ultra Disk)*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/disks-types](https://learn.microsoft.com/azure/virtual-machines/disks-types)
+- Microsoft Learn (2025). *Redundancy options for Azure managed disks*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/disks-redundancy](https://learn.microsoft.com/azure/virtual-machines/disks-redundancy)
+- Microsoft Learn (2025). *Create an incremental snapshot for managed disks*. Microsoft Corporation. [https://learn.microsoft.com/azure/virtual-machines/disks-incremental-snapshots](https://learn.microsoft.com/azure/virtual-machines/disks-incremental-snapshots)
