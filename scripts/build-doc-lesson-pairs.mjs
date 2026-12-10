@@ -2,7 +2,7 @@
 // Writes src/data/docLessonPairs.generated.json ({ route: [slug, ...] }) and docs/plans/learn-3d-coverage.md (the gap list).
 // Source of matches: src/data/lessonRelated.generated.json (TF-IDF title match, scripts/build-lesson-related.mjs)
 // plus the LLM track (llmCurriculum.ts), matched here the same way.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -72,6 +72,96 @@ const VISUAL_LAB = {
 for (const [r, sl] of Object.entries(VISUAL_LAB)) pairs[r] = [...sl, ...(pairs[r] || []).filter((x) => !sl.includes(x))];
 const MANUAL = { '/docs/deep-learning/attention-transformers': ['llm-self-attention', 'llm-multi-head-attention', 'llm-transformer-block'] };
 for (const [r, s] of Object.entries(MANUAL)) pairs[r] = [...s, ...(pairs[r] || []).filter((x) => !s.includes(x))];
+
+// Lessons that had no Learn page: hand-checked homes (embedding match >= 0.6, each one read and confirmed).
+const HOMES = {
+  'ais-human-and-adversarial-evaluation': '/docs/ai-evaluation/human-and-adversarial-evaluation', 'ais-model-and-data-attacks': '/docs/ai-security/model-and-data-attacks',
+  'ml-ridge-regression': '/docs/visual-lab/ridge-regression-studio', 'ais-scalable-oversight-and-frontier-safe': '/docs/ai-safety/scalable-oversight-and-frontier-safety',
+  'ais-owasp-llm-top-10-and-prompt-attacks': '/docs/ai-security/owasp-llm-top-10-and-prompt-attacks', 'ds-tries': '/docs/software-system-design/search-autocomplete',
+  'ais-llm-rag-agent-evaluation': '/docs/ai-evaluation/llm-rag-agent-evaluation', 'ml-lasso-regression': '/docs/visual-lab/lasso-regression-studio',
+  'ais-evaluation-fundamentals': '/docs/ai-evaluation/evaluation-fundamentals', 'ais-ai-red-teaming': '/docs/ai-security/ai-red-teaming',
+  'llm-durable-agents': '/docs/agents/agent-architectures', 'ds-binary-trees': '/docs/visual-lab/graph-tree-traversal', 'ds-bst': '/docs/visual-lab/graph-tree-traversal',
+  'mcp-architecture': '/docs/agents/mcp/protocol-deep-dive', 'mcp-primitives': '/docs/agents/mcp/protocol-deep-dive', 'llm-mcp-a2a': '/docs/agents/mcp/overview',
+  'mlops-overview': '/docs/mlops/mlops-architecture-and-roadmap', 'mlops-in-aiops': '/docs/mlops/mlops-architecture-and-roadmap',
+  'llm-embedding-from-scratch': '/docs/nlp/word-embeddings', 'ais-alignment-and-rlhf': '/docs/ai-safety/alignment-and-rlhf',
+  'he-autonomous-loops-and-supervisors': '/docs/harness-engineering/harness-architecture', 'ds-queues': '/docs/mlops/message-queues-and-async-processing',
+  'ar-tcp-handshake': '/docs/cs-fundamentals/networking-and-distributed-systems', 'ar-tcp-reliability': '/docs/cs-fundamentals/networking-and-distributed-systems',
+  'ar-tcp-ports-udp': '/docs/cs-fundamentals/networking-and-distributed-systems', 'ar-tcp-congestion': '/docs/cs-fundamentals/networking-and-distributed-systems',
+  'ar-https-tls': '/docs/cs-fundamentals/apis-http-and-protocols', 'ar-http-versions': '/docs/cs-fundamentals/apis-http-and-protocols',
+  'az-defender-sentinel': '/docs/cli-reference/cloud-cli-aws-azure-gcp', 'az-vm': '/docs/cli-reference/cloud-cli-aws-azure-gcp',
+  'llm-dspy': '/docs/llms-genai/prompt-engineering', 'llm-synthetic-data': '/docs/llms-genai/training-pipeline', 'llm-grpo-reasoning': '/docs/ai-safety/alignment-and-rlhf',
+  'llm-tokenizer-comparison': '/docs/llms-genai/llm-internals-hub', 'llm-contrastive-training': '/docs/nlp/word-embeddings',
+};
+for (const [slug, r] of Object.entries(HOMES)) if (meta[r]) (pairs[r] ||= []).includes(slug) || pairs[r].push(slug);
+
+// Reference, interview-prep, atlas and hub pages: hand-picked lessons that teach what the page covers.
+const PAGE_LESSONS = {
+  '/docs/cli-reference/linux-and-shell-commands': ['lc-linux-git-and-tooling'],
+  '/docs/cli-reference/git-command-reference': ['dv-git-branching', 'dv-pull-requests', 'dv-repo-security'],
+  '/docs/cli-reference/docker-and-compose': ['dv-docker'],
+  '/docs/cli-reference/kubectl-command-reference': ['dv-kubernetes', 'dv-k8s-traffic'],
+  '/docs/cli-reference/terraform-command-reference': ['dv-terraform', 'dv-iac-state'],
+  '/docs/cli-reference/python-and-js-package-managers': ['dv-artifacts', 'dv-supply-chain'],
+  '/docs/interview-prep/dsa-coding': ['ds-big-o', 'ds-two-pointers', 'ds-hash-tables', 'ds-binary-search', 'ds-graph-basics', 'ds-dp-foundations', 'ds-arrays', 'ds-prefix-sums', 'ds-strings', 'ds-pattern-matching', 'ds-linked-lists', 'ds-fast-slow', 'ds-stacks', 'ds-hash-patterns', 'ds-balanced-trees', 'ds-heaps', 'ds-range-trees', 'ds-topo-sort', 'ds-shortest-paths', 'ds-union-find-mst', 'ds-graph-advanced', 'ds-sorting-comparison', 'ds-sorting-linear', 'ds-divide-conquer', 'ds-backtracking', 'ds-greedy', 'ds-dp-classics', 'ds-dp-patterns', 'ds-recursion', 'ds-number-toolkit', 'ds-bits'],
+  '/docs/interview-prep/ml-coding': ['llm-self-attention', 'lc-logistic-regression'],
+  '/docs/interview-prep/knowledge-qa-strategy': ['llm-system-design'],
+  '/docs/interview-prep/qa-quick-reference': ['llm-system-design'],
+  '/docs/interview-prep/behavioral': ['sd-requirements'],
+  '/docs/interview-prep/rag-interview-questions': ['llm-rag-pipeline', 'llm-retrieval-reranking', 'llm-rag-evaluation'],
+  '/docs/interview-prep/classical-ml-questions': ['lc-supervised-learning', 'lc-logistic-regression'],
+  '/docs/interview-prep/deep-learning-training-questions': ['lc-optimizers', 'lc-activation-functions'],
+  '/docs/interview-prep/llm-serving-and-fine-tuning-questions': ['llm-serving', 'llm-lora'],
+  '/docs/interview-prep/llm-outputs-eval-and-safety-questions': ['llm-evals', 'llm-guardrails'],
+  '/docs/interview-prep/production-ai-systems-questions': ['llm-cost-latency', 'llm-observability'],
+  '/docs/interview-prep/agent-reliability-and-eval-questions': ['llm-agent-evaluation', 'llm-agent-loop'],
+  '/docs/interview-prep/technology-comparisons': ['sd-sql-nosql', 'llm-bi-cross-colbert'],
+  '/docs/interview-prep/system-design-practice': ['sd-requirements', 'sd-case-shortener', 'sd-case-chat'],
+  '/docs/interview-prep/software-system-design-questions': ['sd-scaling', 'sd-caching', 'sd-sharding'],
+  '/docs/interview-prep/overview': ['llm-system-design', 'sd-requirements'],
+  '/docs/interview-prep/roadmap': ['llm-system-design', 'sd-requirements'],
+  '/docs/atlas/agent-protocols': ['llm-mcp-a2a', 'mcp-architecture'],
+  '/docs/atlas/agent-architecture': ['llm-agent-loop', 'llm-multi-agent'],
+  '/docs/atlas/inference': ['llm-inference-prefill-decode', 'llm-serving'],
+  '/docs/atlas/ml-models': ['lc-supervised-learning', 'llm-what-is-a-language-model'],
+  '/docs/atlas/training': ['llm-pretraining', 'llm-sft'],
+  '/docs/agents/a2a/overview': ['llm-mcp-a2a'],
+  '/docs/databases/nosql/overview': ['sd-sql-nosql'],
+  '/docs/databases/vector/overview': ['llm-vector-index'],
+  '/docs/databases/graph/overview': ['lc-graph-ml-fundamentals', 'ds-graph-basics'],
+  '/docs/cs-fundamentals/apis-http-and-protocols': ['ar-http-requests', 'ar-http-status-headers', 'ar-rest-constraints', 'ar-rest-design', 'ar-rest-security'],
+  '/docs/software-system-design/sagas-and-outbox': ['ar-pat-saga', 'ar-pat-outbox'],
+  '/docs/software-system-design/circuit-breakers': ['ar-pat-circuit-bulkhead', 'ar-pat-retry-sidecar'],
+};
+for (const r of ['/docs/projects/overview', '/docs/projects/roadmap', '/docs/projects/the-project-ladder', '/docs/projects/problem-statement-atlas', '/docs/roadmaps/overview', '/docs/roadmaps/suggested-paths', '/docs/roadmaps/ai-engineering-track', '/docs/resources/guides', '/docs/resources/open-source-ai-resources'])
+  PAGE_LESSONS[r] = ['llm-what-is-a-language-model', 'llm-rag-pipeline', 'llm-agent-loop', 'llm-system-design'];
+for (const [r, sl] of Object.entries(PAGE_LESSONS)) if (meta[r]) pairs[r] = [...sl, ...(pairs[r] || []).filter((x) => !sl.includes(x))];
+
+// Earlier per-section lessons (ml-*, dl-*, he-*) are named after their Learn page; list them there as extra lessons.
+const PREFIX = { 'ml-': 'machine-learning', 'dl-': 'deep-learning', 'he-': 'harness-engineering' };
+const manifestSlugs = JSON.parse(readFileSync(join(ROOT, 'src/data/lessonsManifest.generated.json'), 'utf8')).map((m) => m.slug);
+for (const slug of manifestSlugs) for (const [pre, sec] of Object.entries(PREFIX)) {
+  if (!slug.startsWith(pre)) continue;
+  const stem = slug.slice(pre.length);
+  const r = Object.keys(meta).find((h) => h.startsWith(`/docs/${sec}/`) && (h.endsWith('/' + stem) || h.split('/').pop().startsWith(stem)));
+  if (r && !Object.values(pairs).some((l) => l.includes(slug))) (pairs[r] ||= []).push(slug);
+}
+const EXTRA = { 'dv-cloud-network': '/docs/cs-fundamentals/networking-and-distributed-systems', 'sd-time-ids': '/docs/software-system-design/idempotency',
+  'dv-ansible': '/docs/cli-reference/linux-and-shell-commands', 'dv-platform-idp': '/docs/mlops/mlops-architecture-and-roadmap', 'dv-ai-devops': '/docs/mlops/mlops-architecture-and-roadmap' };
+for (const [slug, r] of Object.entries(EXTRA)) if (meta[r]) (pairs[r] ||= []).includes(slug) || pairs[r].push(slug);
+
+// Section overview and roadmap pages: show the section's first 3D lessons, in sidebar order.
+const bySection = {};
+for (const [href, p] of Object.entries(meta)) if (!p.placeholder && !/\/(overview|roadmap)$/.test(href)) (bySection[p.section] ||= []).push([p.sidebarPosition ?? 999, href]);
+const companions = {};
+for (const f of readdirSync(join(ROOT, 'src/data/learnCompanions'))) if (f.endsWith('.json')) for (const c of JSON.parse(readFileSync(join(ROOT, 'src/data/learnCompanions', f), 'utf8'))) companions[c.route] ||= c.slug;
+for (const [href, p] of Object.entries(meta)) {
+  if (p.placeholder || !/\/(overview|roadmap)$/.test(href) || pairs[href]?.length) continue;
+  const sec = href.replace(/^\/docs\//, '').replace(/\/(overview|roadmap)$/, '');
+  const inSec = Object.keys(meta).filter((h) => h.startsWith(`/docs/${sec}/`) && !/\/(overview|roadmap)$/.test(h)).sort((a, b) => (meta[a].sidebarPosition ?? 999) - (meta[b].sidebarPosition ?? 999));
+  const picks = [];
+  for (const h of inSec) for (const sl of [companions[h], ...(pairs[h] || [])]) if (sl && !picks.includes(sl) && picks.length < 4) picks.push(sl);
+  if (picks.length) pairs[href] = picks;
+}
 
 writeFileSync(join(ROOT, 'src/data/docLessonPairs.generated.json'), JSON.stringify(pairs, null, 1) + '\n');
 

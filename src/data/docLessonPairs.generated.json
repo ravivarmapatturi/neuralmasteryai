@@ -29,7 +29,9 @@
   "multi-agent"
  ],
  "/docs/agents/mcp/protocol-deep-dive": [
-  "mcp-lifecycle"
+  "mcp-lifecycle",
+  "mcp-architecture",
+  "mcp-primitives"
  ],
  "/docs/context-engineering/external-memory-and-persistence": [
   "llm-agent-memory",
@@ -46,18 +48,26 @@
  "/docs/ai-security/owasp-llm-top-10-and-prompt-attacks": [
   "llm-guardrails",
   "llm-security",
-  "guardrails-hitl"
+  "guardrails-hitl",
+  "ais-owasp-llm-top-10-and-prompt-attacks"
  ],
  "/docs/machine-learning/anomaly-detection": [
-  "aiops-anomaly"
+  "aiops-anomaly",
+  "ml-anomaly-detection"
  ],
  "/docs/machine-learning/time-series-forecasting": [
-  "aiops-prediction"
+  "aiops-prediction",
+  "ml-time-series-forecasting"
  ],
  "/docs/cs-fundamentals/apis-http-and-protocols": [
   "ar-http-requests",
   "ar-http-status-headers",
-  "sd-api-design"
+  "ar-rest-constraints",
+  "ar-rest-design",
+  "ar-rest-security",
+  "sd-api-design",
+  "ar-https-tls",
+  "ar-http-versions"
  ],
  "/docs/software-system-design/communication": [
   "ar-micro-communication"
@@ -77,14 +87,15 @@
  ],
  "/docs/software-system-design/circuit-breakers": [
   "ar-pat-circuit-bulkhead",
+  "ar-pat-retry-sidecar",
   "sd-fault-tolerance"
  ],
  "/docs/software-system-design/publish-subscribe": [
   "ar-pat-eda-microkernel"
  ],
  "/docs/software-system-design/sagas-and-outbox": [
-  "ar-pat-outbox",
   "ar-pat-saga",
+  "ar-pat-outbox",
   "sd-transactions"
  ],
  "/docs/software-system-design/retries-and-backoff": [
@@ -146,13 +157,16 @@
   "az-redis"
  ],
  "/docs/mlops/message-queues-and-async-processing": [
-  "azure-messaging"
+  "azure-messaging",
+  "ds-queues"
  ],
  "/docs/mathematics-for-ai/algorithms-data-structures": [
   "ds-big-o"
  ],
  "/docs/visual-lab/graph-tree-traversal": [
-  "ds-graph-basics"
+  "ds-graph-basics",
+  "ds-binary-trees",
+  "ds-bst"
  ],
  "/docs/visual-lab/two-pointers-sliding-window": [
   "ds-two-pointers"
@@ -180,7 +194,8 @@
   "sd-availability"
  ],
  "/docs/agents/agent-architectures": [
-  "enterprise-agent"
+  "enterprise-agent",
+  "llm-durable-agents"
  ],
  "/docs/mlops/monitoring-and-drift": [
   "mlops-drift"
@@ -266,7 +281,8 @@
   "llm-multi-head-attention",
   "llm-transformer-block",
   "sp-attention-paper",
-  "sp-transformer"
+  "sp-transformer",
+  "dl-attention-transformers"
  ],
  "/docs/inference-engineering/continuous-batching-and-speculative-decoding": [
   "sp-batched-serving"
@@ -277,20 +293,24 @@
   "llm-lora",
   "sp-dpo",
   "sp-lora-fine-tune",
-  "sp-lora"
+  "sp-lora",
+  "llm-synthetic-data"
  ],
  "/docs/mlops/ml-and-llm-testing": [
   "llm-evals-in-ci",
   "sp-eval-harness"
  ],
  "/docs/deep-learning/neural-network-fundamentals": [
-  "sp-micrograd"
+  "sp-micrograd",
+  "dl-neural-network-fundamentals"
  ],
  "/docs/deep-learning/training-deep-networks": [
-  "sp-resnet"
+  "sp-resnet",
+  "dl-training-deep-networks"
  ],
  "/docs/deep-learning/vision-architectures": [
-  "sp-vit"
+  "sp-vit",
+  "dl-vision-architectures"
  ],
  "/docs/speech-audio/speech-audio-tasks": [
   "sp-voice-assistant"
@@ -298,13 +318,17 @@
  "/docs/nlp/word-embeddings": [
   "llm-token-embeddings",
   "llm-embedding-space",
-  "sp-word2vec"
+  "sp-word2vec",
+  "llm-embedding-from-scratch",
+  "llm-contrastive-training"
  ],
  "/docs/llms-genai/llm-internals-hub": [
-  "llm-tokenization"
+  "llm-tokenization",
+  "llm-tokenizer-comparison"
  ],
  "/docs/deep-learning/sequence-models": [
-  "llm-encoder-decoder"
+  "llm-encoder-decoder",
+  "dl-sequence-models"
  ],
  "/docs/llms-genai/calling-the-llm-api": [
   "llm-decoding"
@@ -323,7 +347,8 @@
   "llm-text-classification"
  ],
  "/docs/deep-learning/bert": [
-  "llm-finetune-bert"
+  "llm-finetune-bert",
+  "dl-bert"
  ],
  "/docs/inference-engineering/quantization-and-compression": [
   "llm-qlora",
@@ -331,13 +356,16 @@
  ],
  "/docs/ai-safety/alignment-and-rlhf": [
   "llm-rlhf",
-  "llm-dpo"
+  "llm-dpo",
+  "ais-alignment-and-rlhf",
+  "llm-grpo-reasoning"
  ],
  "/docs/llms-genai/prompt-engineering": [
   "llm-prompt-engineering",
   "llm-few-shot",
   "llm-chain-prompting",
-  "llm-reasoning"
+  "llm-reasoning",
+  "llm-dspy"
  ],
  "/docs/llms-genai/rag-types": [
   "llm-advanced-rag",
@@ -356,16 +384,20 @@
   "llm-clip"
  ],
  "/docs/ai-evaluation/llm-rag-agent-evaluation": [
-  "llm-agent-evaluation"
+  "llm-agent-evaluation",
+  "ais-llm-rag-agent-evaluation"
  ],
  "/docs/agents/computer-use": [
   "llm-computer-use"
  ],
  "/docs/harness-engineering/harness-architecture": [
-  "llm-harness-engineering"
+  "llm-harness-engineering",
+  "he-autonomous-loops-and-supervisors",
+  "he-harness-architecture"
  ],
  "/docs/ai-evaluation/evaluation-fundamentals": [
-  "llm-evals"
+  "llm-evals",
+  "ais-evaluation-fundamentals"
  ],
  "/docs/mlops/llm-inference-engines": [
   "llm-serving"
@@ -386,10 +418,12 @@
   "lc-linear-regression"
  ],
  "/docs/visual-lab/ridge-regression-studio": [
-  "lc-ridge-regression"
+  "lc-ridge-regression",
+  "ml-ridge-regression"
  ],
  "/docs/visual-lab/lasso-regression-studio": [
-  "lc-lasso-regression"
+  "lc-lasso-regression",
+  "ml-lasso-regression"
  ],
  "/docs/visual-lab/logistic-regression-studio": [
   "lc-logistic-regression"
@@ -420,5 +454,666 @@
  "/docs/visual-lab/agent-execution-graph": [
   "llm-agent-loop",
   "llm-agent-evaluation"
+ ],
+ "/docs/ai-evaluation/human-and-adversarial-evaluation": [
+  "ais-human-and-adversarial-evaluation"
+ ],
+ "/docs/ai-security/model-and-data-attacks": [
+  "ais-model-and-data-attacks"
+ ],
+ "/docs/ai-safety/scalable-oversight-and-frontier-safety": [
+  "ais-scalable-oversight-and-frontier-safe"
+ ],
+ "/docs/software-system-design/search-autocomplete": [
+  "ds-tries"
+ ],
+ "/docs/ai-security/ai-red-teaming": [
+  "ais-ai-red-teaming"
+ ],
+ "/docs/agents/mcp/overview": [
+  "llm-mcp-a2a"
+ ],
+ "/docs/mlops/mlops-architecture-and-roadmap": [
+  "mlops-overview",
+  "mlops-in-aiops",
+  "dv-platform-idp",
+  "dv-ai-devops"
+ ],
+ "/docs/cs-fundamentals/networking-and-distributed-systems": [
+  "ar-tcp-handshake",
+  "ar-tcp-reliability",
+  "ar-tcp-ports-udp",
+  "ar-tcp-congestion",
+  "dv-cloud-network"
+ ],
+ "/docs/cli-reference/cloud-cli-aws-azure-gcp": [
+  "az-defender-sentinel",
+  "az-vm"
+ ],
+ "/docs/cli-reference/linux-and-shell-commands": [
+  "lc-linux-git-and-tooling",
+  "dv-ansible"
+ ],
+ "/docs/cli-reference/git-command-reference": [
+  "dv-git-branching",
+  "dv-pull-requests",
+  "dv-repo-security"
+ ],
+ "/docs/cli-reference/docker-and-compose": [
+  "dv-docker"
+ ],
+ "/docs/cli-reference/kubectl-command-reference": [
+  "dv-kubernetes",
+  "dv-k8s-traffic"
+ ],
+ "/docs/cli-reference/terraform-command-reference": [
+  "dv-terraform",
+  "dv-iac-state"
+ ],
+ "/docs/cli-reference/python-and-js-package-managers": [
+  "dv-artifacts",
+  "dv-supply-chain"
+ ],
+ "/docs/interview-prep/dsa-coding": [
+  "ds-big-o",
+  "ds-two-pointers",
+  "ds-hash-tables",
+  "ds-binary-search",
+  "ds-graph-basics",
+  "ds-dp-foundations",
+  "ds-arrays",
+  "ds-prefix-sums",
+  "ds-strings",
+  "ds-pattern-matching",
+  "ds-linked-lists",
+  "ds-fast-slow",
+  "ds-stacks",
+  "ds-hash-patterns",
+  "ds-balanced-trees",
+  "ds-heaps",
+  "ds-range-trees",
+  "ds-topo-sort",
+  "ds-shortest-paths",
+  "ds-union-find-mst",
+  "ds-graph-advanced",
+  "ds-sorting-comparison",
+  "ds-sorting-linear",
+  "ds-divide-conquer",
+  "ds-backtracking",
+  "ds-greedy",
+  "ds-dp-classics",
+  "ds-dp-patterns",
+  "ds-recursion",
+  "ds-number-toolkit",
+  "ds-bits"
+ ],
+ "/docs/interview-prep/ml-coding": [
+  "llm-self-attention",
+  "lc-logistic-regression"
+ ],
+ "/docs/interview-prep/knowledge-qa-strategy": [
+  "llm-system-design"
+ ],
+ "/docs/interview-prep/qa-quick-reference": [
+  "llm-system-design"
+ ],
+ "/docs/interview-prep/behavioral": [
+  "sd-requirements"
+ ],
+ "/docs/interview-prep/rag-interview-questions": [
+  "llm-rag-pipeline",
+  "llm-retrieval-reranking",
+  "llm-rag-evaluation"
+ ],
+ "/docs/interview-prep/classical-ml-questions": [
+  "lc-supervised-learning",
+  "lc-logistic-regression"
+ ],
+ "/docs/interview-prep/deep-learning-training-questions": [
+  "lc-optimizers",
+  "lc-activation-functions"
+ ],
+ "/docs/interview-prep/llm-serving-and-fine-tuning-questions": [
+  "llm-serving",
+  "llm-lora"
+ ],
+ "/docs/interview-prep/llm-outputs-eval-and-safety-questions": [
+  "llm-evals",
+  "llm-guardrails"
+ ],
+ "/docs/interview-prep/production-ai-systems-questions": [
+  "llm-cost-latency",
+  "llm-observability"
+ ],
+ "/docs/interview-prep/agent-reliability-and-eval-questions": [
+  "llm-agent-evaluation",
+  "llm-agent-loop"
+ ],
+ "/docs/interview-prep/technology-comparisons": [
+  "sd-sql-nosql",
+  "llm-bi-cross-colbert"
+ ],
+ "/docs/interview-prep/system-design-practice": [
+  "sd-requirements",
+  "sd-case-shortener",
+  "sd-case-chat"
+ ],
+ "/docs/interview-prep/software-system-design-questions": [
+  "sd-scaling",
+  "sd-caching",
+  "sd-sharding"
+ ],
+ "/docs/interview-prep/overview": [
+  "llm-system-design",
+  "sd-requirements"
+ ],
+ "/docs/interview-prep/roadmap": [
+  "llm-system-design",
+  "sd-requirements"
+ ],
+ "/docs/atlas/agent-protocols": [
+  "llm-mcp-a2a",
+  "mcp-architecture"
+ ],
+ "/docs/atlas/agent-architecture": [
+  "llm-agent-loop",
+  "llm-multi-agent"
+ ],
+ "/docs/atlas/inference": [
+  "llm-inference-prefill-decode",
+  "llm-serving"
+ ],
+ "/docs/atlas/ml-models": [
+  "lc-supervised-learning",
+  "llm-what-is-a-language-model"
+ ],
+ "/docs/atlas/training": [
+  "llm-pretraining",
+  "llm-sft"
+ ],
+ "/docs/agents/a2a/overview": [
+  "llm-mcp-a2a"
+ ],
+ "/docs/databases/nosql/overview": [
+  "sd-sql-nosql"
+ ],
+ "/docs/databases/vector/overview": [
+  "llm-vector-index"
+ ],
+ "/docs/databases/graph/overview": [
+  "lc-graph-ml-fundamentals",
+  "ds-graph-basics"
+ ],
+ "/docs/projects/overview": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/projects/roadmap": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/projects/the-project-ladder": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/projects/problem-statement-atlas": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/roadmaps/overview": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/roadmaps/suggested-paths": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/roadmaps/ai-engineering-track": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/resources/guides": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/resources/open-source-ai-resources": [
+  "llm-what-is-a-language-model",
+  "llm-rag-pipeline",
+  "llm-agent-loop",
+  "llm-system-design"
+ ],
+ "/docs/harness-engineering/context-and-instruction-design": [
+  "he-context-and-instruction-design"
+ ],
+ "/docs/harness-engineering/verification-loops": [
+  "he-verification-loops"
+ ],
+ "/docs/harness-engineering/state-continuity-and-memory": [
+  "he-state-continuity-and-memory"
+ ],
+ "/docs/machine-learning/ml-workflow-fundamentals": [
+  "ml-ml-workflow-fundamentals"
+ ],
+ "/docs/machine-learning/supervised-learning": [
+  "ml-supervised-learning"
+ ],
+ "/docs/machine-learning/model-evaluation-metrics": [
+  "ml-model-evaluation-metrics"
+ ],
+ "/docs/machine-learning/linear-regression": [
+  "ml-linear-regression"
+ ],
+ "/docs/machine-learning/logistic-regression": [
+  "ml-logistic-regression"
+ ],
+ "/docs/machine-learning/decision-tree": [
+  "ml-decision-tree"
+ ],
+ "/docs/machine-learning/random-forest": [
+  "ml-random-forest"
+ ],
+ "/docs/machine-learning/boosting": [
+  "ml-boosting"
+ ],
+ "/docs/machine-learning/kmeans-hierarchical-clustering": [
+  "ml-kmeans-hierarchical-clustering"
+ ],
+ "/docs/machine-learning/pca-svd": [
+  "ml-pca-svd"
+ ],
+ "/docs/machine-learning/support-vector-machines": [
+  "ml-support-vector-machines"
+ ],
+ "/docs/machine-learning/k-nearest-neighbors": [
+  "ml-k-nearest-neighbors"
+ ],
+ "/docs/machine-learning/naive-bayes-lda-qda": [
+  "ml-naive-bayes-lda-qda"
+ ],
+ "/docs/machine-learning/xgboost-lightgbm-catboost": [
+  "ml-xgboost-lightgbm-catboost"
+ ],
+ "/docs/machine-learning/dbscan-hdbscan": [
+  "ml-dbscan-hdbscan"
+ ],
+ "/docs/machine-learning/gmm-spectral-clustering": [
+  "ml-gmm-spectral-clustering"
+ ],
+ "/docs/machine-learning/recommender-systems": [
+  "ml-recommender-systems"
+ ],
+ "/docs/machine-learning/hyperparameter-optimization": [
+  "ml-hyperparameter-optimization"
+ ],
+ "/docs/deep-learning/activation-functions": [
+  "dl-activation-functions"
+ ],
+ "/docs/deep-learning/loss-functions": [
+  "dl-loss-functions"
+ ],
+ "/docs/deep-learning/optimizers": [
+  "dl-optimizers"
+ ],
+ "/docs/deep-learning/initialization-regularization-scheduling": [
+  "dl-initialization-regularization-schedul"
+ ],
+ "/docs/deep-learning/cnns": [
+  "dl-cnns"
+ ],
+ "/docs/deep-learning/autoencoders": [
+  "dl-autoencoders"
+ ],
+ "/docs/deep-learning/generative-models": [
+  "dl-generative-models"
+ ],
+ "/docs/deep-learning/nn-layers-reference": [
+  "dl-nn-layers-reference"
+ ],
+ "/docs/deep-learning/linear-attention-and-state-space-models": [
+  "dl-linear-attention-and-state-space-mode"
+ ],
+ "/docs/deep-learning/recurrent-looped-transformers": [
+  "dl-recurrent-looped-transformers"
+ ],
+ "/docs/deep-learning/advanced-architectures": [
+  "dl-advanced-architectures"
+ ],
+ "/docs/deep-learning/continual-learning": [
+  "dl-continual-learning"
+ ],
+ "/docs/software-system-design/idempotency": [
+  "sd-time-ids"
+ ],
+ "/docs/agent-observability/overview": [
+  "llm-observability",
+  "lc-token-and-cost-attribution",
+  "lc-failure-taxonomy-and-anomaly-detection"
+ ],
+ "/docs/agents/overview": [
+  "mcp-lifecycle",
+  "mcp-architecture",
+  "mcp-primitives",
+  "llm-agent-loop"
+ ],
+ "/docs/agents/roadmap": [
+  "mcp-lifecycle",
+  "mcp-architecture",
+  "mcp-primitives",
+  "llm-agent-loop"
+ ],
+ "/docs/ai-evaluation/overview": [
+  "llm-evals",
+  "ais-evaluation-fundamentals",
+  "llm-agent-evaluation",
+  "ais-llm-rag-agent-evaluation"
+ ],
+ "/docs/ai-evaluation/roadmap": [
+  "llm-evals",
+  "ais-evaluation-fundamentals",
+  "llm-agent-evaluation",
+  "ais-llm-rag-agent-evaluation"
+ ],
+ "/docs/ai-for-science/overview": [
+  "lc-ai-for-science-fundamentals"
+ ],
+ "/docs/ai-for-science/roadmap": [
+  "lc-ai-for-science-fundamentals"
+ ],
+ "/docs/ai-safety/overview": [
+  "llm-rlhf",
+  "llm-dpo",
+  "ais-alignment-and-rlhf",
+  "llm-grpo-reasoning"
+ ],
+ "/docs/ai-safety/roadmap": [
+  "llm-rlhf",
+  "llm-dpo",
+  "ais-alignment-and-rlhf",
+  "llm-grpo-reasoning"
+ ],
+ "/docs/ai-security/overview": [
+  "llm-guardrails",
+  "llm-security",
+  "guardrails-hitl",
+  "ais-owasp-llm-top-10-and-prompt-attacks"
+ ],
+ "/docs/ai-security/roadmap": [
+  "llm-guardrails",
+  "llm-security",
+  "guardrails-hitl",
+  "ais-owasp-llm-top-10-and-prompt-attacks"
+ ],
+ "/docs/build-from-scratch/overview": [
+  "lc-the-build-list"
+ ],
+ "/docs/build-from-scratch/roadmap": [
+  "lc-the-build-list"
+ ],
+ "/docs/cli-reference/overview": [
+  "lc-linux-git-and-tooling",
+  "dv-ansible",
+  "dv-git-branching",
+  "dv-pull-requests"
+ ],
+ "/docs/cli-reference/roadmap": [
+  "lc-linux-git-and-tooling",
+  "dv-ansible",
+  "dv-git-branching",
+  "dv-pull-requests"
+ ],
+ "/docs/computer-vision/overview": [
+  "lc-vision-fundamentals",
+  "lc-vision-tasks-and-models",
+  "llm-vision-transformer"
+ ],
+ "/docs/computer-vision/roadmap": [
+  "lc-vision-fundamentals",
+  "lc-vision-tasks-and-models",
+  "llm-vision-transformer"
+ ],
+ "/docs/context-engineering/overview": [
+  "llm-context-engineering",
+  "the-context-window",
+  "lc-dynamic-tool-discovery",
+  "llm-agent-memory"
+ ],
+ "/docs/cs-fundamentals/overview": [
+  "lc-operating-systems-and-concurrency",
+  "lc-networking-and-distributed-systems",
+  "ar-tcp-handshake",
+  "ar-tcp-reliability"
+ ],
+ "/docs/cs-fundamentals/roadmap": [
+  "lc-operating-systems-and-concurrency",
+  "lc-networking-and-distributed-systems",
+  "ar-tcp-handshake",
+  "ar-tcp-reliability"
+ ],
+ "/docs/databases/overview": [
+  "az-postgres-mysql"
+ ],
+ "/docs/databases/relational/overview": [
+  "az-postgres-mysql"
+ ],
+ "/docs/databases/roadmap": [
+  "az-postgres-mysql"
+ ],
+ "/docs/deep-learning/overview": [
+  "sp-micrograd",
+  "dl-neural-network-fundamentals",
+  "lc-activation-functions",
+  "dl-activation-functions"
+ ],
+ "/docs/deep-learning/roadmap": [
+  "sp-micrograd",
+  "dl-neural-network-fundamentals",
+  "lc-activation-functions",
+  "dl-activation-functions"
+ ],
+ "/docs/domain-applications/overview": [
+  "lc-healthcare-ai",
+  "lc-other-domain-applications"
+ ],
+ "/docs/domain-applications/roadmap": [
+  "lc-healthcare-ai",
+  "lc-other-domain-applications"
+ ],
+ "/docs/frameworks/overview": [
+  "lc-core-ml-dl-frameworks",
+  "lc-llm-agent-frameworks",
+  "lc-serving-mlops"
+ ],
+ "/docs/frameworks/roadmap": [
+  "lc-core-ml-dl-frameworks",
+  "lc-llm-agent-frameworks",
+  "lc-serving-mlops"
+ ],
+ "/docs/graph-ml/overview": [
+  "lc-graph-ml-fundamentals"
+ ],
+ "/docs/graph-ml/roadmap": [
+  "lc-graph-ml-fundamentals"
+ ],
+ "/docs/harness-engineering/overview": [
+  "llm-harness-engineering",
+  "he-autonomous-loops-and-supervisors",
+  "he-harness-architecture",
+  "lc-context-and-instruction-design"
+ ],
+ "/docs/harness-engineering/roadmap": [
+  "llm-harness-engineering",
+  "he-autonomous-loops-and-supervisors",
+  "he-harness-architecture",
+  "lc-context-and-instruction-design"
+ ],
+ "/docs/inference-engineering/overview": [
+  "llm-inference-prefill-decode",
+  "sp-batched-serving",
+  "llm-qlora",
+  "llm-distillation"
+ ],
+ "/docs/inference-engineering/roadmap": [
+  "llm-inference-prefill-decode",
+  "sp-batched-serving",
+  "llm-qlora",
+  "llm-distillation"
+ ],
+ "/docs/interpretability/overview": [
+  "lc-classical-interpretability",
+  "lc-deep-learning-and-llm-interpretability"
+ ],
+ "/docs/interpretability/roadmap": [
+  "lc-classical-interpretability",
+  "lc-deep-learning-and-llm-interpretability"
+ ],
+ "/docs/llms-genai/overview": [
+  "llm-tokenization",
+  "llm-tokenizer-comparison",
+  "llm-what-is-a-language-model",
+  "llm-rope"
+ ],
+ "/docs/llms-genai/roadmap": [
+  "llm-tokenization",
+  "llm-tokenizer-comparison",
+  "llm-what-is-a-language-model",
+  "llm-rope"
+ ],
+ "/docs/machine-learning/overview": [
+  "lc-ml-workflow-fundamentals",
+  "ml-ml-workflow-fundamentals",
+  "lc-supervised-learning",
+  "ml-supervised-learning"
+ ],
+ "/docs/machine-learning/roadmap": [
+  "lc-ml-workflow-fundamentals",
+  "ml-ml-workflow-fundamentals",
+  "lc-supervised-learning",
+  "ml-supervised-learning"
+ ],
+ "/docs/mathematics-for-ai/overview": [
+  "lc-linear-algebra",
+  "lc-calculus-optimization",
+  "lc-probability-statistics",
+  "ds-big-o"
+ ],
+ "/docs/mathematics-for-ai/roadmap": [
+  "lc-linear-algebra",
+  "lc-calculus-optimization",
+  "lc-probability-statistics",
+  "ds-big-o"
+ ],
+ "/docs/ml-system-design/overview": [
+  "lc-the-9-step-framework",
+  "lc-llm-capacity-estimation",
+  "llm-system-design",
+  "lc-model-catalog-and-benchmarking"
+ ],
+ "/docs/ml-system-design/roadmap": [
+  "lc-the-9-step-framework",
+  "lc-llm-capacity-estimation",
+  "llm-system-design",
+  "lc-model-catalog-and-benchmarking"
+ ],
+ "/docs/mlops/overview": [
+  "lc-engineering-foundations",
+  "az-databricks-fabric",
+  "mlops-versioning",
+  "sd-batch-stream"
+ ],
+ "/docs/mlops/roadmap": [
+  "lc-engineering-foundations",
+  "az-databricks-fabric",
+  "mlops-versioning",
+  "sd-batch-stream"
+ ],
+ "/docs/nlp/overview": [
+  "lc-classical-nlp",
+  "llm-token-embeddings",
+  "llm-embedding-space",
+  "sp-word2vec"
+ ],
+ "/docs/nlp/roadmap": [
+  "lc-classical-nlp",
+  "llm-token-embeddings",
+  "llm-embedding-space",
+  "sp-word2vec"
+ ],
+ "/docs/python-engineering/overview": [
+  "lc-language-fundamentals-and-oop",
+  "lc-concurrency-memory-and-performance",
+  "lc-packaging-testing-and-tooling"
+ ],
+ "/docs/python-engineering/roadmap": [
+  "lc-language-fundamentals-and-oop",
+  "lc-concurrency-memory-and-performance",
+  "lc-packaging-testing-and-tooling"
+ ],
+ "/docs/reinforcement-learning/overview": [
+  "lc-rl-fundamentals",
+  "lc-advanced-rl",
+  "lc-rl-environments-and-reward-engineering",
+  "lc-bandits"
+ ],
+ "/docs/reinforcement-learning/roadmap": [
+  "lc-rl-fundamentals",
+  "lc-advanced-rl",
+  "lc-rl-environments-and-reward-engineering",
+  "lc-bandits"
+ ],
+ "/docs/research-engineering/overview": [
+  "lc-how-to-read-ai-papers",
+  "lc-paper-timeline"
+ ],
+ "/docs/research-engineering/roadmap": [
+  "lc-how-to-read-ai-papers",
+  "lc-paper-timeline"
+ ],
+ "/docs/search-ranking-recommendations/overview": [
+  "sd-search",
+  "lc-tf-idf",
+  "lc-bm25",
+  "llm-semantic-search"
+ ],
+ "/docs/software-system-design/roadmap": [
+  "lc-foundations",
+  "lc-design-approach",
+  "sd-requirements",
+  "lc-capacity-estimation"
+ ],
+ "/docs/speech-audio/overview": [
+  "llm-audio-transformer",
+  "sp-voice-assistant"
+ ],
+ "/docs/speech-audio/roadmap": [
+  "llm-audio-transformer",
+  "sp-voice-assistant"
+ ],
+ "/docs/visual-lab/overview": [
+  "lc-optimizers",
+  "lc-activation-functions",
+  "llm-self-attention",
+  "llm-rag-pipeline"
+ ],
+ "/docs/visual-lab/roadmap": [
+  "lc-optimizers",
+  "lc-activation-functions",
+  "llm-self-attention",
+  "llm-rag-pipeline"
  ]
 }

@@ -55,7 +55,14 @@ export default function DocLesson3D({ route }: { route: string }) {
       </nav>
       <div className="nm-doc-lesson3d-head">
         <span className="nm-doc-lesson3d-tag">3D lesson</span>
-        {slugs.length > 1 ? (
+        {slugs.length > 6 ? (
+          <label className="nm-doc-lesson3d-select">
+            <span>{slugs.length} lessons:</span>
+            <select value={slug} onChange={(e) => pick(e.target.value)} aria-label="3D lessons for this page">
+              {slugs.map((s, i) => <option key={s} value={s}>{i + 1}. {getLesson(s)?.title ?? s}</option>)}
+            </select>
+          </label>
+        ) : slugs.length > 1 ? (
           <div className="nm-doc-lesson3d-pick" role="tablist" aria-label="3D lessons for this page">
             {slugs.map((s) => (
               <button key={s} type="button" role="tab" aria-selected={s === slug} onClick={() => pick(s)}>
