@@ -37,7 +37,7 @@ describe('ChooserPage', () => {
   it('states exact page and problem counts, with no inflating "+"', () => {
     renderChooser()
     const counts = screen.getByRole('list', { name: 'What is on the site' })
-    for (const label of ['step-by-step topics', 'practice problems', 'interview questions']) {
+    for (const label of ['step-by-step topics', 'interview questions']) {
       expect(counts.textContent).toMatch(new RegExp(`\\d+ ?${label}`))
     }
     expect(within(counts).getByRole('link', { name: /interview questions/ })).toHaveAttribute('href', '/interview/questions')

@@ -7,7 +7,7 @@ import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import DailyLearnTopic from './home/DailyLearnTopic';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
-import { getFlatPages, getPracticeProblems } from '../lib/contentTree';
+import { getFlatPages } from '../lib/contentTree';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { useProgress } from '../contexts/ProgressContext';
@@ -48,11 +48,10 @@ export default function ChooserPage() {
   useDocumentTitle('Neural Mastery: Learn AI from First Principles');
   useDocumentMeta(
     'Neural Mastery: Learn AI from First Principles',
-    'AI engineering lessons with visual explanations, live playgrounds, practice problems, and interview practice.',
+    'AI engineering lessons with visual explanations, live playgrounds and interview practice.',
   );
 
   const pages = getFlatPages();
-  const problems = getPracticeProblems();
   const { countWithin } = useProgress();
   const routes = pages.map((page) => page.route);
   const completed = countWithin(routes);
@@ -62,7 +61,7 @@ export default function ChooserPage() {
     <div className="nb-theme nm-home">
       <IntroSplash />
       <Navbar />
-      <LiveStatsTicker pages={pages.length} problems={problems.length} />
+      <LiveStatsTicker pages={pages.length} />
       <main ref={root}>
         {/* Hero */}
         <section className="nm-hero2" aria-labelledby="hero-title">
@@ -85,7 +84,6 @@ export default function ChooserPage() {
               <ul className="nm-hero2-stats" aria-label="What is on the site">
                 <li><Link to="/learn"><strong>{pages.length}</strong><span>step-by-step topics</span></Link></li>
                 <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong><span>interview questions</span></Link></li>
-                <li><Link to="/labs"><strong>{problems.length}</strong><span>practice problems</span></Link></li>
               </ul>
             </div>
             <div className="nm-hero2-side" aria-label="What Neural Mastery gives you">
