@@ -105,10 +105,10 @@ function AskedStar({ id, compact = false }: { id: string; compact?: boolean }) {
     try { await setLove(askedRoute(id), await guestId(), next); } catch { setLoved(!next); } finally { setBusy(false); }
   };
   return (
-    <button type="button" className={`si-asked-star${loved ? ' on' : ''}${compact ? ' compact' : ''}`} aria-pressed={loved}
+    <button type="button" className={`si-asked-star${loved ? ' on' : ''}${compact ? ' compact' : ''}`} aria-pressed={loved} aria-label={`Asked in an interview? ${count ?? 0} people said yes`}
       title="Were you asked this in a real interview? Tap the star. Questions with the most stars rise to the top of Most asked."
       onClick={toggle}>
-      <span aria-hidden="true">{loved ? '★' : '☆'}</span>{compact ? '' : ' Asked in an interview?'} <b>{count ?? 0}</b>
+      <span aria-hidden="true">{loved ? '★' : '☆'}</span>{!compact && <em className="si-asked-label">Asked in an interview?</em>}<b>{count ?? 0}</b>
     </button>
   );
 }
@@ -1302,7 +1302,7 @@ export default function SimpleInterviewPage() {
                 </span>
               </div>
               <div className="si-slim-right">
-                <AskedStar key={question.id} id={question.id} />
+                <span className="si-head-star"><AskedStar key={question.id} id={question.id} /></span>
                 <button
                   type="button"
                   className={`si-header-icon-btn${bookmarks.has(question.id) ? ' is-bookmarked' : ''}`}
@@ -1399,11 +1399,12 @@ export default function SimpleInterviewPage() {
                 {step === 'asking' && (
                   <div className="si-mode" role="group" aria-label="How to use this question">
                     <button type="button" aria-pressed={!readMode} onClick={() => { setReadMode(false); try { localStorage.setItem(READ_MODE_KEY, 'false'); } catch { /* private mode */ } }}>
-                      <span aria-hidden="true">🎤</span> Practise out loud
+                      <span aria-hidden="true">🎤</span> Practise<span className="si-mode-long"> out loud</span>
                     </button>
                     <button type="button" aria-pressed={readMode} onClick={() => { stopAudio(); setReadMode(true); try { localStorage.setItem(READ_MODE_KEY, 'true'); } catch { /* private mode */ } }}>
-                      <span aria-hidden="true">📖</span> Read the answer
+                      <span aria-hidden="true">📖</span> Read<span className="si-mode-long"> the answer</span>
                     </button>
+                    <span className="si-mode-star"><AskedStar key={question.id} id={question.id} compact /></span>
                   </div>
                 )}
                 {step === 'asking' && readMode && (
