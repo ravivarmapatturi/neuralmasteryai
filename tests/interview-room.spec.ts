@@ -612,12 +612,13 @@ test('level filter filters questions by mid, senior, staff and Previous/Next res
   }
 });
 
-test('Debug this topic is available and contains 38 production debug questions', async ({ page }) => {
+test('Debug this topic is available and lists every production debug question', async ({ page }) => {
+  const debugCount = practice.topics.find((t) => t.id === 'debug')!.questions.length;
   await controlledRoom(page);
   await page.locator('.si-node').filter({ hasText: 'Debug' }).click();
 
   await expect(page.locator('.si-ph-title')).toHaveText('Debug this');
-  await expect(page.locator('.si-count')).toContainText('38 questions');
+  await expect(page.locator('.si-count')).toContainText(`${debugCount} questions`);
 });
 
 test('level filter screenshots and responsive fit at 375 and 1440', async ({ page }) => {
