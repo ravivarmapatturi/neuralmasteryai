@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import { RagMap } from '../rag/RagStory';
 import { AGENT, AgentMovie, bfs, COMMUNITIES, DOCS, GraphMovie, NODES, ONE_SHOT, QUESTION, TRIPLES } from '../three/llm/GraphRagScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -7,6 +8,22 @@ const g = bfs();
 const ids = (l: number[]) => l.map((i) => `D${i + 1}`).join(' and ');
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'Beyond one search: agents and graphs',
+    body: (
+      <>
+        <p>Basic RAG retrieves <b>once</b>, with a fixed query, and hopes the top-k chunks contain everything. Two extensions break that limit.</p>
+        <ul>
+          <li><b>Agentic RAG</b> puts an LLM agent in charge of the highlighted search box. The agent decides <i>whether</i> to search, <i>what</i> to search for, checks whether the results are enough, and searches again if not.</li>
+          <li><b>GraphRAG</b> changes indexing. Besides chunks, it extracts <b>entities</b> (people, companies, products) and the <b>relations</b> between them into a knowledge graph, so questions that hop across documents can follow edges instead of hoping one chunk mentions everything.</li>
+        </ul>
+        <p>Both cost more (extra LLM calls, a graph to build and maintain), so the last step compares when each one is worth it.</p>
+      </>
+    ),
+    stage: <div className="rag-stage"><RagMap active="Search top-k" /></div>,
+    inMovie: false,
+    takeaway: 'Agentic RAG makes retrieval a loop the LLM controls; GraphRAG adds an entity graph for multi-hop questions.',
+  },
   {
     title: 'Multi-hop questions break one-shot retrieval',
     body: (

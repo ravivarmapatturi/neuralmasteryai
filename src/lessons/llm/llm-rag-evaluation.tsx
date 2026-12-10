@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import { RagMap } from '../rag/RagStory';
 import Tex from '../Tex';
 import { f2 } from '../three/llm/ChunkingScenes';
 import { COUNT, CTX_K, DiagMovie, DIAG, EVAL, faithfulness, FaithMovie, MetricsMovie, retrievalMetrics } from '../three/llm/RagEvalScenes';
@@ -10,6 +11,33 @@ const f3 = faithfulness(2), f10 = faithfulness(9), f9 = faithfulness(8);
 const q7 = DIAG[6];
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'What evaluating RAG means',
+    body: (
+      <>
+        <p>A RAG answer can be wrong for two very different reasons:</p>
+        <ul>
+          <li><b>retrieval failed</b>: the right chunk never reached the prompt;</li>
+          <li><b>generation failed</b>: the chunk was there, but the model ignored it, misread it or added facts that are not in it.</li>
+        </ul>
+        <p>Fixing them takes different work, so RAG is evaluated in two halves.</p>
+        <p><b>1. Retrieval metrics</b> use a labelled set of questions with known answer chunks:</p>
+        <ul>
+          <li><b>recall@k</b>: is the right chunk in the top k?</li>
+          <li><b>MRR</b>: how high is it ranked?</li>
+        </ul>
+        <p><b>2. Generation metrics</b> check the answer against the retrieved context and the question:</p>
+        <ul>
+          <li><b>faithfulness</b>: is every claim supported by the context?</li>
+          <li><b>answer relevance</b>: does it answer what was asked?</li>
+        </ul>
+        <p>Together with an end-to-end correctness check, these tell you which box in the pipeline to fix.</p>
+      </>
+    ),
+    stage: <div className="rag-stage"><RagMap /></div>,
+    inMovie: false,
+    takeaway: 'Evaluate retrieval (recall@k, MRR) and generation (faithfulness, relevance) separately, so you know what to fix.',
+  },
   {
     title: 'Two systems, two report cards',
     body: (

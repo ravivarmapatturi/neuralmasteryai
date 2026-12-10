@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import { RagMap } from '../rag/RagStory';
 import Tex from '../Tex';
 import { f2, SENTS } from '../three/llm/ChunkingScenes';
 import { cost, CostMovie, HANDBOOK, HYDE, HydeMovie, K, LONG_TOK, METHODS, MULTI, PER_DAY, PRICE_PER_M, QueryMovie, RAG_TOK, REWRITE, VAGUE } from '../three/llm/AdvancedRagScenes';
@@ -8,6 +9,29 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const [orig, rew, multi, hyde] = METHODS;
 
 const STEPS: LessonStep[] = [
+  {
+    title: "What 'advanced RAG' adds to the basic pipeline",
+    body: (
+      <>
+        <p><b>Basic RAG</b> embeds the user's question exactly as typed and searches once. That fails in predictable ways:</p>
+        <ul>
+          <li>the question is vague ("what about leave?");</li>
+          <li>it uses different words than the documents ("vacation" vs "leave");</li>
+          <li>it needs facts spread across several chunks.</li>
+        </ul>
+        <p><b>Advanced RAG</b> is the set of techniques that fix these failures without changing the documents. Most act on the highlighted box, <i>before</i> the question is embedded:</p>
+        <ul>
+          <li><b>query rewriting</b> turns a vague question into a precise search query;</li>
+          <li><b>multi-query</b> searches several phrasings and fuses the results;</li>
+          <li><b>HyDE</b> searches with a hypothetical answer instead of the question.</li>
+        </ul>
+        <p>The last step asks when you should skip retrieval altogether and use a long context window.</p>
+      </>
+    ),
+    stage: <div className="rag-stage"><RagMap active="Embed question" /></div>,
+    inMovie: false,
+    takeaway: 'Advanced RAG improves the query and the retrieval step; most fixes happen before the question is embedded.',
+  },
   {
     title: 'Bad questions make bad retrieval',
     body: (
