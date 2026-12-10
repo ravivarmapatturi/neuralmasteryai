@@ -1059,6 +1059,10 @@ export default function SimpleInterviewPage() {
                   const idx = topics.findIndex((t) => t.id === id);
                   if (idx >= 0) setTopicIndex(idx);
                   updateUrlFilters({ topic: id });
+                  // One-column layouts (tablet/phone) put the question list below the map: bring it into view.
+                  if (window.matchMedia('(max-width: 1000px)').matches) {
+                    window.setTimeout(() => document.querySelector('.si-panel')?.scrollIntoView({ block: 'start' }), 120);
+                  }
                 }}
               />
               <aside className="si-panel" aria-live="polite">
