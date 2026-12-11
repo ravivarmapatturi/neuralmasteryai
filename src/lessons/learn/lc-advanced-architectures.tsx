@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Message passing on graphs',
     body: (
       <>
+        <p className="lsn-definition"><b>Graph neural networks (GNNs)</b> learn from graph-structured data by <b>message passing</b>: each node repeatedly updates its representation from its neighbours' representations, so predictions use both node features and the connections between nodes.</p>
         <p>Molecules, social networks, road maps and purchase histories are graphs: no grid, no fixed order, any number of neighbours. Graph neural networks use <b>message passing</b>: each layer, every node aggregates its neighbours with an order-independent function and updates itself:</p>
         <Tex block>{String.raw`\mathbf h_v^{(k+1)} = \phi\Big(\mathbf h_v^{(k)},\; \bigoplus_{u\in\mathcal N(v)} \psi(\mathbf h_u^{(k)})\Big)`}</Tex>
         <ul className="lsn-defs">

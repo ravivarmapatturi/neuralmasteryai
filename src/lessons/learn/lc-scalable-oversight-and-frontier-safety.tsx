@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'When the evaluator is not the expert',
     body: (
       <>
+        <p className="lsn-definition"><b>Scalable oversight</b> is the problem of supervising AI systems on tasks too hard for humans to check directly, using methods such as debate, recursive decomposition and AI-assisted review. <b>Frontier safety</b> covers evaluating and controlling the most capable models.</p>
         <p>RLHF assumes someone can judge whether an output is good. Scalable oversight asks what is left when checking an answer needs exactly the expertise the evaluator lacks. Each method moves the trust somewhere:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Debate</b>Trusts that truth is easier to argue for.</li>

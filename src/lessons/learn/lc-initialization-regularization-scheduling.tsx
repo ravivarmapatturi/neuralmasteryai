@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Why the starting point matters',
     body: (
       <>
+        <p className="lsn-definition"><b>Weight initialization</b> sets starting parameter values so signals neither vanish nor explode (Xavier, He). <b>Regularization</b> (weight decay, dropout) discourages overfitting. A <b>learning-rate schedule</b> (warmup, cosine decay) changes the step size during training.</p>
         <p>Two things go wrong with a bad start. <b>Symmetry</b>: if every weight in a layer is equal, every neuron computes the same thing and gets the same gradient forever. <b>Scale</b>: a pre-activation is a sum over n inputs, so variances add:</p>
         <Tex block>{String.raw`\operatorname{Var}(z) = n\,\operatorname{Var}(w)\,\operatorname{Var}(x)`}</Tex>
         <p>Each layer multiplies the signal's variance by n·Var(w). Over L layers that factor is raised to the L-th power: slightly below 1 and the signal vanishes, slightly above and it explodes.</p>

@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Start from tokens',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM capacity estimation</b> calculates the hardware a model needs: weight memory (parameters × bytes per parameter), KV-cache memory (layers × KV heads × head dimension × tokens × bytes × 2), and the GPUs required to hit a target throughput and latency.</p>
         <p>{`Everything in an LLM system is priced and limited in tokens. A support assistant gets ${TRAFFIC.perDay.toLocaleString('en-US')} requests a day, each a ${TRAFFIC.prompt.toLocaleString('en-US')}-token prompt and a ${TRAFFIC.output}-token answer. With a peak hour 3x the average, that is ${peakReqS.toFixed(1)} requests/s and ${n0(peakOutTokS)} output tokens/s, plus about ${n0(peakReqS * TRAFFIC.prompt)} prompt tokens/s.`}</p>
         <Tex block>{String.raw`\frac{200{,}000}{86{,}400} \times 3 \approx 6.9\ \text{req/s}, \qquad 6.9 \times 300 \approx 2{,}083\ \text{tok/s}`}</Tex>
         <p>Input and output are kept apart because prefill and decode are limited by different hardware. Check the largest request you accept too: one 30,000-token document needs as much memory as many ordinary chats.</p>

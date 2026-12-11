@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'What a tree is',
     body: (
       <>
+        <p className="lsn-definition">A <b>decision tree</b> predicts by asking a sequence of yes/no questions about the features, each split chosen to make the resulting groups as pure as possible (by Gini impurity or entropy), until it reaches a leaf that gives the prediction.</p>
         <p>A decision tree asks a sequence of yes/no questions of the form "is feature j below threshold t?". Each answer sends the example left or right until it reaches a <b>leaf</b>, which holds the prediction.</p>
         <p>Geometrically, the questions cut feature space into axis-aligned boxes, one per leaf, and the model is constant inside each box:</p>
         <Tex block>{String.raw`f(\mathbf{x}) = \sum_{m=1}^{M} c_m\,\mathbb{1}[\mathbf{x} \in R_m]`}</Tex>

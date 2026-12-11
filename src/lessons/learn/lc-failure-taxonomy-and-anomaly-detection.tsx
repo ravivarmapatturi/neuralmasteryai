@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'Agents fail without crashing',
     body: (
       <>
+        <p className="lsn-definition">An <b>agent failure taxonomy</b> classifies how agents go wrong, such as loops, tool misuse, premature completion or drift from the goal. <b>Anomaly detection</b> flags runs whose behaviour (steps, tokens, repeated actions) deviates from normal, so quiet failures are caught.</p>
         <p>A web service fails loudly: a 500, a timeout, a 401. An agent usually keeps running while it fails, burning tokens and touching systems. Three classes cover most of what observability audits find.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Direct failure loop</b>The same failing call, again and again, with an apology in between.</li>

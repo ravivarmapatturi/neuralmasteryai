@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The one constraint: no node order',
     body: (
       <>
+        <p className="lsn-definition"><b>Graph machine learning</b> learns from data shaped as nodes and edges: node classification, link prediction and graph classification, using graph features, node embeddings (such as node2vec) or graph neural networks.</p>
         <p>A graph's node IDs are arbitrary. Relabel the nodes and the adjacency matrix scrambles, yet it is the same graph. Every graph model must give the same answer after a consistent relabelling, which is why CNNs and plain Transformers, built for grids and sequences, do not apply directly.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Node classification</b>Label each node: is this user a bot?</li>

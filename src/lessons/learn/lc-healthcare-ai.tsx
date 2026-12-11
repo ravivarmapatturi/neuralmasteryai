@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Same toolkit, higher stakes',
     body: (
       <>
+        <p className="lsn-definition"><b>Healthcare AI</b> applies machine learning to medicine (diagnosis from images, clinical text understanding, risk prediction, drug discovery) under strict requirements for accuracy, fairness, privacy (such as HIPAA) and regulatory approval.</p>
         <p>A hallucinated answer in a support bot is an annoyance; in clinical decision support it can harm a patient. Healthcare AI uses the same toolkit as everywhere else, with the constraints made explicit:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Clinical NLP</b>NER over notes for diagnoses, drugs and doses, mapped to ICD-10 and similar codes.</li>

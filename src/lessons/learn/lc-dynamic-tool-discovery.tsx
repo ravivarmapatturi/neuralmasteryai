@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'The cost of tool bloat',
     body: (
       <>
+        <p className="lsn-definition"><b>Dynamic tool discovery</b> lets an agent find and load tools at run time, by searching a tool registry or an MCP server's tool list, instead of having every tool definition in its prompt from the start.</p>
         <p>Every registered tool ships a JSON schema into the prompt on every turn. At about 250 tokens each:</p>
         <Tex block>{String.raw`200 \times 250 = 50{,}000 \text{ tokens/turn}, \qquad 15 \text{ turns} \Rightarrow 750{,}000`}</Tex>
         <p>{`That is $${S200.usd.toFixed(2)} per run at $3 per million input tokens and ${(S200.ctxFrac * 100).toFixed(0)}% of a 128K window spent on static overhead. Ten tools cost only ${S10.perTurn.toLocaleString('en-US')} tokens: below about 8 tools, static injection is the right call.`}</p>

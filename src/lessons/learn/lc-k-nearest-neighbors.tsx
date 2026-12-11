@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The algorithm',
     body: (
       <>
+        <p className="lsn-definition"><b>K-nearest neighbors (KNN)</b> predicts a new point's label from the k most similar training points: the majority class for classification or the average value for regression, using a distance measure such as Euclidean.</p>
         <p>k-nearest neighbours has no training step: it stores the data. To predict at a query point:</p>
         <ol className="lsn-steps">
           <li>Compute the distance from the query to every training point.</li>

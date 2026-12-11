@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'The shell: small tools joined by pipes',
     body: (
       <>
+        <p className="lsn-definition"><b>Pipes</b> connect the output of one Linux command to the input of the next; <b>Git</b> stores a project's history as snapshots identified by content hashes; <b>git bisect</b> binary-searches that history to find the commit that introduced a bug.</p>
         <p>A pipe feeds one command's output into the next command's input. Each tool does one job: grep filters lines, awk picks columns, sort orders, head keeps the first few. Redirection sends output to a file instead (&gt; overwrites, &gt;&gt; appends, 2&gt; captures errors).</p>
         <p>{`The movie runs a real pipeline over a ${pipe[0].out.length}-line training log. grep keeps ${pipe[1].out.length} loss lines, awk pulls column 4, grep -v drops the nan, sort -n orders the ${pipe[3].out.length} numbers, and head -3 leaves the three best losses: ${pipe[5].out.join(', ')}.`}</p>
         <p>When a run is stuck, the same habit applies: tail -f the log through grep, ps aux to find the PID, nvidia-smi to see whether the GPU is actually busy, kill as the last resort.</p>

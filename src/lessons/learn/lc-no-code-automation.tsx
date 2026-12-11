@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'A visual workflow is a graph stored as data',
     body: (
       <>
+        <p className="lsn-definition"><b>No-code and low-code agent builders</b> are platforms that let people assemble LLM workflows and agents visually, by connecting triggers, model steps, tools and integrations, instead of writing the orchestration code themselves.</p>
         <p>n8n, Zapier, Make, Copilot Studio and AgentKit all store the same thing under the canvas: a <b>directed graph</b>. Each box is a node with a type (trigger, HTTP request, model call, branch) and settings; each arrow says where the output goes next.</p>
         <p>So a workflow is <i>data</i>, not code, and the engine is an interpreter for that data. The stage runs the page's support-email workflow through the page's twenty-line interpreter.</p>
         <p>The platform provides the rest: hundreds of integrations with managed credentials, triggers, retries, scheduling, run logs and hosting.</p>

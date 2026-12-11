@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'Categories and the model-card checklist',
     body: (
       <>
+        <p className="lsn-definition"><b>Benchmarking</b> compares models on fixed test sets and metrics. Doing it honestly means using held-out data, matching prompts and settings, reporting variance, and testing on your own task, because public benchmark scores can be contaminated or unrepresentative.</p>
         <p>Scores and names go stale in months; the questions do not. First pick the category: LLM, vision-language model, embedding model, reranker, speech, image, video or audio generation, reasoning model. Then read every candidate against the same model-card checklist.</p>
         <ul className="lsn-defs">
           <li style={def('#3b82f6')}><b>Architecture and parameters</b>For MoE models, active parameters set per-token compute, not the total.</li>

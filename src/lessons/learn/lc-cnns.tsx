@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Two facts about images',
     body: (
       <>
+        <p className="lsn-definition">A <b>convolutional neural network (CNN)</b> processes grid data such as images with convolution layers: small learned filters slide across the input and share weights across positions, so the network detects local patterns anywhere, building from edges to shapes to objects through deeper layers.</p>
         <p>A fully connected layer from a 224×224×3 image to a 224×224×64 map needs {n(DENSE)} weights. It also ignores two facts about images:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Locality</b>A pixel is mostly related to its neighbours; edges and textures are small.</li>

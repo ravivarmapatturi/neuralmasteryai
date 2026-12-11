@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Additive models, one piece at a time',
     body: (
       <>
+        <p className="lsn-definition"><b>Boosting</b> builds an ensemble of weak models sequentially, each one focusing on the errors of the ones before: <b>AdaBoost</b> re-weights misclassified examples, and <b>gradient boosting</b> fits each new tree to the residual errors (the negative gradient of the loss).</p>
         <p>Boosting builds a strong model as a sum of weak ones, added one at a time and never revised:</p>
         <Tex block>{String.raw`F_M(\mathbf{x}) = F_0 + \sum_{m=1}^{M} \nu\, h_m(\mathbf{x})`}</Tex>
         <p>Each new learner <Tex>{'h_m'}</Tex> (usually a small tree) is fitted to fix what the current sum gets wrong. Where bagging averages independent deep trees to cut variance, boosting stacks shallow, biased trees to cut <b>bias</b>.</p>

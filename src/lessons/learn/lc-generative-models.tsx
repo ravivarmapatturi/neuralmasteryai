@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'What it means to generate',
     body: (
       <>
+        <p className="lsn-definition">A <b>generative model</b> learns the distribution of its training data so it can create new samples: <b>GANs</b> train a generator against a discriminator, <b>diffusion models</b> learn to reverse a gradual noising process, and <b>flow matching</b> learns a velocity field that moves noise to data.</p>
         <p>A classifier learns p(y | x). A <b>generative model</b> learns p(x) well enough to draw new samples from it. Every modern approach starts from easy noise <Tex>{'\\mathbf z \\sim \\mathcal N(\\mathbf 0, I)'}</Tex> and learns a transformation into data:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>VAE</b>a decoder from a regularised code space.</li>

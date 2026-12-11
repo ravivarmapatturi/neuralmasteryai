@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The margin as a distance',
     body: (
       <>
+        <p className="lsn-definition">A <b>support vector machine (SVM)</b> finds the boundary that separates two classes with the widest possible margin, defined by the closest training points (the support vectors); <b>kernels</b> let it draw non-linear boundaries, and <b>SVR</b> applies the same idea to regression.</p>
         <p>A linear classifier predicts with the sign of <Tex>{String.raw`\mathbf{w}^\top\mathbf{x} + b`}</Tex>. Many lines separate two classes; the SVM picks the one farthest from both. The distance of a point to the boundary is</p>
         <Tex block>{String.raw`\frac{|\mathbf{w}^\top\mathbf{x} + b|}{\lVert\mathbf{w}\rVert}`}</Tex>
         <p>Fix the scale so the closest points satisfy <Tex>{String.raw`y_i(\mathbf{w}^\top\mathbf{x}_i + b) = 1`}</Tex>. Then the gap between the two margin lines is <Tex>{String.raw`2/\lVert\mathbf{w}\rVert`}</Tex>.</p>

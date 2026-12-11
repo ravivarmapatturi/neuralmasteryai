@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'Design patterns exist to reduce coupling',
     body: (
       <>
+        <p className="lsn-definition"><b>Software engineering practices</b> are the habits that keep code correct and maintainable: design patterns for structure, automated tests for behaviour, profiling for performance, and minimal reproductions for debugging.</p>
         <p>Strategy puts interchangeable algorithms behind one interface: SGD, Adam and AdamW all expose step(), so swapping one is a one-line change. Factory centralises creation: build_model(config) returns the right architecture, so a YAML value picks the model.</p>
         <p>{`Observer lets code subscribe to events without the source knowing who listens. In the movie, the loop only announces on_epoch_end. A logger prints, a checkpoint callback saves whenever validation loss improves, and adding an early-stopping subscriber ends the run at epoch ${es.stoppedAt} of ${VAL_LOSS.length}, after two epochs without beating ${es.best}. The loop did not change.`}</p>
         <ul className="lsn-defs">

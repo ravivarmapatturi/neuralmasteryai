@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Two kinds of "not enough signal"',
     body: (
       <>
+        <p className="lsn-definition"><b>Human evaluation</b> uses trained raters to judge model outputs against a rubric, measuring agreement between raters. <b>Adversarial evaluation</b> deliberately builds hard or tricky test cases to find failures that standard benchmarks miss.</p>
         <p>Human evaluation can look decisive and be noise: raters who do not agree, or too few examples. Adversarial evaluation fails differently: a golden set of cooperative inputs never shows the worst case. This lesson measures the first and then closes the loop on the second.</p>
         <p>First check that raters measure the same thing. Raw agreement is inflated by chance, so use Cohen's kappa:</p>
         <Tex block>{String.raw`\kappa = \frac{p_o - p_e}{1 - p_e}`}</Tex>

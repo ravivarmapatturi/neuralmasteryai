@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'What k-means minimizes',
     body: (
       <>
+        <p className="lsn-definition"><b>K-means</b> partitions data into k clusters by repeatedly assigning each point to the nearest centroid and moving each centroid to the mean of its points. <b>Hierarchical clustering</b> builds a tree of clusters by repeatedly merging the closest groups.</p>
         <p>k-means picks k centroids μ<sub>1</sub>, …, μ<sub>k</sub> and assigns each point to one of them, to minimize the within-cluster sum of squares (the inertia):</p>
         <Tex block>{String.raw`J = \sum_{i=1}^{n} \lVert \mathbf{x}_i - \boldsymbol{\mu}_{c(i)} \rVert^2`}</Tex>
         <p>A cluster is "the points closest to a centre", so k-means finds round, similar-sized groups and needs k in advance.</p>

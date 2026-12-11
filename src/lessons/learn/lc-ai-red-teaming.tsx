@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'Test your system, not the taxonomy',
     body: (
       <>
+        <p className="lsn-definition"><b>AI red teaming</b> is adversarial testing of an AI system: deliberately trying to make it produce harmful, unsafe or unintended behaviour (jailbreaks, prompt injection, data leaks), recording the attacks as a test suite and re-running them after every change.</p>
         <p>Knowing that prompt injection exists does not tell you whether your agent falls for it. Red teaming runs adversarial inputs against your actual system and records what happens. Agents add their own failure modes on top of the model's: tool misuse, memory poisoning, privilege compromise, and injected instructions passed through agent-to-agent handoffs, which the agentic security top 10 names.</p>
         <p>Inter-agent communication (ASI07) still lacks a dedicated red-team plugin in the common tools, because the trust boundary sits inside a handoff the test harness cannot easily see.</p>
       </>

@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The setup: pairs in, a function out',
     body: (
       <>
+        <p className="lsn-definition"><b>Supervised learning</b> trains a model on labelled examples, inputs paired with correct outputs, so it learns a mapping it can apply to new inputs: <b>classification</b> when the output is a category, <b>regression</b> when it is a number.</p>
         <p>Supervised learning starts from pairs <Tex>{String.raw`(\mathbf{x}_i, y_i)`}</Tex>: an input made of <b>features</b> and its <b>label</b>. We want a function <Tex>{'f'}</Tex> that predicts <Tex>{'y'}</Tex> well on <i>new</i> pairs from the same source.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Regression</b>y is a number: a price, a temperature, a delivery time.</li>

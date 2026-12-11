@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Linear attention: reorder the multiplication',
     body: (
       <>
+        <p className="lsn-definition"><b>Linear attention</b> and <b>state-space models (SSMs)</b>, such as Mamba, replace quadratic softmax attention with operations whose cost grows linearly with sequence length, typically by carrying a fixed-size recurrent state through the sequence.</p>
         <p>Softmax attention must build the full n×n score matrix before touching V: O(n²d). Replace softmax with a feature map φ (e.g. elu + 1) and the product becomes associative:</p>
         <Tex block>{String.raw`\big(\varphi(Q)\varphi(K)^\top\big)V = \varphi(Q)\big(\varphi(K)^\top V\big)`}</Tex>
         <p>{`φ(K)ᵀV is d×d, independent of sequence length, so the cost is O(nd²). The stage computes both orders on a toy: they agree to ${ASSOC_DIFF.toExponential(0)}. At n = 32,768 and d = 128 that is ${(ops(32768, 128).quad / 1e9).toFixed(0)} G vs ${(ops(32768, 128).lin / 1e9).toFixed(1)} G multiply-adds.`}</p>

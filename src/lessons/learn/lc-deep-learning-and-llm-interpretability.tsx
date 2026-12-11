@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'A rigor ladder, not a toolbox of equals',
     body: (
       <>
+        <p className="lsn-definition"><b>Neural-network interpretability</b> asks which inputs and internal components cause a model's output: <b>saliency</b> and gradient attributions highlight influential input parts, while <b>causal methods</b> (activation patching, probing, sparse features) test what internal activations actually do.</p>
         <p>Tools for looking inside a network differ in the strength of evidence they give. Saliency maps are cheap and correlational. Probes show information is present. Ablations and patching show it is used. A verified circuit names the mechanism. Match the method to the claim you want to make.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Correlational</b>Saliency, attention maps, activation visualization.</li>

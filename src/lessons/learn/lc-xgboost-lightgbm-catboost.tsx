@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: "XGBoost's objective, derived",
     body: (
       <>
+        <p className="lsn-definition"><b>XGBoost</b>, <b>LightGBM</b> and <b>CatBoost</b> are optimized gradient-boosted decision tree libraries, with regularization, fast histogram-based splitting, missing-value handling and (in CatBoost) native categorical features, which make them the standard for tabular data.</p>
         <p>XGBoost (Chen and Guestrin, 2016) is gradient boosting with a regularised objective and a second-order Taylor expansion. For the tree f added at round t, with g_i and h_i the first and second derivatives of the loss at the current prediction:</p>
         <Tex block>{String.raw`\mathcal{L}^{(t)} \approx \sum_i \Big[g_i f(\mathbf{x}_i) + \tfrac12 h_i f(\mathbf{x}_i)^2\Big] + \gamma T + \tfrac12\lambda\sum_{j=1}^T w_j^2`}</Tex>
         <p>Group the points by leaf (G_j, H_j are the sums of g and h in leaf j). The best weight and the resulting score are closed-form:</p>

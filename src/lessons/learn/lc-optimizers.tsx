@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'One update rule, three batch sizes',
     body: (
       <>
+        <p className="lsn-definition">An <b>optimizer</b> is the algorithm that updates a model's parameters from their gradients to reduce the loss: <b>SGD</b> steps against the gradient, <b>momentum</b> adds a running velocity, and <b>Adam/AdamW</b> adapt the step size per parameter using running averages of gradients and squared gradients.</p>
         <p>Every optimizer starts from the same step against the gradient, with learning rate α:</p>
         <Tex block>{String.raw`\theta \leftarrow \theta - \alpha\,\nabla_\theta L(\theta)`}</Tex>
         <ul className="lsn-defs">

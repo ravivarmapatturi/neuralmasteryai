@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'One model, many losses',
     body: (
       <>
+        <p className="lsn-definition"><b>SGD classifiers and regressors</b> train linear models with stochastic gradient descent, updating weights from one example or a small batch at a time, which scales to very large or streaming datasets; the loss chosen (hinge, log, squared) decides the model.</p>
         <p><code>SGDClassifier</code> and <code>SGDRegressor</code> are not new models. They train a linear model <Tex>{String.raw`f(\mathbf{x}) = \mathbf{w}^\top\mathbf{x} + b`}</Tex> on any convex loss plus a penalty, with one loop:</p>
         <Tex block>{String.raw`\min_{\mathbf{w}}\; \frac{1}{n}\sum_i L\big(y_i, f(\mathbf{x}_i)\big) + \lambda R(\mathbf{w})`}</Tex>
         <ul className="lsn-defs">

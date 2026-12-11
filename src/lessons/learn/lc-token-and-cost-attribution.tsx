@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Four prices per turn',
     body: (
       <>
+        <p className="lsn-definition"><b>Token and cost attribution</b> records the input and output tokens of every model call in a request or agent run and assigns their cost to the step, feature or user that caused it, so spending can be explained and reduced.</p>
         <p>An input token can be billed three ways: uncached, read from the prompt cache (about 90% off) or written to it (about 25% more). Output tokens cost about five times base input. A cost ledger has to keep all four buckets apart.</p>
         <Tex block>{String.raw`C = T_{\text{raw}} P_{\text{in}} + T_{\text{read}} P_{\text{read}} + T_{\text{write}} P_{\text{write}} + T_{\text{out}} P_{\text{out}}`}</Tex>
         <p>{`At $3 / $0.30 / $3.75 / $15 per million, the page's 10-turn refactoring example costs ${d(ex.cached)} with caching against ${d(ex.base)} without: ${(ex.saving * 100).toFixed(2)}% saved.`}</p>

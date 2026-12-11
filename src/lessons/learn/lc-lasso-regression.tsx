@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'What lasso is',
     body: (
       <>
+        <p className="lsn-definition"><b>Lasso regression</b> is linear regression with an L1 penalty: it minimizes squared error plus λ times the sum of absolute weights, which drives some weights exactly to zero and so performs feature selection.</p>
         <p>Lasso (Tibshirani, 1996) is least squares with an L1 penalty, the sum of absolute weights:</p>
         <Tex block>{String.raw`\min_{\mathbf{w}}\; \frac{1}{2n}\lVert\mathbf{y} - X\mathbf{w}\rVert^2 + \lambda\lVert\mathbf{w}\rVert_1, \qquad \lVert\mathbf{w}\rVert_1 = \sum_j |w_j|`}</Tex>
         <p>The change from ridge looks tiny, |w| instead of w², but the result is different in kind: lasso sets many weights <b>exactly to zero</b>, so it fits and selects features in one step.</p>

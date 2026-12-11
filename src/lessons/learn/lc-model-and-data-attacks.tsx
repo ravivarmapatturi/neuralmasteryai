@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Attacking what the model is, not what it is told',
     body: (
       <>
+        <p className="lsn-definition"><b>Attacks on models and data</b> target the ML system itself: <b>membership inference</b> and <b>extraction</b> leak training data, <b>adversarial examples</b> are small input perturbations that flip predictions, and <b>poisoning</b> corrupts training data. <b>Watermarking</b> marks model outputs to detect them later.</p>
         <p>Prompt attacks change the input instructions. The attacks here target the model itself: its parameters, its training data, or the artifacts it ships in.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Model extraction</b>Query a model many times and train a copy on its answers; rate limits, query monitoring and output rounding raise the cost.</li>

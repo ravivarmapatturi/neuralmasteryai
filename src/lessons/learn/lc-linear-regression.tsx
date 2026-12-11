@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The hypothesis: a weighted sum',
     body: (
       <>
+        <p className="lsn-definition"><b>Linear regression</b> models a numeric target as a weighted sum of input features plus an intercept, ŷ = w·x + b, with weights chosen to minimize the mean squared error between predictions and true values.</p>
         <p>Linear regression predicts a number as a bias plus a weighted sum of the features:</p>
         <Tex block>{String.raw`\hat y = h_\theta(\mathbf{x}) = \theta_0 + \theta_1 x_1 + \dots + \theta_d x_d = \boldsymbol\theta^\top \mathbf{x}`}</Tex>
         <ul className="lsn-defs">

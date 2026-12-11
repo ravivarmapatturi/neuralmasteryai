@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Where losses come from',
     body: (
       <>
+        <p className="lsn-definition">A <b>loss function</b> measures how wrong a model's prediction is compared with the true target, as one number to minimize during training: for example mean squared error for regression and cross-entropy for classification.</p>
         <p>Most standard losses come from one recipe: assume the target is the prediction plus some noise, then pick the parameters that make the data most probable. Maximising likelihood is minimising</p>
         <Tex block>{String.raw`\text{loss} = -\log p(y \mid \mathbf{x}; \theta)`}</Tex>
         <ul className="lsn-defs">

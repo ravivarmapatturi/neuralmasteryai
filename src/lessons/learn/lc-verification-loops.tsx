@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Premature victory',
     body: (
       <>
+        <p className="lsn-definition">A <b>verification loop</b> checks an agent's work before accepting it: deterministic checks (types, tests, linters), then model-based review, then outcome checks against the goal. Failures feed back into the agent as specific, fixable errors.</p>
         <p>An agent finishes an edit and its next tokens say "everything works". The model has no way to know whether the code compiles, let alone runs. Chat-style training data ends tasks with confident success messages, and that habit carries over.</p>
         <p>Three failure modes follow: the <b>premature victory illusion</b>, <b>regression blindness</b> (fixing bug A breaks B and C), and <b>traceback flooding</b> (hundreds of log lines bury the one useful line). The fix is to separate the claim from the check: an independent, deterministic process decides.</p>
       </>

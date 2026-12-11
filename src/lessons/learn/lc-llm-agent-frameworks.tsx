@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Do you need a framework at all?',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM and agent frameworks</b> (LangChain, LangGraph, LlamaIndex, the OpenAI and Claude Agent SDKs and others) provide building blocks for model calls, tools, retrieval, memory and orchestration, so applications don't re-implement the agent loop from scratch.</p>
         <p>An agent is an LLM engine, tools, an output parser, a system prompt, memory and error handling. If the flow is a short chain of prompts, plain code with the provider SDK gives full control and nothing to learn. Frameworks earn their place when retrieval, tools and multi-step control flow have to be coordinated.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>LangChain</b>Composable chains, retrievers over any vector store, agents.</li>

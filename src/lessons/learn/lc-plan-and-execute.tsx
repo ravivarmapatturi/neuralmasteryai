@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Plan the whole route, then drive',
     body: (
       <>
+        <p className="lsn-definition"><b>Plan-and-execute</b> is an agent pattern in which a planner model first writes a step-by-step plan for the whole task, and an executor then carries out the steps one by one, re-planning only when a step fails or new information appears.</p>
         <p>ReAct decides the next move after every observation. <b>Plan-and-execute</b> maps the whole route first, then runs it. It has three real components:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Planner</b>One LLM call that reasons about the entire task and writes a full multi-step plan.</li>

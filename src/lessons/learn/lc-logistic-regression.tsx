@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'From a score to a probability',
     body: (
       <>
+        <p className="lsn-definition"><b>Logistic regression</b> is a classification model that computes a weighted sum of the features and passes it through the sigmoid function to output a probability between 0 and 1, trained by minimizing log loss (cross-entropy).</p>
         <p>Logistic regression is a classifier. It computes the same linear score as linear regression and squashes it into a probability with the sigmoid:</p>
         <Tex block>{String.raw`z = \mathbf{w}^\top\mathbf{x} + b, \qquad P(y=1\mid\mathbf{x}) = \sigma(z) = \frac{1}{1+e^{-z}}`}</Tex>
         <p>Predicting 1 when the probability is at least 0.5 is the same as predicting 1 when z ≥ 0, so the decision boundary <Tex>{String.raw`\mathbf{w}^\top\mathbf{x} + b = 0`}</Tex> is a straight line (a hyperplane in more dimensions).</p>

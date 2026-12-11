@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Density, defined',
     body: (
       <>
+        <p className="lsn-definition"><b>DBSCAN</b> clusters points that sit in dense regions: a point with at least minPts neighbours within radius ε is a core point, clusters grow from core points, and isolated points are labelled noise. <b>HDBSCAN</b> removes the fixed ε by considering all densities.</p>
         <p>DBSCAN says a cluster is a dense region separated from others by sparse space. Two parameters define dense: a radius ε and a count min_samples.</p>
         <Tex block>{String.raw`N_\varepsilon(\mathbf{x}) = \{\mathbf{y} : \lVert \mathbf{x}-\mathbf{y} \rVert \le \varepsilon\}, \qquad \mathbf{x}\text{ is core} \iff |N_\varepsilon(\mathbf{x})| \ge \text{min\_samples}`}</Tex>
         <ul className="lsn-defs">

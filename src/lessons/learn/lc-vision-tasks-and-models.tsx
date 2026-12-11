@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Beyond the core three',
     body: (
       <>
+        <p className="lsn-definition">Beyond classification, core vision tasks include <b>object tracking</b> (following objects across video frames), <b>feature matching</b> (finding the same points in two images), and <b>depth estimation</b> (predicting distance per pixel), each with its own model families.</p>
         <p>Classification labels a whole image, detection boxes several objects, segmentation labels every pixel. Many products need more: where a person's joints are, what text says, which box is the same car across frames, how far each pixel is, and how pixels move.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Pose</b>17 COCO keypoints from per-joint heatmaps. Top-down (detect people, then pose each) or bottom-up (all keypoints, then group). Scored by OKS, which scales error by person size and joint.</li>

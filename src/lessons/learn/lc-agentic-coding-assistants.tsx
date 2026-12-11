@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The core loop',
     body: (
       <>
+        <p className="lsn-definition">An <b>agentic coding assistant</b> is a coding agent that works on a real repository: it reads files, plans changes, edits code, runs commands and tests, and iterates on the results, rather than only suggesting completions.</p>
         <p>A coding agent (Claude Code, Cursor, Gemini CLI, Codex) runs the loop from Loops and Graphs on a real repository: gather context, act, verify, repeat. The difference from a chat assistant that suggests code: it runs the check itself and keeps going until the check passes.</p>
         <p>A new colleague does not read every file first. They run the failing test, search for the function it names, open that file, change it, and run the test again.</p>
       </>

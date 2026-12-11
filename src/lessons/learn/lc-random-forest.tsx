@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'How much averaging helps',
     body: (
       <>
+        <p className="lsn-definition">A <b>random forest</b> is an ensemble of decision trees, each trained on a bootstrap sample of the data with a random subset of features at each split; their predictions are averaged or voted, which reduces variance. <b>Extra trees</b> also randomize the split thresholds.</p>
         <p>Average B models, each with variance σ² and pairwise correlation ρ:</p>
         <Tex block>{String.raw`\operatorname{Var}\Big(\frac{1}{B}\sum_{b=1}^B T_b\Big) = \rho\sigma^2 + \frac{1-\rho}{B}\sigma^2`}</Tex>
         <p>{`The second term vanishes as B grows; the first does not. With ρ = 0.3, 100 trees leave ${f2(avgVar(0.3, 100))}σ² of variance; with ρ = 0.7 still ${f2(avgVar(0.7, 100))}σ². Averaging copies of the same tree (ρ = 1) does nothing.`}</p>

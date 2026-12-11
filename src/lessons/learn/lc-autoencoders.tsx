@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Encoder, bottleneck, decoder',
     body: (
       <>
+        <p className="lsn-definition">An <b>autoencoder</b> is a network trained to reconstruct its input through a narrow bottleneck: an encoder compresses the input to a latent code and a decoder rebuilds it. A <b>variational autoencoder (VAE)</b> makes the latent code a probability distribution, so new samples can be generated.</p>
         <p>An <b>encoder</b> f maps the input to a small <b>latent code</b> z = f(x); a <b>decoder</b> g maps it back. Both are trained together to reconstruct the input:</p>
         <Tex block>{String.raw`\mathcal L = \lVert \mathbf x - g(f(\mathbf x)) \rVert^2`}</Tex>
         <p>No labels: the input is its own target (self-supervised). The <b>bottleneck</b> is essential: if z were as large as x, the networks could learn the identity and learn nothing. A narrow code forces them to keep only what matters.</p>

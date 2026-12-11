@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Why models fail: bias and variance',
     body: (
       <>
+        <p className="lsn-definition"><b>Model evaluation metrics</b> quantify how well a model performs on held-out data: accuracy, precision, recall, F1 and ROC-AUC for classification; MAE, RMSE and R² for regression, chosen to match the cost of each kind of error.</p>
         <p>For squared error, the expected test error at a point splits into three parts:</p>
         <Tex block>{String.raw`\mathbb{E}\big[(y-\hat f(\mathbf{x}))^2\big] = \underbrace{\big(\mathbb{E}\hat f - f\big)^2}_{\text{bias}^2} + \underbrace{\operatorname{Var}(\hat f)}_{\text{variance}} + \underbrace{\sigma^2}_{\text{noise}}`}</Tex>
         <ul className="lsn-defs">

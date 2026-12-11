@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'The arc in one picture',
     body: (
       <>
+        <p className="lsn-definition">A <b>recurrent neural network (RNN)</b> processes a sequence one step at a time, carrying a hidden state forward. A <b>looped transformer</b> reuses the same transformer block repeatedly, like recurrence in depth, so the model can spend more computation per input without adding parameters.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>RNN</b>one running summary: sequential, and gradients fade over distance.</li>
           <li style={def('#64748b')}><b>Transformer</b>no chain: every token attends to every other in parallel, but depth per token is fixed by the layer count.</li>

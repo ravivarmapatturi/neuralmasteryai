@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Two jobs pulling against each other',
     body: (
       <>
+        <p className="lsn-definition">An <b>activation function</b> is the non-linear function applied to each neuron's weighted input, such as ReLU, GELU, sigmoid or tanh. Without it, a stack of layers collapses to a single linear transformation and cannot learn non-linear patterns.</p>
         <p>A neuron computes <Tex>{'z = \\mathbf{w}^\\top\\mathbf{x} + b'}</Tex> and outputs <Tex>{'\\phi(z)'}</Tex>. Without a nonlinear <Tex>{'\\phi'}</Tex>, any stack of linear layers collapses into one linear layer and depth buys nothing.</p>
         <p>The activation has a second job on the backward pass. Its slope multiplies every gradient that flows through it:</p>
         <Tex block>{String.raw`\delta = (W^\top \delta_\text{above}) \odot \phi'(z)`}</Tex>

@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Steps 1-2: formulate the problem, pick two kinds of metric',
     body: (
       <>
+        <p className="lsn-definition">The <b>ML system design framework</b> is a structured way to design a machine-learning system: clarify the requirements, frame the ML task, plan the data, choose features and a model, define offline and online evaluation, then design serving and monitoring.</p>
         <p>"Increase engagement" becomes "predict the probability a user clicks this post, then rank by it." That sentence fixes the label, the unit of prediction and how the output is used. This lesson carries one toy feed of 6 items through all nine steps.</p>
         <ul className="lsn-defs">
           <li style={def('#3b82f6')}><b>Offline metric</b>Measured during development: precision, RMSE, NDCG. Here: mean absolute error on predicted CTR.</li>

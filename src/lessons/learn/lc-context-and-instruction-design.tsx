@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Bigger windows, worse prompts',
     body: (
       <>
+        <p className="lsn-definition"><b>Instruction architecture</b> is how an agent's guidance is organized: stable rules in a system prompt, task-specific instructions, and on-demand reference material loaded only when needed, so the model gets the right instructions without crowding its context.</p>
         <p>As windows grew from 8K to 200K+, teams started inlining whole repositories into the system prompt. Four problems follow:</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Lost in the middle</b>Facts mid-context are used less reliably (Liu et al., 2023).</li>

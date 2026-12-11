@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The default is one agent',
     body: (
       <>
+        <p className="lsn-definition">A <b>single-agent</b> system has one model loop with all the tools; a <b>multi-agent</b> system splits the work across several agents with separate roles and contexts that communicate. Multi-agent buys parallelism and specialization at the cost of coordination overhead and more failure points.</p>
         <p>A single agent with good tools handles more than most designs credit it with:</p>
         <ul className="lsn-defs">
           <li style={def('#7c3aed')}><b>It has all the context</b>Every decision sees the full history; nothing is lost at a handoff.</li>

@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Why evaluating an LLM is hard',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM evaluation</b> measures an LLM application's quality on fixed test cases with automatic metrics, human raters or LLM judges; <b>LLM serving</b> runs the model in production with batching, caching and autoscaling to meet latency and cost targets.</p>
         <p>A language model scores continuations by how often text like them appeared, not by whether they are true: the probability of an answer is a product of next-token choices,</p>
         <Tex block>{String.raw`P(x_{1:T}) = \prod_{t=1}^{T} P(x_t \mid x_{<t})`}</Tex>
         <p>So evaluation has to check outputs against something outside the model. Start with a task-specific set (50 well-chosen examples catch regressions), then grade it three ways:</p>

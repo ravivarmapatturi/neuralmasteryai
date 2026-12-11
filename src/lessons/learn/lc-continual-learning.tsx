@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Catastrophic forgetting',
     body: (
       <>
+        <p className="lsn-definition"><b>Continual learning</b> trains a model on a sequence of tasks or a changing data stream without forgetting earlier knowledge. Its central problem is <b>catastrophic forgetting</b>, countered by replay, regularization (such as EWC) or separate parameters per task.</p>
         <p>Train on task A, then on task B with only B's data. Gradient descent minimises B's loss and nothing else:</p>
         <Tex block>{String.raw`\theta \leftarrow \theta - \alpha\,\nabla_\theta L_B(\theta)`}</Tex>
         <p>{`The stage shrinks this to two parameters. Task A cares a lot about θ₁ and little about θ₂. After phase 1, A's loss is ${f3(CL.naive.laBefore)}. Naive training on B walks straight to B's minimum: A's loss jumps to ${f3(CL.naive.la)}. Nothing about A changed; its weights were simply reused.`}</p>

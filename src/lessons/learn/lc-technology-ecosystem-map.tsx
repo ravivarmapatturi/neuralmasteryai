@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'One request, every layer',
     body: (
       <>
+        <p className="lsn-definition">The <b>AI technology stack</b> is the set of layers a request passes through: application and UI, orchestration (agents, RAG), model APIs or self-hosted models, inference engines, data and vector stores, and the GPU and cloud infrastructure underneath.</p>
         <p>Every production system, AI or not, is built from the same stack: a frontend someone touches, a network that moves bytes, identity and auth, an API contract, backend logic and messaging, a data layer, analytics at scale, the AI/ML layer, the infrastructure that runs it all, and security and operations around everything.</p>
         <p>{`The movie sends one chat request down the stack with illustrative timings. A full RAG answer takes ${full.total} ms, and ${ml?.ms} ms of that is the model. The same question answered from a backend cache takes ${hit.total} ms: the data and model layers are never touched.`}</p>
       </>

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Same models, different constraints',
     body: (
       <>
+        <p className="lsn-definition"><b>Domain AI applications</b> adapt general ML and LLM techniques to a specific industry, such as finance, law, retail, manufacturing or education, where domain data, regulations and failure costs shape the system design.</p>
         <p>The model families repeat across domains; what changes is the data shape, the latency budget and the cost of a mistake.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Finance</b>Rare fraud, decisions inside the transaction's latency, regulators asking for reasons.</li>

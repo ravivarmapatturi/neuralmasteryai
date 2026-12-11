@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The objective: L1 plus L2',
     body: (
       <>
+        <p className="lsn-definition"><b>Elastic net</b> is linear regression with both L1 and L2 penalties, combining lasso's feature selection with ridge's stability when features are correlated; a mixing parameter sets the balance between the two.</p>
         <p>Elastic net (Zou and Hastie, 2005) adds both penalties to least squares. In scikit-learn's form:</p>
         <Tex block>{String.raw`\min_{\mathbf{w}}\; \frac{1}{2n}\lVert\mathbf{y}-X\mathbf{w}\rVert^2 + \lambda\alpha\lVert\mathbf{w}\rVert_1 + \frac{\lambda(1-\alpha)}{2}\lVert\mathbf{w}\rVert_2^2`}</Tex>
         <ul className="lsn-defs">

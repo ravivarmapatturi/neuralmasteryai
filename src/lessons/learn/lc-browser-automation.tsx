@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'How to show a web page to a model',
     body: (
       <>
+        <p className="lsn-definition">A <b>browser automation agent</b> is an agent that completes tasks on websites by reading the page (DOM, accessibility tree or screenshots) and issuing browser actions such as navigate, click, type and scroll, in a loop until the task is done.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Screenshot</b>Works on anything, but costs many tokens, misreads small text, and a coordinate breaks when layout shifts.</li>
           <li style={def('#dc2626')}><b>Raw HTML</b>Complete but enormous: tens to hundreds of thousands of tokens, almost all irrelevant.</li>

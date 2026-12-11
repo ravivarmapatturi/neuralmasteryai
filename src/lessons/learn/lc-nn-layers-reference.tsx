@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'How to read a layer',
     body: (
       <>
+        <p className="lsn-definition">A <b>neural-network layer</b> is a building block that transforms its input tensor with learned parameters: dense (fully connected), convolution, recurrent, attention, normalization, dropout and embedding layers, stacked to form a model.</p>
         <p>Three questions describe any layer well enough to use it:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>What does it compute?</b>The formula from input to output.</li>

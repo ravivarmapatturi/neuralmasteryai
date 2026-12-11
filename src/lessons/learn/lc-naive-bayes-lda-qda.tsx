@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: "Classifying with Bayes' rule",
     body: (
       <>
+        <p className="lsn-definition"><b>Naive Bayes</b> classifies with Bayes' rule, assuming features are independent given the class. <b>LDA</b> and <b>QDA</b> model each class as a Gaussian distribution, with a shared covariance (linear boundaries) or a per-class covariance (quadratic boundaries).</p>
         <p>Generative classifiers model how each class produces its data, <Tex>{String.raw`p(\mathbf{x}\mid y=k)`}</Tex>, plus how common each class is, π_k. Bayes' rule turns that into a classifier:</p>
         <Tex block>{String.raw`P(y=k\mid\mathbf{x}) = \frac{\pi_k\,p(\mathbf{x}\mid k)}{\sum_j \pi_j\,p(\mathbf{x}\mid j)}`}</Tex>
         <p>Predicting the most probable class is the <b>Bayes classifier</b>, which minimises the error rate if the densities are right. The three models differ only in what they assume about <Tex>{String.raw`p(\mathbf{x}\mid k)`}</Tex>.</p>

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Why unsupervised loops fail',
     body: (
       <>
+        <p className="lsn-definition">An <b>autonomous loop</b> runs an agent repeatedly without a human approving each step. A <b>supervisor</b> monitors it and intervenes with budgets, step limits, circuit breakers and escalation to a human when the agent stalls, loops or exceeds its permissions.</p>
         <p>An agent that runs until it thinks it is done fails in three repeatable ways:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Ping-pong</b>Fixing router.py breaks handler.py, fixing handler.py breaks router.py, forever.</li>

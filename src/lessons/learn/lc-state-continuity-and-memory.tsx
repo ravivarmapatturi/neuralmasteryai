@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Agents wake up with amnesia',
     body: (
       <>
+        <p className="lsn-definition"><b>State continuity</b> is an agent's ability to keep working coherently across long tasks and sessions. <b>Memory compaction</b> keeps the context within budget by summarizing older history into compact notes while preserving the facts and decisions still needed.</p>
         <p>A real engineering task takes 15 to 40 tool calls over hours. If the process crashes, restarts or compacts its context, a naive agent starts with total amnesia: it re-inspects files it edited, redoes finished modules, or reverts its own work.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Semantic amnesia and compaction drift</b>Summaries lose details and drift further with each re-summary.</li>

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Structure before meaning',
     body: (
       <>
+        <p className="lsn-definition"><b>Classical NLP</b> is language processing before neural networks: tokenization, stemming and lemmatization, n-grams, bag-of-words and TF-IDF features, part-of-speech tagging and statistical models such as naive Bayes and HMMs.</p>
         <p>Classical NLP answers questions about structure: where units begin and end, which grammatical role each word plays, which spans name things, and which word depends on which. None of it needs the meaning of the sentence.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Tokenization</b>Splitting into words and sentences; "Dr." and "don't" make it harder than splitting on spaces.</li>

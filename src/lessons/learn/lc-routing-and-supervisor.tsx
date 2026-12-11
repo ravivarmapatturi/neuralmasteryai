@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Two patterns, one question: who handles this?',
     body: (
       <>
+        <p className="lsn-definition"><b>Routing</b> sends each request to the most suitable model, prompt or agent based on its content. The <b>supervisor pattern</b> puts one coordinating agent in charge of several specialist agents: it delegates sub-tasks, collects results and decides what happens next.</p>
         <p>Once a system has more than one specialist, something must decide who handles each request. The difference between the two patterns is whether anyone reads a result before the system answers.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Router</b>A preprocessing step: classify once, dispatch to one handler, return its answer. A receptionist.</li>

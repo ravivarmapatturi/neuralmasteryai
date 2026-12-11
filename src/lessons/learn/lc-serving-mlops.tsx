@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Serving: pick the server by workload',
     body: (
       <>
+        <p className="lsn-definition"><b>Model serving</b> exposes a trained model as a production API; <b>MLOps</b> is the practice of reliably building, deploying, monitoring and retraining ML models, with versioned data and models, CI/CD pipelines, and drift monitoring.</p>
         <p>A model in a notebook is not a production system. The serving layer handles batching, versions and scale:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>vLLM</b>PagedAttention and continuous batching; the default for self-hosting open LLMs.</li>

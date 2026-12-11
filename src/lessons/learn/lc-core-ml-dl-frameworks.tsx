@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'PyTorch: tensors, autograd, nn.Module',
     body: (
       <>
+        <p className="lsn-definition"><b>ML/DL frameworks</b> are the libraries used to build and train models: <b>scikit-learn</b> for classical ML, <b>PyTorch</b> and <b>JAX</b> for deep learning with automatic differentiation and GPU acceleration, plus libraries such as Hugging Face Transformers on top.</p>
         <p>Three ideas make PyTorch what it is:</p>
         <ul className="lsn-defs">
           <li style={def('#0f766e')}><b>Tensors</b>Multi-dimensional arrays on CPU or GPU with the same operations either way.</li>

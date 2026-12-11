@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Why least squares becomes unstable',
     body: (
       <>
+        <p className="lsn-definition"><b>Ridge regression</b> is linear regression with an L2 penalty: it minimizes squared error plus λ times the sum of squared weights, shrinking weights toward zero to reduce variance and handle correlated features.</p>
         <p>Least squares solves <Tex>{String.raw`X^\top X\,\mathbf{w} = X^\top\mathbf{y}`}</Tex>. When features are many or nearly collinear, XᵀX has tiny eigenvalues; inverting it multiplies noise along those directions by huge factors.</p>
         <p>{`The stage fits a degree-9 polynomial (10 weights) to just 12 noisy points. With no penalty it passes almost through every point (train RMSE ${f3(F0.train)}) but swings wildly between them: test RMSE ${f3(F0.test)} and weight norm ‖w‖ ≈ ${F0.norm.toFixed(0)}.`}</p>
         <p>Huge, alternating-sign weights are the signature: positive and negative terms cancel on the training points and explode elsewhere.</p>

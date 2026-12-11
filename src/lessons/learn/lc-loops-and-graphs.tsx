@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'A loop makes one unit correct; a graph coordinates units',
     body: (
       <>
+        <p className="lsn-definition">An <b>agent graph</b> models an agent workflow as nodes (model calls, tools, checks) connected by edges, including loops and conditional branches, so control flow is explicit, inspectable and resumable, as in LangGraph.</p>
         <p>A <b>loop</b> is produce → check → correct → repeat, until a <i>real</i> pass/fail condition holds: a test, a schema, a citation that resolves. "Looks good" is not a check, and "no error was raised" is not evidence either.</p>
         <p>A <b>graph</b> sits above the loop. It decides which units of work exist, in what order they run, and which run in parallel. Loops live inside nodes; graphs live between them. A graph with no real loop inside its nodes just ships unverified work faster.</p>
       </>

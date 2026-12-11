@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A fuller context is a worse context',
     body: (
       <>
+        <p className="lsn-definition"><b>Context engineering</b> is the practice of deciding what information enters a model's context window at each step (instructions, retrieved knowledge, tool results, memory and history) and in what form and order, within the token budget.</p>
         <p>Windows grew from 4K to hundreds of thousands of tokens, but "include everything" fails twice. <b>Context rot</b>: as tokens grow, the model's ability to find and use any one fact declines (lost in the middle, Liu et al. 2023). <b>Cost</b>: every call re-sends the whole context, so input grows with the square of the step count.</p>
         <p>The target is the <b>smallest set of high-signal tokens</b> that makes the right next step most likely.</p>
         <p>{`The stage: a 30-call session where each call reads a 5K file, on top of a 3K system prompt and 40 tools × 300 = 12K of tool definitions. Keeping everything reaches ${none.peak / 1000}K and sends ${M(none.total)} input tokens.`}</p>

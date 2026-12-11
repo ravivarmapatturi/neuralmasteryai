@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The common thread: expensive ground truth',
     body: (
       <>
+        <p className="lsn-definition"><b>AI for science</b> applies machine learning to scientific problems, such as predicting protein structures, simulating physics, discovering materials or analysing experiments, often combining learned models with physical laws and domain constraints.</p>
         <p>Every science domain has a slow, costly way to get the truth: a wet-lab assay, a physical simulation, a clinical trial. ML either replaces part of that process with a fast prediction or searches a space far too big to test, so the expensive step only runs on the best candidates.</p>
         <p>{`The stage screens 10,000 candidates whose true activity only the lab can measure; the real hits are the top 1%. A surrogate model scores all of them and the 100 best go to the lab. With correlation ρ = 0.3 the lab finds ${S3.found} hits; at ρ = 0.6, ${S6.found}; at ρ = 0.9, ${S9.found}. Random picking expects ${S6.randomExpect}.`}</p>
       </>

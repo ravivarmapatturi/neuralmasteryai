@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Images are arrays with conventions',
     body: (
       <>
+        <p className="lsn-definition"><b>Image processing fundamentals</b> are the operations computer vision builds on: <b>convolution kernels</b> slide a small filter over an image to blur, sharpen or detect edges; <b>masks</b> select pixel regions; <b>preprocessing</b> resizes and normalizes images for a model.</p>
         <p>An image is a grid of pixels with one channel (grayscale) or three (RGB), stored as 8-bit integers. OpenCV loads BGR, most libraries RGB; PyTorch wants C×H×W, NumPy and PIL give H×W×C. Both mismatches run silently.</p>
         <p>{`Networks expect floats: divide by 255, then standardise per channel with the training statistics. The orange pixel (200, 120, 30) becomes (${nr.join(', ')}) for an ImageNet model. Fed as BGR by mistake, it becomes (${nb.join(', ')}): no error, wrong colours.`}</p>
         <Tex block>{String.raw`x' = \frac{x/255 - \mu_c}{\sigma_c}`}</Tex>

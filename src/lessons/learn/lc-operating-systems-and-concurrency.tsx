@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Processes isolate, threads share',
     body: (
       <>
+        <p className="lsn-definition">A <b>process</b> is a running program with its own memory; a <b>thread</b> is a unit of execution inside a process that shares its memory. <b>Concurrency</b> is making progress on several tasks at once, and in CPython the <b>GIL</b> lets only one thread run Python bytecode at a time.</p>
         <p>A process is a running program with its own private memory. A thread runs inside a process and shares that memory with every other thread there. Sharing is cheap communication and also the source of a whole class of bugs.</p>
         <p>{`The movie runs two threads that each add 1 to a shared counter three times. Each += is three micro-ops: load, add, store. When the OS switches threads between a load and a store, one thread overwrites the other's result: the counter ends at ${raw.final} instead of ${raw.expected}. Holding a lock across the read-modify-write gives ${safe.final}.`}</p>
         <ul className="lsn-defs">

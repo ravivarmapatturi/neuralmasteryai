@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'HTTP is a request and a response',
     body: (
       <>
+        <p className="lsn-definition">A <b>distributed system</b> is a set of computers that coordinate over a network to act as one service. Its core problems are network latency (round trips), partial failure, and agreeing on shared state, often by <b>majority quorums</b>.</p>
         <p>A client sends a method, URL, headers and an optional body; the server answers with a status code, headers and a body. Every LLM API call is a POST like this. 2xx is success, 4xx is the client's fault (429 means rate limited, which every LLM integration must handle), 5xx is the server's.</p>
         <p>{`Before that exchange can start, the client resolves the name (DNS), opens a TCP connection and negotiates TLS. On a 20 ms round trip, a cold request takes ${ms(fc.total)} and a warm one on a kept-alive connection ${ms(fw.total)}.`}</p>
       </>

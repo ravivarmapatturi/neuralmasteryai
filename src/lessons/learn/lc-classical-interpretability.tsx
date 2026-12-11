@@ -18,6 +18,7 @@ const STEPS: LessonStep[] = [
     title: 'Two questions: global and local',
     body: (
       <>
+        <p className="lsn-definition"><b>Interpretability</b> methods explain a model's predictions: <b>permutation importance</b> (shuffle a feature and measure the drop), <b>SHAP</b> (split a prediction into fair per-feature contributions using coalitions), and <b>LIME</b> (fit a simple local model around one prediction).</p>
         <p>"Which features matter to this model overall?" is a global question. "Why did it give this applicant this score?" is a local one. Built-in tree importance and permutation importance answer the first; SHAP and LIME answer the second.</p>
         <p>Tree importance sums the Gini impurity reduction of every split on a feature, weighted by how many samples reach that split. Root splits see every sample, so their features dominate, and high-cardinality features get extra chances to split: the bias permutation importance fixes.</p>
         <Tex block>{String.raw`\text{Gini}(p) = 1 - \sum_k p_k^2`}</Tex>

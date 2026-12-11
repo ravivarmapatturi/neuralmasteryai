@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'What there is to learn without labels',
     body: (
       <>
+        <p className="lsn-definition"><b>Unsupervised learning</b> finds structure in data without labels: <b>clustering</b> groups similar points, <b>dimensionality reduction</b> compresses features while keeping the important variation, and <b>anomaly detection</b> flags unusual points.</p>
         <p>Supervised learning sees pairs (x, y) and learns P(y | x). Unsupervised learning sees only x<sub>1</sub>, …, x<sub>n</sub>, drawn from some distribution p(x). Everything it can learn is a property of that distribution.</p>
         <Tex block>{String.raw`\text{data: } \mathbf{x}_1,\dots,\mathbf{x}_n \sim p(\mathbf{x}) \qquad \text{goal: describe } p(\mathbf{x})`}</Tex>
         <p>The stage shows one small cloud of 78 points with no labels. Switch the question you ask of it.</p>
