@@ -71,7 +71,7 @@ describe('FocusPage Component', () => {
     expect(screen.getByText('No focus sessions recorded yet')).toBeInTheDocument();
     expect(screen.getAllByText('0m').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('0 days')).toBeInTheDocument();
-    expect(screen.getByText('0 sessions')).toBeInTheDocument();
+    expect(screen.queryByText('0 sessions')).not.toBeInTheDocument(); // the Completed-sessions card was removed
   });
 
   it('renders filled stats when focus sessions exist', () => {
@@ -104,7 +104,7 @@ describe('FocusPage Component', () => {
     expect(screen.queryByText('No focus sessions recorded yet')).not.toBeInTheDocument();
     expect(screen.getAllByText('45m').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('1 day')).toBeInTheDocument();
-    expect(screen.getByText('2 sessions')).toBeInTheDocument();
+    expect(screen.queryByText('2 sessions')).not.toBeInTheDocument();
 
     // Verify charts and sections are visible
     expect(screen.getByText('Past 7 Days')).toBeInTheDocument();

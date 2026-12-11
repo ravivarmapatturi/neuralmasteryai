@@ -6,7 +6,6 @@ import {
   weekFocusSeconds,
   allTimeFocusSeconds,
   focusStreak,
-  completedSessionCount,
   sevenDayBarStats,
   twelveWeekHeatmapStats,
   sectionBreakdownStats,
@@ -31,7 +30,6 @@ export default function FocusPage() {
   const weekSecs = useMemo(() => weekFocusSeconds(sessions), [sessions]);
   const allTimeSecs = useMemo(() => allTimeFocusSeconds(sessions), [sessions]);
   const streakDays = useMemo(() => focusStreak(sessions), [sessions]);
-  const completedCount = useMemo(() => completedSessionCount(sessions), [sessions]);
   const barData = useMemo(() => sevenDayBarStats(sessions), [sessions]);
   const heatmapData = useMemo(() => twelveWeekHeatmapStats(sessions), [sessions]);
   const sectionData = useMemo(() => sectionBreakdownStats(sessions), [sessions]);
@@ -159,12 +157,6 @@ export default function FocusPage() {
               <div className="nm-focus-metric-label">Streak</div>
               <div className="nm-focus-metric-value">
                 {streakDays === 1 ? '1 day' : `${streakDays} days`}
-              </div>
-            </div>
-            <div className="nm-focus-metric-card">
-              <div className="nm-focus-metric-label">Completed</div>
-              <div className="nm-focus-metric-value">
-                {completedCount === 1 ? '1 session' : `${completedCount} sessions`}
               </div>
             </div>
           </div>

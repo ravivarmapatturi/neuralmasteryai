@@ -7,6 +7,7 @@ import DailyInterviewQuestion from './home/DailyInterviewQuestion';
 import DailyLearnTopic from './home/DailyLearnTopic';
 import HomeInterviewTopics from './home/HomeInterviewTopics';
 import { LiveStatsTicker } from './home/LiveStats';
+import { useAskedCounts } from '../lib/askedStars';
 import { getFlatPages } from '../lib/contentTree';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
@@ -52,6 +53,8 @@ export default function ChooserPage() {
   );
 
   const pages = getFlatPages();
+  // questions with at least one "asked in an interview" star
+  const starredQuestions = [...useAskedCounts().values()].filter((v) => v > 0).length;
   const { countWithin } = useProgress();
   const routes = pages.map((page) => page.route);
   const completed = countWithin(routes);
@@ -84,6 +87,7 @@ export default function ChooserPage() {
               <ul className="nm-hero2-stats" aria-label="What is on the site">
                 <li><Link to="/learn"><strong>{pages.length}</strong><span>step-by-step topics</span></Link></li>
                 <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong><span>interview questions</span></Link></li>
+                <li><Link to="/interview?topic=most-asked"><strong>{starredQuestions}</strong><span>starred by people who faced them</span></Link></li>
               </ul>
             </div>
             <div className="nm-hero2-side" aria-label="What Neural Mastery gives you">
