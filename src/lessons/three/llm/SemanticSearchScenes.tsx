@@ -57,21 +57,23 @@ const TOPIC_COL = (v: number[]) => (v[0] >= v[1] && v[0] >= v[2] ? ['#fde68a', '
 
 /* ---------- ranked result list ---------- */
 function Results({ scores, x, title, top = 5, fmt = f2, hl = -1, col = '#7c3aed' }: { scores: number[]; x: number; title: string; top?: number; fmt?: (v: number) => string; hl?: number; col?: string }) {
-  const order = scores.every((v) => v === 0) ? [] : rank(scores).slice(0, top);
+  const none = scores.every((v) => v === 0);
+  // when nothing matches, still show the documents (all scoring 0) so the failure is visible
+  const order = none ? scores.map((_, i) => i).slice(0, top + 1) : rank(scores).slice(0, top);
   const mx = Math.max(...scores, 1e-9);
   return (
     <group position={[x, 1.75, 0]}>
       <Label position={[0, 0.45, 0]} size={0.16} color="#334155">{title}</Label>
       {order.map((d, r) => (
         <group key={d} position={[0, -r * 0.6, 0]}>
-          <RoundedBox args={[4.4, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={d === hl ? '#fef3c7' : '#ffffff'} /></RoundedBox>
+          <RoundedBox args={[4.4, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={none ? '#f1f5f9' : d === hl ? '#fef3c7' : '#ffffff'} transparent opacity={none ? 0.8 : 1} /></RoundedBox>
           <Line points={[[-2.2, -0.25, 0.06], [2.2, -0.25, 0.06], [2.2, 0.25, 0.06], [-2.2, 0.25, 0.06], [-2.2, -0.25, 0.06]]} color={d === hl ? '#b45309' : '#cbd5e1'} lineWidth={d === hl ? 2.4 : 1} />
           <mesh position={[-2.15 + (scores[d] / mx) * 0.55, -0.17, 0.07]}><boxGeometry args={[Math.max(0.01, (scores[d] / mx) * 1.1), 0.06, 0.02]} /><meshBasicMaterial color={col} /></mesh>
           <Label position={[-2.1, 0.06, 0.08]} size={0.125} color="#0f172a" anchorX="left">{`${r + 1}. ${DOCS[d].id}  ${DOCS[d].text}`}</Label>
-          <Label position={[2.12, -0.12, 0.08]} size={0.12} color={col} anchorX="right">{fmt(scores[d])}</Label>
+          <Label position={[2.12, -0.12, 0.08]} size={0.12} color={none ? '#b91c1c' : col} anchorX="right">{fmt(scores[d])}</Label>
         </group>
       ))}
-      {scores.every((s) => s === 0) && <Label position={[0, -0.4, 0.1]} size={0.17} color="#b91c1c">0 results: no document shares a word with the query</Label>}
+      {scores.every((s) => s === 0) && <Label position={[0, -(top + 1) * 0.6 - 0.05, 0.1]} size={0.15} color="#b91c1c">every document scores 0: none shares a word with the query</Label>}
     </group>
   );
 }
