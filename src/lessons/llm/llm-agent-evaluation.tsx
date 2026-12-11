@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import AgentEval3D from '../three/llm/AgentEval3D';
 import Tex from '../Tex';
 import { ADD, AGG, C0, USD_PER_M, DetailMovie, PASSES, PassMovie, RunsMovie, SCORES, TRIALS, passAt, passHat } from '../three/llm/AgentEvalScenes';
 
@@ -22,7 +23,8 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RunsMovie start="state" />,
+    stage: <AgentEval3D />,
+    extra: { label: 'Runs', node: <RunsMovie start="state" /> },
     takeaway: 'Record every run: calls, arguments, final state, final message. Then score them.',
   },
   {
