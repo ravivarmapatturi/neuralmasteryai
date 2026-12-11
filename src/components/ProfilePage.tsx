@@ -1,454 +1,171 @@
-import { useState } from 'react';
+/**
+ * Profile, redesigned around what the site is now: Learn (written pages + 3D lessons) and Interview practice.
+ * Hero (avatar, name, rank, streak) → two progress rings (Learn pages completed, interview questions practised)
+ * with the next step for each → breakdown by area → activity calendar → badges.
+ */
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from './layout/Navbar';
-import ActivityHeatmap from './ActivityHeatmap';
-import TopicBreakdownBars from './TopicBreakdownBars';
-import BadgeShowcase from './layout/BadgeShowcase';
+import { ActivityCalendar, BadgeStrip } from './ProfileActivity';
 import Pseudo3DAvatar from './Pseudo3DAvatar';
-import RankBadge from './RankBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { useGamification } from '../contexts/GamificationContext';
-import { useLeaderboard } from '../lib/useLeaderboard';
-import { levelForPoints } from '../lib/gamification';
+import { useProgress } from '../contexts/ProgressContext';
+import { useInterviewLearning } from '../contexts/InterviewLearningContext';
+import { levelForPoints, hasAward } from '../lib/gamification';
+import { rankForLevel } from '../lib/rankTiers';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
-import { getFlatPages, getAllPracticeProblems } from '../lib/contentTree';
-import { useProgress } from '../contexts/ProgressContext';
-import { practiceStats } from '../lib/mastery';
-import { rankForLevel, nextRankTier } from '../lib/rankTiers';
-import { computeBadgeStats, BADGES } from '../lib/badges';
-import { computeLearnerTitle } from '../lib/learnerIdentity';
+import { getFlatPages } from '../lib/contentTree';
+import { useFocusTimer } from '../contexts/FocusTimerContext';
+import { allTimeFocusSeconds, formatFocusTime, todayFocusSeconds, weekFocusSeconds } from '../lib/focusTimer';
+import { SECTION_META } from '../data/sectionMeta';
+import practice from '../data/interviewPractice.json';
+import './profile.css';
 
-/**
- * The site's one real "this is you" identity page -- player card hero with
- * a layered pseudo-3D cybernetic avatar, rank badge, data-derived learner title,
- * level/XP progress, real stats, activity calendar, badges, topic breakdown, and leaderboard.
- */
+type Topic = { id: string; title: string; group: string; questions: { id: string }[] };
+const TOPICS = practice.topics as Topic[];
+const GROUPS = (practice.groups as { id: string; title: string }[]);
+const TOTAL_Q = TOPICS.reduce((n, t) => n + t.questions.length, 0);
+
+function Ring({ pct, color, size = 148 }: { pct: number; color: string; size?: number }) {
+  const r = (size - 16) / 2, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="pf-ring" aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--pf-track)" strokeWidth={12} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round"
+        strokeDasharray={`${Math.max(0.0001, pct) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <text x="50%" y="48%" textAnchor="middle" dominantBaseline="middle" className="pf-ring-pct">{`${Math.round(pct * 100)}%`}</text>
+    </svg>
+  );
+}
+
+function Bars({ rows, color }: { rows: { label: string; done: number; total: number; href?: string }[]; color: string }) {
+  return (
+    <ul className="pf-bars">
+      {rows.map((r) => {
+        const pct = r.total ? r.done / r.total : 0;
+        const label = r.href ? <Link to={r.href}>{r.label}</Link> : r.label;
+        return (
+          <li key={r.label}>
+            <div className="pf-bar-head"><span>{label}</span><b>{r.done} / {r.total}</b></div>
+            <div className="pf-bar"><i style={{ width: `${Math.max(pct > 0 ? 2 : 0, pct * 100)}%`, background: color }} /></div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function ProfilePage() {
   useDocumentTitle('Your Profile');
-  useDocumentMeta('Your Profile', 'Your Neural Mastery identity -- level, XP, streak, topic breakdown, activity calendar, and the leaderboard.');
-
+  useDocumentMeta('Your Profile', 'Your Neural Mastery progress: Learn pages completed and interview questions practised.');
   const { user } = useAuth();
-  const { points, streak, events, displayName, updateDisplayName } = useGamification();
+  const { points, streak, events, displayName } = useGamification();
   const { countWithin } = useProgress();
-  const [leaderboardTab, setLeaderboardTab] = useState<'allTime' | 'weekly'>('allTime');
-  const { entries: leaderboardEntries, loading: leaderboardLoading } = useLeaderboard(leaderboardTab);
-
-  const [editingName, setEditingName] = useState(false);
-  const [nameDraft, setNameDraft] = useState(displayName);
-
-  const { level, xpIntoLevel, xpForNextLevel } = levelForPoints(points);
+  const { records } = useInterviewLearning();
+  const { sessions } = useFocusTimer();
+  const focusAll = allTimeFocusSeconds(sessions);
+  const { level } = levelForPoints(points);
   const rank = rankForLevel(level);
-  const nextRank = nextRankTier(rank);
-  const levelPct = xpForNextLevel === 0 ? 1 : xpIntoLevel / xpForNextLevel;
 
-  const learnPages = getFlatPages();
-  const problems = getAllPracticeProblems();
-  const lessonsCompleted = countWithin(learnPages.map((page) => page.route));
-  const stats = practiceStats(problems, events);
-  const badgeStats = computeBadgeStats(events, points, streak, Boolean(user), problems);
-  const unlockedBadgesCount = BADGES.filter((b) => b.checkUnlocked(badgeStats)).length;
-  const identityInfo = computeLearnerTitle(problems, events);
+  const pages = getFlatPages();
+  const learnDone = countWithin(pages.map((p) => p.route));
+  const learnPct = pages.length ? learnDone / pages.length : 0;
+
+  const doneIds = useMemo(() => {
+    const s = new Set(records.filter((r) => r.completion).map((r) => r.questionId));
+    TOPICS.forEach((t) => t.questions.forEach((q) => { if (hasAward(events, `/interview#${q.id}`, 'interview')) s.add(q.id); }));
+    return s;
+  }, [records, events]);
+  const qDone = doneIds.size;
+  const qPct = TOTAL_Q ? qDone / TOTAL_Q : 0;
+
+  const learnRows = Object.values(SECTION_META).map((g) => {
+    const dirs = g.subsections.map((s) => s.dir);
+    const routes = pages.filter((p) => dirs.includes(p.route.split('/')[2])).map((p) => p.route);
+    return { label: g.label, done: countWithin(routes), total: routes.length };
+  }).filter((r) => r.total > 0);
+  const interviewRows = GROUPS.map((g) => {
+    const qs = TOPICS.filter((t) => t.group === g.id).flatMap((t) => t.questions);
+    return { label: g.title, done: qs.filter((q) => doneIds.has(q.id)).length, total: qs.length };
+  }).filter((r) => r.total > 0);
+
+  const nextPage = pages.find((p) => countWithin([p.route]) === 0);
+  const name = displayName || user?.displayName || 'Learner';
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--nm-bg)' }}>
+    <div className="pf-page">
       <Navbar />
-
-      <main style={{ maxWidth: 1320, margin: '0 auto', padding: '2.5rem 2rem 3rem' }}>
-        {/* --- Player Card Hero --- */}
-        <section
-          aria-label="Player Card"
-          style={{
-            borderRadius: 16,
-            border: '1px solid var(--nm-border)',
-            background: 'var(--nm-surface)',
-            padding: '2rem',
-            marginBottom: '2rem',
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 28,
-              flexWrap: 'wrap',
-              marginBottom: '1.75rem',
-            }}
-          >
-            {/* Pseudo-3D Layered Avatar */}
-            <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
-              <Pseudo3DAvatar tier={rank} size={130} />
-            </div>
-
-            {/* Profile Identity Details */}
-            <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-              {identityInfo.topTrackLabel && (
-                <p style={{ fontSize: 12.5, color: 'var(--nm-text-muted)', margin: '0 0 6px' }}>
-                  {identityInfo.title} · most solves in {identityInfo.topTrackLabel}
-                </p>
-              )}
-
-              {/* Editable Display Name */}
-              {editingName ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const trimmed = nameDraft.trim();
-                    if (trimmed) updateDisplayName(trimmed);
-                    setEditingName(false);
-                  }}
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}
-                >
-                  <input
-                    autoFocus
-                    value={nameDraft}
-                    onChange={(e) => setNameDraft(e.target.value)}
-                    maxLength={40}
-                    aria-label="Display name"
-                    style={{
-                      fontSize: 'clamp(1.2rem, 2.6vw, 1.6rem)',
-                      fontWeight: 800,
-                      color: 'var(--nm-text-primary)',
-                      background: 'var(--nm-surface)',
-                      border: '1.5px solid var(--nm-accent-primary)',
-                      borderRadius: 8,
-                      padding: '0.2rem 0.6rem',
-                      minWidth: 0,
-                      flex: '1 1 220px',
-                    }}
-                  />
-                  <button type="submit" className="nm-button nm-button-primary" style={{ padding: '0.35rem 0.9rem', fontSize: 12.5 }}>
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNameDraft(displayName);
-                      setEditingName(false);
-                    }}
-                    className="nm-button nm-button-secondary"
-                    style={{ padding: '0.35rem 0.9rem', fontSize: 12.5 }}
-                  >
-                    Cancel
-                  </button>
-                </form>
-              ) : (
-                <h1
-                  style={{
-                    fontSize: 'clamp(1.5rem, 3.2vw, 2.1rem)',
-                    fontWeight: 900,
-                    color: 'var(--nm-text-primary)',
-                    margin: '0 0 6px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  {displayName}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNameDraft(displayName);
-                      setEditingName(true);
-                    }}
-                    aria-label="Edit display name"
-                    title="Edit display name"
-                    style={{
-                      fontSize: 12.5,
-                      fontWeight: 600,
-                      color: 'var(--nm-text-muted)',
-                      background: 'var(--nm-surface)',
-                      border: '1px solid var(--nm-border)',
-                      borderRadius: 6,
-                      padding: '0.2rem 0.55rem',
-                      cursor: 'pointer',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    Edit
-                  </button>
-                </h1>
-              )}
-
-              <p style={{ fontSize: 13, color: 'var(--nm-text-muted)', margin: 0 }}>
-                {user
-                  ? `Synced across your devices (${user.email ?? 'Signed in'})`
-                  : 'Not signed in. Your progress is saved in this browser only; sign in to keep it across devices.'}
-              </p>
-            </div>
-          </div>
-
-          {/* --- Rank & Level Progress Row --- */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-              gap: 16,
-              marginBottom: '1.75rem',
-            }}
-          >
-            {/* Rank Card */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 14,
-                padding: '1rem 1.25rem',
-                borderRadius: 12,
-                border: `1px solid color-mix(in srgb, ${rank.color} 35%, var(--nm-border))`,
-                background: `color-mix(in srgb, ${rank.color} 8%, var(--nm-bg))`,
-              }}
-            >
-              <RankBadge tier={rank} size={52} />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nm-text-muted)' }}>
-                  Rank
-                </div>
-                <div style={{ fontSize: 18, fontWeight: 800, color: rank.color }}>{rank.label}</div>
-              </div>
-              {nextRank && (
-                <div style={{ fontSize: 12, color: 'var(--nm-text-muted)', textAlign: 'right', flexShrink: 0 }}>
-                  {Math.max(0, nextRank.minLevel - level)} level{nextRank.minLevel - level === 1 ? '' : 's'} to
-                  <br />
-                  <span style={{ fontWeight: 700, color: nextRank.color }}>{nextRank.label}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Level & XP Progress */}
-            <div
-              style={{
-                padding: '1rem 1.25rem',
-                borderRadius: 12,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 60%, var(--nm-bg))',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
-                <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--nm-text-primary)' }}>Level {level}</span>
-                <span style={{ fontSize: 12.5, color: 'var(--nm-text-muted)' }}>
-                  {xpIntoLevel} / {xpForNextLevel} XP to level {level + 1}
-                </span>
-              </div>
-              <div style={{ height: 8, borderRadius: 4, background: 'var(--nm-border)', overflow: 'hidden' }}>
-                <div style={{ width: `${levelPct * 100}%`, height: '100%', background: rank.color, transition: 'width 200ms ease' }} />
-              </div>
-            </div>
-          </div>
-
-          {/* --- Prominent Real Stats Grid --- */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: 12,
-            }}
-          >
-            {/* Points */}
-            <div
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: 10,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 80%, var(--nm-bg))',
-              }}
-            >
-              <div style={{ fontSize: 11.5, color: 'var(--nm-text-muted)', marginBottom: 4 }}>Points</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--nm-text-primary)' }}>{points}</div>
-            </div>
-
-            {/* Pages Understood */}
-            <div
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: 10,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 80%, var(--nm-bg))',
-              }}
-            >
-              <div style={{ fontSize: 11.5, color: 'var(--nm-text-muted)', marginBottom: 4 }}>Pages understood</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--nm-text-primary)' }}>
-                {lessonsCompleted}
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--nm-text-muted)', marginLeft: 4 }}>
-                  / {learnPages.length}
-                </span>
-              </div>
-            </div>
-
-            {/* Problems Solved */}
-            <div
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: 10,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 80%, var(--nm-bg))',
-              }}
-            >
-              <div style={{ fontSize: 11.5, color: 'var(--nm-text-muted)', marginBottom: 4 }}>Problems solved</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--nm-text-primary)' }}>
-                {stats.solved}
-              </div>
-            </div>
-
-            {/* Streak */}
-            <div
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: 10,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 80%, var(--nm-bg))',
-              }}
-            >
-              <div style={{ fontSize: 11.5, color: 'var(--nm-text-muted)', marginBottom: 4 }}>Streak</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--nm-text-primary)' }}>
-                {streak} day{streak === 1 ? '' : 's'}
-              </div>
-              {streak === 0 && (
-                <div style={{ fontSize: 11, color: 'var(--nm-text-muted)', marginTop: 2, lineHeight: 1.3 }}>
-                  {events.length === 0
-                    ? 'Mark a page understood or solve a practice problem to start your streak.'
-                    : 'Streak reset — do that again today to start a new one.'}
-                </div>
-              )}
-            </div>
-
-            {/* Badges Earned */}
-            <div
-              style={{
-                padding: '0.9rem 1.1rem',
-                borderRadius: 10,
-                border: '1px solid var(--nm-border)',
-                background: 'color-mix(in srgb, var(--nm-surface) 80%, var(--nm-bg))',
-              }}
-            >
-              <div style={{ fontSize: 11.5, color: 'var(--nm-text-muted)', marginBottom: 4 }}>Badges</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--nm-accent-primary)' }}>
-                {unlockedBadgesCount}
-                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--nm-text-muted)', marginLeft: 4 }}>
-                  / {BADGES.length}
-                </span>
-              </div>
-            </div>
+      <main className="pf-main">
+        <section className="pf-hero" aria-label="Your profile">
+          <Pseudo3DAvatar tier={rank} size={132} />
+          <div className="pf-who">
+            <h1>{name}</h1>
+            <p className="pf-rank">{rank.label} · level {level}</p>
+            <ul className="pf-chips">
+              <li><b>{streak}</b> day streak</li>
+              <li><b>{learnDone}</b> pages learned</li>
+              <li><b>{qDone}</b> questions practised</li>
+              <li><b>{(focusAll / 3600).toFixed(1)}</b> focus hours</li>
+            </ul>
           </div>
         </section>
 
-        <p style={{ fontSize: 12.5, color: 'var(--nm-text-muted)', margin: '-0.5rem 0 2rem', lineHeight: 1.6 }}>
-          The page-by-page checklist and review queue are on{' '}
-          <Link to="/progress" style={{ color: 'var(--nm-accent-primary)' }}>Progress</Link>.
-        </p>
+        <section className="pf-progress" aria-label="Your progress">
+          <article className="pf-card pf-learn">
+            <Ring pct={learnPct} color="var(--pf-learn)" />
+            <div className="pf-card-body">
+              <h2>Learn</h2>
+              <p className="pf-count"><b>{learnDone}</b> of {pages.length} pages completed</p>
+              <p className="pf-hint">Each page is a 3D lesson plus written notes. Mark a page understood to count it.</p>
+              <Link className="pf-cta" to={nextPage?.route ?? '/learn'}>{learnDone ? 'Continue learning' : 'Start learning'} →</Link>
+            </div>
+          </article>
+          <article className="pf-card pf-interview">
+            <Ring pct={qPct} color="var(--pf-interview)" />
+            <div className="pf-card-body">
+              <h2>Interview</h2>
+              <p className="pf-count"><b>{qDone}</b> of {TOTAL_Q.toLocaleString()} questions practised</p>
+              <p className="pf-hint">Questions you answered out loud or marked done in interview practice.</p>
+              <Link className="pf-cta" to="/interview">{qDone ? 'Practise the next question' : 'Start practising'} →</Link>
+            </div>
+          </article>
+        </section>
 
-        {/* --- Badges Showcase --- */}
-        <div style={{ marginBottom: '2.5rem' }}>
-          <BadgeShowcase />
-        </div>
+        <section className="pf-card pf-focus" aria-label="Focus time">
+          <div className="pf-focus-main">
+            <h2>Focus</h2>
+            <p className="pf-count"><b>{(focusAll / 3600).toFixed(1)}</b> hours focused in total</p>
+          </div>
+          <ul className="pf-focus-stats">
+            <li><b>{formatFocusTime(todayFocusSeconds(sessions))}</b><span>today</span></li>
+            <li><b>{formatFocusTime(weekFocusSeconds(sessions))}</b><span>this week</span></li>
+          </ul>
+          <Link className="pf-cta pf-cta-focus" to="/focus">Focus details →</Link>
+        </section>
 
-        {/* --- Activity Heatmap --- */}
-        <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nm-text-muted)', marginBottom: '0.9rem' }}>
-          Activity
-        </h2>
-        <div style={{ padding: '1rem 1.25rem', borderRadius: 12, border: '1px solid var(--nm-border)', background: 'var(--nm-surface)', marginBottom: '2.5rem' }}>
-          <ActivityHeatmap events={events} />
-        </div>
+        <section className="pf-breakdown" aria-label="Progress by area">
+          <div className="pf-card">
+            <h3>Learn by area</h3>
+            <Bars rows={learnRows} color="var(--pf-learn)" />
+          </div>
+          <div className="pf-card">
+            <h3>Interview by area</h3>
+            <Bars rows={interviewRows} color="var(--pf-interview)" />
+          </div>
+        </section>
 
-        {/* --- Topic Breakdown --- */}
-        <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nm-text-muted)', marginBottom: '0.9rem' }}>
-          Where your points came from
-        </h2>
-        <div style={{ marginBottom: '2.5rem' }}>
-          <TopicBreakdownBars events={events} />
-        </div>
+        <div className="pf-bottom">
+        <section className="pf-card pf-activity" aria-label="Activity">
+            <h3>Activity</h3>
+          <ActivityCalendar events={events} />
+        </section>
 
-        {/* --- Leaderboard Standings Snippet --- */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
-          <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--nm-text-muted)', margin: 0 }}>
-            Leaderboard
-          </h2>
-          <Link to="/leaderboard" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--nm-accent-primary)', textDecoration: 'none' }}>
-            Open Full Leaderboard & Podium →
-          </Link>
-        </div>
-
-        <div style={{ borderRadius: 12, border: '1px solid var(--nm-border)', background: 'var(--nm-surface)', marginBottom: '2rem', overflow: 'hidden' }}>
-          {(() => {
-            let entries = [...leaderboardEntries];
-            const currentPts = leaderboardTab === 'allTime' ? points : (leaderboardEntries.find((e) => e.uid === user?.uid)?.points ?? points);
-            const userUid = user?.uid ?? 'local-visitor';
-            const userInEntries = entries.some((e) => e.uid === userUid || (user && e.displayName === displayName));
-            if (!userInEntries && currentPts > 0) {
-              entries.push({
-                uid: userUid,
-                displayName,
-                points: currentPts,
-              });
-              entries.sort((a, b) => b.points - a.points);
-            }
-
-            return (
-              <>
-                <div style={{ display: 'flex', gap: 6, padding: '0.75rem 1.25rem 0' }}>
-                  {(['allTime', 'weekly'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setLeaderboardTab(tab)}
-                      style={{
-                        fontSize: 12.5,
-                        fontWeight: 600,
-                        padding: '0.35rem 0.75rem',
-                        borderRadius: 8,
-                        border: `1px solid ${leaderboardTab === tab ? 'var(--nm-accent-primary)' : 'var(--nm-border)'}`,
-                        background: leaderboardTab === tab ? 'color-mix(in srgb, var(--nm-accent-primary) 12%, transparent)' : 'transparent',
-                        color: leaderboardTab === tab ? 'var(--nm-accent-primary)' : 'var(--nm-text-secondary)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {tab === 'allTime' ? 'All-time' : 'This week'}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ padding: '0.5rem 0 0.25rem' }}>
-                  {leaderboardLoading ? (
-                    <p style={{ margin: 0, padding: '0.75rem 1.25rem', fontSize: 13, color: 'var(--nm-text-muted)' }}>Loading…</p>
-                  ) : entries.length === 0 ? (
-                    <p style={{ margin: 0, padding: '0.75rem 1.25rem', fontSize: 13, color: 'var(--nm-text-muted)' }}>
-                      {leaderboardTab === 'allTime' ? 'No points on the board yet -- be the first.' : 'No points this week yet -- be the first.'}
-                    </p>
-                  ) : (
-                    entries.slice(0, 10).map((entry, i) => {
-                      const isSelf = entry.uid === userUid || (user && entry.displayName === displayName);
-                      return (
-                        <div
-                          key={entry.uid || i}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            padding: '0.5rem 1.25rem',
-                            borderTop: i === 0 ? 'none' : '1px solid var(--nm-border)',
-                            background: isSelf ? 'color-mix(in srgb, var(--nm-accent-primary) 8%, transparent)' : 'transparent',
-                          }}
-                        >
-                          <span style={{ width: 20, fontSize: 12.5, fontWeight: 700, color: 'var(--nm-text-muted)', flexShrink: 0 }}>{i + 1}</span>
-                          <span style={{ flex: 1, minWidth: 0, fontSize: 13.5, color: isSelf ? 'var(--nm-accent-primary)' : 'var(--nm-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: isSelf ? 700 : 400 }}>
-                            {entry.displayName}
-                            {isSelf && <span style={{ color: 'var(--nm-accent-primary)', fontSize: 12 }}> (you)</span>}
-                          </span>
-                          <span style={{ flexShrink: 0, fontSize: 13, fontWeight: 700, color: 'var(--nm-accent-primary)' }}>{entry.points} pts</span>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              </>
-            );
-          })()}
+          <section className="pf-card" aria-label="Badges">
+            <h3>Badges</h3>
+          <BadgeStrip events={events} points={points} streak={streak} signedIn={Boolean(user)} />
+        </section>
         </div>
       </main>
     </div>
