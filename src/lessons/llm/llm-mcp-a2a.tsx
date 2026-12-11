@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Mcp3D from '../three/llm/Mcp3D';
 import {
   A2aMovie, AgentAsToolMovie, ApiMovie, CallMovie, CompareMovie, DiscoveryMovie, GLUE, HANDSHAKE, HandshakeMovie, HOPS, HOTEL_JOB_S,
   IntegrationMovie, integrations, PrimMovie, RolesMovie, TOKENS_PER_TOOL, TOOL_TIMEOUT_S,
@@ -18,7 +19,8 @@ const STEPS: LessonStep[] = [
         <p>Move the sliders and watch the lines. Five apps and six tools already means {integrations(5, 6, 'custom')} integrations. This is called the <b>N × M problem</b>, and it is the reason MCP exists.</p>
       </>
     ),
-    stage: <IntegrationMovie start="custom" />,
+    stage: <Mcp3D />,
+    extra: { label: 'Integrations', node: <IntegrationMovie start="custom" /> },
     takeaway: 'Custom integrations grow as N × M: every new app or tool multiplies the work.',
   },
   {
