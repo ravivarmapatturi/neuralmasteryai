@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'A prompt change on its way to production',
     body: (
       <>
+        <p className="lsn-definition"><b>Evals in CI</b> means running an LLM evaluation suite automatically on every change to prompts, models or code, and blocking the change if quality metrics regress past a threshold, the way unit tests gate ordinary code.</p>
         <p>Prompts, models and retrieval settings change as often as code, and a one-line prompt edit can break answers nobody re-read. The fix is the same as for code: tests that run on every change.</p>
         <ul className="lsn-defs">
           <li style={def(C.a)}><b>Golden set</b>A fixed, versioned set of test cases with known-good answers or rubrics: here {N} support questions. Main currently passes {Math.round(mean(MAIN) * 100)}%.</li>

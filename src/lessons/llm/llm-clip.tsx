@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Images and text in one space',
     body: (
       <>
+        <p className="lsn-definition"><b>CLIP</b> (Contrastive Language–Image Pre-training) trains an image encoder and a text encoder together so that matching image–caption pairs get similar embeddings, enabling zero-shot image classification and image–text search in a shared vector space.</p>
         <p><b>CLIP</b> (Contrastive Language–Image Pretraining, OpenAI 2021) trains two encoders together: a vision transformer for images and a text transformer for captions. Both output vectors in the <b>same</b> embedding space, so a photo of a dog lands near the sentence "a dog playing outside".</p>
         <p>It learned from 400 million image–caption pairs scraped from the web, with no hand-made class labels.</p>
       </>

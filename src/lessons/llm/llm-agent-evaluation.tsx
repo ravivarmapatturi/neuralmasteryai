@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Ten recorded runs',
     body: (
       <>
+        <p className="lsn-definition"><b>Agent evaluation</b> measures whether an agent completes tasks correctly, safely and efficiently, by scoring the final outcome (task success) and the trajectory (the sequence of tool calls), plus cost, latency and failure modes, over a set of recorded or simulated runs.</p>
         <p>A booking agent has three tools: search_flights, book_flight and send_confirmation. We run it on 10 test tasks ("book BLR→DEL on 10 December, confirm to user1@mail.test") and record everything: each tool call with its arguments, the final database, and the final message.</p>
         <p>An agent can fail in ways a chatbot cannot: wrong arguments, missing steps, extra steps, unknown tools, or claiming work it did not do. So we score both the <b>outcome</b> and the <b>path</b>.</p>
         <ul className="lsn-defs">

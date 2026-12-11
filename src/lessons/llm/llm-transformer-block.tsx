@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The whole transformer, bottom to top',
     body: (
       <>
+        <p className="lsn-definition">A <b>transformer block</b> is the repeating layer of a transformer: a multi-head self-attention sub-layer and a position-wise feed-forward network (MLP), each wrapped with a residual connection and layer normalization.</p>
         <p>This is the architecture from the 2017 paper "Attention Is All You Need", built for translation. Data flows from the bottom to the top. Press <b>Follow the data</b>, or pick a part to highlight it.</p>
         <ul className="lsn-defs">
           <li style={def('#be185d')}><b>Embeddings + positional encoding</b>Each token becomes a vector, and a position vector is added so the model knows word order.</li>

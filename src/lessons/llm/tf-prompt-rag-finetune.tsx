@@ -35,6 +35,7 @@ const STEPS: LessonStep[] = [
     title: 'One assistant, three levers you can pull',
     body: (
       <>
+        <p className="lsn-definition"><b>Prompting</b>, <b>RAG</b> and <b>fine-tuning</b> are the three ways to adapt an LLM to a task: change the instructions in the prompt, supply retrieved knowledge at query time, or change the model's weights with additional training.</p>
         <p>Keep one production job on screen: a <b>Company Policy & Ticket Assistant</b> answering queries over 500 daily-updated internal documents and emitting strict JSON actions.</p>
         <p>When a base model falls short, you have three distinct levers. Toggle between them to see what actually moves:</p>
         <ul className="lsn-defs">

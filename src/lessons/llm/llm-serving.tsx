@@ -18,6 +18,7 @@ const STEPS: LessonStep[] = [
     title: 'Fifty users, one GPU',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM serving</b> is running models in production behind an API: an inference engine (such as vLLM or TensorRT-LLM) handles batching, KV-cache memory, scheduling and streaming to deliver tokens with low latency and high throughput.</p>
         <p>We want to serve {MODEL.name} to 50 people chatting at once. A <b>serving engine</b> (vLLM, SGLang, Hugging Face TGI) is the program that loads the model on the GPU, accepts requests, and decides which ones run on each step.</p>
         <p>Generation has two phases (see the prefill/decode lesson): <b>prefill</b> reads the whole prompt in one pass, then <b>decode</b> produces one token per step. To avoid recomputing the past at every step, the engine stores each earlier token's keys and values: the <b>KV cache</b>. That cache, not the model, is what runs out of memory first.</p>
         <ul className="lsn-defs">

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Why imitation is not enough',
     body: (
       <>
+        <p className="lsn-definition"><b>Reinforcement learning from human feedback (RLHF)</b> aligns a model with human preferences: people rank model outputs, a <b>reward model</b> is trained on those rankings, and the language model is optimized with reinforcement learning (typically PPO) to maximize the reward while a KL penalty keeps it close to the original model.</p>
         <p>SFT teaches a model to imitate good answers, but it never tells the model which of two plausible answers is <i>better</i>. Writing perfect demonstrations is slow; judging which of two answers is better is fast and consistent. <b>Reinforcement learning from human feedback (RLHF)</b> turns those judgements into a training signal.</p>
         <p>The InstructGPT/ChatGPT recipe has three stages: SFT, then a <b>reward model</b> trained on comparisons, then <b>reinforcement learning</b> (PPO) that pushes the model toward high-reward answers.</p>
       </>

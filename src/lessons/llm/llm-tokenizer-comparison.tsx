@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'Same text, different tokens',
     body: (
       <>
+        <p className="lsn-definition">A <b>tokenizer</b> is the algorithm and vocabulary that turn text into token IDs. Common families are <b>BPE</b> (byte-pair encoding, merges frequent pairs), <b>WordPiece</b> (merges by likelihood) and <b>SentencePiece/Unigram</b> (prunes a large vocabulary by probability); they differ in vocabulary size, how they split rare words, and how many tokens a text costs.</p>
         <p>A model never reads letters. A <b>tokenizer</b> first cuts the text into pieces called <b>tokens</b>, and each piece gets a number, its <b>token id</b>. The model only ever sees that list of ids.</p>
         <p>Different tokenizers cut the same text differently. To compare them fairly we keep one fixed world: an English line <code>{LINES[0].text}</code>, a Telugu word <code>{tel}</code> ("namaskāram", a greeting), and a line of Python <code>{LINES[2].text}</code>.</p>
         <p>Switch between the four tokenizers on the right. The text never changes, but the count goes from {total('word')} to {total('byte')} tokens. That count decides how much fits in the model and what each request costs.</p>

@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'A long agent run meets a crash',
     body: (
       <>
+        <p className="lsn-definition">A <b>durable agent</b> is an agent whose execution is checkpointed by a workflow engine, so a long-running task survives crashes, restarts and waits: completed steps are recorded and not re-run, and the agent resumes from the last saved state.</p>
         <p>A refund agent handles one ticket in {WF.length} steps: {WF.map((s, i) => `${i + 1}. ${s.name}`).join(', ')}. Step 3 waits for a person, often for an hour or more. Long runs like this <i>will</i> see crashes: deploys, out-of-memory kills, lost machines.</p>
         <p>Our crash is the nasty kind. During step 4, the payment provider pays the ${AMOUNT} refund, and then the worker dies before it can save "step 4 done".</p>
         <ul className="lsn-defs">

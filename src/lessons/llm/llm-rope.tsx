@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'Attention cannot see word order',
     body: (
       <>
+        <p className="lsn-definition"><b>Rotary position embedding (RoPE)</b> encodes a token's position by rotating pairs of its query and key vector dimensions by angles proportional to the position, so the attention score between two tokens depends on their relative distance.</p>
         <p>Self-attention scores every pair of tokens with a dot product: the query of one token times the key of another. Nothing in that sum says where either token sits in the sentence.</p>
         <p>On screen, sentence A is "red hit blue". Sentence B uses the same three words in a different order. Each word brings the same query and key vectors either way, so every score is the same number. It only moves to a new cell.</p>
         <ul className="lsn-defs">

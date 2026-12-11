@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'From the last vector to a score for every word',
     body: (
       <>
+        <p className="lsn-definition"><b>Next-token prediction</b> is the training objective of decoder language models: for every position, predict the probability distribution over the vocabulary for the token that comes next, trained by minimizing cross-entropy against the actual next token.</p>
         <p>The prompt is "the cat sat on the". After the last transformer block, the final position ("the") holds a vector h of 4 numbers. To predict the next word, the model compares h with a vector for every word in the vocabulary (12 words here; 50,000 to 250,000 in real models).</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Output matrix (LM head)</b>A learned d_model × vocab matrix W. Column j is word j's output vector. Many models reuse the input embedding matrix here ("tied weights").</li>

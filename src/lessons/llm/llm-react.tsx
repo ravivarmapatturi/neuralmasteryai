@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'One task, three ways to run it',
     body: (
       <>
+        <p className="lsn-definition"><b>ReAct</b> (Reasoning + Acting) is an agent pattern in which the model alternates between a short reasoning step (a thought about what to do next), an action (a tool call), and an observation (the tool's result), repeating until it can give the final answer.</p>
         <p>The previous lesson built the agent loop. This one asks: how should the model organise its steps? We use one small task throughout: "{QUESTION}"</p>
         <p>The tool world is a plain JavaScript object with three lookups. Order A17 is {order.qty} × {order.item} for {order.city}. Stock is Pune {stock.Pune}, Chennai {stock.Chennai}, Delhi {stock.Delhi}. Delivery takes 1 + ⌈km / 300⌉ days.</p>
         <ul className="lsn-defs">

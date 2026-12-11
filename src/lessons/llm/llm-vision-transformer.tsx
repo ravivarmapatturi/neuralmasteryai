@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'An image as a sequence of patches',
     body: (
       <>
+        <p className="lsn-definition">A <b>vision transformer (ViT)</b> applies the transformer to images by cutting an image into fixed-size patches, embedding each patch as a token (plus a position embedding), and running standard self-attention over the patch tokens.</p>
         <p>A transformer reads a sequence of tokens. The <b>Vision Transformer (ViT)</b> (Dosovitskiy et al. 2020) makes an image into such a sequence by cutting it into fixed-size square <b>patches</b> and treating each patch like a word.</p>
         <p>Our image is 8×8 pixels (a plus sign), cut into four 4×4 patches. Each patch is flattened into 16 numbers. A standard ViT-B/16 cuts a 224×224 colour image into 16×16 patches:</p>
         <Tex block>{String.raw`N = \left(\frac{224}{16}\right)^2 = 196 \text{ patches}, \qquad 16 \cdot 16 \cdot 3 = 768 \text{ numbers per patch}`}</Tex>

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'One research task, split or not',
     body: (
       <>
+        <p className="lsn-definition">A <b>multi-agent system</b> splits a task across several language-model agents with separate roles, prompts or tools, such as a planner, workers and a reviewer, that communicate through messages or a shared state, usually under an orchestrator.</p>
         <p>The task: "Compare {N0} vector databases on price, speed and licence." Each database is a <b>sub-question</b> that needs about {A.steps} tool steps: search, read two pages, write a note. Each tool result adds about {A.perStep.toLocaleString()} tokens to the context.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Single agent</b>One loop does all {N0 * A.steps} steps in one context that keeps growing.</li>

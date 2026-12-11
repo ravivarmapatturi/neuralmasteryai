@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Keyword search and where it breaks',
     body: (
       <>
+        <p className="lsn-definition"><b>Semantic search</b> retrieves documents by meaning rather than exact words: the query and every document are embedded into the same vector space, and results are ranked by vector similarity to the query.</p>
         <p>A help centre has 12 answers. A user types "I paid but want my money returned". The right answer is A: "Refunds are issued to your card within 5 days".</p>
         <p>Classic search engines use <b>keyword scoring</b>. The standard formula, <b>BM25</b>, gives a document points for every query word it contains, more for rare words (inverse document frequency) and more for repeated ones (term frequency, with diminishing returns):</p>
         <Tex block>{String.raw`\text{BM25}(q, d) = \sum_{w \in q} \mathrm{IDF}(w)\cdot\frac{tf(w,d)\,(k_1+1)}{tf(w,d) + k_1\left(1 - b + b\,\frac{|d|}{\text{avgdl}}\right)}`}</Tex>

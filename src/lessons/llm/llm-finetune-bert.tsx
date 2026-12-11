@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'From a pretrained encoder to a classifier',
     body: (
       <>
+        <p className="lsn-definition"><b>Fine-tuning BERT</b> for classification adds a small classification layer on top of the pretrained encoder (usually on the [CLS] token's output) and trains the whole network, or its top layers, on labelled examples for the task.</p>
         <p>BERT was pretrained to fill in masked words, so its token vectors already encode grammar and meaning. To classify a review we add one tiny layer on top: take the output vector of the special <code>[CLS]</code> token (768 numbers in BERT-base), multiply by a weight matrix, and apply softmax.</p>
         <Tex block>{String.raw`p(y \mid x) = \operatorname{softmax}\!\left(W\,h_{[\text{CLS}]} + b\right), \qquad W \in \mathbb{R}^{2 \times 768}`}</Tex>
         <p>{`That head has only ${fmt(HEAD)} parameters. Training minimises −ln p(true label), and the gradient flows back into the encoder too, so the whole network adapts to the task.`}</p>

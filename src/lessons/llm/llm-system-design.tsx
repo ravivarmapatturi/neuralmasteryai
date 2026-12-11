@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The brief: a knowledge assistant for 50,000 people',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM system design</b> is designing a production application around language models end to end: requirements, model choice, retrieval and data, prompting, tools, evaluation, safety, serving, cost and monitoring.</p>
         <p>"Design an assistant that answers employees' questions from internal documents." In an interview, do not start drawing. Start by pinning down requirements, because every later number depends on them.</p>
         <ol className="lsn-steps">
           <li><b>Users and load:</b> {A.employees.toLocaleString()} employees; assume {A.dailyActive * 100}% use it daily, {BASE.queriesPerUser} questions each, mostly during {A.workHours} working hours.</li>

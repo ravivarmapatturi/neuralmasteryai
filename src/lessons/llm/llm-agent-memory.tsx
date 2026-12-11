@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'A user who comes back',
     body: (
       <>
+        <p className="lsn-definition"><b>Agent memory</b> is the information an agent keeps beyond the current prompt. <b>Short-term memory</b> is the conversation and working state in the context window; <b>long-term memory</b> is stored outside the model, such as summaries, user facts or past episodes, and retrieved when relevant.</p>
         <p>The agent loop re-sends history on every call, so "memory" inside one task is just the context. Across days it is different. Priya talks to a food assistant over 3 sessions, {TURNS.length} messages in all ({ALL_TOK} tokens, counted as ≈ characters / 4).</p>
         <p>In session 1 she says she lives in Pune and is allergic to peanuts. In session 2 she says she is a nurse on night shifts with a 3000-rupee weekly budget. Session 3 is about smoothies and running.</p>
         <p>Then she asks {PROBES.length} questions that each need one old fact. We give every strategy the same memory budget of {BUDGET} tokens and check which questions it can still answer.</p>

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'One run, one wrong answer',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM observability</b> is recording and analysing what an LLM application does in production: traces of every model call, tool call and retrieval, with inputs, outputs, tokens, latency, cost and quality signals, so failures can be found and debugged.</p>
         <p>A user asked the support agent "what is the refund window?" and got "14 days". The real policy is 30 days. The logs say <code>200 OK</code>. Where did it go wrong: the plan, the search, the answer?</p>
         <p>An agent run is many steps. To debug it you need a <b>trace</b>: a record of every step with its inputs, outputs, timing and cost, linked into one tree.</p>
         <ul className="lsn-defs">

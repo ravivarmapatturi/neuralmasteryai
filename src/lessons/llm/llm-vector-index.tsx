@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'What a vector database does',
     body: (
       <>
+        <p className="lsn-definition">A <b>vector database</b> stores embedding vectors together with their source text and metadata, and answers <b>nearest-neighbour</b> queries: given a query vector, return the stored vectors most similar to it, using an index (such as HNSW or IVF) to do so quickly at scale.</p>
         <p><b>Where we are in RAG:</b> our leave policy has been chunked, and every chunk has been turned into an embedding vector. Now those vectors need a home that can answer one question fast: <i>which stored vectors are closest to this query vector?</i></p>
         <p>A <b>vector database</b> stores, for every chunk, three things: the <b>vector</b>, the original <b>text</b> (what goes into the prompt) and <b>metadata</b> (source file, section, date, who may see it). On top sits an <b>index</b>, a data structure that finds nearest neighbours without checking every row.</p>
         <p>The picture is stage 4 of the pipeline: our 4 policy chunks as index rows. This lesson explains how "closest" is measured, how indexes make search fast at millions of rows, how metadata filters work, and how to pick a database.</p>

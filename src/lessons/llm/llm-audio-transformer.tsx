@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Sound as a picture: the spectrogram',
     body: (
       <>
+        <p className="lsn-definition">An <b>audio transformer</b>, such as Whisper, converts audio into a spectrogram, encodes it into a sequence of feature tokens with a transformer encoder, and uses a decoder to generate text (speech recognition or translation) token by token.</p>
         <p>Raw audio is a long list of air-pressure samples: 16,000 per second for speech. Transformers do not read it directly. Instead the audio is cut into short, overlapping <b>frames</b>, and a Fourier transform measures how much of each frequency is in each frame:</p>
         <Tex block>{String.raw`X_f[k] = \Big|\sum_{n=0}^{N-1} w[n]\, x[fH + n]\, e^{-2\pi i k n / N}\Big|`}</Tex>
         <p>{`The stage computes this for real on a 1-second toy signal: ${FRAMES} frames of N = ${N} samples, hop H = ${HOP}, Hann window w. You can see the tone rise from about ${peakHz(2).toFixed(0)} Hz to ${peakHz(FRAMES - 2).toFixed(0)} Hz and a short high burst.`}</p>

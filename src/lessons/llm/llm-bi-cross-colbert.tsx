@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Three ways to score relevance',
     body: (
       <>
+        <p className="lsn-definition">A <b>bi-encoder</b> embeds query and document separately and compares vectors (fast, indexable). A <b>cross-encoder</b> reads query and document together and outputs a relevance score (accurate, slow). <b>ColBERT</b> (late interaction) keeps one vector per token and scores by summing each query token's best match.</p>
         <p>Search needs a function <Tex>{'\\text{score}(q, p)'}</Tex>: how well does passage <Tex>{'p'}</Tex> answer query <Tex>{'q'}</Tex>? Transformer models give three designs, which differ in <b>when</b> the query and the passage meet:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Bi-encoder</b>Encode each text alone into one vector; compare vectors. They meet only at the very end.</li>

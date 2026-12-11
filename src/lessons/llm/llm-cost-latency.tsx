@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'Where the money and the seconds go',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM cost and latency</b> are driven by token counts and model size: cost is roughly input tokens × input price + output tokens × output price, and latency is time to first token plus time per output token × number of output tokens.</p>
         <p>Our support bot answers {PER_DAY.toLocaleString()} questions a day. Each request sends a {REQ.system}-token system prompt (policies, tone, tool descriptions), {REQ.history} tokens of history and a {REQ.user}-token question, and gets back about {REQ.output} tokens.</p>
         <p>Prices below are <b>assumptions</b> shaped like typical API list prices, not any one vendor's: the large model costs ${L.inPerM} per million input tokens and ${L.outPerM} per million output tokens.</p>
         <Tex block>{String.raw`\text{cost} = \frac{${REQ.system + REQ.history + REQ.user} \times ${L.inPerM} + ${REQ.output} \times ${L.outPerM}}{10^6} = \$${base.total.toFixed(4)}`}</Tex>

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Prompts as parameters',
     body: (
       <>
+        <p className="lsn-definition"><b>DSPy</b> is a framework that treats prompts as programs: you declare what each step takes and returns (a signature) and a metric, and an optimizer searches over instructions and few-shot examples to maximize the metric on a development set.</p>
         <p>Hand-tuning prompts is guesswork: change a word, eyeball a few outputs, repeat. When the model or the task changes, you start over.</p>
         <p><b>DSPy</b> (Khattab et al., Stanford) treats a prompt like the weights of a model. You write the program and a way to score it; an <b>optimizer</b> searches for the instruction and examples that score best on your data. This is called <b>compiling</b> the program.</p>
         <ul className="lsn-defs">

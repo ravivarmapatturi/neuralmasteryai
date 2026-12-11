@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'The task: label text with very little data',
     body: (
       <>
+        <p className="lsn-definition"><b>Text classification</b> assigns one or more labels from a fixed set to a piece of text, such as sentiment, topic or intent, typically by putting a classification head on a pretrained encoder or by prompting a generative model.</p>
         <p>Text classification assigns a label to a piece of text: sentiment, topic, intent, spam or not. Our task: decide whether a movie review is positive or negative, with only <b>8 labelled examples</b> to learn from and 6 unseen reviews to test on.</p>
         <p>The hard cases contain "not": "Not bad at all" is positive, "Not funny" is negative. A model that only counts words gets these wrong. We will compare four ways of using language models, from cheapest to most flexible.</p>
       </>

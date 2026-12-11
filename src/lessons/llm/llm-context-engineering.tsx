@@ -18,6 +18,7 @@ const STEPS: LessonStep[] = [
     title: 'A coding agent at turn 40',
     body: (
       <>
+        <p className="lsn-definition"><b>Context engineering</b> is the practice of deciding what goes into a model's context window at each step (instructions, retrieved knowledge, tool results, memory and history) and in what form and order, within the token budget.</p>
         <p>A model only sees what is in its <b>context window</b>: the fixed number of tokens it reads on each call. A coding agent that has been working for {TURNS} turns has far more material than fits. Context engineering is the job of choosing what goes in, in what order, and what is left out.</p>
         <ul className="lsn-defs">
           <li style={def(C.sys)}><b>System prompt</b>The rules and role, written once by the developer. Here 1,200 tokens.</li>

@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'One answer versus a loop',
     body: (
       <>
+        <p className="lsn-definition">An <b>AI agent</b> is a system in which a language model works toward a goal in a loop: at each step it decides on an action (often calling a tool), observes the result, and decides the next action, until the goal is met or a stop condition is reached.</p>
         <p>A traveller asks: "Find me {NIGHTS} nights under ${BUDGET} total. Show the itinerary, but do not buy anything." A single LLM call can only answer from what it already knows, so it guesses a hotel.</p>
         <p>An <b>agent</b> is an LLM run in a <b>loop</b>. It decides on an action, the action runs, the result comes back, and it decides again with that new information. It stops when the goal is met or a limit is hit.</p>
         <ul className="lsn-defs">

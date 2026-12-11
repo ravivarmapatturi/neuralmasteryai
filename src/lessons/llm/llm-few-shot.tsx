@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Learning from the prompt, not from training',
     body: (
       <>
+        <p className="lsn-definition"><b>Few-shot prompting</b> includes a small number of worked input–output examples in the prompt so the model infers the task and format from them; <b>zero-shot</b> gives instructions only.</p>
         <p>So far, a model learned only during training, when its weights changed. <b>In-context learning</b> is different: we put a few solved examples in the prompt, and the model copies the pattern for the new input. No weight changes. Remove the examples and the skill is gone.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Shot</b>One solved example in the prompt: an input and its label.</li>

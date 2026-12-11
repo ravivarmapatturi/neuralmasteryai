@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A model cannot read letters',
     body: (
       <>
+        <p className="lsn-definition"><b>Tokenization</b> is the process of splitting text into <b>tokens</b>, the units a language model reads and writes (whole words, sub-word pieces or bytes), and mapping each token to an integer ID from a fixed vocabulary.</p>
         <p>A neural network only does arithmetic, so text must become numbers first. The first step is to cut the text into pieces called <b>tokens</b> and give each piece a number. The tool that does this is the <b>tokenizer</b>, and its list of allowed pieces is the <b>vocabulary</b>.</p>
         <p>What should a piece be? Try the two obvious choices:</p>
         <ul className="lsn-defs">

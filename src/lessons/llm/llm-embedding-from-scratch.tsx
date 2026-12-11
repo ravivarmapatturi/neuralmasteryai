@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'When a general embedding model is not enough',
     body: (
       <>
+        <p className="lsn-definition"><b>Fine-tuning an embedding model</b> adapts a pretrained encoder to a domain by continuing contrastive training on domain pairs, such as questions with their correct passages plus hard negatives, so its similarity scores reflect that domain's notion of relevance.</p>
         <p>Off-the-shelf embedding models are trained on broad web data. In a specific domain they can miss the distinction that matters. In a payments help centre, "refund" (the shop returns money) and "chargeback" (the customer's bank forces a reversal) use the same words, money and orders, but need different answers.</p>
         <p>{`Our general model barely weights the "bank / dispute" detail, so every test question lands on a document of the wrong topic: recall@1 = ${Math.round(recall1(W0) * 100)}%. The fix is to fine-tune the embedding model on examples from this domain.`}</p>
       </>

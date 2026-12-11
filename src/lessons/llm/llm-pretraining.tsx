@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The pretraining objective: predict the next token',
     body: (
       <>
+        <p className="lsn-definition"><b>Pretraining</b> is the first, largest training stage of an LLM: self-supervised next-token prediction on trillions of tokens of general text, which produces a base model with broad language ability and knowledge but no instruction-following behaviour.</p>
         <p>A base model like GPT or Llama starts as a randomly initialised transformer and learns from one simple task over trillions of tokens of text: <b>predict the next token</b>. Every position in every text is a training example, so no human labels are needed. This is called <b>self-supervised</b> learning.</p>
         <p>To keep it visible, this lesson trains a tiny model on one line of text, predicting the next <i>character</i>. The training pairs come from sliding along the text: input "t" → target "h", input "h" → target "e", and so on.</p>
       </>

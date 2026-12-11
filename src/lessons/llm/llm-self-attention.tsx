@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'The problem: a word needs its context',
     body: (
       <>
+        <p className="lsn-definition"><b>Self-attention</b> is the operation in which every token in a sequence computes a weighted average of all tokens' value vectors, with weights given by the softmax of scaled dot products between its query vector and every token's key vector: Attention(Q, K, V) = softmax(QKᵀ / √d) V.</p>
         <p>Read: "The cat ate because <b>it</b> was hungry". You know "it" means the cat. A model does not. To a model each word is just a list of numbers, and the word "it" gets the same numbers in every sentence.</p>
         <p>Self-attention is the mechanism that lets each word look at the other words and pull in what it needs. Nobody programs "it → cat". The model has weight matrices, and training adjusts them until useful patterns like this appear.</p>
         <p>Switch between <b>Untrained</b> and <b>Trained</b>. With random weights, "it" spreads its attention almost evenly ({A_UNTRAINED.map(f2).join(', ')}). After training, most of it goes to "cat" ({f2(w[1])}). The rest of this lesson shows, number by number, how the trained weights produce that.</p>

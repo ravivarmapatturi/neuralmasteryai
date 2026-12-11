@@ -44,6 +44,7 @@ const STEPS: LessonStep[] = [
     title: 'From raw records to a learned model',
     body: (
       <>
+        <p className="lsn-definition"><b>Model training</b> is the process of fitting a model's parameters to data by repeatedly computing predictions, measuring the error with a loss function, and updating the parameters with an optimizer, while a held-out validation set checks that the model generalizes.</p>
         <p>Every training run, whether a tiny classifier or a 70B language model, runs the same core loop: turn examples into numbers, compute a mistake score, nudge weights to shrink it, and verify on unseen data.</p>
         <p>Keep one concrete world on screen across this lesson: <b>{TICKETS.length} support tickets</b> scored by urgency cues (<code>x1</code>) and wait time (<code>x2</code>), labeled urgent (red, 1) or normal (blue, 0). Toggle between <b>Untrained</b> and <b>Trained</b>: random weights get only {pct(initEval.acc)} right (loss {f2(initEval.loss)}), while learned weights at epoch {BEST_EPOCH} reach {pct(bestTrain.acc)} (loss {f2(bestTrain.loss)}).</p>
       </>

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'One task, five prompts',
     body: (
       <>
+        <p className="lsn-definition"><b>Prompt engineering</b> is the practice of designing a model's input (instructions, context, examples and output format) so it reliably produces the desired output without changing the model's weights.</p>
         <p>A <b>prompt</b> is all the text we send to a language model before it answers. Prompt engineering is choosing that text so the answer is right, in the shape we need, at a cost we can afford.</p>
         <p>We will use one task the whole way: sort 12 support tickets into <b>billing</b>, <b>bug</b> or <b>account</b>. We add one ingredient at a time and measure what changes.</p>
         <ul className="lsn-defs">

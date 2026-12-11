@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Three families from one block',
     body: (
       <>
+        <p className="lsn-definition">The <b>encoder–decoder</b> transformer has two stacks: the <b>encoder</b> reads the whole input with bidirectional attention, and the <b>decoder</b> generates the output one token at a time with causal self-attention plus <b>cross-attention</b> to the encoder's outputs. Encoder-only (BERT) and decoder-only (GPT) models keep one of the two.</p>
         <p>Every transformer is made of the same blocks you have seen (attention + feed-forward + residuals). Models differ in how those blocks are arranged:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Encoder-only</b>Reads the whole text at once and outputs one vector per token. Example: BERT. Used for understanding: classification, search embeddings, tagging.</li>

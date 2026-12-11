@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'What retrieval is, and why it decides answer quality',
     body: (
       <>
+        <p className="lsn-definition"><b>Retrieval</b> is the step of a search or RAG system that finds the passages most relevant to a query. <b>Re-ranking</b> is a second step that re-scores a shortlist of retrieved passages with a more accurate but slower model, usually a cross-encoder, and reorders them.</p>
         <p><b>Where we are in RAG:</b> the policy is chunked, embedded and stored in an index. A user asks a question, and <b>retrieval</b> must pick the handful of chunks that go into the prompt. Its whole job is to return the chunks that contain the answer, ranked near the top.</p>
         <p>Retrieval sets the ceiling for the whole system. If the right chunk is not retrieved, the best LLM in the world cannot answer correctly. The picture is stage 6 of the pipeline, a single vector search over our chunks.</p>
         <p>This lesson upgrades that single search into what production systems run:</p>

@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'One big prompt vs a chain',
     body: (
       <>
+        <p className="lsn-definition"><b>Prompt chaining</b> breaks a complex task into a sequence of smaller prompts, each with one job, where the output of one step becomes the input of the next, often with checks between steps.</p>
         <p>We want three things for a new product: a <b>name</b>, a <b>slogan</b> and a short <b>description</b>, as JSON our website can load. The product: <i>{FEATURES}</i>.</p>
         <p>We could ask for everything in one prompt. <b>Chain prompting</b> splits the job instead: each call does one small task, and its output is pasted into the next call's prompt.</p>
         <ul className="lsn-defs">

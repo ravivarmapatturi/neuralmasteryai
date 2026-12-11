@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Generation is a loop',
     body: (
       <>
+        <p className="lsn-definition"><b>Decoding</b> is how a language model turns its predicted probability distributions into text: choosing each next token by a strategy such as <b>greedy</b> (most likely token), <b>temperature sampling</b>, <b>top-k</b>, <b>top-p (nucleus)</b> or <b>beam search</b>.</p>
         <p>A language model only ever predicts <i>one</i> next token. To write a sentence, we run it in a loop:</p>
         <ol className="lsn-steps">
           <li>Feed in the text so far.</li>

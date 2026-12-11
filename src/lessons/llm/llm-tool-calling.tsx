@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Why the model needs a structured reply',
     body: (
       <>
+        <p className="lsn-definition"><b>Tool calling</b> (function calling) is the capability of a language model to respond with a structured request to run an external function, such as a JSON object naming the tool and its arguments, instead of plain text. The application executes the function and returns the result to the model.</p>
         <p>Our trip agent needs a real hotel price. Prices change daily, so the model cannot know them; it has to ask a hotel API. But APIs need exact inputs, and a model naturally writes friendly sentences.</p>
         <p><b>Tool calling</b> (also called function calling) solves this: the model is trained so that, when it wants a tool, it replies with a fixed structure, a <b>tool name</b> plus <b>JSON arguments</b>, instead of prose. Your code can parse that reliably.</p>
         <p>Toggle the two replies on the right. Only one of them can be turned into an API call without guessing.</p>

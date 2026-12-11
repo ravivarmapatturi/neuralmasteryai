@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Why distil',
     body: (
       <>
+        <p className="lsn-definition"><b>Knowledge distillation</b> trains a smaller <b>student</b> model to imitate a larger <b>teacher</b> model, by matching the teacher's output probability distributions (soft labels) or its generated outputs, to get most of the teacher's quality at a fraction of the cost.</p>
         <p>Big models are accurate but slow and expensive to serve. <b>Knowledge distillation</b> (Hinton et al. 2015) trains a small <b>student</b> model to imitate a large <b>teacher</b>, so the student gets much of the teacher's quality at a fraction of the cost.</p>
         <p>The key insight is that a teacher's full output distribution carries far more information than the correct label alone. For "The small ___ purred", the label says <i>cat</i>; the teacher also says <i>kitten</i> is nearly as good and <i>dog</i> is closer than <i>car</i>. Hinton called this "dark knowledge".</p>
       </>

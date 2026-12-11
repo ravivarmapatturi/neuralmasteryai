@@ -53,6 +53,7 @@ const STEPS: LessonStep[] = [
     title: 'Counting words misses meaning',
     body: (
       <>
+        <p className="lsn-definition">An <b>embedding space</b> is the vector space a model maps inputs into, arranged so that semantic similarity becomes geometric closeness: texts with similar meaning get vectors with high cosine similarity.</p>
         <p>
           Suppose you search 12 short sentences about pets, finance, and sport for{' '}
           <code>"{QUERIES[0].text}"</code>. The simplest approach is a <strong>bag-of-words vector</strong>: put a{' '}

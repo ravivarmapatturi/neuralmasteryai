@@ -64,6 +64,7 @@ const STEPS: LessonStep[] = [
     title: 'Predict the next word by counting',
     body: (
       <>
+        <p className="lsn-definition">A <b>language model</b> is a model that assigns probabilities to sequences of text; in practice it predicts the next token given the tokens before it. A <b>large language model (LLM)</b> is a language model with billions of parameters, trained on very large text corpora, that can generate text by predicting one token at a time.</p>
         <p>
           A <b>language model</b> scores how likely a piece of text is by predicting one next word (or sub-word <b>token</b>)
           from the words before it: <code>P(next | context)</code>. Keep our running sentence on screen:{' '}

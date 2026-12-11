@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'An agent that can spend money',
     body: (
       <>
+        <p className="lsn-definition"><b>Guardrails</b> are checks around an LLM application that block or correct unsafe or invalid behaviour: input filters (prompt injection, disallowed requests), output validators (format, policy, PII) and limits on what actions an agent may take.</p>
         <p>Our assistant has a tool <code>pay(payee, amount)</code>. The model decides when to call it. That is useful, and it is also the moment a wrong or manipulated decision costs real money.</p>
         <p><b>Guardrails</b> are checks written in ordinary code (or by a second, smaller model) that sit around the main model. They do not make the model smarter; they limit the damage when it is wrong.</p>
         <ul className="lsn-defs">

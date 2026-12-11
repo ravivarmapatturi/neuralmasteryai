@@ -37,6 +37,7 @@ const STEPS: LessonStep[] = [
     title: 'What a healthy training curve looks like',
     body: (
       <>
+        <p className="lsn-definition">A <b>loss curve</b> plots training and validation loss against training steps; reading its shape diagnoses a run: divergence (learning rate too high), slow progress (too low), a plateau (underfitting) or a widening train–validation gap (overfitting).</p>
         <p>When a training job runs for hours or days, loss curves are your dashboard. Before spotting broken runs, you need to know what healthy looks like.</p>
         <p>Keep one concrete run on screen: an 8-basis model fitting <b>{TRAIN_PTS.length} noisy training points</b> (blue) and tested on <b>{VAL_PTS.length} validation points</b> (amber). At learning rate <code>lr = 0.08</code> with light weight decay, training loss falls smoothly from <b>{f3(RUN_GOOD[0].tl)}</b> to <b>{f3(RUN_GOOD[120].tl)}</b> while validation drops from <b>{f3(RUN_GOOD[0].vl)}</b> to <b>{f3(RUN_GOOD[120].vl)}</b>.</p>
       </>

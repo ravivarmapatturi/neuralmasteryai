@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The problem: every app × every tool',
     body: (
       <>
+        <p className="lsn-definition">The <b>Model Context Protocol (MCP)</b> is an open standard for connecting AI applications to tools and data: a server exposes tools, resources and prompts in one format any MCP client can use. <b>Agent-to-Agent (A2A)</b> is a protocol for agents to discover each other and delegate tasks between them.</p>
         <p>An AI app is only useful if it can reach the outside world: the weather, your calendar, flights, email. Each of those is a separate service with its own way of being called.</p>
         <p>If every AI app writes its own connection to every service, the work multiplies. With 3 apps and 4 tools that is {integrations(3, 4, 'custom')} separate pieces of glue code, each one written, tested and kept up to date when the service changes.</p>
         <p>Move the sliders and watch the lines. Five apps and six tools already means {integrations(5, 6, 'custom')} integrations. This is called the <b>N × M problem</b>, and it is the reason MCP exists.</p>

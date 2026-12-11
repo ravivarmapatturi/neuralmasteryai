@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'An agent that uses a screen',
     body: (
       <>
+        <p className="lsn-definition"><b>Computer use</b> is an agent capability in which the model operates a graphical interface the way a person does: it sees screenshots, decides on mouse and keyboard actions (click, type, scroll), and repeats until the task in the application is done.</p>
         <p>Some software has no API, only a screen. A <b>computer-use agent</b> works the way a person does: it looks at a screenshot, decides on one mouse or keyboard action, and looks again. Our task: fill a sign-up form ({W} × {H} pixels) with a name and email, tick the terms box, and submit.</p>
         <ul className="lsn-defs">
           <li style={def('#6366f1')}><b>Screenshot</b>The model's only view of the screen: an image, costing about width × height / 750 ≈ {SCREENSHOT_TOK} tokens here.</li>

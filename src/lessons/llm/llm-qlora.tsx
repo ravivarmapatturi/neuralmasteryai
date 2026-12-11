@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'LoRA still needs the whole base model in memory',
     body: (
       <>
+        <p className="lsn-definition"><b>QLoRA</b> fine-tunes a model by loading its frozen base weights in 4-bit (NF4) quantized form and training LoRA adapters in higher precision on top, cutting memory enough to fine-tune large models on a single GPU with little quality loss.</p>
         <p>LoRA trains only small adapters, but the frozen base weights still sit on the GPU in bf16: 2 bytes per parameter. A 65 B model needs 130 GB just to be loaded, before any training.</p>
         <p><b>QLoRA</b> (Dettmers et al. 2023) stores the frozen base in <b>4 bits</b> per weight instead of 16, and trains LoRA adapters on top in bf16. Quality matched 16-bit fine-tuning in the paper's experiments, and a 65 B model fit on a single 48 GB GPU.</p>
       </>

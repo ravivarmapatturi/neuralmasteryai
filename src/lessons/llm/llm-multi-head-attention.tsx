@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'One head has to compromise',
     body: (
       <>
+        <p className="lsn-definition"><b>Multi-head attention</b> runs several self-attention operations (heads) in parallel, each with its own learned query, key and value projections into a smaller subspace, then concatenates their outputs and projects them back, so different heads can attend to different relationships.</p>
         <p>In the self-attention lesson, "it" produced one set of weights. But "it" needs at least two different pieces of information:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Which noun "it" refers to</b>Here, "cat".</li>

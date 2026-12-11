@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The problem: full fine-tuning is too expensive',
     body: (
       <>
+        <p className="lsn-definition"><b>LoRA (low-rank adaptation)</b> fine-tunes a model by freezing its original weights and training a small update for selected weight matrices, written as the product of two thin matrices B·A of rank r, so only a tiny fraction of parameters is trained and stored.</p>
         <p>Full fine-tuning a 7 B model needs about 112 GB of training state (16 bytes per parameter, from the SFT lesson) and produces a full 14 GB copy of the model for every task. Yet the <i>change</i> fine-tuning makes to each weight matrix turns out to be simple: it lives in a few directions, it is <b>low-rank</b>.</p>
         <p><b>LoRA</b> (Low-Rank Adaptation, Hu et al. 2021) exploits this. It freezes every original weight <Tex>{'W'}</Tex> and learns the update as a product of two thin matrices:</p>
         <Tex block>{String.raw`h = W x + \frac{\alpha}{r}\,B A\,x, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times k},\; r \ll d`}</Tex>

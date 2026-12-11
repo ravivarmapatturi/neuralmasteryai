@@ -14,9 +14,9 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - [x] llm-vector-index — from-zero intro, metrics playground, filter demo, DB table
 - [x] llm-retrieval-reranking — intro, hybrid lab
 - [x] llm-rag-pipeline — animated 3D pipeline opening, connected flow
-- [ ] llm-advanced-rag — needs a definition step + animated 3D query-rewrite/HyDE view
-- [ ] llm-agentic-graph-rag — definition + animated agent loop / graph hop
-- [ ] llm-rag-evaluation — definition + animated metrics view
+- [x] llm-advanced-rag — definition + animated query view
+- [x] llm-agentic-graph-rag — definition + animated agent loop
+- [x] llm-rag-evaluation — definition + animated metrics view
 
 ## Next modules, in order
 - [ ] 08 · AI Agents (agent loop, tool calling, ReAct, memory, multi-agent, MCP/A2A, evaluation, durable agents, computer use)

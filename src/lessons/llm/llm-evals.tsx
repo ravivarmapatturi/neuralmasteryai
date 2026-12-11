@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'A support bot and a test set',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM evaluation (evals)</b> is the systematic measurement of model or application quality on a fixed set of test cases, scored by exact checks, programmatic rules, human raters or an LLM judge, so changes can be compared objectively.</p>
         <p>You changed the support bot's prompt. Is the new version better? Reading a few chats and deciding by feel is how teams ship regressions. An <b>eval</b> is a repeatable test: a fixed set of inputs, a way to score each output, and a number you can compare.</p>
         <ul className="lsn-defs">
           <li style={def(C.a)}><b>Test set</b>Here {CASES.length} real customer questions in four topics: refund, shipping, account, other.</li>

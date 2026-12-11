@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'What we want an embedding model to learn',
     body: (
       <>
+        <p className="lsn-definition"><b>Contrastive learning</b> trains an embedding model by pulling the vectors of matching pairs (a query and its relevant passage) together and pushing non-matching pairs apart, typically with an InfoNCE loss over a batch in which the other examples serve as negatives.</p>
         <p>An embedding model turns text into a vector. For search, we want a question's vector to point the same way as the vector of the passage that answers it, and away from passages that don't.</p>
         <p>Nobody can write down those vectors by hand. Instead we collect <b>positive pairs</b>: a question and its correct answer. Here, four help-centre questions and their four answers.</p>
         <ul className="lsn-defs">

@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'To measure search, you need an answer key',
     body: (
       <>
+        <p className="lsn-definition"><b>Retrieval metrics</b> score a ranked result list against known relevant documents: <b>recall@k</b> (share of relevant items in the top k), <b>precision@k</b> (share of the top k that are relevant), <b>MRR</b> (reciprocal rank of the first relevant item) and <b>nDCG</b> (graded relevance discounted by rank).</p>
         <p>A retriever returns a ranked list. To say whether it is good, we need <b>relevance labels</b>: for a set of test queries, which documents are relevant, and sometimes how relevant (a grade). These come from human annotators, from click logs, or from a strong LLM acting as a judge.</p>
         <p>Our example: the query "how do I get a refund?" and 10 ranked results. Three are relevant: the exact answer (grade 3) at rank 2, a related how-to (grade 2) at rank 7, and the refund policy (grade 1) at rank 5. Every metric in this lesson is computed from this one list.</p>
       </>

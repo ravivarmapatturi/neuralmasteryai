@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Why a base model is not an assistant',
     body: (
       <>
+        <p className="lsn-definition"><b>Supervised fine-tuning (SFT)</b>, or instruction tuning, continues training a pretrained model on curated prompt–response pairs, with the loss computed only on the response tokens, so the model learns to follow instructions and answer in the desired format.</p>
         <p>A pretrained base model has learned to continue text the way the web continues it. Give it a question and it may produce more questions, an answer key, or a forum thread. It knows the answer; it just was never trained to <i>respond</i>.</p>
         <p><b>Supervised fine-tuning (SFT)</b>, also called instruction tuning, keeps training the same model with the same next-token loss, but on a different dataset: conversations where a request is followed by a good response. After SFT, "continue the text" means "write the assistant's reply".</p>
       </>

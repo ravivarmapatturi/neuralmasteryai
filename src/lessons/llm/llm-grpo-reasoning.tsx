@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Rewarding answers you can check',
     body: (
       <>
+        <p className="lsn-definition"><b>GRPO (Group Relative Policy Optimization)</b> is a reinforcement-learning method that samples a group of answers per prompt, scores them (often with a verifiable reward such as a correct final answer), and pushes the model toward answers that beat the group's average, without training a separate value model.</p>
         <p>For maths, code and logic puzzles you do not need a learned reward model: a program can check the final answer or run the tests. This is <b>RL with verifiable rewards (RLVR)</b>: reward 1 if the answer is right, 0 otherwise.</p>
         <p>A verifiable reward cannot be flattered or gamed the way a reward model can, so the model is free to try anything that gets the answer right, including thinking longer.</p>
       </>

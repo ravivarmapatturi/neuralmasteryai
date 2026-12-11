@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'RLHF without the RL',
     body: (
       <>
+        <p className="lsn-definition"><b>Direct preference optimization (DPO)</b> aligns a model with preference data without a separate reward model or RL loop: it trains directly on pairs of preferred and rejected responses with a loss that raises the likelihood of the preferred one relative to a frozen reference model.</p>
         <p>PPO-based RLHF needs a reward model, a value model, sampling during training and careful tuning. <b>Direct Preference Optimization (DPO)</b> (Rafailov et al. 2023) gets the same kind of result with a single supervised-style loss on the preference pairs.</p>
         <p>The trick is maths from the RLHF lesson: the KL-regularised optimal policy is <Tex>{String.raw`\pi^*(y) \propto \pi_{\text{ref}}(y)\,e^{r(y)/\beta}`}</Tex>. Solve that for the reward and you get <Tex>{String.raw`r(y) = \beta \log \frac{\pi(y)}{\pi_{\text{ref}}(y)} + \text{const}`}</Tex>. The policy itself defines a reward, so no separate reward model is needed.</p>
       </>

@@ -35,6 +35,7 @@ const STEPS: LessonStep[] = [
     title: 'Why one 80 GB GPU hits a wall',
     body: (
       <>
+        <p className="lsn-definition"><b>Distributed training</b> spreads model training across many GPUs: <b>data parallelism</b> splits the batch, <b>FSDP/ZeRO</b> shards parameters, gradients and optimizer states, and <b>tensor and pipeline parallelism</b> split the model itself across devices.</p>
         <p>Keep our running example on screen: training a <b>7B Transformer</b> (32 layers, <code>d = 4096</code>) with mixed-precision Adam. Even before counting batch activations, each parameter needs <b>16 bytes</b> of static training state:</p>
         <Tex block>{String.raw`\underbrace{2}_{\text{bf16 weights}} + \underbrace{2}_{\text{bf16 grads}} + \underbrace{4}_{\text{fp32 master}} + \underbrace{8}_{\text{Adam } m, v} = 16\text{ bytes/param} \implies 7\text{B} \times 16 = ${f1(m7.total)}\text{ GB}`}</Tex>
         <p>Add ~{f1(activationGB(4, false, true))} GB of activations for batch size 4 and total memory hits <b>{f1(m7.total + activationGB(4, false, true))} GB</b> — crashing immediately with <code>CUDA out of memory</code> on an 80 GB card. Toggle model sizes below to see where single-GPU training breaks.</p>

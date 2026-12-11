@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A question that tricks a direct answer',
     body: (
       <>
+        <p className="lsn-definition"><b>Reasoning prompting</b> techniques make a model produce intermediate steps before its final answer: <b>chain-of-thought</b> (step-by-step reasoning), <b>self-consistency</b> (sample several chains, take the majority answer) and reasoning models trained to think before answering.</p>
         <p>"A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?"</p>
         <p>The quick answer is $0.10. Check it: the bat would be $1.10, and together they cost $1.20. Wrong. People make this mistake, and so do language models asked to answer immediately.</p>
         <p>Why? A model produces one token at a time, and each token gets a fixed amount of computation. If the very next token must be the number, there is no room to work anything out. The most familiar-looking number wins.</p>

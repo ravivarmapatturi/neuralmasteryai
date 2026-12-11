@@ -19,6 +19,7 @@ const STEPS: LessonStep[] = [
     title: 'Text becomes ids, and ids mean nothing',
     body: (
       <>
+        <p className="lsn-definition">A <b>token embedding</b> is the learned vector a model looks up for each token ID: row <i>i</i> of an embedding matrix of size vocabulary × model dimension. It is the model's first numeric representation of the token, adjusted during training so related tokens get related vectors.</p>
         <p>Our running example is the sentence "the cat sat on the mat". A tokenizer (previous lessons) has already cut it into six tokens. Our toy vocabulary has only 8 entries: the, cat, dog, sat, ran, on, mat, rug.</p>
         <ul className="lsn-defs">
           <li style={def('#475569')}><b>Vocabulary</b>The fixed list of every token the model knows, like the word list at the back of a dictionary. Its size is written <Tex>{'V'}</Tex>.</li>

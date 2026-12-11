@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The model is not the agent',
     body: (
       <>
+        <p className="lsn-definition">An <b>agent harness</b> is the software around a model that turns it into a working agent: the loop, tool definitions and execution, context management, permissions, verification and recovery. <b>Harness engineering</b> is designing that software.</p>
         <p>A coding agent is asked to fix a failing test in <code>cart.py</code>. The model only produces text: "read this file", "run this command", "I'm done". Everything else, actually running commands, feeding results back, deciding when to stop, is ordinary code around the model. That code is the <b>harness</b>.</p>
         <p>Two agents on the same model can behave very differently because their harnesses differ. Harness engineering is designing that code so a capable but fallible model ends up doing the right thing.</p>
         <ul className="lsn-defs">

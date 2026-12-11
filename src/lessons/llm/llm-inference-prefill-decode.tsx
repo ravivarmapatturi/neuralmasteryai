@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Two phases: prefill, then decode',
     body: (
       <>
+        <p className="lsn-definition">LLM inference has two phases: <b>prefill</b>, which processes the whole prompt in one parallel pass and fills the <b>KV cache</b>, and <b>decode</b>, which generates tokens one at a time, each step reading the cached keys and values; prefill is compute-bound, decode is memory-bandwidth-bound.</p>
         <p>When you send a prompt to an LLM, the server does two different kinds of work:</p>
         <ul className="lsn-defs">
           <li style={def('#c2410c')}><b>Prefill</b>The whole prompt is processed in one forward pass. All prompt tokens go through the network in parallel, and the first output token comes out at the end. This sets the <b>time to first token (TTFT)</b>.</li>

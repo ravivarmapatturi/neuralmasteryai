@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The whole pipeline, one question',
     body: (
       <>
+        <p className="lsn-definition">A <b>RAG pipeline</b> is the end-to-end system behind retrieval-augmented generation. <b>Indexing</b> loads, chunks, embeds and stores documents ahead of time; <b>querying</b> embeds each question, retrieves the most relevant chunks, adds them to the prompt and generates a grounded, cited answer.</p>
         <p>This lesson runs one complete RAG system end to end and opens every box. It is the same leave policy and the same question as the rest of the module: <b>"{QUESTION}"</b></p>
         <p>The pipeline has two phases, and each step of this lesson moves one stage along the rail at the top of the picture.</p>
         <ul>
