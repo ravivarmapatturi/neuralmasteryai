@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Durable3D from '../three/llm/Durable3D';
 import { AMOUNT, BackoffMovie, CrashMovie, HistoryMovie, OUT, STEPS as WF, backoff } from '../three/llm/DurableScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -21,7 +22,8 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CrashMovie start="restart" />,
+    stage: <Durable3D />,
+    extra: { label: 'Crash and restart', node: <CrashMovie start="restart" /> },
     takeaway: 'Long agent runs crash; the question is what happens to work already done.',
   },
   {
