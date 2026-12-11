@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import Memory3D from '../three/llm/Memory3D';
 import Tex from '../Tex';
 import {
   ALL_TOK, BUDGET, K, PARAPHRASE_Q, PARAPHRASE_SCORE, PROBES, RecallMovie, SCORE, StrategyMovie, TURNS, WindowMovie, summaryMemory, vectorRecall, windowMemory,
@@ -23,7 +24,8 @@ const STEPS: LessonStep[] = [
         <p>Then she asks {PROBES.length} questions that each need one old fact. We give every strategy the same memory budget of {BUDGET} tokens and check which questions it can still answer.</p>
       </>
     ),
-    stage: <WindowMovie />,
+    stage: <Memory3D />,
+    extra: { label: 'Context window', node: <WindowMovie /> },
     takeaway: 'Long-term memory is about what you choose to carry into a call you have not made yet.',
   },
   {
