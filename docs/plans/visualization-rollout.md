@@ -50,4 +50,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - [x] 02 Transformer: structure good (tokens → embeddings → position → block); diagram labels fixed
 - [x] 05 Prompting: added "parts of a prompt, defined" slide; others basics-first
 - [x] 03 Embeddings: structure good; semantic-search keyword failure now visible
-- [ ] 10 Production next (serving, cost/latency, observability, security, system design, evals in CI)
+- [x] 10 Production: problem → mechanism → trade-offs; serving batching + observability trace views verified
