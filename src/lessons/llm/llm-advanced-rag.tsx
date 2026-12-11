@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: "What 'advanced RAG' adds to the basic pipeline",
     body: (
       <>
+        <p className="lsn-definition"><b>Advanced RAG</b> is the set of techniques that improve retrieval beyond a single search with the user's raw question: rewriting the query, searching with several reformulations, searching with a hypothetical answer (HyDE), re-ranking, and deciding when a long context window should replace retrieval.</p>
         <p><b>Basic RAG</b> embeds the user's question exactly as typed and searches once. That fails in predictable ways:</p>
         <ul>
           <li>the question is vague ("what about leave?");</li>
@@ -28,8 +29,8 @@ const STEPS: LessonStep[] = [
         <p>The last step asks when you should skip retrieval altogether and use a long context window.</p>
       </>
     ),
-    stage: <div className="rag-stage"><RagMap active="Embed question" /></div>,
-    inMovie: false,
+    stage: <QueryMovie />,
+    extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap active="Embed question" /></div> },
     takeaway: 'Advanced RAG improves the query and the retrieval step; most fixes happen before the question is embedded.',
   },
   {

@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'What evaluating RAG means',
     body: (
       <>
+        <p className="lsn-definition"><b>RAG evaluation</b> measures a retrieval-augmented system in two parts: <b>retrieval quality</b>, whether the right passages were found and ranked high (recall@k, MRR), and <b>generation quality</b>, whether the answer is supported by those passages and answers the question (faithfulness, answer relevance).</p>
         <p>A RAG answer can be wrong for two very different reasons:</p>
         <ul>
           <li><b>retrieval failed</b>: the right chunk never reached the prompt;</li>
@@ -34,8 +35,8 @@ const STEPS: LessonStep[] = [
         <p>Together with an end-to-end correctness check, these tell you which box in the pipeline to fix.</p>
       </>
     ),
-    stage: <div className="rag-stage"><RagMap /></div>,
-    inMovie: false,
+    stage: <MetricsMovie />,
+    extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap /></div> },
     takeaway: 'Evaluate retrieval (recall@k, MRR) and generation (faithfulness, relevance) separately, so you know what to fix.',
   },
   {

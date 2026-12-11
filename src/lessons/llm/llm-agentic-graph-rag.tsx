@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Beyond one search: agents and graphs',
     body: (
       <>
+        <p className="lsn-definition"><b>Agentic RAG</b> lets a language-model agent control retrieval: it decides whether to search, what to search for, judges the results and searches again until it has enough evidence. <b>GraphRAG</b> builds a knowledge graph of entities and their relations from the documents, so multi-hop questions can be answered by following connections between facts.</p>
         <p>Basic RAG retrieves <b>once</b>, with a fixed query, and hopes the top-k chunks contain everything. Two extensions break that limit.</p>
         <ul>
           <li><b>Agentic RAG</b> puts an LLM agent in charge of the highlighted search box. The agent decides <i>whether</i> to search, <i>what</i> to search for, checks whether the results are enough, and searches again if not.</li>
@@ -20,8 +21,8 @@ const STEPS: LessonStep[] = [
         <p>Both cost more (extra LLM calls, a graph to build and maintain), so the last step compares when each one is worth it.</p>
       </>
     ),
-    stage: <div className="rag-stage"><RagMap active="Search top-k" /></div>,
-    inMovie: false,
+    stage: <AgentMovie />,
+    extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap active="Search top-k" /></div> },
     takeaway: 'Agentic RAG makes retrieval a loop the LLM controls; GraphRAG adds an entity graph for multi-hop questions.',
   },
   {
