@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The goal is generalization',
     body: (
       <>
+        <p className="lsn-definition">The <b>ML workflow</b> is the sequence of steps to build a model: define the problem and metric, collect and clean data, split it into train, validation and test sets without leakage, engineer features, train and tune models, evaluate on the test set, then deploy and monitor.</p>
         <p>A model is judged on data it has never seen. Training error measures memory; the quantity we care about is the expected error on new data from the same distribution:</p>
         <Tex block>{String.raw`R(f) = \mathbb{E}_{(x,y)\sim P}\big[\ell(f(x), y)\big] \;\neq\; \tfrac{1}{n}\textstyle\sum_{i \in \text{train}} \ell(f(x_i), y_i)`}</Tex>
         <p>{`Fitting polynomials to 14 noisy points: training MSE falls from ${f3(CURVE[0].train)} at degree 0 to ${f3(CURVE[10].train)} at degree 10, but validation MSE is lowest at degree ${BEST_DEG} (${f3(CURVE[BEST_DEG].val)}) and explodes to ${f3(CURVE[10].val)} at degree 10.`}</p>

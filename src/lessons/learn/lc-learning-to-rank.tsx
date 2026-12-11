@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The setup',
     body: (
       <>
+        <p className="lsn-definition"><b>Learning to rank (LTR)</b> trains a model to order items by relevance to a query or user. <b>Pointwise</b> methods predict a score per item, <b>pairwise</b> methods learn which of two items should rank higher, and <b>listwise</b> methods optimize a ranking metric such as nDCG directly.</p>
         <p>Learning-to-rank orders a list of candidates for one query (search results, products, recommendations). Training data is grouped by query: each query has documents with graded relevance labels (0 = bad … 3 = perfect) and a feature vector per (query, document) pair, such as BM25 score, embedding similarity, freshness, click rate.</p>
         <p>The model outputs a score per document; only the induced order matters, and only within a query.</p>
       </>

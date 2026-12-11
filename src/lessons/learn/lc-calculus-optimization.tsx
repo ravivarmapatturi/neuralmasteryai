@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Derivatives, gradients and the downhill direction',
     body: (
       <>
+        <p className="lsn-definition"><b>Calculus for ML</b> is mainly derivatives: the <b>gradient</b> of the loss with respect to each parameter shows how to change it to reduce the loss, the <b>chain rule</b> computes it through layers (backpropagation), and <b>optimization</b> uses it to step toward a minimum.</p>
         <p>A derivative is a local slope; for a function of many inputs the gradient collects all the partial slopes into one vector that points uphill. On the bowl</p>
         <Tex block>{String.raw`f(x, y) = \tfrac12\,(x^2 + 10\,y^2), \qquad \nabla f = (x,\; 10y)`}</Tex>
         <p>the y-direction is ten times steeper. Gradient descent steps against the gradient, <Tex>{String.raw`\theta \leftarrow \theta - \eta\,\nabla f(\theta)`}</Tex>. {`With η = 0.05 it creeps along the flat x-direction and needs ${O.gdSmall.reached} steps to get f below 0.001.`}</p>

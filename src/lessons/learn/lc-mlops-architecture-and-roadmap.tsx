@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The end-to-end architecture is a graph',
     body: (
       <>
+        <p className="lsn-definition"><b>MLOps</b> is the practice of deploying and maintaining machine-learning models in production reliably: automated pipelines for data, training and deployment, model registries, monitoring for drift and performance, and retraining.</p>
         <p>Every MLOps page you have read is one stage of one pipeline: versioned data, features, a tracked training run, the model registry, CI checks, a canary, serving and monitoring. Each arrow means “this stage needs that output”.</p>
         <p>Because it is a directed acyclic graph, a run order always exists: Kahn’s algorithm repeatedly takes a stage whose inputs are all ready. That is what an orchestrator does for you.</p>
       </>

@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Why engineers need to care',
     body: (
       <>
+        <p className="lsn-definition"><b>AI governance</b> covers the rules around building and deploying AI: model and dataset licences, copyright and data-protection law (such as GDPR), AI regulation (such as the EU AI Act), documentation like model cards, and internal approval and audit processes.</p>
         <p>Whether a system may ship is decided by licences, copyright, privacy law and AI regulation, and most of the evidence lives in the pipeline: which model and data were used, who approved what, and whether a record can be removed. Engineers build that evidence or it does not exist.</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Permissive</b>Apache 2.0, MIT, BSD: commercial use allowed; Apache adds a patent grant.</li>

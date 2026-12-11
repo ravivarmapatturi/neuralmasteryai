@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The problem',
     body: (
       <>
+        <p className="lsn-definition">A <b>recommender system</b> predicts which items a user is likely to want, using <b>collaborative filtering</b> (patterns across many users' interactions), <b>content-based filtering</b> (item features) or hybrids, and ranks the candidates for each user.</p>
         <p>{`A recommender fills in a huge, mostly empty user × item matrix and ranks what each user has not seen. Our toy has ${NU} users and 8 films with ${OBS.length} known ratings; ${TEST.length} more are hidden for testing. Real matrices are more than 99% empty, and feedback is usually implicit (clicks, watch time), not stars.`}</p>
         <p>The real goal is a good ranking of the top few items, not perfect rating predictions.</p>
       </>

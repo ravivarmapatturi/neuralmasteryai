@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The memory hierarchy decides speed',
     body: (
       <>
+        <p className="lsn-definition"><b>Hardware acceleration</b> runs ML on specialized processors (GPUs, TPUs, NPUs). A <b>kernel</b> is a function that runs on the accelerator; optimized kernels (fused operations, FlashAttention, Triton or CUDA code) minimize slow memory traffic to make models run faster.</p>
         <p>An H100 does 989 TFLOP/s of BF16 math but reads HBM at only 3.35 TB/s, so a kernel must do about 300 operations per byte loaded to keep the tensor cores busy. Most deep-learning ops do far fewer.</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Registers</b>~256 KB per SM, ~1 cycle.</li>

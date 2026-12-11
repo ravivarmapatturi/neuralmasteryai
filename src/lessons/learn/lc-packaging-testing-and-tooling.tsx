@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'pyproject.toml, pins and lockfiles',
     body: (
       <>
+        <p className="lsn-definition"><b>Python packaging</b> turns code into installable distributions with declared dependencies (pyproject.toml, wheels); <b>testing</b> verifies behaviour automatically (pytest); <b>tooling</b> such as linters, formatters and type checkers keeps code consistent and catches errors early.</p>
         <p><code>pyproject.toml</code> is the single file for metadata, dependencies and tool settings. Deployed applications pin exactly (<code>torch==2.4.0</code>); libraries declare ranges. A lockfile (<code>uv.lock</code>) records every transitive version and hash; <code>uv add</code> updates both and <code>uv sync</code> reproduces the environment.</p>
         <p>{`The resolver intersects every requirement on a package. Your project wants numpy>=1.24, pandas >=1.26, an old plugin <2.1: the allowed set is ${C.allowed.join(' and ')}, and the newest, ${C.pick}, goes in the lock. Change pandas to >=2.0 and the plugin to ~=1.26 (meaning >=1.26, <2) and nothing satisfies both: resolution fails before anything is installed.`}</p>
       </>

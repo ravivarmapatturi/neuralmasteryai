@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The interview scenario',
     body: (
       <>
+        <p className="lsn-definition"><b>Search and recommendation system design</b> is designing the end-to-end architecture: indexing and candidate retrieval, multi-stage ranking, feature stores, real-time signals, evaluation offline and with online A/B tests, and serving within a latency budget.</p>
         <p>"Design the search and recommendation backend for a large catalogue: personalised results for every request, p99 under 100 ms." The answer is a pipeline: query understanding, several candidate-generation channels, feature fetch, a heavy ranker, a re-ranker for rules and diversity, with logging feeding training.</p>
         <p>Start from the latency budget, because it decides what each stage may cost.</p>
       </>

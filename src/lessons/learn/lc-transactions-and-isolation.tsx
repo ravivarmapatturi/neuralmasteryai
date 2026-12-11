@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'An invariant that spans two rows',
     body: (
       <>
+        <p className="lsn-definition">A <b>transaction</b> groups database operations so they succeed or fail together (ACID). <b>Isolation levels</b> (read committed, repeatable read, serializable) define which anomalies concurrent transactions may see, such as <b>write skew</b>, where two transactions each make a valid change that together break a rule.</p>
         <p>Alice and Bob are both on call. The rule: at least one stays on call. Each runs the same transaction: read the roster, and if the <i>other</i> person is on call, set <i>my own</i> row to off duty, then commit.</p>
         <Tex block>{String.raw`\text{invariant: } \textstyle\sum_{\text{clinicians}} \text{on\_call} \ge 1`}</Tex>
         <ul className="lsn-defs">

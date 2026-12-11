@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'ICA: the mixing model',
     body: (
       <>
+        <p className="lsn-definition"><b>ICA</b> separates mixed signals into statistically independent sources. <b>t-SNE</b> and <b>UMAP</b> are non-linear dimensionality reduction methods that map high-dimensional data to 2D or 3D while preserving local neighbourhoods, mainly for visualization.</p>
         <p>Two people talk, two microphones each record a different blend. Independent Component Analysis assumes the observations are a linear mix of statistically independent sources and recovers them:</p>
         <Tex block>{String.raw`\mathbf{x} = A\,\mathbf{s}, \qquad \hat{\mathbf{s}} = W\mathbf{x}, \quad W \approx A^{-1}`}</Tex>
         <p>{`On the stage a sine and a sawtooth are mixed by A = [[1, 0.6], [0.5, 1]]. Each microphone still correlates ${f2(MIX_CORR[0])} and ${f2(MIX_CORR[1])} with its best-matching source: clearly mixed.`}</p>

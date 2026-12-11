@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Logical identity vs network location',
     body: (
       <>
+        <p className="lsn-definition"><b>Service discovery</b> is how services find the current network addresses of other services as instances start, stop and move, via a registry (such as Consul or etcd), DNS, or the platform (Kubernetes services), with health checks keeping the endpoint list fresh.</p>
         <p>Service discovery maps a stable name (<code>catalogue</code>) to the endpoints that can serve it right now. Instances restart, scale and move; callers keep the name.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Client-side</b>The client fetches the endpoint list and picks one (it can use request context, but every client has a cache).</li>

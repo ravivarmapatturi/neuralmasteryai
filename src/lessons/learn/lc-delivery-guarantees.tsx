@@ -10,6 +10,7 @@ const STEPS: LessonStep[] = [
     title: 'Count the boundary the user depends on',
     body: (
       <>
+        <p className="lsn-definition"><b>Message delivery guarantees</b> describe how many times a message is processed: <b>at-most-once</b> (may be lost), <b>at-least-once</b> (may be duplicated) or <b>exactly-once</b>, which in practice means at-least-once delivery combined with idempotent processing.</p>
         <p>"Exactly once" is meaningless until you say exactly once <i>what</i>, observed <i>where</i>.</p>
         <ul className="lsn-defs">
           <li style={def('#64748b')}><b>Attempt</b>One try to send or execute.</li>

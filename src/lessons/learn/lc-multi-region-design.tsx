@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Serving presence is not mutation authority',
     body: (
       <>
+        <p className="lsn-definition"><b>Multi-region design</b> runs a system in several geographic regions for lower latency and resilience to regional outages, deciding which region owns each piece of data, how it replicates, and how traffic fails over when a region goes down.</p>
         <p>Two regions with healthy frontends do not mean two safe writers. Name three things separately for every operation: the read path, the write path, and who owns the data.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Active/passive</b>One region is authoritative; another stands ready to recover.</li>

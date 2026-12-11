@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'State the model before applying the result',
     body: (
       <>
+        <p className="lsn-definition">The <b>CAP theorem</b> says that during a network partition a distributed data store must choose between <b>consistency</b> and <b>availability</b>. <b>PACELC</b> adds that even without a partition, there is a trade-off between <b>latency</b> and <b>consistency</b>.</p>
         <p>CAP is a theorem about a specific model: a replicated register, a <b>linearizable</b> contract (every read returns the latest completed write in one real-time order), and a network that may drop messages between replicas. Under a partition, a replica must either answer (availability) or keep the contract (consistency); it cannot always do both.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>C</b>Linearizability, not "the data is correct" in a loose sense.</li>

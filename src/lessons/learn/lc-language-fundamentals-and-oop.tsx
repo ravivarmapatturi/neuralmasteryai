@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Classes, inheritance and magic methods',
     body: (
       <>
+        <p className="lsn-definition"><b>Python fundamentals</b> are its data model (everything is an object), core types, functions and scope. <b>Object-oriented programming (OOP)</b> organizes code into classes that bundle data and behaviour, using encapsulation, inheritance and polymorphism.</p>
         <p>A class bundles state with behaviour. In ML code that is everywhere: a <code>Dataset</code> bundles “how to get item i” with its file paths and labels; an <code>nn.Module</code> bundles layers with their forward pass.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Inheritance</b><code>class MyModel(nn.Module)</code> inherits parameter tracking, <code>.to(device)</code> and train/eval modes; you override <code>forward</code>.</li>

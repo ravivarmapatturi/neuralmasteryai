@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The short version',
     body: (
       <>
+        <p className="lsn-definition">An <b>RL environment</b> defines the states, actions, transitions and episode rules an agent interacts with. <b>Reward engineering</b> designs the reward signal so that maximizing it produces the intended behaviour, without loopholes the agent can exploit (reward hacking).</p>
         <p>RL on language models is only as good as its environment: the tasks, the tools the model may use and, above all, the reward. Training maximises the reward you wrote, not the behaviour you meant. Any gap between them is found and exploited.</p>
         <p>The stage is a real miniature: a task (sum a list), four candidate programs the policy can emit, a verifier that executes them, and REINFORCE updating the policy from the verifier's 0/1 reward. {`The starting policy writes the real solution only ${pc(R.hidden[0].probs[0])} of the time; shortcuts are more likely.`}</p>
       </>

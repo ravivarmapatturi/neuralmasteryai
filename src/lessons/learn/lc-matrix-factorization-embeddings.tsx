@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Sparse table → dense latent factors',
     body: (
       <>
+        <p className="lsn-definition"><b>Matrix factorization</b> approximates the sparse user–item interaction matrix as the product of a user-embedding matrix and an item-embedding matrix, so a user's predicted affinity for an item is the dot product of their vectors.</p>
         <p>Give every user a vector <Tex>{String.raw`\mathbf{p}_u`}</Tex> and every item a vector <Tex>{String.raw`\mathbf{q}_i`}</Tex> in the same k-dimensional space, and predict a rating as their dot product:</p>
         <Tex block>{String.raw`\hat r_{ui} = \mathbf{p}_u^{\top}\mathbf{q}_i, \qquad R \approx P Q^{\top}`}</Tex>
         <p>The factors are learned from the observed cells only. Similar users end up pointing the same way, and an item scores high for users who point toward it. With k = 2 on the page's 4×4 matrix, the stage plots both sets of vectors directly.</p>

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Why a notebook is not a system',
     body: (
       <>
+        <p className="lsn-definition"><b>MLOps engineering foundations</b> are the software practices ML systems rely on: version control for code, data and models, reproducible environments (containers), automated testing, CI/CD, and infrastructure as code.</p>
         <p>A notebook keeps one namespace alive while you run cells in any order. The screen shows the result of the order <i>you</i> clicked, not of the file on disk. Run cell 2 twice by hand and the notebook shows y = 41; a scheduler that restarts and runs top to bottom gets y = 21.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Hidden state</b>Variables outlive the cell that set them.</li>

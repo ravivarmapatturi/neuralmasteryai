@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'Find state by asking what survives replacement',
     body: (
       <>
+        <p className="lsn-definition">A <b>stateless service</b> keeps no client data between requests on its own servers: session and application state live in an external store (a database or cache) or in the request, so any instance can serve any request and instances can be added or removed freely.</p>
         <p>A service is stateless when any replica can handle any request: the request carries identifiers, and anything needed to interpret them lives outside the process. The test is replacement: after a restart, does a valid request still work?</p>
         <ul className="lsn-defs">
           <li style={def('#64748b')}><b>Derived cache</b>A compiled template or cached lookup. Losing it costs a miss, not correctness (but staleness still matters).</li>

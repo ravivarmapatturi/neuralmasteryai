@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Why standard losses fail at ranking',
     body: (
       <>
+        <p className="lsn-definition"><b>Learning to rank in search</b> trains a model on query–document features (BM25 score, embedding similarity, freshness, click data) and relevance labels to re-order a candidate list, typically with gradient-boosted trees (LambdaMART) or neural rankers.</p>
         <p>A ranker is judged on the order it produces, mostly near the top, with metrics like NDCG:</p>
         <Tex block>{String.raw`\text{NDCG@}k = \frac{1}{\text{IDCG@}k}\sum_{i=1}^{k} \frac{2^{g_i} - 1}{\log_2(i + 1)}`}</Tex>
         <p>Regressing each document's grade (pointwise MSE) spends capacity on getting absolute values right, including differences between queries that never affect any single ranked list.</p>

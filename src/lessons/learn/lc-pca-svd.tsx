@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The direction of greatest variance',
     body: (
       <>
+        <p className="lsn-definition"><b>Principal component analysis (PCA)</b> reduces dimensionality by projecting data onto the orthogonal directions of greatest variance (the principal components), computed from the singular value decomposition (<b>SVD</b>) of the centred data. <b>Kernel PCA</b> does this in a non-linear feature space.</p>
         <p>PCA looks for the unit direction u along which the centred data, once projected, varies the most:</p>
         <Tex block>{String.raw`\mathbf{u}_1 = \arg\max_{\lVert \mathbf{u} \rVert = 1} \mathbf{u}^\top \Sigma \mathbf{u}, \qquad \Sigma = \tfrac{1}{n-1} X^\top X`}</Tex>
         <p>{`A Lagrange multiplier turns this into Σu = λu: the answer is the top eigenvector, and the variance it captures is its eigenvalue. On the stage, sweeping the angle finds the peak ${f2(LAM[0])} at ${(TH1 * 180 / Math.PI).toFixed(0)}°, exactly λ₁ of the covariance matrix of these ${PX.length} points.`}</p>

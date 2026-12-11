@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Clockwise successor defines the owner',
     body: (
       <>
+        <p className="lsn-definition"><b>Consistent hashing</b> maps both keys and servers onto a hash ring and assigns each key to the next server clockwise, so adding or removing a server moves only about 1/N of the keys instead of nearly all of them; virtual nodes spread the load evenly.</p>
         <p>Hash keys and owners onto one circular space. A key belongs to the first owner token at or after its position, moving clockwise and wrapping past the end. Equality belongs to the token, so boundaries are defined.</p>
         <p>{`With A at 20, B at 50 and C at 80, the keys land as ${before}. Key 90 wraps around to A: A's interval crosses zero, which a flat diagram hides.`}</p>
         <Tex block>{String.raw`\text{owner}(k) = \min\{\, t \in T : t \ge h(k) \,\} \text{ (else wrap to } \min T)`}</Tex>

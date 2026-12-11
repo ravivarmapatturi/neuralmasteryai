@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The building blocks',
     body: (
       <>
+        <p className="lsn-definition"><b>Cloud computing</b> provides compute, storage, networking and managed services on demand over the internet, billed by use, at different levels: <b>IaaS</b> (virtual machines), <b>PaaS</b> (managed platforms) and <b>SaaS</b> (finished applications).</p>
         <p>Every cloud offers the same few primitives under different names. On AWS:</p>
         <ul className="lsn-defs">
           <li style={def('#0891b2')}><b>Compute</b>EC2 virtual machines (p/g families for GPUs), ECS or EKS for containers, Lambda for short stateless functions.</li>

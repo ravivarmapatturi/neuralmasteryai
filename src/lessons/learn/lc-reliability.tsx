@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Observability begins with a user outcome',
     body: (
       <>
+        <p className="lsn-definition"><b>Reliability</b> is a system's ability to keep working correctly despite failures, measured against SLOs; it relies on redundancy, timeouts, retries, graceful degradation, security controls, and operational practices such as monitoring and incident response.</p>
         <p>Reliability starts by naming what users need to complete (create an order, open a link) and counting good and bad attempts of <i>that</i> action. An SLO then turns the target into a budget:</p>
         <Tex block>{String.raw`\text{budget} = N_{\text{requests}} \times (1 - \text{SLO}) = 30\text{M} \times 0.001 = 30{,}000`}</Tex>
         <p>{`A 2% error rate for 4 hours spends ${sd2Pct(B[0].share)} of the month's budget; 50% errors for one hour spends ${sd2Pct(B[1].share)}; a quiet 0.5% leak over three days spends ${sd2Pct(B[2].share)}. Budget = ${BUDGET.toLocaleString('en-US')} here.`}</p>

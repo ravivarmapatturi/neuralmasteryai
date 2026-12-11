@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A service definition is a compatibility boundary',
     body: (
       <>
+        <p className="lsn-definition"><b>gRPC</b> is a high-performance remote procedure call framework that defines service contracts in Protocol Buffers, sends binary messages over HTTP/2, and supports streaming, deadlines (timeouts carried across calls) and flow control.</p>
         <p>gRPC names each operation with typed request and response messages in a <code>.proto</code> file and generates client and server stubs:</p>
         <pre><code>{`service Catalogue {
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);

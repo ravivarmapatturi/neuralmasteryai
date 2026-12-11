@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Each method fixes one broken assumption',
     body: (
       <>
+        <p className="lsn-definition"><b>Deep RL algorithms</b> learn policies with neural networks: <b>DQN</b> learns action values, <b>policy-gradient</b> methods such as <b>PPO</b> directly improve the policy with clipped updates, and <b>actor–critic</b> methods combine a policy with a learned value baseline.</p>
         <p>Tabular Q-learning assumes a small table, its own fresh data and a known reward. Advanced RL is a list of fixes for when those break: too many states (deep RL), continuous actions (actor-critic, SAC, TD3), expensive interaction (model-based, offline RL), no reward (imitation, inverse RL), and a reward that is a human preference (RLHF, GRPO).</p>
         <p>The first thing that breaks when you put a neural net in the Q-learning target is the max.</p>
       </>

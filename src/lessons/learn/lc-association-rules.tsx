@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Support, confidence and lift',
     body: (
       <>
+        <p className="lsn-definition"><b>Association rule mining</b> finds rules such as {'{'}bread, butter{'}'} → {'{'}milk{'}'} in transaction data, scored by <b>support</b> (how often items appear together), <b>confidence</b> (how often the rule holds) and <b>lift</b>; <b>Apriori</b> and <b>FP-Growth</b> are the standard algorithms.</p>
         <p>A rule X → Y says "baskets with X tend to contain Y". Three numbers judge it:</p>
         <Tex block>{String.raw`\text{supp}(X \cup Y) = \frac{\#\{X \cup Y\}}{N}, \quad \text{conf} = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)}, \quad \text{lift} = \frac{\text{conf}}{\text{supp}(Y)}`}</Tex>
         <ul className="lsn-defs">

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Count time until useful capacity',
     body: (
       <>
+        <p className="lsn-definition"><b>Autoscaling</b> automatically adds or removes service instances based on a metric such as CPU, queue length or request rate. It must account for <b>startup delay</b>: new instances take time to become ready, so scaling must start before capacity runs out.</p>
         <p>A scale-up is a chain: metric collected, aggregated, read by the controller, desired replicas updated, pod scheduled, image pulled, process started, caches warmed, readiness passed. Only then does capacity exist.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Time to useful capacity</b>From the demand change to sustained safe completions on the new instances. Track its distribution, not the best case.</li>

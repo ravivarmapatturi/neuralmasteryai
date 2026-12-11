@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Two regimes on one GPU',
     body: (
       <>
+        <p className="lsn-definition"><b>Prefill–decode disaggregation</b> runs the compute-heavy prompt-processing phase and the memory-bound token-generation phase on separate GPU pools so each can be scaled and tuned on its own. <b>Prefix caching</b> reuses the KV cache of shared prompt prefixes across requests.</p>
         <p>Prefill is compute-bound (TFLOP/s): one big pass over the whole prompt. Decode is memory-bandwidth-bound (GB/s): one token per step for every streaming user. On a shared GPU a long prefill runs inside the same batch as everyone’s decode step.</p>
         <p>{`In the simulation, users decode at 20 ms per token and 8,000-token prompts arrive about once a second, each needing ${C.prefillMs.toFixed(0)} ms of prefill. Colocated, the median gap between tokens is ${C.p50.toFixed(0)} ms but p99 is ${C.p99.toFixed(0)} ms and the worst stall ${C.max.toFixed(0)} ms.`}</p>
       </>

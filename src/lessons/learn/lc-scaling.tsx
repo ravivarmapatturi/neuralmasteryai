@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Vertical and horizontal growth solve different limits',
     body: (
       <>
+        <p className="lsn-definition"><b>Scaling</b> is increasing a system's capacity: <b>vertical scaling</b> uses bigger machines, <b>horizontal scaling</b> adds more machines behind a load balancer. <b>Traffic control</b> (rate limiting, queues, backpressure) protects the system when load exceeds capacity.</p>
         <p>Vertical scaling buys a bigger machine; horizontal scaling adds replicas. Both only help if the thing you grow is the thing that limits completions. Find the bottleneck first.</p>
         <p>{`In the stage each app replica completes 500 req/s, but every request also touches a shared store capped at 2,000/s. Four replicas give ${throughputWithStore(4)}/s; ten replicas still give ${throughputWithStore(10)}/s. The extra six only add queueing in front of the store.`}</p>
         <Tex block>{String.raw`\text{throughput} = \min(n \cdot c_{\text{app}},\; c_{\text{store}})`}</Tex>

@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The problem',
     body: (
       <>
+        <p className="lsn-definition"><b>Hyperparameter optimization</b> searches for the settings that are fixed before training (learning rate, depth, regularization strength) to maximize validation performance, using grid search, random search, Bayesian optimization or early-stopping methods such as Hyperband.</p>
         <p>Hyperparameters (learning rate, depth, regularization, dropout) are set before training. We want the configuration λ that minimizes validation loss, where every evaluation means a full training run:</p>
         <Tex block>{String.raw`\lambda^\star = \arg\min_{\lambda \in \Lambda} \; \mathcal{L}_{\text{val}}\big(\text{train}(\lambda)\big)`}</Tex>
         <p>The function is expensive, noisy, has no gradient, and mixes continuous, integer and categorical dimensions. Search ranges for scale parameters should be log-uniform.</p>

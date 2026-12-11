@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Term frequency',
     body: (
       <>
+        <p className="lsn-definition"><b>TF-IDF</b> (term frequency–inverse document frequency) weights a word by how often it appears in a document times how rare it is across all documents, so distinctive words get high weight and common words low weight; documents become sparse vectors for search and classification.</p>
         <p>Four documents: D1 "machine learning is powerful", D2 "deep learning is part of machine learning", D3 "machine learning improves search", D4 "cooking food is fun". A document that uses a search word more is probably more about it, but a longer document uses every word more, so count the share:</p>
         <Tex block>{String.raw`\text{tf}(t, d) = \frac{\text{count of } t \text{ in } d}{\text{words in } d}`}</Tex>
         <p>"machine" is 1/4 = 0.25 of D1 but only 1/7 ≈ 0.143 of D2.</p>

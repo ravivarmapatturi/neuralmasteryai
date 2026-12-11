@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A selection set becomes a resolver tree',
     body: (
       <>
+        <p className="lsn-definition"><b>GraphQL</b> is a query language for APIs in which clients ask for exactly the fields they need from a typed schema in one request; the server runs a <b>resolver</b> per field, so resolver work must be bounded (batching, depth limits) to avoid expensive queries.</p>
         <p>A client asks for <code>{'orders(first: 10) { id owner { name } }'}</code>. That is one HTTP request, but the server runs a tree of resolvers:</p>
         <ul className="lsn-defs">
           <li style={def('#4f46e5')}><b>Selection set</b>The fields requested at one point in the graph.</li>

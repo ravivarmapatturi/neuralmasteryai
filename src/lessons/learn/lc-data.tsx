@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Four separate storage decisions',
     body: (
       <>
+        <p className="lsn-definition"><b>Data ownership</b> assigns each piece of data to one service that is its source of truth. <b>Consistency models</b> define what readers may see after a write, from strong consistency (always the latest value) to eventual consistency (replicas converge over time).</p>
         <p>“Which database?” hides several decisions that fail in different ways. For one operation, such as updating a profile or taking a payment, answer four questions separately:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Ownership</b>Who may change the fact, and which state changes together (SQL vs NoSQL starts here, from access and update patterns).</li>

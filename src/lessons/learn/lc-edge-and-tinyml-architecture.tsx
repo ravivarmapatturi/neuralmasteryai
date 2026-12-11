@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The microcontroller envelope',
     body: (
       <>
+        <p className="lsn-definition"><b>Edge AI</b> runs models on devices near the data, such as phones and cameras, instead of in the cloud. <b>TinyML</b> targets microcontrollers with kilobytes of memory, using quantized, pruned models to meet tight power, memory and latency limits.</p>
         <p>TinyML runs neural networks on chips with 64–256 KB of SRAM and 0.5–2 MB of Flash, no operating system, no virtual memory and milliwatt power budgets.</p>
         <ul className="lsn-defs">
           <li style={def('#7c3aed')}><b>Flash</b>Read-only, large-ish: weights and code live here and are read in place (execute-in-place).</li>

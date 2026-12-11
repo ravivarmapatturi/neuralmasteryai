@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'A pipeline is a graph of tasks',
     body: (
       <>
+        <p className="lsn-definition"><b>Pipeline orchestration</b> schedules and runs multi-step data and ML workflows as a directed acyclic graph (DAG) of tasks, handling dependencies, retries, caching and monitoring, with tools such as Airflow, Prefect, Dagster or Kubeflow Pipelines.</p>
         <p>An orchestrator (Airflow, Prefect, Dagster) runs a directed acyclic graph: extract → features → train → evaluate. It decides when each task may start, retries failures, records every run, and lets you rerun history.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Schedule</b>A cron expression or preset (<code>@daily</code>, <code>0 2 * * 1</code>), or an event such as a new file.</li>

@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The exposure feedback problem',
     body: (
       <>
+        <p className="lsn-definition">A <b>feedback loop</b> in recommendation arises when a system trains on the interactions its own recommendations produced, narrowing what users see. <b>Exploration</b> deliberately shows some uncertain items to gather unbiased data and avoid this popularity bias.</p>
         <p>A recommender trains on the clicks its own recommendations produced. Items it shows collect clicks and look good; items it hides collect nothing and look unknown or bad. The model's beliefs become self-fulfilling, popular items get more popular, and new items starve.</p>
         <p>{`The stage: 8 items, one shown per request. Items #1 to #7 come with 200 logged impressions each; the new item has none and the recommender's prior puts it at about 3%, though its true CTR is 9%, the best. A greedy policy on estimated CTR settles on item #3 (6%) with ${pc(E.greedy.shareHist.at(-1)![2])} of impressions and shows the new item in ${pc(E.greedy.found)} of 40 runs. Realised CTR ${ctr(E.greedy.ctr)}.`}</p>
       </>

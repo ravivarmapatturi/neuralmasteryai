@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Move the computation, not the data',
     body: (
       <>
+        <p className="lsn-definition"><b>Federated learning</b> trains a shared model across many devices or organizations without collecting their raw data: each client trains locally on its own data and sends only model updates, which a server aggregates (as in FedAvg).</p>
         <p>Federated learning trains one model across many devices or organisations without collecting their data. Each round the server sends the current model, clients train on their own data, and only model updates come back.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Cross-device</b>Millions of phones, few rounds each, many drop out (keyboard prediction).</li>

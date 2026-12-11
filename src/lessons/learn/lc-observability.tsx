@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Start with an action and its population',
     body: (
       <>
+        <p className="lsn-definition"><b>Observability</b> is the ability to understand a system's internal state from its outputs: <b>metrics</b> (numbers over time), <b>logs</b> (events) and <b>traces</b> (a request's path across services), tied to user-facing outcomes so problems can be detected and their causes found.</p>
         <p>Observability is the ability to investigate behaviour from evidence. It starts by naming the user action (create an order) and the population of <b>eligible attempts</b>, including the ones that failed or arrived after the client gave up.</p>
         <p>{`Here 1,000 attempts: 980 good, 20 failed. True success rate ${sd2Pct(successRatio(true))}. Count only successful requests and the same system shows ${sd2Pct(successRatio(false))}: a measurement defect, not an improvement.`}</p>
         <Tex block>{String.raw`\text{success} = \frac{\text{good}}{\text{good} + \text{bad}} \ne \frac{\text{good}}{\text{good}}`}</Tex>

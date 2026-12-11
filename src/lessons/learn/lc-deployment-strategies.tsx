@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Match the strategy to the failure you need to limit',
     body: (
       <>
+        <p className="lsn-definition"><b>Deployment strategies</b> control how a new version replaces the old one: <b>rolling</b> (replace instances gradually), <b>blue–green</b> (switch traffic between two full environments), <b>canary</b> (send a small share of traffic first) and feature flags, all designed to be reversible.</p>
         <ul className="lsn-defs">
           <li style={def('#64748b')}><b>Rolling</b>Replace instances gradually; old and new run together, so they must be compatible.</li>
           <li style={def('#2563eb')}><b>Blue/green</b>Prepare a second environment and switch traffic; a clean routing reversal if state is shared compatibly.</li>

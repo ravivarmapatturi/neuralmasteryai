@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'The generative story',
     body: (
       <>
+        <p className="lsn-definition"><b>Topic modeling</b> discovers the themes in a collection of documents without labels. <b>LDA</b> models each document as a mixture of topics and each topic as a distribution over words; <b>BERTopic</b> clusters document embeddings and describes each cluster with its most distinctive words.</p>
         <p>Latent Dirichlet Allocation imagines each document being written like this:</p>
         <ol className="lsn-steps">
           <li>Each topic k is a distribution over words, φ<sub>k</sub> ~ Dirichlet(β).</li>

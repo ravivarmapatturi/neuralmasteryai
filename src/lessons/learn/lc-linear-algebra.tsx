@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Vectors and matrices as functions',
     body: (
       <>
+        <p className="lsn-definition"><b>Linear algebra</b> is the mathematics of vectors, matrices and linear transformations: dot products, matrix multiplication, eigenvalues and decompositions. Machine learning represents data and model parameters as vectors and matrices, so almost every computation is linear algebra.</p>
         <p>A vector is a list of numbers and also an arrow: a direction and a length. The dot product <Tex>{String.raw`\mathbf{a}\cdot\mathbf{b} = \lVert\mathbf{a}\rVert\lVert\mathbf{b}\rVert\cos\theta`}</Tex> measures how much two arrows agree, which is why cosine similarity is everywhere in ML.</p>
         <p>A matrix is a function on vectors. Its columns are where the basis vectors land: the orange arrow is <Tex>{String.raw`A\mathbf{e}_1`}</Tex>, the green one <Tex>{String.raw`A\mathbf{e}_2`}</Tex>. Because the map is linear, knowing those two columns tells you where every point goes, so the whole unit circle becomes an ellipse.</p>
       </>

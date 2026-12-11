@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Requirements and estimates',
     body: (
       <>
+        <p className="lsn-definition">A <b>notification system</b> delivers messages to users across channels (push, email, SMS, in-app): it accepts events, applies user preferences and rate limits, queues work, sends through each channel's provider with retries, and tracks delivery.</p>
         <p>{`50 million notification intents a day is ${E.avg.toFixed(0)}/s on average; plan for a tenfold peak of ${E.peak.toFixed(0)}/s. At 400 bytes of log per intent that is ${E.gbPerDay} GB/day before deliveries, receipts and replicas.`}</p>
         <Tex block>{String.raw`\frac{50{,}000{,}000}{86{,}400} \approx 579\ /\text{s}, \qquad \times 10 \approx 5{,}787\ /\text{s}`}</Tex>
         <p>Transactional messages (password resets) and marketing campaigns get separate queue-age objectives. And the key misconception: a provider accepting the API call does not mean the person received the message.</p>

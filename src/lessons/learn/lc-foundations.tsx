@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Requirements set the boundary',
     body: (
       <>
+        <p className="lsn-definition"><b>System design</b> is the process of defining the architecture, components, data and interfaces of a software system to meet functional requirements and qualities such as scalability, latency, availability and cost.</p>
         <p>Every design starts from an actor and an action: a visitor follows a short link, an owner revokes one. From the action we separate two kinds of requirement. A <b>correctness invariant</b> must never be broken (a revoked link must not redirect after its deadline). A <b>statistical objective</b> is allowed to miss sometimes (99.9% of redirects succeed).</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Invariant</b>A rule about every single outcome. One violation is a bug.</li>

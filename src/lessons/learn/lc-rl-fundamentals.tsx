@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'One loop, four values',
     body: (
       <>
+        <p className="lsn-definition"><b>Reinforcement learning (RL)</b> trains an <b>agent</b> to choose actions in an environment to maximize cumulative reward: at each step it observes a state, takes an action, receives a reward, and learns a <b>policy</b> (often via value estimates) from that experience.</p>
         <p>An agent sees a state, picks an action, the environment returns a reward and the next state, and the loop repeats. The goal is to maximise the discounted return</p>
         <Tex block>{String.raw`G_t = r_{t+1} + \gamma\, r_{t+2} + \gamma^2 r_{t+3} + \dots`}</Tex>
         <p>Formally this is a Markov decision process (S, A, P, R, γ): the next state depends only on the current state and action. The stage is the classic 4×3 gridworld: −0.04 per step, +1 goal, −1 pit, and moves that slip sideways 20% of the time.</p>

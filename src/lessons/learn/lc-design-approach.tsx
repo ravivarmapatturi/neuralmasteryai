@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Begin with one user action',
     body: (
       <>
+        <p className="lsn-definition">A <b>system design approach</b> is a repeatable method for designing a system: clarify requirements, estimate scale, define APIs and data, sketch the high-level architecture, then deepen the critical components and discuss the trade-offs.</p>
         <p>Pick a concrete action and write its promise: an owner revokes a public short link, and public redirects stop within 60 seconds of a successful revocation response. That one sentence constrains every copy of the link: database, edge cache and browser.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Write path</b>Authenticate the owner, check permission, commit the revocation, arrange invalidation, respond.</li>

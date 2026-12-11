@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'Reliable parts make unreliable systems',
     body: (
       <>
+        <p className="lsn-definition"><b>Production reliability</b> keeps an ML service meeting its targets: service-level objectives (SLOs), redundancy, timeouts and retries, fallbacks to a simpler model, graceful degradation, monitoring and alerting, and incident response.</p>
         <p>A request that needs every dependency is only as available as their product; a redundant pair fails only if both fail:</p>
         <Tex block>{String.raw`A_{\text{serial}} = \prod_i A_i, \qquad A_{\text{redundant}} = 1-\prod_i (1-A_i)`}</Tex>
         <p>{`An API at 99.9% is down ${down(0)} minutes a month. Add a feature store, a model server (99.9% each) and an LLM provider (99.5%) and it is ${(PATHS[1].a * 100).toFixed(2)}%: ${down(1)} minutes. A fallback LLM provider brings it back to ${down(2)} minutes.`}</p>

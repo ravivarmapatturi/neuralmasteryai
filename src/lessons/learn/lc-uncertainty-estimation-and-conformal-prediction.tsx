@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Two kinds of uncertainty',
     body: (
       <>
+        <p className="lsn-definition"><b>Uncertainty estimation</b> quantifies how confident a model is in each prediction. <b>Conformal prediction</b> turns any model's scores into prediction sets or intervals that contain the true answer with a guaranteed probability (such as 90%), using a held-out calibration set.</p>
         <ul className="lsn-defs">
           <li style={def('#ea580c')}><b>Aleatoric</b>Noise in the data itself. More data does not remove it. Here the noise grows with x.</li>
           <li style={def('#2563eb')}><b>Epistemic</b>The model's ignorance: large far from the training data, shrinks with more data. Ensembles and Bayesian methods estimate it.</li>

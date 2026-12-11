@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Censoring, and why naive methods fail',
     body: (
       <>
+        <p className="lsn-definition"><b>Survival analysis</b> models the time until an event (churn, failure, death) when some subjects have not yet had the event (<b>censoring</b>). The <b>Kaplan–Meier</b> estimator gives the survival curve; the <b>Cox proportional hazards</b> model relates features to the event rate.</p>
         <p>{`Survival analysis models time until an event (death, churn, machine failure). Its defining problem is censoring: ${CENSORED} of our ${DATA.length} subjects left the study event-free, so we only know their event time is later than what we saw.`}</p>
         <p>{`Treating censored times as event times shortens everything: group A's naive mean is ${NAIVE[0].meanAll.toFixed(1)} months, while its true mean is 10. Dropping censored subjects also biases toward short times, because long survivors are exactly the ones most likely to be censored.`}</p>
       </>

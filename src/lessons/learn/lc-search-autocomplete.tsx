@@ -16,6 +16,7 @@ const STEPS: LessonStep[] = [
     title: 'Requirements and estimates',
     body: (
       <>
+        <p className="lsn-definition"><b>Search autocomplete</b> suggests completions as a user types, typically from a <b>trie</b> or prefix index of popular queries, ranked by frequency or personalization, and served from memory within tens of milliseconds per keystroke.</p>
         <p>{`10 million daily users × 5 searches × 8 prefix requests per search = ${fmt(E.perDay)} requests/day, about ${fmt(E.avg)}/s on average and ${fmt(E.peak)}/s at a tenfold peak. Coalescing keystrokes on the client to 3 requests per search drops the average to ${fmt(E3.avg)}/s.`}</p>
         <Tex block>{String.raw`\frac{10^7 \times 5 \times 8}{86{,}400} \approx 4{,}630\ /\text{s}`}</Tex>
         <p>Goal: up to ten suggestions per normalized prefix with p99 under 50 ms, popularity that refreshes, and immediate removal of blocked terms.</p>

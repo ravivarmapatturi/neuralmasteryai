@@ -15,6 +15,7 @@ const STEPS: LessonStep[] = [
     title: 'Convert user activity into operations',
     body: (
       <>
+        <p className="lsn-definition"><b>Capacity estimation</b> (back-of-the-envelope calculation) estimates a system's load and resource needs from a few assumptions, such as requests per second, storage per day, bandwidth and number of servers, to guide design decisions before building.</p>
         <p>Daily active users are people, not requests. One million users following 100 links each is 100 million redirects a day. Divide by the 86,400 seconds in a day:</p>
         <Tex block>{String.raw`\frac{100{,}000{,}000}{86{,}400} \approx ${perSecond(1e8).toFixed(2)}\ \text{redirects/s}`}</Tex>
         <p>{`One million creates a day is ${perSecond(1e6).toFixed(2)} writes/s. The chosen peak of 6,000/s is ${(6000 / perSecond(1e8)).toFixed(2)}× the average; a 4× to 8× range gives ${fmt(Math.round(4 * perSecond(1e8)))}–${fmt(Math.round(8 * perSecond(1e8)))} req/s, and the design should scale across that range.`}</p>

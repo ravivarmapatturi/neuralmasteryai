@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Match direction and message semantics',
     body: (
       <>
+        <p className="lsn-definition"><b>WebSockets</b> open a persistent two-way connection between browser and server; <b>Server-Sent Events (SSE)</b> stream one-way updates from server to client over HTTP. Both need a reconnect and resume strategy, because connections drop.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>WebSocket</b>Bidirectional messages after an HTTP upgrade handshake; suits collaboration, game input, two-way control.</li>
           <li style={def('#7c3aed')}><b>SSE</b>Server-to-client events over plain HTTP (<code>text/event-stream</code>) with <code>id</code>, <code>event</code> and <code>data</code> fields; the browser's EventSource reconnects and sends <code>Last-Event-ID</code>.</li>

@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Define identity before choosing a cache',
     body: (
       <>
+        <p className="lsn-definition">An operation is <b>idempotent</b> if performing it several times has the same effect as performing it once. <b>Idempotency keys</b> attach a unique ID to each request, so a server that receives a retried request returns the stored result instead of acting twice.</p>
         <p>An <b>idempotency key</b> names one logical action within a scope: tenant (or account), operation type, and the key itself. One tenant's key must never replay another tenant's result.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Client rule</b>Keep the key when retrying the same intent; make a new key for a new intent. A new key after a timeout turns uncertainty into a second charge.</li>

@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Start with a modular monolith',
     body: (
       <>
+        <p className="lsn-definition"><b>Coordination in distributed systems</b> uses building blocks such as leader election, consensus (Raft, Paxos), distributed locks, membership and failure detection, so independent machines can agree on shared state despite crashes and network delays.</p>
         <p>Every network hop between your own components adds partial failure, retries, and ordering questions that a function call inside one process does not have. Start with one deployable split into modules with clear ownership of data; extract a service only when a boundary needs independent scaling, deployment or ownership.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Consensus</b>One committed history across replicas.</li>

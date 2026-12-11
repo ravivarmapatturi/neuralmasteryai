@@ -11,6 +11,7 @@ const STEPS: LessonStep[] = [
     title: 'async/await: one thread, many waits',
     body: (
       <>
+        <p className="lsn-definition"><b>Python concurrency</b> runs work in overlapping time with threads (good for I/O, limited by the GIL for CPU work), processes (true parallelism) or asyncio (cooperative I/O). <b>Memory and performance</b> work means profiling, then removing hot spots and needless allocations.</p>
         <p>An event loop runs coroutines on one thread. <code>await</code> on a network call hands control back to the loop, which runs another coroutine until the response arrives. Concurrency comes from overlapping waits, not from parallel computation.</p>
         <p>{`Eight tasks that each do 5 ms of Python, wait 200 ms on I/O, then 5 ms more: sequentially ${m('sequential', 'I/O-bound')} ms, under asyncio ${m('asyncio', 'I/O-bound')} ms. One blocking call (time.sleep, a sync HTTP client, heavy CPU) inside a coroutine freezes every other coroutine.`}</p>
       </>

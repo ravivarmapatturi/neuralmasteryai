@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'The two flaws of TF-IDF',
     body: (
       <>
+        <p className="lsn-definition"><b>BM25</b> is a keyword ranking function that scores a document for a query by summing, over the query terms, an IDF weight times a term-frequency factor that saturates (parameter k1) and is normalized by document length (parameter b). It is the standard lexical search baseline.</p>
         <p>With raw counts, TF-IDF grows linearly: a page that says "neural" 20 times scores 20× one that says it once. Keyword stuffing wins. And its length handling is crude: either none (raw counts favour long pages) or full division (which over-punishes them).</p>
         <p>{`Four documents for "neural ranking" in a 1000-document corpus. Raw-count TF-IDF puts the 400-word keyword-stuffed page D2 first with ${f2(D2.tfidf)}, five times the on-topic article D1 (${f2(D1.tfidf)}), even though D2 never mentions "ranking".`}</p>
       </>

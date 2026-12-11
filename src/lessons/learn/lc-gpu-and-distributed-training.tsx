@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'GPU fundamentals',
     body: (
       <>
+        <p className="lsn-definition"><b>GPU training</b> exploits a GPU's thousands of parallel cores for the matrix multiplications in deep learning. <b>Distributed training</b> spreads training across many GPUs with data parallelism, sharding (FSDP/ZeRO) and model parallelism.</p>
         <p>A training job is slow for one of three reasons: compute, memory, or waiting. Know the parts:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>SMs, warps, kernels</b>A GPU is dozens of streaming multiprocessors; each runs threads in warps of 32 that execute the same instruction. Every PyTorch op is a kernel launch.</li>

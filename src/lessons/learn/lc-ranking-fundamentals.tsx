@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'What a ranker scores',
     body: (
       <>
+        <p className="lsn-definition"><b>Ranking</b> orders a set of candidate items by predicted relevance to a query or user. A ranking system is evaluated with rank-aware metrics such as precision@k, recall@k, MRR and <b>nDCG</b>, which reward placing the most relevant items first.</p>
         <p>A ranker takes a query (or a user) and a set of candidates and outputs a score per candidate; the list is sorted by score. Only the order matters, and mostly the top of it, because people rarely look past the first few results.</p>
         <p>Scores are built from five feature families:</p>
         <ul className="lsn-defs">

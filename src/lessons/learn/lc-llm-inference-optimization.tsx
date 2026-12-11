@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Prefill and decode',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM inference optimization</b> makes generation faster and cheaper: KV caching, continuous batching, quantization, FlashAttention, speculative decoding and paged attention reduce latency and raise throughput per GPU.</p>
         <p>Serving an LLM has two phases. <b>Prefill</b> processes the whole prompt at once as big matrix multiplies: compute-heavy, and it sets the <b>time to first token</b> (TTFT). <b>Decode</b> produces one token per step, each step reading all the weights and the growing KV cache: it sets the <b>time per output token</b> (TPOT).</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>TTFT</b>Queueing + prefill: how long until the answer starts.</li>

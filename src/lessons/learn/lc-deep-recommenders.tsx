@@ -17,6 +17,7 @@ const STEPS: LessonStep[] = [
     title: 'Retrieval funnel vs scoring ranker',
     body: (
       <>
+        <p className="lsn-definition"><b>Deep recommenders</b> use neural networks for recommendation, such as <b>two-tower models</b> (separate user and item encoders whose embeddings are compared for retrieval) and deep ranking models that combine many user, item and context features to predict engagement.</p>
         <p>A catalogue of millions cannot be scored by a heavy model per request. Production recommenders run a funnel: cheap <b>retrieval</b> narrows millions to a few hundred candidates in milliseconds, a heavier <b>ranker</b> scores those with rich features, and a re-ranker applies business rules and diversity.</p>
         <p>Retrieval must be a nearest-neighbour search over precomputed item vectors, which is exactly what a two-tower model provides.</p>
       </>

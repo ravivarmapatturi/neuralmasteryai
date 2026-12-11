@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Ranking without a query',
     body: (
       <>
+        <p className="lsn-definition">A <b>recommendation system</b> suggests items to users in stages: <b>candidate generation</b> narrows millions of items to hundreds, <b>ranking</b> scores those candidates for the user, and <b>re-ranking</b> applies business rules, diversity and freshness.</p>
         <p>A recommender ranks items for a user who typed nothing. The signal is past behaviour: who interacted with what. Arrange it as a user × item matrix with most cells empty, and recommendation becomes filling in the blanks and ranking each user's highest predictions.</p>
         <p>The stage uses the Learn page's matrix: Alice, Bob, Charlie and Diana rating Matrix Algebra, Vector Search, Two-Tower Nets and Graph RAG from 1 to 5. Alice and Bob like the maths, Charlie and Diana the architectures. Will Alice like Graph RAG?</p>
       </>

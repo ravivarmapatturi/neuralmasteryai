@@ -12,6 +12,7 @@ const STEPS: LessonStep[] = [
     title: 'Does the lock protect correctness or efficiency?',
     body: (
       <>
+        <p className="lsn-definition">A <b>distributed lock</b> lets one process at a time across many machines perform an operation. It is usually implemented as a <b>lease</b> that expires, with <b>fencing tokens</b> (increasing numbers checked by the resource) so a process whose lease expired cannot corrupt data.</p>
         <p>Ask what happens if two workers hold the lock at once. If the worst case is duplicated work (two workers rebuild the same cache), an efficiency lock with a simple lease is fine. If two holders corrupt data or double-charge a customer, the lock protects <b>correctness</b> and needs much stronger guarantees, including protection at the resource itself.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Lease</b>A lock that expires after a TTL, so a crashed holder does not block forever.</li>

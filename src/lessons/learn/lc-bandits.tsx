@@ -14,6 +14,7 @@ const STEPS: LessonStep[] = [
     title: 'Explore vs exploit, in its purest form',
     body: (
       <>
+        <p className="lsn-definition">A <b>multi-armed bandit</b> is the simplest RL problem: repeatedly choose one of several options with unknown rewards, balancing <b>exploration</b> (trying options to learn about them) against <b>exploitation</b> (picking the best known), with strategies such as ε-greedy, UCB and Thompson sampling.</p>
         <p>A bandit is RL with one state: pick an arm, get a reward, repeat. The only difficulty is that you learn an arm's value only by pulling it. Pull the current best too eagerly and you may never discover a better one.</p>
         <p>Performance is measured by regret, the reward lost against always pulling the best arm:</p>
         <Tex block>{String.raw`R_T = T\mu^* - \sum_{t=1}^{T} \mu_{a_t}`}</Tex>

@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'The mixture model',
     body: (
       <>
+        <p className="lsn-definition">A <b>Gaussian mixture model (GMM)</b> clusters data by modelling it as a weighted sum of Gaussian distributions, fitted with expectation–maximization, so each point gets a probability of belonging to each cluster. <b>Spectral clustering</b> clusters the points using eigenvectors of a similarity graph, which finds non-convex shapes.</p>
         <p>A Gaussian mixture says each point was produced by first picking a component k with probability π<sub>k</sub>, then drawing from that component's Gaussian:</p>
         <Tex block>{String.raw`p(\mathbf{x}) = \sum_{k=1}^{K} \pi_k\, \mathcal{N}(\mathbf{x} \mid \boldsymbol{\mu}_k, \boldsymbol{\Sigma}_k)`}</Tex>
         <p>Each component has its own mean and full covariance, so clusters can be elongated, tilted and of different sizes. The result is a soft assignment: a probability for every cluster.</p>

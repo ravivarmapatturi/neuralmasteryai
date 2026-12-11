@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Random variables, expectation and variance',
     body: (
       <>
+        <p className="lsn-definition"><b>Probability</b> quantifies uncertainty with distributions, expectation, conditional probability and Bayes' rule. <b>Statistics</b> draws conclusions from data with estimates, confidence intervals and hypothesis tests. Together they underpin model training, evaluation and A/B testing.</p>
         <p>A random variable is a number produced by a random process, described by its distribution. Two summaries matter most: the expectation <Tex>{String.raw`\mathbb{E}[X]`}</Tex> (the long-run average) and the variance <Tex>{String.raw`\mathrm{Var}(X) = \mathbb{E}[(X - \mu)^2]`}</Tex> (the spread). Covariance measures whether two variables move together.</p>
         <p>The stage draws from an Exponential(1) distribution, mean 1 and standard deviation 1, heavily skewed. Pick n = 1 to see that raw shape.</p>
       </>

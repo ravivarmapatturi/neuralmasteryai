@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'API or self-host?',
     body: (
       <>
+        <p className="lsn-definition"><b>LLM hosting patterns</b> are the ways to run models in production: calling a provider API, serverless endpoints, dedicated GPU deployments with an inference engine, or edge and on-device models, chosen by cost, latency, privacy and scale.</p>
         <p>A hosted API is the default: no GPUs, best models, pay per token. Self-host when data cannot leave, when an open-weight or fine-tuned model is the right one, when steady volume makes tokens cheaper, or when you need control over latency.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Stack</b>Weights → inference engine (vLLM, SGLang, TGI, llama.cpp) → OpenAI-compatible server → gateway → app.</li>

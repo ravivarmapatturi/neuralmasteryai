@@ -13,6 +13,7 @@ const STEPS: LessonStep[] = [
     title: 'Requirements and estimates',
     body: (
       <>
+        <p className="lsn-definition">A <b>rate limiter</b> caps how many requests a client may make in a time window to protect a service from overload and abuse, using algorithms such as token bucket, leaky bucket or sliding window; a <b>distributed</b> rate limiter shares counters across servers, often in Redis.</p>
         <p>A gateway fleet sees 100,000 req/s across 100,000 active tenants. Each tenant may sustain 2 req/s with a burst of 5. Per-tenant limits protect fairness; an aggregate limit must still protect the backends.</p>
         <p>{`At 64 bytes of bucket state per key, 100,000 keys need ${(100000 * 64) / 1e6} MB. State is small; update rate and hot-key contention dominate.`}</p>
         <p>{`The classic mistake: give every gateway its own 2/s bucket. In the stage one tenant spreads 100 requests over 10 gateways; local buckets admit ${sprayAdmitted(10, false)} (${perGateway()[0]} per gateway), one owner admits ${sprayAdmitted(10, true)}.`}</p>
