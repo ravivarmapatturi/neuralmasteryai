@@ -35,3 +35,11 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - text/tables in the 3D stage instead of moving mechanics
 - labels overlapping, text too small, captions not changing per step
 - claims in the narration that the computed numbers don't support (verify!)
+
+## Rule 9 audit (structured, connected flow) — started 2026-12-11
+- [x] Training Classical ML page → new `tf-classical-ml-pipeline` (data → split → scale → train → validate → tune → test), flow rail
+- [x] Training Deep NNs page → new `tf-deep-network-pipeline` (data → batches → forward → loss → backprop → step → epochs → evaluate), real MLP
+- [ok] LoRA: step 1 already gives h = Wx + (α/r)BAx before training
+- [ok] RLHF: step 1 lays out SFT → reward model → PPO
+- [ok] contrastive, embedding fine-tune, BERT fine-tune, pretraining, SFT, QLoRA, DPO: order is basics → method → training → measure → pitfalls
+- [ ] Then: every Learn section's companion lessons (ML → DL → NLP → CV → LLMs → agents → systems), same audit
