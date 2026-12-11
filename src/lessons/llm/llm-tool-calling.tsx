@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import ToolCall3D from '../three/llm/ToolCall3D';
 import {
   BAD, BASE_MS, backoff, ChoiceMovie, ConfuseMovie, GOOD, InjectMovie, LAT, MessagesMovie, parMs, ParallelMovie, RetryMovie, SchemaMovie, seqMs, TOOL,
   toolTokens, validate, ValidateMovie, WhyMovie,
@@ -18,7 +19,8 @@ const STEPS: LessonStep[] = [
         <p>Toggle the two replies on the right. Only one of them can be turned into an API call without guessing.</p>
       </>
     ),
-    stage: <WhyMovie />,
+    stage: <ToolCall3D />,
+    extra: { label: 'Why structured', node: <WhyMovie /> },
     takeaway: 'Tool calling = the model replies with a tool name and JSON arguments that code can run.',
   },
   {
