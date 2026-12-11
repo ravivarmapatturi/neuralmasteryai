@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
+import '../rag/rag.css';
 import { CostMovie, costPerDay, DistMovie, IngredientsMovie, PARTS, PRICE, STATS } from '../three/llm/PromptEngScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -28,6 +29,36 @@ const STEPS: LessonStep[] = [
     ),
     stage: <IngredientsMovie />,
     takeaway: 'A prompt is a set of ingredients; measure each one on the real task.',
+  },
+  {
+    title: 'The parts of a prompt, defined',
+    body: (
+      <>
+        <p>Before testing each ingredient, here is what each one is. A chat model receives a list of <b>messages</b>, each with a role, and the application assembles them from these parts.</p>
+        <p>The next steps add the parts one at a time to the same task and measure what each one changes.</p>
+      </>
+    ),
+    stage: (
+      <div className="rag-stage">
+        <div className="rag-head"><h3>Anatomy of a prompt</h3></div>
+        <div className="rag-defs">
+          {[
+            ['System prompt', 'Standing instructions set by the developer: role, rules, tone, tools. Sent first, on every call.'],
+            ['User message', 'The end user\'s request for this turn.'],
+            ['Instruction', 'The task stated plainly: what to do, for whom, and what counts as done.'],
+            ['Persona / role', 'Who the model should act as ("a support agent for…"). Shapes vocabulary and tone more than facts.'],
+            ['Context', 'Facts the model needs and does not know: documents, data, retrieved chunks, conversation history.'],
+            ['Examples (few-shot)', 'Worked input → output pairs that show the format and the decision boundary.'],
+            ['Output format', 'The exact shape of the answer: JSON schema, a list, a length limit, a template.'],
+            ['Constraints', 'What not to do: refuse out-of-scope requests, never invent figures, cite sources.'],
+          ].map(([k, v], i) => (
+            <div key={k} className="rag-def" style={{ '--c': `var(--rag-c${(i % 6) + 1})` } as CSSProperties}><b>{k}</b><p>{v}</p></div>
+          ))}
+        </div>
+      </div>
+    ),
+    inMovie: false,
+    takeaway: 'System prompt + user message, built from instruction, persona, context, examples, format and constraints.',
   },
   {
     title: 'Instruction alone, then a persona',
