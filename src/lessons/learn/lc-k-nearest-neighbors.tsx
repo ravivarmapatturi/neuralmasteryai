@@ -28,18 +28,6 @@ const STEPS: LessonStep[] = [
     takeaway: 'Store the data; predict by a vote (or average) of the k nearest points.',
   },
   {
-    title: 'Why it works: at most twice the best error',
-    body: (
-      <>
-        <p>With infinite data, the nearest neighbour of a query is essentially at the query, so its label is a fresh draw from the same class probabilities. Cover and Hart (1967) showed the resulting 1-NN error is at most twice the <b>Bayes error</b> (the error of the best possible classifier):</p>
-        <Tex block>{String.raw`R^* \;\le\; R_{1\text{NN}} \;\le\; 2R^*(1 - R^*)\quad\text{(two classes)}`}</Tex>
-        <p>As k grows with n (k → ∞, k/n → 0), k-NN's error converges to the Bayes error itself. It is one of the few methods that is consistent for any distribution.</p>
-      </>
-    ),
-    stage: <KnnMovie start={0} />,
-    takeaway: '1-NN ≤ 2 × Bayes error asymptotically; k-NN is consistent.',
-  },
-  {
     title: 'Choosing k',
     body: (
       <>
@@ -91,6 +79,18 @@ const STEPS: LessonStep[] = [
     ),
     stage: <KnnMovie start={1} />,
     takeaway: 'KD/ball trees for low d; HNSW/FAISS approximate search at scale.',
+  },
+  {
+    title: 'Why it works: at most twice the best error',
+    body: (
+      <>
+        <p>With infinite data, the nearest neighbour of a query is essentially at the query, so its label is a fresh draw from the same class probabilities. Cover and Hart (1967) showed the resulting 1-NN error is at most twice the <b>Bayes error</b> (the error of the best possible classifier):</p>
+        <Tex block>{String.raw`R^* \;\le\; R_{1\text{NN}} \;\le\; 2R^*(1 - R^*)\quad\text{(two classes)}`}</Tex>
+        <p>As k grows with n (k → ∞, k/n → 0), k-NN's error converges to the Bayes error itself. It is one of the few methods that is consistent for any distribution.</p>
+      </>
+    ),
+    stage: <KnnMovie start={0} />,
+    takeaway: '1-NN ≤ 2 × Bayes error asymptotically; k-NN is consistent.',
   },
   {
     title: 'Interview check',
