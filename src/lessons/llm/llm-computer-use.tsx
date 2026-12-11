@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import ComputerUse3D from '../three/llm/ComputerUse3D';
 import { BANNER_H, H, LoopMovie, PIX, SCALE, SCREENSHOT_TOK, ScaleMovie, TREE, TREE_TOK, W, scaleBug } from '../three/llm/ComputerUseScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -22,7 +23,8 @@ const STEPS: LessonStep[] = [
         <p>Every click in this lesson is hit-tested against the real element boxes, so a misclick is a computed result. We assume the model points at element centres perfectly; the failures come from the page and the harness.</p>
       </>
     ),
-    stage: <LoopMovie start="pixels" step={1} />,
+    stage: <ComputerUse3D />,
+    extra: { label: 'Step by step', node: <LoopMovie start="pixels" step={1} /> },
     takeaway: 'Computer use = the agent loop with screenshots as observations and mouse/keyboard as tools.',
   },
   {
