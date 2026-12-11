@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import React3D from '../three/llm/React3D';
 import {
   FIRST_ATTEMPT_ANSWER, PLAN, PatternsMovie, QUESTION, REACT, REACT_IN, REFLECT, RIGHT_DAYS, RIGHT_KM, RIGHT_WH, ReactTraceMovie, WORLD, WRONG_WH,
 } from '../three/llm/ReactScenes';
@@ -23,7 +24,8 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ReactTraceMovie start={1} />,
+    stage: <React3D />,
+    extra: { label: 'Trace and tokens', node: <ReactTraceMovie start={1} /> },
     takeaway: 'Same tools, same task: the patterns differ in how the steps are organised.',
   },
   {
