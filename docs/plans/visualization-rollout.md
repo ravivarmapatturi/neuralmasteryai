@@ -19,7 +19,7 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - [x] llm-rag-evaluation — definition + animated metrics view
 
 ## Next modules, in order
-- [~] 08 · AI Agents — done: definitions (all 9), animated agent loop, tool-call round trip, ReAct trace; next: memory, multi-agent, MCP/A2A, evaluation, durable, computer use
+- [x] 08 · AI Agents — all 9 lessons open with a definition and a real animation (loop, tool call, ReAct, memory, multi-agent, MCP, evaluation, durable, computer use)
 - [ ] 02 · The Transformer (self-attention, multi-head, block, encoder-decoder, next token)
 - [ ] 05 · Prompting
 - [ ] 03 · Embedding Models
