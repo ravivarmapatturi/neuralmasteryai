@@ -84,9 +84,9 @@ const ENC: Part[] = [
 ];
 const DEC: Part[] = [
   P('d-emb', 'Output Embedding', DX, -1.72, W, 0.34, C_EMB, 'the target so far, shifted right by one, embedded', 'emb'),
-  P('d-att', 'Masked Multi-Head Attention', DX, -0.9, W, 0.42, C_ATT, 'decoder self-attention with a causal mask: only earlier target tokens', 'att'),
+  P('d-att', 'Masked Self-Attention', DX, -0.9, W, 0.42, C_ATT, 'decoder self-attention with a causal mask: only earlier target tokens', 'att'),
   P('d-an1', 'Add & Norm', DX, -0.47, W, 0.22, C_AN, 'residual add, then LayerNorm', 'an'),
-  P('d-x', 'Multi-Head Attention (cross)', DX, -0.02, W, 0.42, C_ATT, 'cross-attention: queries from the decoder, keys and values from the encoder', 'cross'),
+  P('d-x', 'Cross-Attention', DX, -0.02, W, 0.42, C_ATT, 'cross-attention: queries from the decoder, keys and values from the encoder', 'cross'),
   P('d-an2', 'Add & Norm', DX, 0.41, W, 0.22, C_AN, 'residual add, then LayerNorm', 'an'),
   P('d-ff', 'Feed Forward', DX, 0.84, W, 0.42, C_FF, 'per-token MLP', 'ff'),
   P('d-an3', 'Add & Norm', DX, 1.27, W, 0.22, C_AN, 'residual add, then LayerNorm: decoder output', 'an'),
