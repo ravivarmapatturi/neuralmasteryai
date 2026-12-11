@@ -285,3 +285,13 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 
 /* The standard definition that opens each lesson */
 .lsn-body .lsn-definition { margin: 0 0 .9rem; padding: .7rem .9rem; border-left: 4px solid var(--nm-accent-primary, #1d4ed8); background: color-mix(in srgb, var(--nm-accent-primary, #1d4ed8) 7%, transparent); border-radius: 8px; line-height: 1.55; font-size: 1.02em; }
+
+/* Flow rail shown above a lesson's 3D stage: where this step sits in the topic's end-to-end flow */
+.lsn-flow { display: grid; gap: 8px; }
+.lsn-rail { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.lsn-rail li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; font-size: .78rem; border: 1px solid var(--nm-border, #e2e8f0); color: var(--nm-text-muted, #64748b); background: var(--nm-bg, #fff); }
+.lsn-rail li span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; font-size: .7rem; font-weight: 700; border: 1.5px solid currentColor; }
+.lsn-rail li[data-state='done'] { color: var(--nm-text, #0f172a); }
+.lsn-rail li[data-state='done'] span { background: color-mix(in srgb, #16a34a 18%, transparent); border-color: #16a34a; color: #15803d; }
+.lsn-rail li[data-state='now'] { color: var(--nm-text, #0f172a); font-weight: 700; border-color: #7c3aed; box-shadow: 0 0 0 2px color-mix(in srgb, #7c3aed 20%, transparent); }
+.lsn-rail li[data-state='now'] span { background: #7c3aed; border-color: #7c3aed; color: #fff; }

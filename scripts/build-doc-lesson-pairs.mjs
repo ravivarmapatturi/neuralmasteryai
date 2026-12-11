@@ -147,7 +147,7 @@ const PAGE_LESSONS = {
 for (const r of ['/docs/projects/overview', '/docs/projects/roadmap', '/docs/projects/the-project-ladder', '/docs/projects/problem-statement-atlas', '/docs/roadmaps/overview', '/docs/roadmaps/suggested-paths', '/docs/roadmaps/ai-engineering-track', '/docs/resources/guides', '/docs/resources/open-source-ai-resources'])
   PAGE_LESSONS[r] = ['llm-what-is-a-language-model', 'llm-rag-pipeline', 'llm-agent-loop', 'llm-system-design'];
 PAGE_LESSONS['/docs/training-fine-tuning/overview'] = ['tf-training-lifecycle'];
-PAGE_LESSONS['/docs/training-fine-tuning/training-classical-ml-models'] = ['ml-hyperparameter-optimization'];
+PAGE_LESSONS['/docs/training-fine-tuning/training-classical-ml-models'] = ['tf-classical-ml-pipeline', 'ml-hyperparameter-optimization'];
 PAGE_LESSONS['/docs/training-fine-tuning/training-deep-neural-networks'] = ['dl-training-deep-networks'];
 PAGE_LESSONS['/docs/training-fine-tuning/debugging-training-runs'] = ['tf-debugging-loss-curves'];
 PAGE_LESSONS['/docs/training-fine-tuning/distributed-training'] = ['tf-distributed-training'];
