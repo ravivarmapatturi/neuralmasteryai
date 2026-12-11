@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import MultiAgent3D from '../three/llm/MultiAgent3D';
 import { A, D4, FanoutMovie, M4, N0, S4, TradeoffMovie, multi, single } from '../three/llm/MultiAgentScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -22,7 +23,8 @@ const STEPS: LessonStep[] = [
         <p>All numbers in this lesson come from a small simulation with stated assumptions, not from a real model. The point is the shape of the trade-off.</p>
       </>
     ),
-    stage: <FanoutMovie start="single" />,
+    stage: <MultiAgent3D />,
+    extra: { label: 'Fan-out modes', node: <FanoutMovie start="single" /> },
     takeaway: 'Multi-agent = several LLM loops with separate contexts, coordinated by one of them.',
   },
   {
