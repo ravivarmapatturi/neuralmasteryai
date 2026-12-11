@@ -1,0 +1,37 @@
+# Visualization rollout (standard v2 + owner additions of 2026-12-11)
+
+Bar: `../briefs/visualization-standard-v2.md`, plus these additions:
+- every lesson opens with a standard definition, then a plain explanation;
+- concept slides and experiment slides are separate;
+- 3D stages are real animated mechanisms, not text or tables;
+- cohesive colour tokens.
+
+The loop job takes the next unchecked item, improves it, verifies it with screenshots, commits, pushes once the previous deploy is live, and ticks it here.
+
+## Module 06 · RAG (reference)
+- [x] llm-what-is-rag — definition step, animated 3D pipeline
+- [x] llm-chunking — definition + 3D split animation, strategies-defined slide, playground
+- [x] llm-vector-index — from-zero intro, metrics playground, filter demo, DB table
+- [x] llm-retrieval-reranking — intro, hybrid lab
+- [x] llm-rag-pipeline — animated 3D pipeline opening, connected flow
+- [ ] llm-advanced-rag — needs a definition step + animated 3D query-rewrite/HyDE view
+- [ ] llm-agentic-graph-rag — definition + animated agent loop / graph hop
+- [ ] llm-rag-evaluation — definition + animated metrics view
+
+## Next modules, in order
+- [ ] 08 · AI Agents (agent loop, tool calling, ReAct, memory, multi-agent, MCP/A2A, evaluation, durable agents, computer use)
+- [ ] 02 · The Transformer (self-attention, multi-head, block, encoder-decoder, next token)
+- [ ] 05 · Prompting
+- [ ] 03 · Embedding Models
+- [ ] 04 · Training (pair with the Training & Fine-tuning section)
+- [ ] 09 · Context, Harness and Evals
+- [ ] 10 · LLMs in Production
+- [ ] 01 · Text to Numbers, 07 · Multimodal
+- [ ] Learn companion lessons (lc-*), section by section
+
+## Common loopholes to check in every lesson
+- no definition at the start; jargon used before it is defined
+- invented metaphors instead of industry terms
+- text/tables in the 3D stage instead of moving mechanics
+- labels overlapping, text too small, captions not changing per step
+- claims in the narration that the computed numbers don't support (verify!)

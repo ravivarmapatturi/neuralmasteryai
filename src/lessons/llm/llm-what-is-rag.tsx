@@ -1,11 +1,32 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import RagStory from '../rag/RagStory';
+import RagPipeline3D from '../three/llm/RagPipeline3D';
 import { QUESTION } from '../rag/ragWorld';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'RAG: definition',
+    body: (
+      <>
+        <p className="lsn-definition"><b>Retrieval-augmented generation (RAG)</b> is a technique that improves a language model's answers by retrieving relevant information from external sources, such as documents, knowledge bases, databases or APIs, at the moment a question is asked. It adds that information to the prompt, so the model generates an answer grounded in it.</p>
+        <p><b>In plain words:</b> a language model only knows what it saw during training. RAG gives it the right pages to read before it answers, like letting a student take an open-book exam instead of answering from memory.</p>
+        <p>The animation runs the whole idea once:</p>
+        <ol>
+          <li>a policy document is split into chunks;</li>
+          <li>the chunks become points in a vector index;</li>
+          <li>the question finds its two closest chunks;</li>
+          <li>those chunks go into the prompt;</li>
+          <li>the model answers and cites them.</li>
+        </ol>
+        <p>The rest of this lesson unpacks why each part exists.</p>
+      </>
+    ),
+    stage: <RagPipeline3D />,
+    takeaway: 'RAG = retrieve relevant external information at question time, add it to the prompt, generate a grounded answer.',
+  },
   {
     title: 'A language model answers from memory',
     body: (

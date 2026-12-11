@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import ChunkPlayground from '../rag/ChunkPlayground';
 import ChunkCompare from '../rag/ChunkCompare';
+import RagPipeline3D from '../three/llm/RagPipeline3D';
+import { STRATEGIES } from '../rag/ragWorld';
 import { characterSplit, DOC, QUESTION, ANSWER_SENTENCE, recursiveSplit, sentenceSplit, stats, structureSplit, tokenSplit, TOKENS, SENT_SIMS } from '../rag/ragWorld';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -14,6 +16,18 @@ const sec = structureSplit(400);
 const minSim = Math.min(...SENT_SIMS).toFixed(2), maxSim = Math.max(...SENT_SIMS).toFixed(2);
 
 const STEPS: LessonStep[] = [
+  {
+    title: 'Chunking: definition',
+    body: (
+      <>
+        <p className="lsn-definition"><b>Chunking</b> is the process of splitting documents into smaller, self-contained pieces, called <b>chunks</b>, before they are indexed. Each chunk can then be embedded, searched and passed to a language model on its own.</p>
+        <p><b>In plain words:</b> a search system cannot hand a whole 40-page handbook to the model, and one vector for 40 pages would blur every topic together. So we cut the handbook into paragraph-sized pieces and search those. Where the cuts fall decides whether an answer stays in one piece or gets split in half.</p>
+        <p>The animation shows our leave policy being split into the 4 chunks that the rest of the RAG module uses.</p>
+      </>
+    ),
+    stage: <RagPipeline3D upTo="chunk" />,
+    takeaway: 'Chunking = splitting documents into self-contained pieces that are embedded, searched and retrieved individually.',
+  },
   {
     title: 'What chunking is, and why RAG needs it',
     body: (
@@ -45,6 +59,29 @@ const STEPS: LessonStep[] = [
     stage: <ChunkPlayground strategy="sentence" lock still />,
     inMovie: false,
     takeaway: 'Success = the answer sentence sits whole in one chunk, and retrieval ranks that chunk first.',
+  },
+  {
+    title: 'The chunking strategies, defined',
+    body: (
+      <>
+        <p>There are seven mainstream ways to decide where the cuts fall. Each one is defined on the right in one sentence, with the situation it fits.</p>
+        <p>The next steps show each strategy on our document, one at a time, with its real parameters. The last step is a playground where you can switch between all of them.</p>
+      </>
+    ),
+    stage: (
+      <div className="rag-stage">
+        <div className="rag-head"><h3>Chunking strategies</h3></div>
+        <div className="rag-defs">
+          {STRATEGIES.map((x, i) => (
+            <div key={x.id} className="rag-def" style={{ '--c': `var(--rag-c${(i % 6) + 1})` } as CSSProperties}>
+              <b>{x.name}</b><code>{x.lib}</code><p>{x.oneLine}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+    inMovie: false,
+    takeaway: 'Seven strategies: fixed-size, recursive, token, sentence, structure/layout, semantic, parent–child.',
   },
   {
     title: 'Fixed-size character splitting',
