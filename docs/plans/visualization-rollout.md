@@ -43,3 +43,7 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - [ok] RLHF: step 1 lays out SFT → reward model → PPO
 - [ok] contrastive, embedding fine-tune, BERT fine-tune, pretraining, SFT, QLoRA, DPO: order is basics → method → training → measure → pitfalls
 - [ ] Then: every Learn section's companion lessons (ML → DL → NLP → CV → LLMs → agents → systems), same audit
+- [ok] ML companions (workflow, supervised, linear/logistic regression, trees, forests, metrics): basics-first
+- [x] KNN: theory step moved after choosing k / distance / high-dim / fast search
+- [ok] DL companions (activations, losses, optimizers, init/reg/schedules, CNNs, autoencoders, generative, RNN→looped)
+- [ ] Hand-paired pages (Training section non-companion pages, interview-prep, CLI, atlas): check that each opens with a lesson that teaches the page's own topic from basics; build foundational lessons where not
