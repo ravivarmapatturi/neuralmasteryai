@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
+import AgentLoop3D from '../three/llm/AgentLoop3D';
 import {
   ADD, BUDGET, C0, HarnessMovie, inputTokens, LimitMovie, NIGHTS, PRICES, SafeMovie, SingleVsLoopMovie, StateMovie, sumTokens, TokenMovie, totals, TripMovie, TURNS,
 } from '../three/llm/AgentLoopLlmScenes';
@@ -21,7 +22,8 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <SingleVsLoopMovie />,
+    stage: <AgentLoop3D />,
+    extra: { label: 'One answer vs a loop', node: <SingleVsLoopMovie /> },
     takeaway: 'Agent = LLM + tools + a loop that feeds results back until done.',
   },
   {

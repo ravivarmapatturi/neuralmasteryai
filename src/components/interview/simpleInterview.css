@@ -2520,9 +2520,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .simple-interview .si-asked-count { margin-left: .4rem; color: #b07d00; font-size: .8rem; white-space: nowrap; }
 .simple-interview .si-asked-label { font-style: normal; }
 @media (max-width: 720px) { .simple-interview .si-asked-label { display: none; } .simple-interview .si-asked-star { padding: .2rem .45rem; font-size: .8rem; } }
-.simple-interview .si-most-asked-btn { display: inline-flex; gap: .5rem; align-items: baseline; margin: 0 0 1rem; padding: .5rem 1rem; border: 1.5px solid #d99a00; border-radius: 10px; background: rgba(217, 154, 0, .08); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
-.simple-interview .si-most-asked-btn span { font-weight: 400; font-size: .85rem; opacity: .75; }
-.simple-interview .si-most-asked-btn.on { background: rgba(217, 154, 0, .2); }
 /* Phones: one-line mode switch, star moves from the crowded header into it */
 .simple-interview .si-mode-star { display: none; }
 @media (max-width: 480px) {
@@ -2580,3 +2577,24 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
   .simple-interview .si-panel .si-list { max-height: none; min-height: 0; overflow: visible; }
 }
 .simple-interview .si-panel { scroll-margin-top: 72px; }
+
+/* Header: title + progress on the left, Most asked as a card on the right */
+.simple-interview .si-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; margin: 0 0 18px; }
+.simple-interview .si-hero-main { min-width: 0; flex: 1 1 320px; }
+.simple-interview .si-hero h1 { margin: 0 0 10px; }
+.simple-interview .si-hero-progress { display: grid; gap: 6px; max-width: 460px; }
+.simple-interview .si-hero-bar { height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--accent, #4338ca) 12%, transparent); overflow: hidden; }
+.simple-interview .si-hero-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent, #4338ca); }
+.simple-interview .si-hero .si-lede { margin: 0; font-size: .92rem; color: var(--soft, #64748b); }
+.simple-interview .si-most-asked-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 14px; flex: 0 1 380px; padding: 14px 18px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, #d97706 45%, var(--line, #e2e8f0)); background: color-mix(in srgb, #f59e0b 9%, var(--bg, #fff)); transition: transform .12s ease, box-shadow .12s ease; }
+.simple-interview .si-most-asked-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(217, 119, 6, .14); }
+.simple-interview .si-most-asked-btn:focus-visible { outline: 2px solid #d97706; outline-offset: 3px; }
+.simple-interview .si-most-asked-btn.on { background: color-mix(in srgb, #f59e0b 20%, var(--bg, #fff)); border-color: #d97706; }
+.simple-interview .si-ma-icon { flex: 0 0 26px; color: #d97706; }
+.simple-interview .si-ma-text { display: grid; gap: 2px; min-width: 0; }
+.simple-interview .si-ma-text b { font-size: 1.02rem; color: var(--fg, #0f172a); }
+.simple-interview .si-ma-text small { font-size: .82rem; color: var(--soft, #64748b); line-height: 1.35; }
+.simple-interview .si-ma-arrow { margin-left: auto; color: #b45309; font-size: 1.1rem; }
+@media (max-width: 640px) { .simple-interview .si-most-asked-btn { flex-basis: 100%; } }
+.simple-interview button.si-most-asked-btn { border: 1.5px solid color-mix(in srgb, #d97706 45%, var(--line, #e2e8f0)) !important; background: color-mix(in srgb, #f59e0b 9%, var(--bg, #fff)) !important; box-shadow: none; min-height: 0 !important; }
+.simple-interview button.si-most-asked-btn.on { background: color-mix(in srgb, #f59e0b 20%, var(--bg, #fff)) !important; border-color: #d97706 !important; }

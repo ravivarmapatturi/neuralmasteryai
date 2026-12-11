@@ -1043,13 +1043,20 @@ export default function SimpleInterviewPage() {
         )}
         {step === 'topics' && (
           <>
-            <h1>Interview practice</h1>
-            <p className="si-lede">
-              <strong>{completedTotal}</strong> of <strong>{totalQuestions}</strong> questions completed across {graphTopics.length} topics.
-            </p>
-            <button type="button" className={`si-most-asked-btn${topicFilter === MOST_ASKED ? ' on' : ''}`} onClick={() => { setTopicFilter(MOST_ASKED); updateUrlFilters({ topic: MOST_ASKED }); }}>
-              ★ Most asked questions <span>ranked by people who faced them</span>
-            </button>
+            <header className="si-hero">
+              <div className="si-hero-main">
+                <h1>Interview practice</h1>
+                <div className="si-hero-progress" aria-label={`${completedTotal} of ${totalQuestions} questions completed`}>
+                  <div className="si-hero-bar"><i style={{ width: `${totalQuestions ? Math.max(0.6, (completedTotal / totalQuestions) * 100) : 0}%` }} /></div>
+                  <p className="si-lede"><strong>{completedTotal}</strong> of <strong>{totalQuestions.toLocaleString()}</strong> completed · {graphTopics.length} topics</p>
+                </div>
+              </div>
+              <button type="button" className={`si-most-asked-btn${topicFilter === MOST_ASKED ? ' on' : ''}`} aria-pressed={topicFilter === MOST_ASKED} onClick={() => { setTopicFilter(MOST_ASKED); updateUrlFilters({ topic: MOST_ASKED }); }}>
+                <svg className="si-ma-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17.1 6.4 20l1.1-6.2L2.9 9.4l6.3-.9z" fill="currentColor" /></svg>
+                <span className="si-ma-text"><b>Most asked</b><small>Questions people really faced, ranked by their votes</small></span>
+                <span className="si-ma-arrow" aria-hidden="true">→</span>
+              </button>
+            </header>
             <div className="si-map">
               <InterviewGraph
                 topics={graphTopics}

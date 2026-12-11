@@ -33,7 +33,9 @@ const DF = 10;
 /** Render "$...$" parts of a label with KaTeX (paper-quality maths: W_Q, \frac{QK^T}{\sqrt{d_k}}). */
 function mathHtml(text: string) {
   if (!text.includes('$')) return null;
-  return text.split(/(\$[^$]+\$)/g).map((part) => (part.startsWith('$') && part.endsWith('$') && part.length > 2
+  // "$540 and $48" is money, not maths: a closing $ followed by a digit is the start of the next price
+  if (!/\$[^$]+\$(?!\d)/.test(text)) return null;
+  return text.split(/(\$[^$]+\$(?!\d))/g).map((part) => (part.startsWith('$') && part.endsWith('$') && part.length > 2 && !/^\$\d[\d,.]*\s/.test(part)
     ? katex.renderToString(part.slice(1, -1), { throwOnError: false })
     : part.replace(/&/g, '&amp;').replace(/</g, '&lt;'))).join('');
 }
