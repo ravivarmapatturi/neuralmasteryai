@@ -73,3 +73,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - Elastic net rebuilt (λ=0.3, α 1/0.9/0.5/0). Note: bootstrap flip-rate experiment abandoned — the quick coordinate-descent update assumes train-sample unit variance and diverged on resamples; full-train fits are exact. Next: SGD classifier/regressor, then k-NN.
 - SGD rebuilt: after 1 pass batch 1654 vs SGD(0.05) 589 vs SGD(0.2) 3.8; final 2.55 / 2.53 / 2.77 (bouncing 2.77–5.32) / decay 2.53. Next: k-NN.
 - k-NN rebuilt: query = val house 140 m² (₹75 L): k=1 82.0, k=3 80.0, k=9 64.8; val by k 5.10/2.35/3.60/7.12/19.10; raw size+beds == size alone (3.60), scaled 2.65; 1 bedroom ≈ 34.3 m² after scaling. Next: boosting (decision tree and random forest already done).
+- Boosting rebuilt: F0 = 64.8; stump 1 at 115 m²; lr 0.3 best round 9 (val 2.94), round 100 train 0.14 / val 4.99; lr 1 best 3.36. Next: XGBoost/LightGBM/CatBoost.
