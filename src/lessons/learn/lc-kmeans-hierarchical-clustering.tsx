@@ -1,108 +1,94 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { DendroMovie, ElbowMovie, LloydMovie } from '../three/learn/KmeansScenes';
-import { ELBOW, RUN_BAD, RUN_PP, TREES } from '../three/learn/kmeansMath';
+import { DendroMovie, ElbowMovie, LloydMovie, RawMovie } from '../three/learn/ClusterHouse3D';
+import { ELBOW, purity, RUN_BAD, RUN_PP } from '../three/learn/clusterHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const f1 = (v: number) => v.toFixed(1);
-const f2 = (v: number) => v.toFixed(2);
-const bad = RUN_BAD.at(-1)!.inertia, good = RUN_PP.at(-1)!.inertia;
-const e = (k: number) => ELBOW[k - 1];
+const FLOW = ['No labels', 'k-means', 'Starting points', 'Choosing k', 'Hierarchical'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Clustering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const last = <T,>(a: T[]) => a[a.length - 1];
 
 const STEPS: LessonStep[] = [
   {
-    title: 'What k-means minimizes',
+    title: 'Clustering: finding groups without answers',
     body: (
       <>
-        <p className="lsn-definition"><b>K-means</b> partitions data into k clusters by repeatedly assigning each point to the nearest centroid and moving each centroid to the mean of its points. <b>Hierarchical clustering</b> builds a tree of clusters by repeatedly merging the closest groups.</p>
-        <p>k-means picks k centroids μ<sub>1</sub>, …, μ<sub>k</sub> and assigns each point to one of them, to minimize the within-cluster sum of squares (the inertia):</p>
-        <Tex block>{String.raw`J = \sum_{i=1}^{n} \lVert \mathbf{x}_i - \boldsymbol{\mu}_{c(i)} \rVert^2`}</Tex>
-        <p>A cluster is "the points closest to a centre", so k-means finds round, similar-sized groups and needs k in advance.</p>
+        <p className="lsn-definition"><b>Clustering</b> is unsupervised learning that groups examples so that members of a group are more similar to each other than to members of other groups, without any labels. <b>k-means</b> finds k groups around k centres; <b>hierarchical clustering</b> builds a tree of nested groups.</p>
+        <p>Until now every example came with an answer (a price, sold fast or not). Here there is none. We have 150 houses described only by size and price per m². They actually come from three neighbourhoods, but the algorithm is not told that; we keep it secret to check the result.</p>
+        <p>Looking at the plot, you can probably see groups. The question is how a computer finds them.</p>
       </>
     ),
-    stage: <LloydMovie />,
-    takeaway: 'k-means = minimize squared distance to the assigned centroid.',
+    stage: at(0, <RawMovie />),
+    takeaway: 'No labels: the structure must come from the features alone.',
   },
   {
-    title: "Lloyd's algorithm, and why it converges",
+    title: 'k-means: assign, move, repeat',
     body: (
       <>
+        <p>Choose k = 3. Put 3 centres somewhere (diamonds), then repeat two steps until nothing changes (features are standardized first so size and price count equally):</p>
         <ol className="lsn-steps">
-          <li><b>Assign</b>: each point goes to its nearest centroid. For fixed centroids this is the best possible assignment.</li>
-          <li><b>Update</b>: each centroid moves to the mean of its points. For fixed assignments the mean minimizes the squared distance.</li>
+          <li><b>Assign</b>: each house joins its nearest centre (its colour).</li>
+          <li><b>Update</b>: each centre moves to the average of its houses.</li>
         </ol>
-        <p>Neither step can raise J, and there are finitely many assignments, so the loop stops. Each iteration costs O(nkd).</p>
-        <p>{`On the stage, k-means++ seeding converges to inertia ${f1(good)} in ${RUN_PP.length} assignment rounds.`}</p>
+        <p>Each round lowers the <b>inertia</b>, the sum of squared distances from houses to their centre:</p>
+        <Tex block>{String.raw`\text{inertia} = \sum_{i} \lVert \mathbf{x}_i - \boldsymbol\mu_{c(i)} \rVert^2`}</Tex>
+        <p>{`From a deliberately bad start (all three centres in the suburbs), inertia falls from ${RUN_BAD[0].inertia.toFixed(0)} to ${last(RUN_BAD).inertia.toFixed(1)} in ${RUN_BAD.length} rounds, and the final groups match the hidden neighbourhoods for ${Math.round(purity(last(RUN_BAD).assign) * 100)}% of houses.`}</p>
       </>
     ),
-    stage: <LloydMovie />,
-    takeaway: 'Assign, then average; J never increases, so it converges.',
+    stage: at(1, <LloydMovie start="bad" />),
+    takeaway: 'k-means: assign to nearest centre, move centre to the mean, repeat.',
   },
   {
-    title: 'Local optima and k-means++',
+    title: 'Where to start: k-means++',
     body: (
       <>
-        <p>{`"Converges" means a local optimum. Start with two centroids in the top-left blob and one between the others: Lloyd stops at inertia ${f1(bad)}, ${(bad / good).toFixed(1)}× worse than the ${f1(good)} that a good start reaches. One true blob is split, two are merged, and no single step can fix it.`}</p>
-        <p><b>k-means++</b> chooses the first centre at random, then each next centre with probability proportional to D(x)², the squared distance to the nearest centre already chosen. Spread-out starts avoid most bad optima; running n_init restarts and keeping the lowest inertia fixes the rest.</p>
+        <p>{`k-means++ picks smarter starting centres: the first at random, each next one far from those already chosen (with probability proportional to the squared distance). Here it lands one centre in each neighbourhood and converges in ${RUN_PP.length} rounds instead of ${RUN_BAD.length}, reaching the same inertia, ${last(RUN_PP).inertia.toFixed(1)}.`}</p>
+        <p>On these well-separated neighbourhoods every start we tried ends at the same answer. On messier data a bad start can leave k-means stuck in a worse solution (a local minimum). So libraries use k-means++ and run several starts, keeping the lowest inertia (<code>n_init</code> in scikit-learn).</p>
       </>
     ),
-    stage: <LloydMovie />,
-    takeaway: 'Lloyd finds a local optimum; k-means++ plus restarts finds a good one.',
+    stage: at(2, <LloydMovie start="pp" />),
+    takeaway: 'k-means++ spreads the starting centres; run several starts.',
   },
   {
-    title: 'Choosing k',
+    title: 'How many clusters? The elbow',
     body: (
       <>
-        <p>{`Inertia always falls as k grows (zero at k = n), so it cannot choose k alone. Here it drops from ${e(1).inertia.toFixed(0)} (k=1) to ${e(2).inertia.toFixed(0)} (k=2) to ${e(3).inertia.toFixed(0)} (k=3), then only to ${e(4).inertia.toFixed(0)} at k=4: the elbow is at 3.`}</p>
-        <p>{`The silhouette peaks at k = 3 (${f2(e(3).sil)}) against ${f2(e(2).sil)} at k = 2 and ${f2(e(4).sil)} at k = 4. On real data the elbow is often vague and the criteria disagree; the gap statistic and BIC (with a mixture model) are further aids.`}</p>
+        <p>{`k-means needs k up front. Run it for k = 1 to 6 and plot the inertia: ${ELBOW.map((e) => e.inertia.toFixed(0)).join(', ')}.`}</p>
+        <p>Inertia always falls with more clusters (with k = 150 it would be 0), so look for the <b>elbow</b>: where adding a cluster stops helping much. Here the drop is big up to k = 3 and small afterwards: three groups, matching the three neighbourhoods.</p>
+        <p>The <b>silhouette score</b> (how much closer each point is to its own cluster than to the next) is a second opinion; domain knowledge is a third.</p>
       </>
     ),
-    stage: <ElbowMovie />,
-    takeaway: 'Elbow + silhouette, then sanity-check with the use case.',
+    stage: at(3, <ElbowMovie />),
+    takeaway: 'Plot inertia vs k; pick the elbow, then sanity-check.',
   },
   {
-    title: 'Hierarchical clustering: build the whole tree',
+    title: 'Hierarchical clustering: a tree of merges',
     body: (
       <>
-        <p>Agglomerative clustering starts with every point alone and repeatedly merges the two closest clusters. The merge heights form a dendrogram; cutting it at a height gives any number of clusters. The linkage defines "closest":</p>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Single</b>{`Closest pair of points. Follows chains; here its last merge is at ${f2(TREES.single.at(-1)!.h)}, barely above the rest.`}</li>
-          <li style={def('#ea580c')}><b>Complete</b>{`Farthest pair. Compact clusters; last merge at ${f2(TREES.complete.at(-1)!.h)}.`}</li>
-          <li style={def('#16a34a')}><b>Ward</b>{`Merge that least increases total within-cluster variance (k-means' objective); last merge at ${f2(TREES.ward.at(-1)!.h)}, a clear three-group cut.`}</li>
+        <p>A different approach needs no k up front. Start with every house as its own group, then repeatedly merge the two closest groups (here: average distance between their members, <b>average linkage</b>). Drawing the merges as a tree gives a <b>dendrogram</b>; the height of each join is the distance at which it happened.</p>
+        <p>On 12 of our houses (4 per neighbourhood), most houses join their neighbours low down, and the last two joins happen much higher: a big jump means a real gap. Cutting the tree below that jump gives 3 clusters. Look at the colours, though: 10 of the 12 houses end up with their own neighbourhood, but two blue houses sit closer to the green group and join it. Borderline points are where clustering and reality disagree.</p>
+        <ul>
+          <li><b>Single linkage</b> (closest members): finds long, chained shapes, but sensitive to noise.</li>
+          <li><b>Complete linkage</b> (farthest members): compact groups.</li>
+          <li><b>Ward</b>: merges that increase inertia least; behaves like k-means.</li>
         </ul>
-        <p>Cost: O(n²) memory for the distance matrix, so it suits thousands of points, not millions.</p>
+        <dl className="lsn-qa"><dt>What does k-means minimise?</dt><dd>The within-cluster sum of squared distances (inertia).</dd></dl>
+        <dl className="lsn-qa"><dt>Weaknesses of k-means?</dt><dd>Needs k, assumes round similar-sized clusters, sensitive to scale and starts.</dd></dl>
+        <dl className="lsn-qa"><dt>Why hierarchical?</dt><dd>No k up front, and the dendrogram shows structure at every scale; but it is O(n²) memory or worse.</dd></dl>
       </>
     ),
-    stage: <DendroMovie />,
-    takeaway: 'Merge closest clusters; linkage decides what closest means.',
-  },
-  {
-    title: 'k-means or hierarchical?',
-    body: (
-      <>
-        <p>k-means scales to millions of points (MiniBatchKMeans further) but needs k and prefers round clusters. Hierarchical gives the whole tree, works with any distance, and lets you choose k after looking, at quadratic cost. A common pattern: k-means to a few hundred micro-clusters, then hierarchical on the centroids.</p>
-      </>
-    ),
-    stage: <DendroMovie />,
-    takeaway: 'Large n → k-means; need a hierarchy or custom distance → agglomerative.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Why does Lloyd's algorithm converge?</dt><dd>Both steps never increase J and there are finitely many assignments, so it must stop, though only at a local optimum.</dd></dl>
-        <dl className="lsn-qa"><dt>How does k-means++ seed?</dt><dd>First centre uniformly at random; each next centre sampled with probability proportional to D(x)², the squared distance to the nearest chosen centre.</dd></dl>
-        <dl className="lsn-qa"><dt>Two runs give inertia 2,160 and 3,145. Meaning?</dt><dd>The second stopped at a worse local optimum; keep the lower one or run more restarts.</dd></dl>
-        <dl className="lsn-qa"><dt>Why can't inertia pick k?</dt><dd>It always decreases with k and is zero at k = n; use the elbow, silhouette, gap statistic or BIC.</dd></dl>
-        <dl className="lsn-qa"><dt>Single vs Ward linkage?</dt><dd>Single uses the closest pair and chains through bridges; Ward merges to minimize the variance increase and gives compact, k-means-like clusters.</dd></dl>
-      </>
-    ),
-    stage: <ElbowMovie />,
-    takeaway: 'Objective, Lloyd, k-means++, choosing k, linkages.',
+    stage: at(4, <DendroMovie />),
+    takeaway: 'Merge closest groups bottom-up; cut the dendrogram at a big jump.',
   },
 ];
 
-export default function LcKmeansHierarchical({ next }: { next?: { href?: string; label: string } }) {
+export default function LcKmeansHierarchicalClustering({ next }: { next?: { href?: string; label: string } }) {
   return <LessonShell steps={STEPS} next={next} />;
 }
