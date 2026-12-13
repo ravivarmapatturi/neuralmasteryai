@@ -1,92 +1,82 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
-import Tex from '../Tex';
-import { IcaMovie, KurtMovie, TsneMovie } from '../three/learn/IcaTsneScenes';
-import { BEST_TH, GAPS, ICA_CORR, KURT_SRC, MIX_CORR } from '../three/learn/icaTsneMath';
+import { PcaEmbedMovie, TsneMovie } from '../three/learn/EmbedHouse3D';
+import { FEATS, knnAgree, PCA_EXPLAINED, PCA2 } from '../three/learn/embedHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Too many numbers to draw', 'PCA first', 't-SNE', 'Reading it safely', 'UMAP & ICA'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Embedding flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
-    title: 'ICA: the mixing model',
+    title: 'Drawing data that has too many numbers',
     body: (
       <>
-        <p className="lsn-definition"><b>ICA</b> separates mixed signals into statistically independent sources. <b>t-SNE</b> and <b>UMAP</b> are non-linear dimensionality reduction methods that map high-dimensional data to 2D or 3D while preserving local neighbourhoods, mainly for visualization.</p>
-        <p>Two people talk, two microphones each record a different blend. Independent Component Analysis assumes the observations are a linear mix of statistically independent sources and recovers them:</p>
-        <Tex block>{String.raw`\mathbf{x} = A\,\mathbf{s}, \qquad \hat{\mathbf{s}} = W\mathbf{x}, \quad W \approx A^{-1}`}</Tex>
-        <p>{`On the stage a sine and a sawtooth are mixed by A = [[1, 0.6], [0.5, 1]]. Each microphone still correlates ${f2(MIX_CORR[0])} and ${f2(MIX_CORR[1])} with its best-matching source: clearly mixed.`}</p>
+        <p className="lsn-definition"><b>t-SNE</b> and <b>UMAP</b> are non-linear dimensionality-reduction methods for <b>visualisation</b>: they place high-dimensional points in 2-D so that points that are neighbours in the original space stay neighbours on the page. <b>ICA</b> is a different tool: it unmixes signals into statistically independent sources.</p>
+        <p>{`Our neighbourhood houses now have ${FEATS.length} numbers each: ${FEATS.join(', ')}. You cannot plot 6 axes. To look at the data we must squash it to 2, and the question is what to keep.`}</p>
       </>
     ),
-    stage: <IcaMovie />,
-    takeaway: 'ICA un-mixes x = As into independent sources.',
+    stage: at(0, <PcaEmbedMovie />),
+    takeaway: 'Many features, two screen axes: choose what the picture should preserve.',
   },
   {
-    title: 'ICA: non-Gaussianity points to the sources',
+    title: 'Try PCA first',
     body: (
       <>
-        <ol className="lsn-steps">
-          <li><b>Whiten</b>: centre and rotate/scale so the covariance is the identity. PCA does this, and it leaves only an unknown rotation.</li>
-          <li><b>Rotate</b>: by the central limit theorem a sum of independent signals is more Gaussian than its parts, so choose the rotation whose outputs are least Gaussian (kurtosis or negentropy; FastICA does this with fixed-point updates).</li>
-        </ol>
-        <p>{`The sources have excess kurtosis ${f2(KURT_SRC[0])} and ${f2(KURT_SRC[1])} (sub-Gaussian). Scanning rotations finds a sharp peak at ${(BEST_TH * 180 / Math.PI).toFixed(0)}°, and the recovered signals correlate ${f2(ICA_CORR[0])} and ${f2(ICA_CORR[1])} with the true ones.`}</p>
-        <p>ICA cannot recover the order, sign or scale of sources, and fails if more than one source is Gaussian.</p>
+        <p>{`PCA (previous chapter) keeps the two directions of greatest variance: ${Math.round(PCA_EXPLAINED * 100)}% of it here. Colour each house by its hidden neighbourhood: the three groups separate cleanly. For each house, ${Math.round(knnAgree(PCA2) * 100)}% of its 5 nearest neighbours in the picture are from its own neighbourhood.`}</p>
+        <p>PCA is fast, exact and its axes mean something. When the structure lies along straight directions, as here, it is all you need. Always try it first.</p>
       </>
     ),
-    stage: <KurtMovie />,
-    takeaway: 'Whiten, then rotate to maximize non-Gaussianity; order/sign/scale are lost.',
+    stage: at(1, <PcaEmbedMovie />),
+    takeaway: 'PCA: linear, fast, interpretable; often enough.',
   },
   {
-    title: 't-SNE: matching neighbourhoods',
+    title: 't-SNE: keep the neighbours together',
     body: (
       <>
-        <p>t-SNE (t-distributed stochastic neighbor embedding) is for visualization. In high dimensions it turns distances into neighbour probabilities with a Gaussian whose width per point is set by the perplexity (an effective number of neighbours):</p>
-        <Tex block>{String.raw`p_{j|i} \propto e^{-\lVert \mathbf{x}_i-\mathbf{x}_j\rVert^2 / 2\sigma_i^2}, \qquad q_{ij} \propto \big(1 + \lVert \mathbf{y}_i-\mathbf{y}_j\rVert^2\big)^{-1}`}</Tex>
-        <p>It then moves 2-D points y by gradient descent to minimize KL(P ‖ Q). The heavy-tailed Student-t in 2-D lets moderately distant points sit far apart, avoiding the crowding problem. The stage runs the real optimisation with early exaggeration for the first 100 steps.</p>
+        <p>t-SNE asks a different question: which houses are each house's close neighbours in all 6 dimensions? It turns those closeness scores into probabilities, then moves 150 dots around the page until the closeness on the page matches. Neighbours attract, everyone else repels. The stage shows a real run, 400 steps from a random start.</p>
+        <p>The main knob is <b>perplexity</b>, roughly how many neighbours each point pays attention to. With 5, the picture is built from very local neighbourhoods; with 30, from broader ones. Here both recover the three neighbourhoods, but the pictures look different.</p>
+        <p>It is not designed for curved structure only: it shines when groups are tangled in ways no straight projection can untangle, like images of handwritten digits or word embeddings.</p>
       </>
     ),
-    stage: <TsneMovie />,
-    takeaway: 't-SNE matches neighbour probabilities: Gaussian in high-D, Student-t in 2-D.',
+    stage: at(2, <TsneMovie start={30} />),
+    takeaway: 't-SNE matches neighbour probabilities; perplexity ≈ neighbours considered.',
   },
   {
-    title: 'How to read these plots',
+    title: 'Reading a t-SNE plot safely',
     body: (
       <>
-        <p>{`In 10-D the far clusters are ${GAPS.orig.ratio.toFixed(1)}× farther apart than the near pair. PCA keeps that (${GAPS.pca.ratio.toFixed(1)}×). t-SNE with perplexity 30 squeezes it to ${GAPS.tsne.ratio.toFixed(1)}×: it preserves who is next to whom, not how far.`}</p>
-        <ul className="lsn-defs">
-          <li style={def('#dc2626')}><b>Distances between clusters</b>Not meaningful in t-SNE; only partly in UMAP.</li>
-          <li style={def('#ea580c')}><b>Cluster sizes</b>Not meaningful: t-SNE equalizes densities.</li>
-          <li style={def('#2563eb')}><b>Perplexity / n_neighbors</b>Changes the picture; try several and different seeds.</li>
+        <ul>
+          <li><b>Cluster sizes mean nothing</b>: t-SNE expands dense groups and shrinks sparse ones.</li>
+          <li><b>Distances between clusters mean little</b>: two groups far apart on the page are not necessarily far apart in the data.</li>
+          <li><b>Runs differ</b>: a different random start or perplexity gives a different layout. Run several.</li>
+          <li><b>Do not feed it to a model</b>: it is for looking; there is no reusable mapping for new points.</li>
         </ul>
+        <p>Switch the perplexity on the stage: same data, different layout, same neighbourhoods. Trust what stays stable across runs.</p>
       </>
     ),
-    stage: <TsneMovie />,
-    takeaway: 't-SNE keeps neighbours, not distances or sizes.',
+    stage: at(3, <TsneMovie start={5} />),
+    takeaway: 'Trust neighbourhoods, not sizes or gaps; compare several runs.',
   },
   {
-    title: 'UMAP',
+    title: 'UMAP, and ICA',
     body: (
       <>
-        <p>UMAP (Uniform Manifold Approximation and Projection) builds a weighted k-nearest-neighbour graph (n_neighbors), then optimizes a 2-D layout with a cross-entropy loss so the low-dimensional graph matches. It is much faster than exact t-SNE, keeps somewhat more global structure, and can transform new points.</p>
-        <p>min_dist controls how tightly points pack. Use either for exploration and to embed for clustering with care; never treat the axes or gap sizes as measurements.</p>
+        <p><b>UMAP</b> builds a nearest-neighbour graph and lays it out in 2-D. Same goal as t-SNE, but faster on large data, keeps more of the global arrangement, and can map new points, so it is also used as a preprocessing step. Its knobs: <code>n_neighbors</code> (like perplexity) and <code>min_dist</code> (how tightly points pack).</p>
+        <p><b>ICA</b> solves a different problem: several sources are mixed together (two people talking into two microphones) and you want them back. It finds directions where the signals are as statistically independent and non-Gaussian as possible. Use it for separating signals (audio, EEG), not for drawing clusters.</p>
+        <dl className="lsn-qa"><dt>PCA vs t-SNE?</dt><dd>PCA keeps global variance along straight axes and is reusable; t-SNE keeps local neighbourhoods for visualisation only.</dd></dl>
+        <dl className="lsn-qa"><dt>What does perplexity control?</dt><dd>Roughly how many neighbours each point considers when building similarities.</dd></dl>
+        <dl className="lsn-qa"><dt>What does ICA assume?</dt><dd>The observed signals are linear mixtures of independent, non-Gaussian sources.</dd></dl>
       </>
     ),
-    stage: <TsneMovie />,
-    takeaway: 'UMAP: kNN graph + cross-entropy layout; faster, more global, has transform().',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>PCA vs ICA?</dt><dd>PCA finds uncorrelated directions of maximum variance; ICA finds statistically independent sources by maximizing non-Gaussianity after whitening.</dd></dl>
-        <dl className="lsn-qa"><dt>Why does ICA need non-Gaussian sources?</dt><dd>After whitening, any rotation of Gaussian sources is still Gaussian with identity covariance, so the rotation is unidentifiable.</dd></dl>
-        <dl className="lsn-qa"><dt>Why the Student-t in t-SNE's low-dimensional space?</dt><dd>Its heavy tails let moderately distant pairs be placed far apart, fixing the crowding problem.</dd></dl>
-        <dl className="lsn-qa"><dt>Can you read cluster distances off a t-SNE plot?</dt><dd>{`No. Here a ${GAPS.orig.ratio.toFixed(1)}× gap ratio became ${GAPS.tsne.ratio.toFixed(1)}×. Only local neighbourhoods are preserved.`}</dd></dl>
-        <dl className="lsn-qa"><dt>t-SNE vs UMAP in practice?</dt><dd>UMAP is faster, scales to millions, keeps more global structure and supports transform on new data; both are for visualization, not measurement.</dd></dl>
-      </>
-    ),
-    stage: <IcaMovie />,
-    takeaway: 'Mixing model, whitening, kurtosis, t-SNE KL, reading plots, UMAP.',
+    stage: at(4, <TsneMovie start={30} />),
+    takeaway: 'UMAP: faster, more global, reusable. ICA: unmix independent sources.',
   },
 ];
 
