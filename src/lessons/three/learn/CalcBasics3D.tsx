@@ -45,10 +45,10 @@ function GoalScene() {
   const t = useSceneTime();
   const w = lerp(0, 3, ease(seg(t, 0.8, 3.2)));
   return (
-    <group position={[0, 0.3, 0]}>
+    <group position={[0, 0, 0]}>
       <Base title="L(w) = (w − 3)² + 1" />
       <Ball w={w} />
-      <Label position={pt(3, 1, 0.1).map((v, i) => (i === 1 ? v - 0.3 : v)) as Vec3} size={0.14} color="#15803d">lowest point: w = 3, L = 1</Label>
+      <Label position={[X(3) + 1.3, Y(1) + 0.35, 0.1]} size={0.14} color="#15803d">lowest point: w = 3, L = 1</Label>
       <DataCard position={[3.7, 0.8, 0]} title="the model right now" tone="amber" rows={[`weight w = ${f2(w)}`, `loss L(w) = ${f2(L(w))}`, 'goal: make L as small', 'as possible']} />
     </group>
   );
@@ -178,6 +178,33 @@ function ConvexScene() {
   );
 }
 
+/* 8. Newton vs gradient descent on f(x) = e^x − 2x (minimum at x = ln 2) */
+const fN = (x: number) => Math.exp(x) - 2 * x, dfN = (x: number) => Math.exp(x) - 2;
+export const NEWTON_X = (() => { const o = [2]; for (let i = 0; i < 6; i++) o.push(o[i] - dfN(o[i]) / Math.exp(o[i])); return o; })();
+export const GD_X = (() => { const o = [2]; for (let i = 0; i < 6; i++) o.push(o[i] - 0.25 * dfN(o[i])); return o; })();
+function NewtonScene() {
+  const t = useSceneTime();
+  const k = Math.min(5, Math.floor(seg(t, 0.4, 5.4) * 5.999));
+  const NB: Box = { x0: -4.4, y0: -1.6, w: 6.0, h: 3.6, xr: [-0.5, 2.2], yr: [0, 6] };
+  const nx = (x: number) => NB.x0 + ((x - NB.xr[0]) / (NB.xr[1] - NB.xr[0])) * NB.w;
+  const ny = (v: number) => NB.y0 + ((v - NB.yr[0]) / (NB.yr[1] - NB.yr[0])) * NB.h;
+  const star = Math.log(2);
+  const err = (x: number) => Math.abs(x - star);
+  const ex = (v: number) => (v < 1e-6 ? '< 0.000001' : v.toFixed(6));
+  return (
+    <group>
+      <Frame b={NB} title="f(x) = eˣ − 2x, lowest at x = ln 2 ≈ 0.693" />
+      <Curve b={NB} f={fN} color={C.curve} width={3} />
+      {[0, 0.5, 1, 1.5, 2].map((x) => <Label key={x} position={[nx(x), NB.y0 - 0.14, 0.02]} size={0.11} color="#64748b">{String(x)}</Label>)}
+      <Line points={[[nx(star), NB.y0, 0.03], [nx(star), NB.y0 + NB.h, 0.03]]} color="#15803d" lineWidth={1.2} dashed dashSize={0.08} gapSize={0.06} />
+      <mesh position={[nx(NEWTON_X[k]), ny(fN(NEWTON_X[k])) + 0.13, 0.12]}><sphereGeometry args={[0.12, 18, 14]} /><meshStandardMaterial color={C.tan} /></mesh>
+      <mesh position={[nx(GD_X[k]), ny(fN(GD_X[k])) + 0.13, 0.14]}><sphereGeometry args={[0.1, 18, 14]} /><meshStandardMaterial color={C.ball} /></mesh>
+      <DataCard position={[3.8, 0.6, 0]} title={`after step ${k}: distance to the bottom`} tone="violet"
+        rows={[`Newton (purple): ${ex(err(NEWTON_X[k]))}`, `gradient descent (orange): ${ex(err(GD_X[k]))}`, 'Newton: correct digits', 'roughly double each step']} />
+    </group>
+  );
+}
+
 const movie = (node: React.ReactNode, dur: number, cap: string, controls?: React.ReactNode, key?: string | number) => (
   <Movie3D key={key} duration={dur} camera={[0, 0, 9.6]} fit={5.8} caption={() => cap} controls={controls}>{node}</Movie3D>
 );
@@ -189,4 +216,5 @@ export function GD1Movie() {
   return movie(<GDScene lr={lr} />, 6, 'Each step: look at the slope, step the other way', <Pills label="Learning rate α" opts={LRS} value={lr as (typeof LRS)[number]} set={setLr} name={(v) => `${v}`} />, lr);
 }
 export const ChainMovie = () => movie(<ChainScene />, 5.4, 'Two machines in a row: their slopes multiply');
+export const NewtonMovie = () => movie(<NewtonScene />, 6, 'Both start at x = 2; Newton also uses the curvature and closes in much faster');
 export const ConvexMovie = () => movie(<ConvexScene />, 3.4, 'On a bumpy loss, where you start decides where you end');

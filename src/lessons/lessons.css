@@ -174,6 +174,11 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
   .lsn-shell--fit .lsn-stage__body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
   .lsn-shell--fit .m3d { flex: 1; min-height: 0; margin: 0; }
   .lsn-shell--fit .m3d-canvas { flex: 1; min-height: 0; }
+  /* the progress-rail wrapper must pass the fixed height through, or long step text stretches the 3D frame */
+  .lsn-shell--fit .lsn-flow { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .lsn-shell--fit .lsn-flow > .lsn-rail { flex: none; }
+  .lsn-shell--fit .lsn-flow > .m3d { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .lsn-shell--fit .m3d-frame > .m3d-notes { max-height: 100%; }
   .lsn-shell--fit .lsn-nav { flex: none; }
 }
 

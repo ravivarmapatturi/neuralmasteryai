@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { MSR_NEWTON, MSR_OPTS } from '../three/learn/MsrCalcMath';
-import { MsrBowlMovie, MsrNewtonMovie } from '../three/learn/MsrCalcScenes';
-import { BUMPY_RUNS, ChainMovie, ConvexMovie, GD1Movie, GoalMovie, gdPath, SecantMovie, TangentMovie } from '../three/learn/CalcBasics3D';
+import { MSR_OPTS } from '../three/learn/MsrCalcMath';
+import { MsrBowlMovie } from '../three/learn/MsrCalcScenes';
+import { BUMPY_RUNS, ChainMovie, ConvexMovie, GD1Movie, GoalMovie, gdPath, GD_X, NEWTON_X, NewtonMovie, SecantMovie, TangentMovie } from '../three/learn/CalcBasics3D';
 
 const O = MSR_OPTS;
-const e = (v: number) => v.toExponential(1);
 const FLOW = ['The goal', 'Slope', 'Derivative', 'Gradient descent', 'Chain rule', 'Bumpy losses', 'Many weights', 'Newton'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
@@ -133,14 +132,14 @@ const STEPS: LessonStep[] = [
       <>
         <p>Gradient descent only uses the slope. Newton's method also uses how fast the slope changes, the <b>curvature</b> (the second derivative), and jumps to where a parabola fitted at the current point has its bottom:</p>
         <Tex block>{String.raw`x_{k+1} = x_k - \frac{f'(x_k)}{f''(x_k)}`}</Tex>
-        <p>{`On f(x) = eˣ − 2x from x = 2 the error goes ${MSR_NEWTON.ntErr.slice(0, 5).map(e).join(', ')}: the number of correct digits roughly doubles every step. Gradient descent is still at ${e(MSR_NEWTON.gdErr[6])} after 6 steps.`}</p>
+        <p>{`On f(x) = eˣ − 2x, whose lowest point is x = ln 2 ≈ 0.6931, both start at x = 2. Newton goes ${NEWTON_X.slice(1, 6).map((x) => x.toFixed(4)).join(' → ')}: the number of correct digits roughly doubles every step. Gradient descent (α = 0.25) after 5 steps is at ${GD_X[5].toFixed(4)}.`}</p>
         <p>Why don't neural networks use it? With d weights the curvature is a d × d table (the Hessian). For a billion weights that is far too big, so deep learning sticks to gradient descent and cheap approximations like Adam.</p>
         <dl className="lsn-qa"><dt>What does the gradient tell you?</dt><dd>For each weight, which way and how strongly the loss goes up; gradient descent steps the opposite way.</dd></dl>
         <dl className="lsn-qa"><dt>What happens if the learning rate is too large?</dt><dd>Each step overshoots the bottom; the loss grows and training diverges.</dd></dl>
         <dl className="lsn-qa"><dt>How does backpropagation relate to the chain rule?</dt><dd>It multiplies each layer's local slope from the loss backwards to get every weight's gradient.</dd></dl>
       </>
     ),
-    stage: at(7, <MsrNewtonMovie />),
+    stage: at(7, <NewtonMovie />),
     takeaway: 'Newton uses curvature: very fast, but too expensive for big models.',
   },
 ];
