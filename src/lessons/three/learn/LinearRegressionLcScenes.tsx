@@ -73,7 +73,8 @@ export function GDMovie() {
 function ClosedScene() {
   const t = useSceneTime();
   const a = seg(t, 0.4, 2.6);
-  const bb = a * LR_CLOSED[0], ww = a * LR_CLOSED[1];
+  // the closed form gives the exact solution at once: draw the final line; only the residuals animate in
+  const bb = LR_CLOSED[0], ww = LR_CLOSED[1];
   const b: Box = { x0: -4.4, y0: -2.1, w: 5.4, h: 3.8, xr: [0, 4], yr: [0, 5] };
   const sq = LR.map((p) => (bb + ww * p.x - p.y) ** 2);
   const J = sq.reduce((s, v) => s + v, 0) / (2 * LR.length);
@@ -82,7 +83,7 @@ function ClosedScene() {
       <Frame b={b} xl="x" yl="y" />
       <Dots b={b} pts={LR} colorOf={() => '#2563eb'} />
       <Curve b={b} f={(x) => bb + ww * x} color="#ea580c" />
-      {LR.map((p, i) => <Line key={`r${i}`} points={[[b.x0 + (p.x / 4) * b.w, b.y0 + (p.y / 5) * b.h, 0.03], [b.x0 + (p.x / 4) * b.w, b.y0 + (Math.max(0, Math.min(5, bb + ww * p.x)) / 5) * b.h, 0.03]]} color="#dc2626" lineWidth={1.3} />)}
+      {LR.map((p, i) => { const yf = Math.max(0, Math.min(5, bb + ww * p.x)); const ye = yf + (p.y - yf) * Math.min(1, a * 1.2); return <Line key={`r${i}`} points={[[b.x0 + (p.x / 4) * b.w, b.y0 + (yf / 5) * b.h, 0.03], [b.x0 + (p.x / 4) * b.w, b.y0 + (ye / 5) * b.h, 0.03]]} color="#dc2626" lineWidth={1.3} />; })}
       <Label position={[2.9, 1.6, 0]} size={0.15} color="#334155">θ = (XᵀX)⁻¹ Xᵀy</Label>
       <Label position={[2.9, 1.15, 0]} size={0.13} color="#c2410c">{`b = ${f3(LR_CLOSED[0])}, w = ${f3(LR_CLOSED[1])}`}</Label>
       <Label position={[2.9, 0.7, 0]} size={0.13} color="#475569">{`red = residuals, J = ${f3(J)}`}</Label>
