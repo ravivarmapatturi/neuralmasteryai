@@ -51,3 +51,10 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - [x] 05 Prompting: added "parts of a prompt, defined" slide; others basics-first
 - [x] 03 Embeddings: structure good; semantic-search keyword failure now visible
 - [x] 10 Production: problem → mechanism → trade-offs; serving batching + observability trace views verified
+
+## 2026-12-13
+- Isometric diorama kit (`three/iso.tsx`) shipped; RAG pipeline step 1 restyled (9bbef383), labels spread (37b97918).
+- Linear regression rebuilt from first principles on a 15-house price example: definition, split, guesses, MSE, gradient descent (α pills), evaluation, two features; progress rail (37b97918).
+- Fixed `.lsn-flow` grid overflow (stage with controls blew the page to 6,700 px wide).
+- Interview "Read the answer" text enlarged (18 px body).
+- Brief v3 added to `docs/briefs/lesson-rebuild-standard.md`; agy lane `wt-lc-ml1` rebuilding logistic regression, decision tree, random forest.
