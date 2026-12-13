@@ -1,112 +1,95 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { ENTER, LassoPathMovie, ThresholdMovie } from '../three/learn/LassoScenes';
-import { LASSO_LMAX, LASSO_PATH } from '../three/learn/ml1Math';
-import { f2 } from '../three/learn/ml1Plot';
+import { BarsMovie, LassoPathMovie, SoftMovie } from '../three/learn/LassoHouse3D';
+import { FITS, PATH } from '../three/learn/lassoHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const MID = LASSO_PATH[30], END = LASSO_PATH.at(-1)!;
-const ws = (w: number[]) => w.map(f2).join(', ');
+const f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Too many features', 'The L1 penalty', 'Why exact zeros', 'The path', 'Lasso vs ridge'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Lasso flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const [l0, l05, , l8] = FITS;
+const bedsGone = PATH.find((p) => Math.abs(p.w[1]) < 1e-9)?.lam ?? 0;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'What lasso is',
+    title: 'What lasso is, and the problem: useless features',
     body: (
       <>
-        <p className="lsn-definition"><b>Lasso regression</b> is linear regression with an L1 penalty: it minimizes squared error plus λ times the sum of absolute weights, which drives some weights exactly to zero and so performs feature selection.</p>
-        <p>Lasso (Tibshirani, 1996) is least squares with an L1 penalty, the sum of absolute weights:</p>
-        <Tex block>{String.raw`\min_{\mathbf{w}}\; \frac{1}{2n}\lVert\mathbf{y} - X\mathbf{w}\rVert^2 + \lambda\lVert\mathbf{w}\rVert_1, \qquad \lVert\mathbf{w}\rVert_1 = \sum_j |w_j|`}</Tex>
-        <p>The change from ridge looks tiny, |w| instead of w², but the result is different in kind: lasso sets many weights <b>exactly to zero</b>, so it fits and selects features in one step.</p>
-        <p>The toy on the stage: 60 samples, 6 standardised features, true weights 3, −2, 1.5 and three zeros.</p>
+        <p className="lsn-definition"><b>Lasso regression</b> (least absolute shrinkage and selection operator) is linear regression with an <b>L1 penalty</b>: it minimises the squared error plus λ times the sum of the absolute weights. Unlike ridge, it sets some weights to exactly zero, so it also <b>selects features</b>.</p>
+        <p>Real datasets come with columns that do not matter. Give our houses two extra columns that have nothing to do with price: a <b>listing number</b> and the <b>weekday</b> the house was listed.</p>
+        <p>{`Plain linear regression (λ = 0) still gives them weights: ${f2(l0.w[2])} and ${f2(l0.w[3])}. Small, but not zero: the model has fitted noise. With hundreds of such columns, those small mistakes add up and the model becomes hard to read.`}</p>
       </>
     ),
-    stage: <LassoPathMovie />,
-    takeaway: 'Lasso = least squares + λ·Σ|w|; it gives sparse weights.',
+    stage: at(0, <BarsMovie start={0} />),
+    takeaway: 'Plain regression gives every column some weight, even useless ones.',
   },
   {
-    title: 'One feature: lasso, ridge and best subset',
+    title: 'The L1 penalty',
     body: (
       <>
-        <p>With one standardised feature, each method maps the least-squares coefficient z to a new weight in closed form:</p>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>Lasso</b>Soft thresholding: <Tex>{String.raw`S(z,\lambda) = \operatorname{sign}(z)\max(|z|-\lambda, 0)`}</Tex>.</li>
-          <li style={def('#2563eb')}><b>Ridge</b>Proportional shrink <Tex>{String.raw`z/(1+\lambda)`}</Tex>: never zero.</li>
-          <li style={def('#7c3aed')}><b>Best subset</b>Hard thresholding: keep z untouched or drop it.</li>
+        <p>Lasso adds a penalty on the <b>absolute</b> size of the weights:</p>
+        <Tex block>{String.raw`\text{loss} = \frac{1}{2n}\sum_i \big(y_i - \hat y_i\big)^2 + \lambda \sum_j |w_j|`}</Tex>
+        <p>Try the λ buttons:</p>
+        <ul>
+          <li>{`λ = 0.5: listing number and weekday go to `}<b>exactly 0</b>{`. Size and bedrooms barely change (${f2(l05.w[0])}, ${f2(l05.w[1])}). Validation error even improves, from ₹${f2(l0.val)} L to ₹${f2(l05.val)} L.`}</li>
+          <li>{`λ = 8: bedrooms is nearly gone too (${f2(l8.w[1])}) and validation error rises to ₹${f2(l8.val)} L: too much penalty removes useful information.`}</li>
         </ul>
-        <p>{`At λ = 1, a coefficient of 0.6 becomes ${f2(0)} under lasso, ${f2(0.6 / 2)} under ridge, and 0 under best subset (√2 ≈ 1.41 > 0.6). Switch the pills and watch the flat zero band grow.`}</p>
+        <p>As always, standardise features first and choose λ on validation data (scikit-learn: <code>LassoCV</code>).</p>
       </>
     ),
-    stage: <ThresholdMovie />,
-    takeaway: 'Lasso = soft threshold (shift then clip), ridge = scale, best subset = keep or kill.',
+    stage: at(1, <BarsMovie start={0.5} />),
+    takeaway: 'Lasso = squared error + λ·Σ|w|; a small λ removed the useless columns.',
   },
   {
-    title: 'Why exact zeros',
+    title: 'Why lasso gives exact zeros',
     body: (
       <>
-        <p>Two views of the same fact:</p>
+        <p>Lasso is usually solved one weight at a time (coordinate descent). For each weight, the data says how strongly it wants to move, its <b>pull</b>. The lasso rule then:</p>
         <ol className="lsn-steps">
-          <li><b>Geometry</b>: the L1 ball is a diamond with corners on the axes. The elliptical least-squares contours usually touch it first at a corner, where some weights are 0. The L2 ball is round and has no corners.</li>
-          <li><b>Calculus</b>: near zero the L1 penalty has slope ±λ no matter how small w is, so a weight whose data-gradient is weaker than λ is pinned at 0. The L2 penalty's slope 2λw vanishes at 0 and never pins anything.</li>
+          <li>shrinks the pull towards zero by λ,</li>
+          <li>and if the pull is weaker than λ, sets the weight to <b>exactly 0</b>.</li>
         </ol>
+        <Tex block>{String.raw`w_j \leftarrow \operatorname{sign}(\rho_j)\,\max\big(0,\;|\rho_j| - \lambda\big)`}</Tex>
+        <p>On the stage, the purple line is that rule; the red band is the <b>dead zone</b>, which widens as λ grows. Any weight whose pull falls inside it is switched off. Ridge has no dead zone: it divides the pull by (1 + λ), so weights get small but never exactly zero.</p>
       </>
     ),
-    stage: <ThresholdMovie />,
-    takeaway: 'Corners of the L1 diamond, constant slope λ at zero: both give exact zeros.',
+    stage: at(2, <SoftMovie />),
+    takeaway: 'Soft-thresholding: shrink by λ, and anything weaker than λ becomes 0.',
   },
   {
-    title: 'The optimality condition and the solver',
+    title: 'The lasso path: features leave one by one',
     body: (
       <>
-        <p>|w| has no derivative at 0, so the condition uses the subgradient: for every feature j,</p>
-        <Tex block>{String.raw`\tfrac{1}{n}\,\mathbf{x}_j^\top(\mathbf{y}-X\mathbf{w}) = \lambda\operatorname{sign}(w_j)\ \text{ if } w_j \neq 0, \qquad \big|\tfrac{1}{n}\mathbf{x}_j^\top(\mathbf{y}-X\mathbf{w})\big| \le \lambda\ \text{ if } w_j = 0`}</Tex>
-        <p><b>Coordinate descent</b> solves it: cycle through the features, and set each weight to the one-feature soft-threshold solution on its partial residual, keeping the others fixed. The stage runs exactly this for 61 values of λ, each warm-started from the previous answer.</p>
-        <p>{`For λ ≥ λmax = max |xⱼᵀy|/n = ${f2(LASSO_LMAX)}, every weight is zero.`}</p>
+        <p>{`Track every weight as λ grows from 0 to 12. The useless columns leave almost at once. Bedrooms, a real but weaker signal once size is known, holds on until λ ≈ ${f2(bedsGone)} and then hits zero. Size, the strongest feature, is the last one standing.`}</p>
+        <p>This ordering is a quick way to see which features matter most. Because size and bedrooms are correlated, lasso tends to keep one and drop the other; ridge would keep both and share the credit.</p>
       </>
     ),
-    stage: <LassoPathMovie />,
-    takeaway: 'Coordinate descent: soft-threshold one weight at a time; all zero above λmax.',
-  },
-  {
-    title: 'Watching features enter, and the shrinkage bias',
-    body: (
-      <>
-        <p>{`As λ falls, features enter one at a time: x1 at λ ≈ ${f2(ENTER[0])}, x2 at ${f2(ENTER[1])}, x3 at ${f2(ENTER[2])}. The noise feature x4 sneaks in at ${f2(ENTER[3])} and x5 at ${f2(ENTER[4])}; x6 stays at zero across the whole path.`}</p>
-        <p>{`At λ = ${f2(MID.lam)} the weights are ${ws(MID.w)}: the three real features found, the true ones shrunk slightly towards zero. At the smallest λ they are ${ws(END.w)}, close to least squares, and two small noise weights have appeared.`}</p>
-        <p>That shrinkage of the kept weights is lasso's bias. A common fix is the <b>relaxed lasso</b>: use lasso to pick features, then refit plain least squares on those. Choose λ by cross-validation (<code>LassoCV</code>); the "1-SE rule" picks the sparsest model within one standard error of the best.</p>
-      </>
-    ),
-    stage: <LassoPathMovie />,
-    takeaway: 'Strong features enter first; kept weights are biased towards 0; pick λ by CV.',
+    stage: at(3, <LassoPathMovie />),
+    takeaway: 'As λ grows, the weakest features drop out first.',
   },
   {
     title: 'Lasso or ridge?',
     body: (
       <>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>Lasso</b>When you believe only a few features matter and want a readable, sparse model.</li>
-          <li style={def('#2563eb')}><b>Ridge</b>When many features each contribute a little; usually better prediction then.</li>
-          <li style={def('#16a34a')}><b>Correlated groups</b>Lasso picks one of a group somewhat arbitrarily and can flip between runs; elastic net (next lesson) fixes this.</li>
+        <ul>
+          <li><b>Ridge (L2)</b>: shrinks every weight, keeps all features, stable with correlated features.</li>
+          <li><b>Lasso (L1)</b>: sets some weights to exactly zero: automatic feature selection and a simpler model. With correlated features it picks one somewhat arbitrarily.</li>
+          <li><b>Elastic net</b>: mixes both penalties to get selection and stability together (next chapter).</li>
         </ul>
-        <p>Lasso also selects at most n features when there are more features than samples.</p>
+        <dl className="lsn-qa"><dt>Why does L1 give exact zeros but L2 does not?</dt><dd>The L1 update subtracts a fixed λ and stops at zero (a dead zone); the L2 update only divides, so it shrinks but never reaches zero.</dd></dl>
+        <dl className="lsn-qa"><dt>When is lasso a bad choice?</dt><dd>With groups of highly correlated useful features: it keeps one at random and drops the rest. Use elastic net.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you pick λ?</dt><dd>Cross-validation over a grid of λ values, on standardised features.</dd></dl>
       </>
     ),
-    stage: <ThresholdMovie />,
-    takeaway: 'Few real features → lasso; many small effects → ridge; correlated groups → elastic net.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Why does L1 give sparse solutions and L2 does not?</dt><dd>L1's slope at zero stays λ, so weak weights are pinned at 0 (diamond corners); L2's slope 2λw vanishes at 0.</dd></dl>
-        <dl className="lsn-qa"><dt>Write the soft-threshold operator.</dt><dd>S(z, λ) = sign(z)·max(|z| − λ, 0).</dd></dl>
-        <dl className="lsn-qa"><dt>How is lasso solved without a gradient at 0?</dt><dd>Coordinate descent with soft thresholding (or proximal gradient / LARS), using the subgradient optimality condition.</dd></dl>
-        <dl className="lsn-qa"><dt>What happens with two highly correlated features?</dt><dd>Lasso tends to keep one and drop the other, arbitrarily; elastic net shares the weight.</dd></dl>
-        <dl className="lsn-qa"><dt>Above what λ is every weight zero?</dt><dd>λmax = maxⱼ |xⱼᵀy| / n (with the 1/2n loss scaling).</dd></dl>
-      </>
-    ),
-    stage: <LassoPathMovie />,
-    takeaway: 'L1, soft threshold, coordinate descent, path, λmax, bias, vs ridge.',
+    stage: at(4, <BarsMovie start={2} />),
+    takeaway: 'Ridge keeps and shrinks; lasso selects; elastic net does both.',
   },
 ];
 
