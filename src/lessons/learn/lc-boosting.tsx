@@ -1,102 +1,93 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { AdaMovie, GradBoostMovie } from '../three/learn/BoostingScenes';
-import { ADA, GBS } from '../three/learn/ml1Math';
-import { f2, f3, pc } from '../three/learn/ml1Plot';
+import { BoostCurveMovie, RoundMovie } from '../three/learn/BoostHouse3D';
+import { BEST_ROUND, F0, FAST, SLOW } from '../three/learn/boostHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [G1, G03, G01] = GBS;
+const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Start simple', 'Fix the errors', 'Round after round', 'When to stop', 'The boosting family'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Boosting flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const s1 = SLOW.stumps[0];
+const c = (m: number) => SLOW.curve[m];
 
 const STEPS: LessonStep[] = [
   {
-    title: 'Additive models, one piece at a time',
+    title: 'What boosting is: start with a weak guess',
     body: (
       <>
-        <p className="lsn-definition"><b>Boosting</b> builds an ensemble of weak models sequentially, each one focusing on the errors of the ones before: <b>AdaBoost</b> re-weights misclassified examples, and <b>gradient boosting</b> fits each new tree to the residual errors (the negative gradient of the loss).</p>
-        <p>Boosting builds a strong model as a sum of weak ones, added one at a time and never revised:</p>
-        <Tex block>{String.raw`F_M(\mathbf{x}) = F_0 + \sum_{m=1}^{M} \nu\, h_m(\mathbf{x})`}</Tex>
-        <p>Each new learner <Tex>{'h_m'}</Tex> (usually a small tree) is fitted to fix what the current sum gets wrong. Where bagging averages independent deep trees to cut variance, boosting stacks shallow, biased trees to cut <b>bias</b>.</p>
+        <p className="lsn-definition"><b>Boosting</b> is an ensemble method that builds a strong model from many weak ones trained <b>one after another</b>, each new model focusing on the mistakes of the ones before. <b>Gradient boosting</b> does this by fitting each new small tree to the current errors (the residuals, which are the negative gradient of the squared loss).</p>
+        <p>Compare random forests: many deep trees built independently and averaged, to cut variance. Boosting builds shallow trees in sequence, to cut bias.</p>
+        <p>{`On the houses, round 0 is the weakest possible model: predict the average price, ₹${f1(F0)} L, for every house. The red sticks are the errors: training error ₹${f2(c(0).train)} L.`}</p>
       </>
     ),
-    stage: <GradBoostMovie start={0} />,
-    takeaway: 'Boosting = a sum of weak learners, each fixing the errors of the sum so far.',
+    stage: at(0, <RoundMovie start={0} />),
+    takeaway: 'Boosting: weak models in sequence, each fixing what is left.',
   },
   {
-    title: 'AdaBoost',
+    title: 'Round 1: a tiny tree fixes the biggest error',
     body: (
       <>
-        <p>AdaBoost (Freund and Schapire, 1997), labels y ∈ {'{−1, +1}'}. Start with equal weights on every point, then each round:</p>
-        <ol className="lsn-steps">
-          <li>Fit a stump minimising the <b>weighted</b> error ε.</li>
-          <li>Give it a vote <Tex>{String.raw`\alpha = \tfrac12\log\frac{1-\varepsilon}{\varepsilon}`}</Tex>.</li>
-          <li>Reweight: <Tex>{String.raw`w_i \leftarrow w_i\,e^{-\alpha y_i h(\mathbf{x}_i)}`}</Tex>, normalise. Mistakes grow, correct points shrink.</li>
-        </ol>
-        <p>{`On the toy, the first stump has weighted error ${f2(ADA.hist[0].err)}, so α = ${f2(ADA.hist[0].a)}. After 20 rounds the ensemble's training accuracy is ${pc(1 - ADA.hist.at(-1)!.trainErr)} and its test accuracy ${pc(ADA.test)}.`}</p>
-        <p>AdaBoost turns out to be gradient boosting on the exponential loss <Tex>{String.raw`e^{-yF(\mathbf{x})}`}</Tex>, which is why it is so sensitive to label noise: a badly misclassified point's weight grows exponentially.</p>
+        <p>{`Fit a stump, a tree with a single question, to the errors. The best question is "size ≤ ${s1.th} m²?": small houses are on average ₹${f1(-s1.lm)} L below the guess, large ones ₹${f1(s1.rm)} L above.`}</p>
+        <p>Add a fraction of that correction to the model, the <b>learning rate</b> (here 0.3):</p>
+        <Tex block>{String.raw`F_1(x) = F_0(x) + 0.3 \cdot \text{tree}_1(x)`}</Tex>
+        <p>{`The flat line becomes a step, and the errors shrink: training error ₹${f2(c(1).train)} L, validation ₹${f2(c(1).val)} L.`}</p>
       </>
     ),
-    stage: <AdaMovie />,
-    takeaway: 'Reweight mistakes, α = ½ log((1−ε)/ε); exponential loss, noise-sensitive.',
+    stage: at(1, <RoundMovie start={1} />),
+    takeaway: 'Each round: fit a small tree to the errors, add a fraction of it.',
   },
   {
-    title: 'Gradient boosting in function space',
+    title: 'Round after round',
     body: (
       <>
-        <p>Friedman (2001) generalised it to any differentiable loss. Treat the predictions themselves as the parameters and take gradient steps on them:</p>
-        <Tex block>{String.raw`r_{im} = -\left[\frac{\partial L(y_i, F(\mathbf{x}_i))}{\partial F(\mathbf{x}_i)}\right]_{F = F_{m-1}}, \qquad F_m = F_{m-1} + \nu\,h_m`}</Tex>
-        <p>A tree <Tex>{'h_m'}</Tex> is fitted to the <b>pseudo-residuals</b> r so the step can be applied to new inputs. For squared loss r is just y − F: fit the residuals.</p>
-        <p>{`The stage runs it with stumps on 40 points. With ν = 0.3, training MSE goes ${f3(G03.hist[1].train)} after 1 round, ${f3(G03.hist[10].train)} after 10, ${f3(G03.hist[100].train)} after 100.`}</p>
-      </>
-    ),
-    stage: <GradBoostMovie start={1} />,
-    takeaway: 'Fit each tree to the negative gradient (residuals for MSE), add a small step.',
-  },
-  {
-    title: 'What the leaves should predict',
-    body: (
-      <>
-        <p>The tree's structure comes from fitting the pseudo-residuals, but each leaf's value is then set to minimise the actual loss over the points in it:</p>
-        <Tex block>{String.raw`\gamma_{jm} = \arg\min_\gamma \sum_{\mathbf{x}_i \in R_{jm}} L\big(y_i, F_{m-1}(\mathbf{x}_i) + \gamma\big)`}</Tex>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Squared loss</b>Mean of the residuals in the leaf.</li>
-          <li style={def('#ea580c')}><b>Absolute loss</b>Median of the residuals.</li>
-          <li style={def('#16a34a')}><b>Log-loss</b>One Newton step: Σ residuals / Σ p(1 − p). XGBoost makes this second-order view the whole algorithm.</li>
+        <p>Repeat: compute the new errors, fit another stump to them, add 0.3 of it. Step through the rounds on the stage:</p>
+        <ul>
+          <li>{`After 2 rounds: training ₹${f2(c(2).train)} L, validation ₹${f2(c(2).val)} L.`}</li>
+          <li>{`After 3 rounds: ₹${f2(c(3).train)} / ₹${f2(c(3).val)} L.`}</li>
+          <li>{`After 10 rounds: ₹${f2(c(10).train)} / ₹${f2(c(10).val)} L. The staircase now follows the trend.`}</li>
+          <li>{`After 100 rounds: training ₹${f2(c(100).train)} L, almost perfect, but validation ₹${f2(c(100).val)} L: it has started fitting noise.`}</li>
         </ul>
+        <p>Many weak steps add up to a flexible, accurate model. That is the whole idea.</p>
       </>
     ),
-    stage: <GradBoostMovie start={1} />,
-    takeaway: 'Tree shape from gradients; leaf values from the true loss (mean, median, Newton step).',
+    stage: at(2, <RoundMovie start={10} />),
+    takeaway: 'Many small corrections add up; too many start fitting noise.',
   },
   {
-    title: 'Shrinkage, subsampling and stopping',
+    title: 'When to stop, and how big each step should be',
     body: (
       <>
-        <p>{`Boosting keeps lowering training error, so it can overfit. The learning rate ν (shrinkage) is the first defence: smaller steps, more rounds, better generalisation. After 100 rounds the test MSE is ${f3(G1.hist[100].test)} with ν = 1, ${f3(G03.hist[100].test)} with ν = 0.3 and ${f3(G01.hist[100].test)} with ν = 0.1; ν = 1 drives training MSE to ${f3(G1.hist[100].train)} and fits noise. On this small toy the gap is modest.`}</p>
-        <ol className="lsn-steps">
-          <li><b>Shrinkage</b>: ν = 0.01–0.1 with more trees.</li>
-          <li><b>Stochastic boosting</b>: each tree on a random 50–80% of rows.</li>
-          <li><b>Shallow trees</b>: depth 3–8; depth sets the order of interactions.</li>
-          <li><b>Early stopping</b>: stop when validation loss stops improving.</li>
-        </ol>
+        <p>{`Training error falls forever; validation error falls and then rises again. With learning rate 0.3 the best is round ${BEST_ROUND} (validation ₹${f2(c(BEST_ROUND).val)} L). Stopping there is `}<b>early stopping</b>.</p>
+        <p>{`With learning rate 1 each tree is added in full: progress is fast, but the best validation error is only ₹${f2(Math.min(...FAST.curve.map((x) => x.val)))} L. A smaller learning rate needs more rounds but usually generalises better (often 0.01–0.1 with hundreds or thousands of trees).`}</p>
+        <p>The other knobs: tree depth (stumps here; 3–8 is common), the number of rounds, and subsampling rows or columns per round.</p>
       </>
     ),
-    stage: <GradBoostMovie start={2} />,
-    takeaway: 'Small ν + many trees + subsampling + early stopping.',
+    stage: at(3, <BoostCurveMovie />),
+    takeaway: 'Small learning rate + early stopping on validation.',
   },
   {
-    title: 'Interview check',
+    title: 'The boosting family',
     body: (
       <>
-        <dl className="lsn-qa"><dt>What does each tree fit in gradient boosting?</dt><dd>The negative gradient of the loss with respect to the current predictions; for squared error, the residuals.</dd></dl>
-        <dl className="lsn-qa"><dt>Bagging vs boosting?</dt><dd>Bagging: parallel, deep trees, averaged, reduces variance. Boosting: sequential, shallow trees, summed, reduces bias.</dd></dl>
-        <dl className="lsn-qa"><dt>Why is AdaBoost sensitive to label noise?</dt><dd>It minimises exponential loss, so a mislabelled point's weight grows exponentially and later learners chase it.</dd></dl>
-        <dl className="lsn-qa"><dt>What does the learning rate trade off?</dt><dd>Smaller ν generalises better but needs proportionally more trees.</dd></dl>
-        <dl className="lsn-qa"><dt>Can boosting overfit as trees are added?</dt><dd>Yes, unlike a random forest; use early stopping on validation loss.</dd></dl>
+        <ul>
+          <li><b>AdaBoost</b>: the original; reweights the training examples so the next model focuses on the misclassified ones.</li>
+          <li><b>Gradient boosting</b>: fits each tree to the gradient of any differentiable loss (squared error, log loss, …), as on the stage.</li>
+          <li><b>XGBoost, LightGBM, CatBoost</b>: fast, regularised gradient boosting libraries; the default winners on tabular data (next chapter).</li>
+        </ul>
+        <dl className="lsn-qa"><dt>Boosting vs random forest?</dt><dd>Forest: independent deep trees, averaged, reduces variance. Boosting: sequential shallow trees, each fixing the last, reduces bias.</dd></dl>
+        <dl className="lsn-qa"><dt>Why is the residual "the gradient"?</dt><dd>For squared error the negative gradient of the loss with respect to the prediction is exactly y − ŷ.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you stop boosting from overfitting?</dt><dd>Small learning rate, shallow trees, subsampling, and early stopping on a validation set.</dd></dl>
       </>
     ),
-    stage: <AdaMovie />,
-    takeaway: 'Additive model, AdaBoost weights, pseudo-residuals, leaf values, shrinkage.',
+    stage: at(4, <BoostCurveMovie />),
+    takeaway: 'AdaBoost → gradient boosting → XGBoost/LightGBM/CatBoost.',
   },
 ];
 
