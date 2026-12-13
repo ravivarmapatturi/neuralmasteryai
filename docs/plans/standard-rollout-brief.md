@@ -22,3 +22,4 @@ Order: Search & Recommendation (rest of section), Harness Engineering, then most
 Per batch gates: `npm run check:notebook`, `check:math`, `check:mdx`, `check:links`, `typecheck`, full `npx vitest run`, real-browser check at 1440 and 375 light/dark of 2 pages (Playwright full-page screenshots saved in `docs/evidence/rollout/<batch>/`). Commit one batch per commit and append to `docs/evidence/rollout/PROGRESS.md` (pages done, checks, anything skipped and why). Then continue with the next batch without waiting; Claude pushes reviewed batches.
 
 Stop only if you hit something you must ask about; write the question at the end of PROGRESS.md.
+- Every component a page uses must be imported in the page's top import block (not inside a code sample, never after `import random` in Python). ELI5 is NOT global. check:notebook now fails on this; also load each changed page in a browser and confirm it does not show "Could not load this page".
