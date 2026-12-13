@@ -1,89 +1,86 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { ReconMovie, ScreeMovie, SweepMovie } from '../three/learn/PcaSvdScenes';
-import { LAM, PX, reconErr, SCREE, TH1, TOTAL } from '../three/learn/pcaMath';
+import { ExplainedMovie, ProjectMovie, SweepMovie } from '../three/learn/PcaHouse3D';
+import { AREA_RANGE, COV, PC, RECON_MSE } from '../three/learn/pcaHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const f2 = (v: number) => v.toFixed(2);
-const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
+const f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
+const FLOW = ['Fewer numbers', 'Direction of most spread', 'Project', 'How much is kept', 'SVD & practice'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="PCA flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const deg = Math.round((PC.ang * 180) / Math.PI);
 
 const STEPS: LessonStep[] = [
   {
-    title: 'The direction of greatest variance',
+    title: 'What PCA is: describe the data with fewer numbers',
     body: (
       <>
-        <p className="lsn-definition"><b>Principal component analysis (PCA)</b> reduces dimensionality by projecting data onto the orthogonal directions of greatest variance (the principal components), computed from the singular value decomposition (<b>SVD</b>) of the centred data. <b>Kernel PCA</b> does this in a non-linear feature space.</p>
-        <p>PCA looks for the unit direction u along which the centred data, once projected, varies the most:</p>
-        <Tex block>{String.raw`\mathbf{u}_1 = \arg\max_{\lVert \mathbf{u} \rVert = 1} \mathbf{u}^\top \Sigma \mathbf{u}, \qquad \Sigma = \tfrac{1}{n-1} X^\top X`}</Tex>
-        <p>{`A Lagrange multiplier turns this into Σu = λu: the answer is the top eigenvector, and the variance it captures is its eigenvalue. On the stage, sweeping the angle finds the peak ${f2(LAM[0])} at ${(TH1 * 180 / Math.PI).toFixed(0)}°, exactly λ₁ of the covariance matrix of these ${PX.length} points.`}</p>
+        <p className="lsn-definition"><b>Principal component analysis (PCA)</b> finds new axes, the <b>principal components</b>, ordered by how much of the data's variance lies along each. Keeping only the first few gives a lower-dimensional version of the data that loses as little information as possible.</p>
+        <p>Our neighbourhood houses have two numbers each, size and price per m² (standardized). They are strongly related: bigger houses tend to be cheaper per m². When two numbers move together, one well-chosen combination can carry most of what both say.</p>
+        <p>With 2 features that saves little; with 1,000 features (pixels, words, sensors) reducing to 20 makes models faster, plots possible, and noise smaller.</p>
       </>
     ),
-    stage: <SweepMovie />,
-    takeaway: 'PC1 = top eigenvector of the covariance; its eigenvalue = variance captured.',
+    stage: at(0, <SweepMovie />),
+    takeaway: 'PCA: new axes ordered by variance; keep the top few.',
   },
   {
-    title: 'The same answer from reconstruction',
+    title: 'The direction with the most spread',
     body: (
       <>
-        <p>Instead ask: which line, if every point is replaced by its projection, loses the least? Because total variance is fixed (Pythagoras), kept + lost = total:</p>
-        <Tex block>{String.raw`\underbrace{\operatorname{tr}\Sigma}_{\text{total}} = \underbrace{\mathbf{u}^\top\Sigma\mathbf{u}}_{\text{kept}} + \underbrace{\tfrac{1}{n-1}\textstyle\sum_i \lVert \mathbf{x}_i - (\mathbf{u}^\top\mathbf{x}_i)\mathbf{u} \rVert^2}_{\text{lost}}`}</Tex>
-        <p>{`Here total = ${f2(TOTAL)}. Keeping PC1 loses only ${f2(reconErr(TH1))}; keeping PC2 instead loses ${f2(reconErr(TH1 + Math.PI / 2))}. Maximum variance and minimum reconstruction error are the same problem.`}</p>
+        <p>{`Pick a direction and drop every house onto it at a right angle (the purple dots). Measure how spread out the dropped points are: their variance. The stage turns the direction from 0° to ${deg}°: along size alone the variance is 1.00; along the best direction it is ${f2(PC.l1)}.`}</p>
+        <p>That best direction is the <b>first principal component</b>. It is the top <b>eigenvector</b> of the covariance matrix, exactly the "direction the matrix only stretches" from the linear algebra chapter, and its eigenvalue is the variance along it:</p>
+        <Tex block>{String.raw`\Sigma = \begin{bmatrix} ${f2(COV[0][0])} & ${f2(COV[0][1])} \\ ${f2(COV[1][0])} & ${f2(COV[1][1])} \end{bmatrix},\qquad \Sigma\,\mathbf{u}_1 = ${f2(PC.l1)}\,\mathbf{u}_1`}</Tex>
       </>
     ),
-    stage: <ReconMovie />,
-    takeaway: 'Max variance kept ⇔ min squared reconstruction error.',
+    stage: at(1, <SweepMovie />),
+    takeaway: 'PC1 = direction of maximum variance = top eigenvector of the covariance.',
   },
   {
-    title: 'PCA is the SVD of the centred data',
+    title: 'Project: two numbers become one',
     body: (
       <>
-        <p>Write the centred data matrix as X = U S V<sup>⊤</sup>. Then</p>
-        <Tex block>{String.raw`X^\top X = V S^2 V^\top \;\Rightarrow\; \text{PCs} = \text{columns of } V,\quad \lambda_i = \frac{s_i^2}{n-1},\quad \text{scores} = XV = US`}</Tex>
-        <p>Libraries compute PCA with the SVD rather than forming X<sup>⊤</sup>X: it is more numerically stable (forming X<sup>⊤</sup>X squares the condition number) and randomized SVD handles large matrices fast.</p>
+        <p>Keep, for each house, only its position along PC1. The stage slides every house onto that line. Each house is now described by one number instead of two.</p>
+        <p>{`Colour the houses by their hidden neighbourhood: suburbs land between ${f2(AREA_RANGE[1].min)} and ${f2(AREA_RANGE[1].max)}, new towers between ${f2(AREA_RANGE[2].min)} and ${f2(AREA_RANGE[2].max)}, old town between ${f2(AREA_RANGE[0].min)} and ${f2(AREA_RANGE[0].max)}. Old town and new towers no longer overlap at all; suburbs and new towers overlap a little. One number keeps most of the structure.`}</p>
       </>
     ),
-    stage: <SweepMovie />,
-    takeaway: 'Right singular vectors = principal directions; λ = s²/(n−1).',
+    stage: at(2, <ProjectMovie />),
+    takeaway: 'Projection: keep each point\'s coordinate along the top components.',
   },
   {
-    title: 'How many components, and whose variance?',
+    title: 'How much is kept',
     body: (
       <>
-        <p>{`Six features generated from two hidden factors plus noise. Standardized, PC1 and PC2 explain ${pc(SCREE.std.ratio[0])} and ${pc(SCREE.std.ratio[1])}: ${pc(SCREE.std.cum[1])} together, then a flat tail of noise. Keep components up to a cumulative target (90–95%) or the elbow of the scree plot.`}</p>
-        <p>{`Leave feature f6 in units 100× larger and PCA is fooled: PC1 "explains" ${pc(SCREE.raw.ratio[0])} and its loading on f6 is ${f2(SCREE.raw.pc1[5])}. PCA maximizes variance in whatever units you give it, so standardize features measured on different scales.`}</p>
+        <p>{`The two eigenvalues, ${f3(PC.l1)} and ${f3(PC.l2)}, add up to the total variance. PC1's share, the `}<b>explained variance ratio</b>{`, is ${(PC.explained * 100).toFixed(1)}%.`}</p>
+        <p>{`What is lost is exactly the rest: rebuild each house from its PC1 coordinate alone and the average squared error is ${f3(RECON_MSE)}, the second eigenvalue. Maximising kept variance and minimising reconstruction error are the same goal.`}</p>
+        <p>With many features, plot the explained variance per component (a <b>scree plot</b>) and keep enough components for, say, 95% of the variance.</p>
       </>
     ),
-    stage: <ScreeMovie />,
-    takeaway: 'Choose k by cumulative explained variance; standardize mixed units first.',
+    stage: at(3, <ExplainedMovie />),
+    takeaway: 'Explained variance = eigenvalue share; what you drop is the reconstruction error.',
   },
   {
-    title: 'Beyond linear: kernel PCA and truncated SVD',
+    title: 'SVD, and using PCA well',
     body: (
       <>
-        <ul className="lsn-defs">
-          <li style={def('#9333ea')}><b>Kernel PCA</b>Do PCA in a feature space defined by a kernel (e.g. RBF), using only the n×n kernel matrix. It can unroll curved structure, but costs O(n²) memory and has no simple inverse map.</li>
-          <li style={def('#2563eb')}><b>Truncated SVD</b>Keep the top k singular triplets of X without centring, so sparse matrices (TF-IDF, ratings) stay sparse. On TF-IDF it is called LSA.</li>
-          <li style={def('#16a34a')}><b>Incremental / randomized</b>For data that does not fit in memory or very wide matrices.</li>
+        <p>In practice PCA is computed with the <b>singular value decomposition</b> of the centred data matrix, X = U Σ Vᵀ (turn, stretch, turn, from the linear algebra chapter). The rows of Vᵀ are the principal directions, and each eigenvalue is a singular value squared divided by n. It is more accurate than building the covariance matrix and scales to huge data with randomized SVD.</p>
+        <ul>
+          <li><b>Standardize first</b>: otherwise the feature with the biggest units dominates PC1.</li>
+          <li>PCA only finds <b>straight</b> directions; curved structure needs kernel PCA, t-SNE or UMAP (next chapter).</li>
+          <li>Components are mixtures of features: good for compression, harder to explain.</li>
         </ul>
+        <dl className="lsn-qa"><dt>What is a principal component?</dt><dd>An eigenvector of the covariance matrix; the first one points along the maximum variance.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you choose the number of components?</dt><dd>Cumulative explained variance (for example 95%), a scree plot's elbow, or downstream performance.</dd></dl>
+        <dl className="lsn-qa"><dt>PCA and SVD?</dt><dd>PCA's directions are the right singular vectors of the centred data matrix.</dd></dl>
       </>
     ),
-    stage: <ScreeMovie />,
-    takeaway: 'Kernel PCA for curved structure; truncated SVD for sparse matrices.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>What is PC1?</dt><dd>The unit direction maximizing the variance of the projected centred data: the top eigenvector of the covariance matrix.</dd></dl>
-        <dl className="lsn-qa"><dt>How are PCA and SVD related?</dt><dd>For centred X = USV<sup>⊤</sup>, the columns of V are the principal directions and λ<sub>i</sub> = s<sub>i</sub>²/(n − 1).</dd></dl>
-        <dl className="lsn-qa"><dt>Why standardize before PCA?</dt><dd>PCA maximizes variance in the given units, so a feature with a large numeric range dominates PC1 regardless of its importance.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you pick the number of components?</dt><dd>Cumulative explained variance (e.g. 95%), the scree elbow, or downstream validation performance.</dd></dl>
-        <dl className="lsn-qa"><dt>When use truncated SVD instead of PCA?</dt><dd>For large sparse matrices, where centring would destroy sparsity.</dd></dl>
-      </>
-    ),
-    stage: <ReconMovie />,
-    takeaway: 'Eigenvectors, reconstruction, SVD, scaling, k, kernels.',
+    stage: at(4, <ExplainedMovie />),
+    takeaway: 'Compute PCA via SVD; standardize first; linear only.',
   },
 ];
 
