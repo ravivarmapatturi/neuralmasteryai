@@ -97,7 +97,7 @@ const HOMES = {
   'az-cosmos': '/docs/azure/cosmos-db', 'az-vnet': '/docs/azure/virtual-network',
   'az-firewall-hybrid': '/docs/azure/firewall-vpn-and-expressroute', 'az-data-factory': '/docs/azure/data-factory',
   'az-monitor-policy-backup': '/docs/azure/monitor-policy-and-backup',
-  'aiops-overview': '/docs/aiops/overview', 'aiops-ingestion': '/docs/aiops/data-ingestion-and-aggregation',
+  'llm-what-is-rag': '/docs/llms-genai/rag',   'aiops-overview': '/docs/aiops/overview', 'aiops-ingestion': '/docs/aiops/data-ingestion-and-aggregation',
   'aiops-normalization': '/docs/aiops/normalization-and-enrichment', 'aiops-correlation': '/docs/aiops/noise-reduction-and-event-correlation',
   'aiops-rca': '/docs/aiops/automated-root-cause-analysis', 'aiops-remediation': '/docs/aiops/automated-remediation', 'aiops-feedback': '/docs/aiops/continuous-feedback-loop',
   'ar-pat-cqrs-es': '/docs/software-system-design/cqrs-and-event-sourcing', 'ar-pat-bff-strangler': '/docs/software-system-design/bff-and-strangler-fig',

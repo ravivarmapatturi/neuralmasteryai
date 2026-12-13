@@ -295,3 +295,12 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 .lsn-rail li[data-state='done'] span { background: color-mix(in srgb, #16a34a 18%, transparent); border-color: #16a34a; color: #15803d; }
 .lsn-rail li[data-state='now'] { color: var(--nm-text, #0f172a); font-weight: 700; border-color: #7c3aed; box-shadow: 0 0 0 2px color-mix(in srgb, #7c3aed 20%, transparent); }
 .lsn-rail li[data-state='now'] span { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+
+/* Standalone lesson page: link to the written notes */
+.lsn-head--notes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.lsn-notes-link { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-weight: 600; font-size: .92rem; text-decoration: none; color: #fff !important; background: var(--nm-accent-primary, #1d4ed8); }
+.lsn-notes-link:hover { filter: brightness(1.08); }
+[data-theme='dark'] .lsn-notes-link { color: #111827 !important; }
+.lsn-notes-card { margin: 1.2rem 0 0; padding: 1rem 1.2rem; border-radius: 14px; border: 1px solid var(--nm-border); border-left: 4px solid var(--nm-accent-primary, #1d4ed8); background: var(--nm-surface); }
+.lsn-notes-kicker { font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; color: var(--nm-text-muted); }
+.lsn-notes-card p { margin: .35rem 0 .5rem; } .lsn-notes-card ul { margin: 0; padding-left: 1.1rem; } .lsn-notes-card li { margin: .2rem 0; }

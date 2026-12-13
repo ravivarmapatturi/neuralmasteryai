@@ -7,6 +7,7 @@ import { ALL_LESSONS, getLazyLesson, getLesson } from '../data/lessonsCatalog';
 import { useDocumentMeta } from '../lib/useDocumentMeta';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import '../lessons/lessons.css';
+import { writtenNotesFor } from '../lessons/writtenNotes';
 import { lazy } from 'react';
 const TopicPicker = lazy(() => import('../lessons/topics/Topics').then((m) => ({ default: m.TopicPicker })));
 
@@ -50,6 +51,7 @@ export default function LessonPage() {
   const idx = siblings.findIndex((l) => l.slug === slug);
   const next = siblings[idx + 1];
   const nextLive = next && ALL_LESSONS.find((l) => l.slug === next.slug)?.load;
+  const notes = writtenNotesFor(lesson.slug);
 
   return (
     <div className="lsn-page">
@@ -60,14 +62,27 @@ export default function LessonPage() {
           <span>/</span>
           <span>Module {lesson.module.number} · {lesson.module.title}</span>
         </nav>
-        <header className="lsn-head">
+        <header className="lsn-head lsn-head--notes">
           <h1>{lesson.title}</h1>
+          {notes[0] && (
+            <Link className="lsn-notes-link" to={notes[0].route}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+              Read the written notes
+            </Link>
+          )}
         </header>
         <ErrorBoundary level="route">
           <Suspense fallback={<p role="status">Loading lesson…</p>}>
             <Lesson next={next ? { href: nextLive ? `/lessons/${next.slug}` : undefined, label: `Next lesson: ${next.title}` } : undefined} />
           </Suspense>
         </ErrorBoundary>
+        {notes.length > 0 && (
+          <section className="lsn-notes-card" aria-label="Written notes for this lesson">
+            <span className="lsn-notes-kicker">Written notes</span>
+            <p>The full explanation, code and trade-offs for this lesson are on {notes.length === 1 ? 'this Learn page' : 'these Learn pages'}:</p>
+            <ul>{notes.map((n) => <li key={n.route}><Link to={n.route}>{n.title} →</Link></li>)}</ul>
+          </section>
+        )}
       </main>
     </div>
   );
