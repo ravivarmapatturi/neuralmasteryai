@@ -63,3 +63,4 @@ export const MERGES = (() => {
   }
   return out;
 })();
+export const toZ = (size: number, ppm: number): [number, number] => [(size - ms) / ss, (ppm - mp) / sp];

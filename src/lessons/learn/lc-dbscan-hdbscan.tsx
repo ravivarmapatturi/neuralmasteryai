@@ -1,99 +1,91 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
-import Tex from '../Tex';
-import { DbscanMovie, DensityMovie, KdistMovie } from '../three/learn/DbscanScenes';
-import { MIN_PTS, RUNS, V_RUNS } from '../three/learn/dbscanMath';
+import { DbMovie, KDistMovie } from '../three/learn/DbscanHouse3D';
+import { MINPTS, RUNS } from '../three/learn/dbscanHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
+const FLOW = ['Density, not centres', 'Core, border, noise', 'The ε knob', 'Choosing ε', 'HDBSCAN'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="DBSCAN flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 const [small, mid, big] = RUNS;
-const [vs, vm, vb] = V_RUNS;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'Density, defined',
+    title: 'What DBSCAN is: clusters as crowded regions',
     body: (
       <>
-        <p className="lsn-definition"><b>DBSCAN</b> clusters points that sit in dense regions: a point with at least minPts neighbours within radius ε is a core point, clusters grow from core points, and isolated points are labelled noise. <b>HDBSCAN</b> removes the fixed ε by considering all densities.</p>
-        <p>DBSCAN says a cluster is a dense region separated from others by sparse space. Two parameters define dense: a radius ε and a count min_samples.</p>
-        <Tex block>{String.raw`N_\varepsilon(\mathbf{x}) = \{\mathbf{y} : \lVert \mathbf{x}-\mathbf{y} \rVert \le \varepsilon\}, \qquad \mathbf{x}\text{ is core} \iff |N_\varepsilon(\mathbf{x})| \ge \text{min\_samples}`}</Tex>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Core point</b>{`At least ${MIN_PTS} points (itself included) within ε.`}</li>
-          <li style={def('#ea580c')}><b>Border point</b>Not core, but inside the ε-ball of a core point.</li>
-          <li style={def('#94a3b8')}><b>Noise</b>Neither: labelled −1, belongs to no cluster.</li>
+        <p className="lsn-definition"><b>DBSCAN</b> (density-based spatial clustering of applications with noise) groups points that are packed closely together and marks points in sparse regions as <b>noise</b>. It needs no number of clusters up front, finds clusters of any shape, and flags outliers.</p>
+        <p>k-means puts every house into some cluster, even a strange one. Our neighbourhood houses now include 6 odd properties: a tiny studio priced like a penthouse, a huge cheap farmhouse, and so on. They belong to no neighbourhood.</p>
+        <p>{`DBSCAN with ε = ${mid.eps}: ${mid.clusters} clusters, and all ${mid.oddCaught} odd properties marked as noise (×).`}</p>
+      </>
+    ),
+    stage: at(0, <DbMovie start={0.33} />),
+    takeaway: 'Clusters = dense regions; sparse points = noise.',
+  },
+  {
+    title: 'Core, border and noise points',
+    body: (
+      <>
+        <p>Two settings: a radius <b>ε</b> (epsilon) and a minimum count <b>minPts</b> ({MINPTS} here). Every house is one of three kinds:</p>
+        <ul>
+          <li><b>Core</b> (filled dot): at least {MINPTS} houses within ε of it. It sits inside a crowd. The dashed circle shows ε around one core house.</li>
+          <li><b>Border</b> (ring): not a core point itself, but within ε of one. The edge of a crowd.</li>
+          <li><b>Noise</b> (×): neither. Alone.</li>
         </ul>
+        <p>{`A cluster grows by hopping from core point to core point within ε, collecting their border points along the way. At ε = ${mid.eps}: ${mid.core} core, ${mid.border} border, ${mid.noise} noise.`}</p>
       </>
     ),
-    stage: <DbscanMovie />,
-    takeaway: 'Core = enough neighbours within ε; border = near a core; the rest is noise.',
+    stage: at(1, <DbMovie start={0.33} />),
+    takeaway: 'Core: dense. Border: near a core. Noise: neither.',
   },
   {
-    title: 'The algorithm and its cost',
+    title: 'The ε knob, and how touchy it is',
     body: (
       <>
-        <p>Pick an unvisited core point, start a cluster, and add everything density-reachable: every point in its ε-ball, then the ε-balls of any core points found, until the cluster stops growing. Repeat; whatever is never reached is noise.</p>
-        <p>{`On two half-moons with 8 scattered noise points, ε = ${mid.eps} finds ${mid.nC} clusters and ${mid.noiseN} noise points, ARI ${mid.ari.toFixed(2)} against the truth: arbitrary shapes, no k needed.`}</p>
-        <p>The cost is dominated by neighbourhood queries: about O(n log n) with a spatial index in low dimensions, O(n²) in the worst case or in high dimensions.</p>
+        <p>Try the three values on the stage:</p>
+        <ul>
+          <li>{`ε = ${small.eps}: too small. Only the densest spots qualify: ${small.clusters} fragments, and ${small.noise} houses called noise, ${small.realNoise} of them ordinary houses.`}</li>
+          <li>{`ε = ${mid.eps}: ${mid.clusters} clusters, all 6 odd properties flagged; ${mid.realNoise} ordinary houses at the thin edges are flagged too.`}</li>
+          <li>{`ε = ${big.eps}: too big. Neighbourhoods touch, so everything chains into ${big.clusters} cluster.`}</li>
+        </ul>
+        <p>On this data the good window is narrow: just above 0.33 the three neighbourhoods already merge. DBSCAN uses one ε for the whole map, so neighbourhoods of different density are hard to get right at once. Scale the features first, as always with distances.</p>
       </>
     ),
-    stage: <DbscanMovie />,
-    takeaway: 'Grow clusters through chains of core points; no k, finds any shape.',
+    stage: at(2, <DbMovie start={0.15} />),
+    takeaway: 'Too small ε: fragments and noise; too big: everything merges.',
   },
   {
-    title: 'Choosing ε and min_samples',
+    title: 'Choosing ε: the k-distance plot',
     body: (
       <>
-        <p>{`ε decides everything. Too small (ε = ${small.eps}): ${small.nC} fragments and ${small.noiseN} noise points. Too large (ε = ${big.eps}): the moons fuse into ${big.nC} cluster, ARI ${big.ari.toFixed(2)}.`}</p>
-        <ol className="lsn-steps">
-          <li>min_samples: start near 2 × dimensions (at least 3 to 5); larger values smooth out noise.</li>
-          <li>Plot each point's distance to its (min_samples − 1)-th neighbour, sorted.</li>
-          <li>Set ε at the knee, where the curve shoots up: points beyond it are noise.</li>
-        </ol>
+        <p>{`For every house, measure the distance to its ${MINPTS}th nearest neighbour, then sort those distances. Houses in crowds have small values (the flat part); outliers have large ones (the steep end). The `}<b>knee</b>, where the curve starts to shoot up, is a good starting ε.</p>
+        <p>Here the curve rises gently through about 0.3 and turns steep after that; 0.33 sits just before the knee. It is a starting point to check by eye, not an exact answer.</p>
       </>
     ),
-    stage: <KdistMovie />,
-    takeaway: 'min_samples ≈ 2·d; ε from the knee of the k-distance plot.',
+    stage: at(3, <KDistMovie />),
+    takeaway: 'Sort the distances to the k-th neighbour; pick ε near the knee.',
   },
   {
-    title: 'One radius is one density',
+    title: 'HDBSCAN: no single ε',
     body: (
       <>
-        <p>{`A tight cluster next to a diffuse one. At ε = ${vs.eps} the tight one is found but the diffuse one dissolves into ${vs.noiseN} noise points. At ε = ${vb.eps} the two merge into ${vb.nC} cluster. Only a narrow band around ε = ${vm.eps} gets both (ARI ${vm.ari.toFixed(2)}), and on real data there may be no such band at all.`}</p>
-        <p>A single ε is a single density threshold, so DBSCAN cannot handle clusters whose densities differ a lot.</p>
+        <p><b>HDBSCAN</b> removes the touchy ε. It effectively runs DBSCAN at every ε, builds a tree of how clusters split as ε shrinks (like the dendrogram in the last chapter), and keeps the clusters that stay stable over the widest range of ε. It handles clusters of different densities and only needs a minimum cluster size.</p>
+        <ul>
+          <li><b>Use DBSCAN/HDBSCAN</b> for odd shapes, unknown cluster count, and outlier detection (fraud, sensor faults, odd listings).</li>
+          <li><b>Use k-means</b> for round, similar-sized clusters at very large scale.</li>
+        </ul>
+        <dl className="lsn-qa"><dt>What are DBSCAN's two parameters?</dt><dd>ε, the neighbourhood radius, and minPts, the number of points needed within it for a core point.</dd></dl>
+        <dl className="lsn-qa"><dt>DBSCAN vs k-means?</dt><dd>DBSCAN: any shape, finds noise, no k, struggles with varying density. k-means: needs k, round clusters, assigns every point.</dd></dl>
+        <dl className="lsn-qa"><dt>What does HDBSCAN add?</dt><dd>It replaces the single ε with a hierarchy over all densities and keeps the most stable clusters.</dd></dl>
       </>
     ),
-    stage: <DensityMovie />,
-    takeaway: 'DBSCAN fails when clusters have very different densities.',
-  },
-  {
-    title: 'HDBSCAN: every radius at once',
-    body: (
-      <>
-        <p>HDBSCAN removes ε. It replaces distance with the mutual reachability distance, which pushes sparse points apart:</p>
-        <Tex block>{String.raw`d_{\text{mreach}}(a,b) = \max\{\,\text{core}_k(a),\ \text{core}_k(b),\ d(a,b)\,\}`}</Tex>
-        <ol className="lsn-steps">
-          <li>Build the minimum spanning tree under d<sub>mreach</sub>: this is DBSCAN for every ε at once.</li>
-          <li>Condense the hierarchy, dropping splits smaller than min_cluster_size.</li>
-          <li>Keep the clusters that persist over the widest range of density (highest stability).</li>
-        </ol>
-        <p>Each cluster effectively gets its own radius, and the only main knob is min_cluster_size. It also gives soft membership probabilities and outlier scores.</p>
-      </>
-    ),
-    stage: <DensityMovie />,
-    takeaway: 'HDBSCAN = DBSCAN over all ε + keep the most stable clusters.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Core, border and noise points?</dt><dd>Core has at least min_samples neighbours within ε; border is in a core point's ε-ball but not core; noise is neither.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you pick ε?</dt><dd>Sort each point's distance to its (min_samples − 1)-th neighbour and choose ε at the knee of that curve.</dd></dl>
-        <dl className="lsn-qa"><dt>When does DBSCAN fail?</dt><dd>When clusters have very different densities (one ε cannot fit both) and in high dimensions where distances concentrate.</dd></dl>
-        <dl className="lsn-qa"><dt>DBSCAN vs k-means?</dt><dd>DBSCAN needs no k, finds arbitrary shapes and labels noise; k-means needs k, finds round clusters and assigns every point.</dd></dl>
-        <dl className="lsn-qa"><dt>What does HDBSCAN add?</dt><dd>It builds the cluster hierarchy over all ε using mutual reachability distance and keeps the most stable clusters, so differing densities work and ε disappears.</dd></dl>
-      </>
-    ),
-    stage: <DbscanMovie />,
-    takeaway: 'Core/border/noise, k-distance knee, density limits, HDBSCAN stability.',
+    stage: at(4, <DbMovie start={0.6} />),
+    takeaway: 'HDBSCAN: all ε at once, keeps the stable clusters.',
   },
 ];
 
