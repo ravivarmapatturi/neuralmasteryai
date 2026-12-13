@@ -92,19 +92,19 @@ function RfScene({ strided }: { strided: boolean }) {
               const hit = on && ps.includes(i);
               return <mesh key={`n${l}-${i}`} position={[i * sc * dx, y, 0]}><sphereGeometry args={[hit ? 0.12 : 0.07, 14, 14]} /><meshStandardMaterial color={hit ? (l === 0 ? '#dc2626' : '#f59e0b') : '#cbd5e1'} /></mesh>;
             })}
-            <Label position={[-4.55, y, 0]} size={0.13} color="#475569" anchorX="left">{l === 0 ? 'input' : `layer ${l}`}</Label>
-            {l > 0 && on && <Label position={[4.55, y, 0]} size={0.13} color="#b45309" anchorX="right">{`sees ${rf[l - 1]} px`}</Label>}
+            <Label position={[-4.3, y, 0]} size={0.13} color="#475569" anchorX="right">{l === 0 ? 'input' : `layer ${l}`}</Label>
+            {l > 0 && on && <Label position={[4.3, y, 0]} size={0.13} color="#b45309" anchorX="left">{`sees ${rf[l - 1]} px`}</Label>}
           </group>
         );
       })}
-      <Label position={[0, 2.25, 0]} size={0.15} color="#334155">{strided ? `stride 2 in layer 1: 4 layers see ${rf[3]} pixels` : `r = 1 + L(k − 1): 4 layers of 3×3 see ${rf[3]} pixels`}</Label>
+      <Label position={[0, 2.2, 0]} size={0.15} color="#334155">{strided ? `stride 2 in layer 1: 4 layers see ${rf[3]} pixels` : `r = 1 + L(k − 1): 4 layers of 3×3 see ${rf[3]} pixels`}</Label>
     </group>
   );
 }
 export function RfMovie() {
   const [s, setS] = useState(false);
   return (
-    <Movie3D key={String(s)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Trace one top unit back to the input: every 3×3 layer widens what it can see'}
+    <Movie3D key={String(s)} duration={4} camera={[0, 0, 10.6]} caption={() => 'Each 3×3 layer widens what one top unit sees'}
       controls={<div className="lsn-pills" role="group" aria-label="Stride">{[false, true].map((v) => <button key={String(v)} type="button" aria-pressed={s === v} onClick={() => setS(v)}>{v ? 'stride 2 first' : 'all stride 1'}</button>)}</div>}>
       <RfScene strided={s} />
     </Movie3D>

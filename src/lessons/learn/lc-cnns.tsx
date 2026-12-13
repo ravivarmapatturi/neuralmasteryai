@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, RfMovie, sepRatio } from '../three/learn/CnnScenes';
@@ -6,12 +6,23 @@ import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 
+const FLOW = ['Images', 'Convolution', 'Channels', 'Pooling', 'Equivariance', 'Lineage', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="cnns flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two facts about images',
     body: (
       <>
         <p className="lsn-definition">A <b>convolutional neural network (CNN)</b> processes grid data such as images with convolution layers: small learned filters slide across the input and share weights across positions, so the network detects local patterns anywhere, building from edges to shapes to objects through deeper layers.</p>
+        <p><b>In plain words:</b> a convolution slides one small filter over the whole image, so the same pattern detector is reused everywhere instead of learning a separate weight per pixel.</p>
         <p>A fully connected layer from a 224×224×3 image to a 224×224×64 map needs {n(DENSE)} weights. It also ignores two facts about images:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Locality</b>A pixel is mostly related to its neighbours; edges and textures are small.</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         <p>A convolution builds both in: a small window, and the same weights at every position.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(0, <CostMovie />),
     takeaway: 'Local windows + shared weights = convolution.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>3×3 with p = 1, s = 1 keeps the size; stride 2 halves it.</p>
       </>
     ),
-    stage: <ConvMovie />,
+    stage: at(1, <ConvMovie />),
     takeaway: 'Feature map = how strongly the kernel\'s pattern appears at each position.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>{`64 filters of 3×3×3 cost ${n(CONV)} parameters against ${n(DENSE)} for the dense layer, and the count does not depend on image size. Compute does: H·W·k²·C_in·C_out multiply-adds, so early high-resolution layers hold most of the compute and late layers most of the parameters.`}</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(2, <CostMovie />),
     takeaway: `3×3 conv 3→64: ${CONV.toLocaleString('en-US')} parameters, independent of image size.`,
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>That is the CNN hierarchy: edges, then textures, then parts, then objects. Modern nets end with <b>global average pooling</b> before the classifier.</p>
       </>
     ),
-    stage: <RfMovie />,
+    stage: at(3, <RfMovie />),
     takeaway: 'Depth and downsampling grow the receptive field; that builds the feature hierarchy.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>The Learn page measured what that buys on 8×8 digits: shift the test digits 2 pixels and an MLP drops from 97.2% to 16.5%; a CNN of similar size goes from 98.5% to 95.4%.</p>
       </>
     ),
-    stage: <ConvMovie />,
+    stage: at(4, <ConvMovie />),
     takeaway: 'conv(shift(x)) = shift(conv(x)); pooling turns that into invariance.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <p>{`A depthwise separable conv splits spatial filtering (k²·C_in) from channel mixing (C_in·C_out). Cost ratio 1/C_out + 1/k² = ${sepRatio(3, 256).toFixed(3)} for k = 3, C_out = 256: almost 9× cheaper.`}</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(5, <CostMovie />),
     takeaway: 'ResNet skips made depth trainable; separable convs made CNNs run on phones.',
   },
   {
@@ -101,7 +112,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why depthwise separable convolutions?</dt><dd>They factor spatial and channel mixing; cost ratio 1/C_out + 1/k², about 9× cheaper for 3×3.</dd></dl>
       </>
     ),
-    stage: <RfMovie />,
+    stage: at(6, <RfMovie />),
     takeaway: 'Locality, weight sharing, hierarchy: the CNN bias for images.',
   },
 ];
