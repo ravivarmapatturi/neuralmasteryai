@@ -76,3 +76,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - Boosting rebuilt: F0 = 64.8; stump 1 at 115 m²; lr 0.3 best round 9 (val 2.94), round 100 train 0.14 / val 4.99; lr 1 best 3.36. Next: XGBoost/LightGBM/CatBoost.
 - XGBoost/LightGBM/CatBoost rebuilt: leaf λ 0/1/5/20 → left −15.58/−12.98/−7.79/−3.12; bins exact 96 → Gini .4698, 16 bins (15 cand.) .4698, 8 bins .4711. Next: SVM, then naive Bayes/LDA/QDA, model evaluation metrics.
 - SVM rebuilt: 20-listing set too small (val swung 25%→100%), moved to 200 listings (gap, size). C 0.01: width 2.92, 116 SVs; C 100: width 0.97, 46 SVs; val 83% for all C (honestly stated). Next: naive Bayes/LDA/QDA, then model evaluation metrics.
+- Naive Bayes/LDA/QDA rebuilt: closed-form Gaussian fits on 140 listings; val 83% all three, test 93/97/97%; within-class corr −0.07 / −0.22. Next: model evaluation metrics (last supervised ML chapter), then unsupervised section.
