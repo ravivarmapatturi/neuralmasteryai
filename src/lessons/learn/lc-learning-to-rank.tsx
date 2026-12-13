@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DcgMovie, TrainMovie } from '../three/learn/LtrScenes';
@@ -8,17 +8,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (o: string, k?: number) => ndcg(ORDERS[o].map((i) => GRADES[i]), k).toFixed(3);
 const fin = (m: string) => RESULTS.find((r) => r.m === m)!.curve.at(-1)!.toFixed(3);
 
+const FLOW = ['The setup', 'NDCG', 'Point/pair/listwise', 'LambdaRank', 'Clicks', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="learning to rank flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The setup',
     body: (
       <>
         <p className="lsn-definition"><b>Learning to rank (LTR)</b> trains a model to order items by relevance to a query or user. <b>Pointwise</b> methods predict a score per item, <b>pairwise</b> methods learn which of two items should rank higher, and <b>listwise</b> methods optimize a ranking metric such as nDCG directly.</p>
+        <p><b>In plain words:</b> a search engine has many matching documents for one query and must put the best ones first. Learning to rank trains a model on examples of good and bad orderings, so it learns to sort, not just to score.</p>
         <p>Learning-to-rank orders a list of candidates for one query (search results, products, recommendations). Training data is grouped by query: each query has documents with graded relevance labels (0 = bad … 3 = perfect) and a feature vector per (query, document) pair, such as BM25 score, embedding similarity, freshness, click rate.</p>
         <p>The model outputs a score per document; only the induced order matters, and only within a query.</p>
       </>
     ),
-    stage: <DcgMovie />,
+    stage: at(0, <DcgMovie />),
     takeaway: 'Score each (query, doc); evaluate the order within each query.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <DcgMovie />,
+    stage: at(1, <DcgMovie />),
     takeaway: 'NDCG: graded gains, log position discount, normalized by the ideal.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`L_{ij} = \log\big(1 + e^{-(s_i - s_j)}\big)`}</Tex>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(2, <TrainMovie />),
     takeaway: 'Pointwise: grades; pairwise: order of pairs; listwise: the whole list.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>{`Pairs near the top get large pushes. LambdaMART plugs these λ's in as gradients for gradient-boosted trees (LightGBM lambdarank, XGBoost rank:ndcg) and is the standard strong baseline. On our toy all three losses train the same linear scorer: test NDCG@5 ends at ${fin('pointwise')} (pointwise), ${fin('pairwise')} (pairwise) and ${fin('lambdarank')} (LambdaRank), against ${RANDOM_NDCG.toFixed(2)} for random order. The data is nearly linear, so the losses barely differ here; the gap appears with real, noisy, position-sensitive data and tree models.`}</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(3, <TrainMovie />),
     takeaway: 'λ = pair gradient × |ΔNDCG|; LambdaMART = λ + boosted trees.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Labels from editors are expensive, so most systems learn from clicks, which are biased: people click what is shown higher (position bias), and never see what was not shown. Remedies: estimate examination propensity per position (randomize a little, or use intervention harvesting) and reweight clicks by inverse propensity (unbiased LTR), or use interleaving for online comparison.</p>
       </>
     ),
-    stage: <DcgMovie />,
+    stage: at(4, <DcgMovie />),
     takeaway: 'Clicks are position-biased: correct with propensity weighting.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why are clicks biased labels?</dt><dd>Higher positions are examined more, so clicks reflect position as well as relevance; reweight by inverse propensity.</dd></dl>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(5, <TrainMovie />),
     takeaway: 'NDCG, three formulations, λ-gradients, click bias.',
   },
 ];

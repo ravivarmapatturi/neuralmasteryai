@@ -45,7 +45,9 @@ function BoScene() {
   const b = BO[k];
   const x0 = -4.0, W = 8.0, top = 0.1, H = 2.0;
   const px = (x: number) => x0 + ((x + 2) / 4) * W;
-  const py = (y: number) => top + (y / 1.4) * H;
+  // scale to the real objective and observed trials; only the ±2σ band is clamped to the plot
+  const yMax = Math.max(...XS.map((x) => f1(x)), ...b.Y) * 1.05;
+  const py = (y: number) => top + (Math.max(-0.1 * yMax, Math.min(yMax, y)) / yMax) * H;
   const eiMax = Math.max(...b.ei) || 1;
   return (
     <group>
