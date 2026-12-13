@@ -71,3 +71,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - Ridge regression rebuilt (see plan line above): weight-cloud playground λ 0/1/3/10, shrink path 0→100, honest validation bars. Next: lasso.
 - Lasso rebuilt: houses + listing no. + weekday (seeded); λ=0.5 zeros both useless columns, validation 1.74→1.67; bedrooms leaves at λ≈8.25. Next: elastic net.
 - Elastic net rebuilt (λ=0.3, α 1/0.9/0.5/0). Note: bootstrap flip-rate experiment abandoned — the quick coordinate-descent update assumes train-sample unit variance and diverged on resamples; full-train fits are exact. Next: SGD classifier/regressor, then k-NN.
+- SGD rebuilt: after 1 pass batch 1654 vs SGD(0.05) 589 vs SGD(0.2) 3.8; final 2.55 / 2.53 / 2.77 (bouncing 2.77–5.32) / decay 2.53. Next: k-NN.
