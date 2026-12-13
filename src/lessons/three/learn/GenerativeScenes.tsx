@@ -96,7 +96,7 @@ function ForwardScene() {
 }
 export function ForwardMovie() {
   return (
-    <Movie3D duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'The fixed forward process: 200 steps of small Gaussian noise (β from 1e-4 to 0.05) destroy the ring'}>
+    <Movie3D duration={3.2} camera={[0, 0, 10.4]} caption={() => '200 small noise steps destroy the ring'}>
       <ForwardScene />
     </Movie3D>
   );
@@ -126,7 +126,7 @@ function ReverseScene({ kind }: { kind: 'ddpm' | 'flow' | 'flow2' }) {
 export function ReverseMovie() {
   const [k, setK] = useState<'ddpm' | 'flow' | 'flow2'>('ddpm');
   return (
-    <Movie3D key={k} duration={5.2} camera={[0, 0.2, 9.6]} caption={() => 'The same 400 noise points, carried back to the data by the ideal noise (DDPM) or velocity (flow) predictor'}
+    <Movie3D key={k} duration={5.2} camera={[0, 0, 10.4]} caption={() => 'The same 400 noise points, carried back to the ring'}
       controls={<div className="lsn-pills" role="group" aria-label="Sampler">{(['ddpm', 'flow', 'flow2'] as const).map((v) => <button key={v} type="button" aria-pressed={k === v} onClick={() => setK(v)}>{v === 'ddpm' ? 'DDPM, 200 steps' : v === 'flow' ? 'flow, 20 steps' : 'flow, 2 steps'}</button>)}</div>}>
       <ReverseScene kind={k} />
     </Movie3D>

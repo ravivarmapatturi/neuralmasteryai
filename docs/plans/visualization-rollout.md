@@ -96,3 +96,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - NEW lc-sequence-models (page only had an LLM encoder-decoder lesson + old box lesson): RNN MAE 13.3 vs seasonal naive 13.0 / HW 7.0 / regression 6.4 (stated honestly); grad back 4.5e-2 (1 mo) → 1.0e-6 (12 mo) → <1e-12 (29 mo). Computed on demand (~1-2 s). Next: attention/transformers, BERT, vision architectures — check whether the LLM lessons paired there are on-topic.
 - DL cnns: rail + plain words; receptive-field labels moved off the dots, caption shortened (no longer hides the formula). Attention/BERT/vision: already paired with on-topic LLM lessons — upgrade in the LLM phase.
 - DL autoencoders: rail + plain words; recon labels moved off the data, anomaly bar labels no longer collide, captions shortened, camera pulled back.
+- DL generative models: rail + plain words; captions shortened (no longer cover the DDPM/step labels), camera pulled back.

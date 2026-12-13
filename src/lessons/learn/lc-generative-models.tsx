@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ABAR, ForwardMovie, ReverseMovie, STATS } from '../three/learn/GenerativeScenes';
@@ -6,12 +6,23 @@ import { ABAR, ForwardMovie, ReverseMovie, STATS } from '../three/learn/Generati
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 
+const FLOW = ['Generate', 'GANs', 'Add noise', 'Reverse', 'Flow matching', 'Steering', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="generative models flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What it means to generate',
     body: (
       <>
         <p className="lsn-definition">A <b>generative model</b> learns the distribution of its training data so it can create new samples: <b>GANs</b> train a generator against a discriminator, <b>diffusion models</b> learn to reverse a gradual noising process, and <b>flow matching</b> learns a velocity field that moves noise to data.</p>
+        <p><b>In plain words:</b> a generative model learns what real examples look like well enough to make new ones; diffusion does it by learning to undo noise, one small step at a time.</p>
         <p>A classifier learns p(y | x). A <b>generative model</b> learns p(x) well enough to draw new samples from it. Every modern approach starts from easy noise <Tex>{'\\mathbf z \\sim \\mathcal N(\\mathbf 0, I)'}</Tex> and learns a transformation into data:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>VAE</b>a decoder from a regularised code space.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>Two qualities pull against each other: <b>fidelity</b> (each sample looks real) and <b>diversity</b> (samples cover the whole data). Our toy "images" are points on a ring of radius 2.</p>
       </>
     ),
-    stage: <ForwardMovie />,
+    stage: at(0, <ForwardMovie />),
     takeaway: 'Learn a map from noise to data; judge it on fidelity and diversity.',
   },
   {
@@ -39,7 +50,7 @@ const STEPS: LessonStep[] = [
         <p>GANs are fast (one pass) and sharp, but unstable. Diffusion fixed that.</p>
       </>
     ),
-    stage: <ReverseMovie />,
+    stage: at(1, <ReverseMovie />),
     takeaway: 'GAN: sharp and fast, but a game that is hard to train and drops modes.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>{`With the Learn page's schedule (200 steps, β from 1e-4 to 0.05), √ᾱ is ${Math.sqrt(ABAR[20]).toFixed(2)} at step 21, ${Math.sqrt(ABAR[60]).toFixed(2)} at step 61 and ${Math.sqrt(ABAR[199]).toFixed(2)} at step 200: the ring is gone.`}</p>
       </>
     ),
-    stage: <ForwardMovie />,
+    stage: at(2, <ForwardMovie />),
     takeaway: 'Closed form: any noise level is one weighted mix of data and fresh noise.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>Honest caveat: the ideal predictor for a finite set reproduces the training points; a real network generalises because it cannot fit that exactly.</p>
       </>
     ),
-    stage: <ReverseMovie />,
+    stage: at(3, <ReverseMovie />),
     takeaway: 'Diffusion = regression on noise; no adversary, no game.',
   },
   {
@@ -80,7 +91,7 @@ const STEPS: LessonStep[] = [
         <p>That is why few-step generation needs straighter paths (rectified flow) or distillation.</p>
       </>
     ),
-    stage: <ReverseMovie />,
+    stage: at(4, <ReverseMovie />),
     takeaway: 'Flow matching regresses a velocity; near-straight paths need few steps.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ReverseMovie />,
+    stage: at(5, <ReverseMovie />),
     takeaway: 'CFG for control; better samplers, distillation and latents for speed.',
   },
   {
@@ -112,7 +123,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does classifier-free guidance trade?</dt><dd>Prompt adherence for diversity, and doubles the network calls per step.</dd></dl>
       </>
     ),
-    stage: <ForwardMovie />,
+    stage: at(6, <ForwardMovie />),
     takeaway: 'Noise in, regression-trained steps, data out.',
   },
 ];
