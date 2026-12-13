@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { GenMovie, GibbsMovie } from '../three/learn/TopicScenes';
@@ -7,12 +7,23 @@ import { GIBBS, PURITY, TOKENS, TOPIC_WORDS } from '../three/learn/topicMath';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pure = PURITY.filter((p) => p === 1).length;
 
+const FLOW = ['The story', 'α and β', 'Gibbs sampling', 'Reading topics', 'Choosing K', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Topic modelling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The generative story',
     body: (
       <>
         <p className="lsn-definition"><b>Topic modeling</b> discovers the themes in a collection of documents without labels. <b>LDA</b> models each document as a mixture of topics and each topic as a distribution over words; <b>BERTopic</b> clusters document embeddings and describes each cluster with its most distinctive words.</p>
+        <p><b>In plain words:</b> give the computer a pile of documents and no labels, and it finds groups of words that tend to appear together, such as goal, match, team (sport) and vote, party, election (politics). Each document is then described as a mix of those themes.</p>
         <p>Latent Dirichlet Allocation imagines each document being written like this:</p>
         <ol className="lsn-steps">
           <li>Each topic k is a distribution over words, φ<sub>k</sub> ~ Dirichlet(β).</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>A topic is just a word distribution; we name it afterwards by its top words.</p>
       </>
     ),
-    stage: <GenMovie />,
+    stage: at(0, <GenMovie />),
     takeaway: 'Documents mix topics; topics are word distributions.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>Switch α on the stage: the six documents are real draws from the Dirichlet.</p>
       </>
     ),
-    stage: <GenMovie />,
+    stage: at(1, <GenMovie />),
     takeaway: 'Small α: few topics per document; small β: few words per topic.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>{`The first factor: topics already common in this document. The second: topics that already like this word. On ${TOKENS} tokens from random starts, the log-likelihood rises from ${GIBBS[0].ll.toFixed(1)} to about ${GIBBS.at(-1)!.ll.toFixed(1)} within a few sweeps, then fluctuates, as a sampler should.`}</p>
       </>
     ),
-    stage: <GibbsMovie />,
+    stage: at(2, <GibbsMovie />),
     takeaway: 'Resample each token: (doc likes topic) × (topic likes word).',
   },
   {
@@ -61,7 +72,7 @@ const STEPS: LessonStep[] = [
         <p>θ<sub>d</sub> = (n<sub>dk</sub> + α)/(n<sub>d</sub> + Kα) and φ estimate from the final counts. Variational inference (scikit-learn, gensim) is the faster deterministic alternative.</p>
       </>
     ),
-    stage: <GibbsMovie />,
+    stage: at(3, <GibbsMovie />),
     takeaway: 'Top words name the topics; θ and φ come from the counts.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p><b>BERTopic</b> drops bag-of-words generation: embed documents with a sentence transformer, reduce with UMAP, cluster with HDBSCAN, then describe each cluster by class-based TF-IDF. It understands synonyms and context and suits short texts, but gives one topic per document and an outlier cluster.</p>
       </>
     ),
-    stage: <GenMovie />,
+    stage: at(4, <GenMovie />),
     takeaway: 'Pick K by coherence; BERTopic = embed → UMAP → HDBSCAN → c-TF-IDF.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>LDA vs BERTopic?</dt><dd>LDA is a bag-of-words mixture model with mixed memberships; BERTopic clusters contextual embeddings, handles semantics and short texts, one topic per document.</dd></dl>
       </>
     ),
-    stage: <GibbsMovie />,
+    stage: at(5, <GibbsMovie />),
     takeaway: 'Story, α/β, Gibbs, coherence, BERTopic.',
   },
 ];

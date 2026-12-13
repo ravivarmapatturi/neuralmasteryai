@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MfMovie, RetrievalMovie } from '../three/learn/RecsysScenes';
@@ -8,17 +8,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f2 = (v: number) => v.toFixed(2);
 const best = MF.reduce((a, b) => (b.test < a.test ? b : a));
 
+const FLOW = ['The problem', 'Baselines', 'Matrix factorization', 'Two towers', 'Production', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Recommender flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The problem',
     body: (
       <>
         <p className="lsn-definition">A <b>recommender system</b> predicts which items a user is likely to want, using <b>collaborative filtering</b> (patterns across many users' interactions), <b>content-based filtering</b> (item features) or hybrids, and ranks the candidates for each user.</p>
+        <p><b>In plain words:</b> people who liked the same things in the past will probably like the same things next. A recommender learns that pattern from everyone's ratings and clicks, then suggests what you have not seen yet.</p>
         <p>{`A recommender fills in a huge, mostly empty user × item matrix and ranks what each user has not seen. Our toy has ${NU} users and 8 films with ${OBS.length} known ratings; ${TEST.length} more are hidden for testing. Real matrices are more than 99% empty, and feedback is usually implicit (clicks, watch time), not stars.`}</p>
         <p>The real goal is a good ranking of the top few items, not perfect rating predictions.</p>
       </>
     ),
-    stage: <MfMovie />,
+    stage: at(0, <MfMovie />),
     takeaway: 'Fill a sparse user × item matrix; rank the top-k unseen items.',
   },
   {
@@ -30,7 +41,7 @@ const STEPS: LessonStep[] = [
         <p>{`On this toy the mean alone gives held-out RMSE ${f2(BASE.mean)} and biases give ${f2(BASE.bias)}, no better: tastes here differ only in direction, not generosity, so there is no bias signal to find. On real data biases often capture much of what is predictable, and "most popular" is a hard baseline to beat.`}</p>
       </>
     ),
-    stage: <MfMovie />,
+    stage: at(1, <MfMovie />),
     takeaway: 'Always compare against mean, biases and most-popular.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>{`With 2 factors, held-out RMSE falls from ${f2(MF[0].test)} to ${f2(best.test)} by epoch ${best.epoch} while training RMSE reaches ${f2(MF.at(-1)!.train)}: the gap is the overfitting λ fights.`}</p>
       </>
     ),
-    stage: <MfMovie />,
+    stage: at(2, <MfMovie />),
     takeaway: 'Ratings ≈ user vector · item vector; regularize against overfitting.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>Because the score is a dot product, item vectors can be precomputed and searched with approximate nearest neighbour indexes (FAISS, ScaNN) across millions of items in milliseconds. Item features also solve cold start for new items.</p>
       </>
     ),
-    stage: <RetrievalMovie />,
+    stage: at(3, <RetrievalMovie />),
     takeaway: 'Dot-product towers → precompute item vectors → ANN search.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p>Evaluate offline with a time-based split and ranking metrics (recall@k, NDCG@k), then online with A/B tests, since offline gains often do not transfer because of feedback loops and popularity bias.</p>
       </>
     ),
-    stage: <RetrievalMovie />,
+    stage: at(4, <RetrievalMovie />),
     takeaway: 'Retrieve → rank → re-rank; time split + ranking metrics + A/B.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Explicit vs implicit feedback?</dt><dd>Explicit is ratings; implicit is clicks or views, which have no negatives, so you sample negatives or weight by confidence (implicit ALS).</dd></dl>
       </>
     ),
-    stage: <MfMovie />,
+    stage: at(5, <MfMovie />),
     takeaway: 'Baselines, MF, two towers, pipeline, evaluation.',
   },
 ];

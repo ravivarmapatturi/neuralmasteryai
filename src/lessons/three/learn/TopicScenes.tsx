@@ -42,7 +42,7 @@ function GibbsScene() {
     <group>
       {CORPUS.slice(0, 9).map((d, i) => (
         <group key={`c${i}`} position={[-4.4, 1.75 - i * 0.42, 0]}>
-          {d.map((w, j) => <Label key={`t${j}`} position={[j * 0.6, 0, 0]} size={0.12} color={TC[g.z[i][j]]} anchorX="left">{VOCAB[w]}</Label>)}
+          {d.map((w, j) => <Label key={`t${j}`} position={[j * 0.86, 0, 0]} size={0.105} color={TC[g.z[i][j]]} anchorX="left">{VOCAB[w]}</Label>)}
         </group>
       ))}
       {VOCAB.map((w, v) => (
