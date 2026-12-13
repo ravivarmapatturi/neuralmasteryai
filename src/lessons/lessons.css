@@ -304,3 +304,19 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 .lsn-notes-card { margin: 1.2rem 0 0; padding: 1rem 1.2rem; border-radius: 14px; border: 1px solid var(--nm-border); border-left: 4px solid var(--nm-accent-primary, #1d4ed8); background: var(--nm-surface); }
 .lsn-notes-kicker { font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; color: var(--nm-text-muted); }
 .lsn-notes-card p { margin: .35rem 0 .5rem; } .lsn-notes-card ul { margin: 0; padding-left: 1.1rem; } .lsn-notes-card li { margin: .2rem 0; }
+
+/* Learn pages: the embedded 3D lesson fits the screen too. Fixed height under the page header; the text column
+   scrolls on its own; the 3D stage always fills the rest, so it never shrinks or grows with the amount of text. */
+@media (min-width: 821px) and (min-height: 560px) {
+  .nm-doc-lesson3d .lsn { height: min(calc(100dvh - 150px), 880px); display: flex; flex-direction: column; gap: 0.6rem; }
+  .nm-doc-lesson3d .lsn-steps { flex: none; }
+  .nm-doc-lesson3d .lsn-scene { flex: 1; min-height: 0; padding: 1rem 1.2rem; gap: 1.2rem; align-items: stretch; }
+  .nm-doc-lesson3d .lsn-text { overflow-y: auto; min-height: 0; padding-right: 0.3rem; }
+  .nm-doc-lesson3d .lsn-text h2 { font-size: 1.45rem; margin: 0.1rem 0 0.5rem; }
+  .nm-doc-lesson3d .lsn-body p { font-size: 1.04rem; line-height: 1.55; margin-bottom: 0.6rem; }
+  .nm-doc-lesson3d .lsn-stage { display: flex; flex-direction: column; min-height: 0; }
+  .nm-doc-lesson3d .lsn-stage__body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  .nm-doc-lesson3d .m3d { flex: 1; min-height: 0; margin: 0; }
+  .nm-doc-lesson3d .m3d-canvas { flex: 1; min-height: 0; height: auto !important; }
+  .nm-doc-lesson3d .lsn-nav { flex: none; }
+}

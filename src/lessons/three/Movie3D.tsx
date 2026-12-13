@@ -37,6 +37,29 @@ function AuditHook() {
   return null;
 }
 
+/**
+ * Keeps pale surfaces (paper panels, light cards) paper-white under the balanced lighting: any standard/physical
+ * material whose colour is near-white gets a matching emissive lift once. Saturated colours are left untouched.
+ */
+function PaleLift() {
+  const { scene } = useThree();
+  const tick = useRef(0);
+  useFrame(() => {
+    if (tick.current++ % 20 !== 0) return;
+    scene.traverse((o) => {
+      const mats = (o as unknown as { material?: unknown }).material;
+      for (const m of (Array.isArray(mats) ? mats : [mats]) as ({ isMeshStandardMaterial?: boolean; color?: import('three').Color; emissive?: import('three').Color; userData: Record<string, unknown> } | undefined)[]) {
+        if (!m || !m.isMeshStandardMaterial || !m.color || !m.emissive || m.userData.paleLift) continue;
+        m.userData.paleLift = true;
+        const hsl = { h: 0, s: 0, l: 0 };
+        m.color.getHSL(hsl);
+        if (hsl.l > 0.82 && m.emissive.r + m.emissive.g + m.emissive.b < 0.05) m.emissive.copy(m.color).multiplyScalar(0.32);
+      }
+    });
+  });
+  return null;
+}
+
 /** A slow, small sway so every scene feels alive (disabled for reduced motion). */
 function IdleDrift({ children }: { children: ReactNode }) {
   const ref = useRef<import('three').Group>(null);
@@ -172,6 +195,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           <pointLight position={[-5, 4, 6]} intensity={3.5} color="#ffffff" distance={22} />
           <directionalLight position={[-6, 3, -4]} intensity={0.25} />
           <StudioEnvironment />
+          <PaleLift />
           <ViewShift shift={shift} />
           <FitWidth key={resetKey} base={camera} controls={controlsRef} half={fit} />
           <AuditHook />

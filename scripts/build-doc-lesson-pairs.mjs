@@ -193,6 +193,12 @@ for (const [href, p] of Object.entries(meta)) {
   if (picks.length) pairs[href] = picks;
 }
 
+// Hub and meta pages (section overviews, roadmaps, getting started, learning paths, project/roadmap/resource lists,
+// interview strategy pages) have no single topic, so a 3D lesson there is unrelated. Owner, 2026-12-13: no 3D on these.
+// An explicit empty list tells DocLesson3D to show nothing (not even a companion).
+const NO_3D = /\/(overview|roadmap)$|^\/docs\/(getting-started|learning-path|projects|roadmaps|resources)\b|^\/docs\/interview-prep\/(knowledge-qa-strategy|qa-quick-reference|behavioral)$/;
+for (const r of Object.keys(meta)) if (NO_3D.test(r)) pairs[r] = [];
+
 writeFileSync(join(ROOT, 'src/data/docLessonPairs.generated.json'), JSON.stringify(pairs, null, 1) + '\n');
 
 const paired = new Set(Object.values(pairs).flat());

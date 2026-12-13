@@ -25,7 +25,8 @@ export function samplePath(points: Vec3[], progress: number, closed = false): Ve
   return lerp3(points[idx], points[nextIdx], scaled - idx);
 }
 
-const TEXT_SCALE = 1.25;
+/** world-units of text height per unit of `size` (labels used to be sized for a fixed canvas; now they scale with the camera) */
+const LABEL_WORLD = 1.45;
 /** Make any label colour readable on the white stage: darken it until it reaches 4.5:1 contrast (WCAG AA). White stays white (it sits on coloured blocks). */
 const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const READABLE = new Map<string, string>();
@@ -39,8 +40,6 @@ function readable(color: string) {
   READABLE.set(h, hex());
   return hex();
 }
-/** Font size reference: Html scales elements by distanceFactor / (2·tan(fov/2)·distance). */
-const DF = 10;
 
 /** Render "$...$" parts of a label with KaTeX (paper-quality maths: W_Q, \frac{QK^T}{\sqrt{d_k}}). */
 function mathHtml(text: string) {
@@ -72,7 +71,15 @@ export function Label({
   maxWidth?: number;
 }) {
   const vp = useThree((st) => st.size);
-  const px = (size * TEXT_SCALE * vp.height) / DF;
+  const camera = useThree((st) => st.camera);
+  /** on-screen pixels per world unit at this label's depth, including the camera zoom (the +/− buttons) */
+  const pxPerUnit = (dist: number) => {
+    const cam = camera as import('three').PerspectiveCamera;
+    return (vp.height / (2 * Math.tan(((cam.fov ?? 42) * Math.PI) / 360) * Math.max(0.5, dist))) * (cam.zoom ?? 1);
+  };
+  /** text height in px: proportional to the scene (so it zooms with the picture), never below a readable 12px */
+  const fontPx = (dist: number) => Math.max(12, size * LABEL_WORLD * pxPerUnit(dist));
+  const px = fontPx(10);
   const col = readable(color);
   const html = mathHtml(children);
   const tx = anchorX === 'left' ? '0%' : anchorX === 'right' ? '-100%' : '-50%';
@@ -81,8 +88,13 @@ export function Label({
   const anchor = useRef<import('three').Group>(null);
   const box = useRef<HTMLDivElement>(null);
   const ws = useRef(new Vector3());
+  const wp = useRef(new Vector3());
   useFrame(() => {
     if (!anchor.current || !box.current) return;
+    anchor.current.getWorldPosition(wp.current);
+    const f = `${fontPx(camera.position.distanceTo(wp.current)).toFixed(1)}px`;
+    if (box.current.style.fontSize !== f) box.current.style.fontSize = f;
+    if (maxWidth) box.current.style.width = `${(maxWidth * pxPerUnit(camera.position.distanceTo(wp.current))).toFixed(0)}px`;
     anchor.current.getWorldScale(ws.current);
     const hide = Math.min(Math.abs(ws.current.x), Math.abs(ws.current.y)) < 0.15;
     const v = hide ? 'hidden' : 'visible';
@@ -90,7 +102,7 @@ export function Label({
   });
   return (
     <group ref={anchor} position={position}>
-    <Html distanceFactor={DF} zIndexRange={[30, 10]} style={{ pointerEvents: 'none' }}>
+    <Html zIndexRange={[30, 10]} style={{ pointerEvents: 'none' }}>
       <div
         ref={box}
         className="m3d-label"
@@ -99,7 +111,7 @@ export function Label({
           fontSize: `${px}px`,
           color: col,
           whiteSpace: maxWidth ? 'pre-line' : 'nowrap',
-          width: maxWidth ? `${(maxWidth * vp.height) / DF}px` : undefined,
+          width: maxWidth ? `${(maxWidth * pxPerUnit(10)).toFixed(0)}px` : undefined,
           textShadow: light ? '0 1px 2px rgba(15,23,42,.65), 0 0 1px rgba(15,23,42,.6)' : '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
           fontWeight: 600,
         }}

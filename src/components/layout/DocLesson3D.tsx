@@ -15,6 +15,7 @@ const PAIRS = pairs as Record<string, string[]>;
 /** The 3D lessons shown for a Learn page: its own companion first, then matched lessons. */
 function lessonSlugsFor(route: string) {
   const r = route.replace(/\/$/, '');
+  if (Array.isArray(PAIRS[r]) && PAIRS[r].length === 0) return []; // hub page: deliberately no 3D lesson
   const own = LEARN_COMPANIONS.filter((c) => c.route === r).map((c) => c.slug);
   return [...own, ...(PAIRS[r] ?? []).filter((s) => !own.includes(s))].filter((s) => getLesson(s)?.load);
 }
