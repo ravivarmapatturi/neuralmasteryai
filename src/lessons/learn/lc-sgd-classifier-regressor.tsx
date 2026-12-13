@@ -1,113 +1,93 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { f3 } from '../three/learn/ml1Plot';
-import { PATHS, SCALE, ScalingMovie, SgdPathMovie } from '../three/learn/SgdScenes';
+import { CurvesMovie, PlaneMovie } from '../three/learn/SgdHouse3D';
+import { BEST_MSE, RUNS } from '../three/learn/sgdHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [FULL, CONST, DECAY] = PATHS;
+const f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Batch GD', 'One house at a time', 'The noise', 'Decaying step', 'Classifier too'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="SGD flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const { batch, sgd, sgdBig, decay } = RUNS;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'One model, many losses',
+    title: 'What SGD is: start from batch gradient descent',
     body: (
       <>
-        <p className="lsn-definition"><b>SGD classifiers and regressors</b> train linear models with stochastic gradient descent, updating weights from one example or a small batch at a time, which scales to very large or streaming datasets; the loss chosen (hinge, log, squared) decides the model.</p>
-        <p><code>SGDClassifier</code> and <code>SGDRegressor</code> are not new models. They train a linear model <Tex>{String.raw`f(\mathbf{x}) = \mathbf{w}^\top\mathbf{x} + b`}</Tex> on any convex loss plus a penalty, with one loop:</p>
-        <Tex block>{String.raw`\min_{\mathbf{w}}\; \frac{1}{n}\sum_i L\big(y_i, f(\mathbf{x}_i)\big) + \lambda R(\mathbf{w})`}</Tex>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>hinge</b>Linear SVM.</li>
-          <li style={def('#2563eb')}><b>log_loss</b>Logistic regression.</li>
-          <li style={def('#16a34a')}><b>squared_error</b>Linear regression; with <code>penalty="l2"</code> ridge, "l1" lasso, "elasticnet" elastic net.</li>
-          <li style={def('#7c3aed')}><b>huber, epsilon_insensitive</b>Robust regression and linear SVR.</li>
+        <p className="lsn-definition"><b>Stochastic gradient descent (SGD)</b> trains a model by updating its weights after each single example (or small mini-batch) instead of after the whole dataset, using that example's gradient as a cheap, noisy estimate of the full one. scikit-learn's <code>SGDRegressor</code> and <code>SGDClassifier</code> fit linear models this way.</p>
+        <p>Recall gradient descent from linear regression: compute the error on <b>all</b> training houses, average the gradient, take one step. That is <b>batch gradient descent</b>.</p>
+        <p>{`Watch it on the plane of the two weights (w: price per standard deviation of size, b: base price). Starting at (0, 0), each pass over the 9 houses gives one smooth step towards the best point. After 12 passes, 12 updates, the training error is ${f2(batch.finalMse)} (the best possible is ${f2(BEST_MSE)}).`}</p>
+        <p>With 9 houses that is cheap. With 100 million rows, every single step means reading all 100 million.</p>
+      </>
+    ),
+    stage: at(0, <PlaneMovie start="batch" />),
+    takeaway: 'Batch GD: one careful step per full pass over the data.',
+  },
+  {
+    title: 'SGD: update after every single house',
+    body: (
+      <>
+        <p>SGD takes one house at a time, in a shuffled order, and updates the weights right away using only that house's error:</p>
+        <Tex block>{String.raw`w \leftarrow w - \alpha\cdot 2\,(\hat y_i - y_i)\,x_i,\qquad b \leftarrow b - \alpha\cdot 2\,(\hat y_i - y_i)`}</Tex>
+        <p>{`One pass over the 9 houses is now 9 updates. With step size α = 0.05, after the first pass the error is already ${f2(sgd.afterOne)} where batch GD, with its single update, is still at ${f2(batch.afterOne)}.`}</p>
+        <p>Each step is cheap and roughly right, so SGD makes progress long before it has seen all the data. It can even learn from a stream of data that never ends (<code>partial_fit</code>).</p>
+      </>
+    ),
+    stage: at(1, <PlaneMovie start="sgd" />),
+    takeaway: 'SGD: many cheap updates, one per example.',
+  },
+  {
+    title: 'The price: noisy steps',
+    body: (
+      <>
+        <p>One house is a noisy hint about the whole dataset, so SGD's path zigzags. Compare all four runs by the amount of data they have looked at:</p>
+        <ul>
+          <li>{`Batch GD: smooth, but one step per pass. Final error ${f2(batch.finalMse)}.`}</li>
+          <li>{`SGD, α = 0.05: fast early progress, then hovers around the best (${f2(sgd.finalMse)}).`}</li>
+          <li>{`SGD, α = 0.2: bigger steps, bigger bounces. Over the last passes the error keeps jumping (${sgdBig.lastEpochs.map(f2).join(', ')}): it never settles.`}</li>
         </ul>
+        <p>In practice <b>mini-batches</b> (say 32 to 512 examples per step) sit in between: less noise than single examples, and they keep a GPU busy. That is how neural networks are trained.</p>
       </>
     ),
-    stage: <SgdPathMovie start="full" />,
-    takeaway: 'SGD estimators = one linear model, swap the loss and penalty.',
+    stage: at(2, <CurvesMovie />),
+    takeaway: 'SGD trades smoothness for speed; a big fixed step keeps bouncing.',
   },
   {
-    title: 'From the full gradient to one example',
+    title: 'Fix the bouncing: shrink the step over time',
     body: (
       <>
-        <p>Full-batch gradient descent averages the gradient over all n examples every step. SGD picks one example at random and steps on its gradient alone:</p>
-        <Tex block>{String.raw`\mathbf{w} \leftarrow \mathbf{w} - \eta_t\,\nabla_{\mathbf{w}} L\big(y_i, f(\mathbf{x}_i)\big)`}</Tex>
-        <p>That gradient is an <b>unbiased</b> but noisy estimate of the full one: right on average, wrong in each step. A step costs O(d) instead of O(nd), so on big data SGD makes thousands of updates in the time GD makes one.</p>
-        <p>{`On the stage, full-batch GD (${FULL.steps} steps, η = 0.5) glides to the optimum. SGD with a constant η = 0.1 makes ${CONST.steps} single-example updates and ends ${f3(CONST.dist)} from the optimum, still jittering.`}</p>
+        <p>Big steps help early, small steps help at the end. So shrink the learning rate as training goes on, a <b>learning-rate schedule</b>. Here α starts at 0.2 and shrinks every pass: α = 0.2 / (1 + 0.5 × pass).</p>
+        <p>{`The decaying run moves fast at first and then settles exactly at the best point: final error ${f2(decay.finalMse)}. scikit-learn's SGD models use a decaying schedule ("optimal" or "invscaling") by default; neural networks use warm-up then cosine or step decay.`}</p>
+        <p>Two more practical rules: <b>shuffle</b> the data every pass, and <b>standardise</b> the features, or one feature's large scale makes every step zigzag.</p>
       </>
     ),
-    stage: <SgdPathMovie start="const" />,
-    takeaway: 'One random example per step: unbiased, noisy, n times cheaper.',
+    stage: at(3, <PlaneMovie start="decay" />),
+    takeaway: 'Decay the learning rate: fast start, calm finish.',
   },
   {
-    title: 'The update rule for each loss',
+    title: 'The same engine for classification',
     body: (
       <>
-        <p>Each loss only changes the scalar multiplying the input. With score f = wᵀx:</p>
-        <ul className="lsn-defs">
-          <li style={def('#16a34a')}><b>squared</b><Tex>{String.raw`\mathbf{w} \mathrel{-}= \eta\,(f - y)\,\mathbf{x}`}</Tex></li>
-          <li style={def('#2563eb')}><b>log-loss</b><Tex>{String.raw`\mathbf{w} \mathrel{-}= \eta\,(\sigma(f) - y)\,\mathbf{x}`}</Tex></li>
-          <li style={def('#ea580c')}><b>hinge</b>If <Tex>{'y f < 1'}</Tex>: <Tex>{String.raw`\mathbf{w} \mathrel{+}= \eta\, y\,\mathbf{x}`}</Tex>; otherwise no data term.</li>
+        <p>SGD is an optimizer, not a model. Swap the loss and the same loop trains a classifier:</p>
+        <ul>
+          <li><code>SGDRegressor</code>: squared error, as on the houses. Add <code>penalty="l2"</code>, <code>"l1"</code> or <code>"elasticnet"</code> to get ridge, lasso or elastic net.</li>
+          <li><code>SGDClassifier(loss="log_loss")</code>: logistic regression, for example "will this listing sell within 30 days?".</li>
+          <li><code>SGDClassifier(loss="hinge")</code>: a linear support vector machine.</li>
         </ul>
-        <p>The penalty adds its own term: L2 multiplies w by (1 − ηλ) every step (weight decay); L1 is applied with a clipped, truncated-gradient step so weights can land exactly on zero.</p>
+        <dl className="lsn-qa"><dt>Batch GD, SGD or mini-batch?</dt><dd>Batch for small data; SGD for huge or streaming data; mini-batch (the default for neural networks) for the best of both.</dd></dl>
+        <dl className="lsn-qa"><dt>Why does SGD need a decaying learning rate?</dt><dd>Each step uses a noisy gradient; with a fixed step the weights keep bouncing around the minimum instead of settling.</dd></dl>
+        <dl className="lsn-qa"><dt>Why shuffle?</dt><dd>Ordered data (all cheap houses first) makes consecutive steps biased and the path swings.</dd></dl>
       </>
     ),
-    stage: <SgdPathMovie start="const" />,
-    takeaway: 'Update = η × (loss-specific scalar) × x, plus the penalty shrink.',
-  },
-  {
-    title: 'The step size has to shrink',
-    body: (
-      <>
-        <p>With a constant step, SGD never settles: near the optimum the per-example gradients still point in different directions, so it bounces around in a noise ball whose size scales with η. Convergence needs a schedule with</p>
-        <Tex block>{String.raw`\sum_t \eta_t = \infty, \qquad \sum_t \eta_t^2 < \infty \qquad\text{e.g. } \eta_t = \frac{\eta_0}{1 + \gamma t}`}</Tex>
-        <p>{`On the stage, η = 0.1/(1 + 0.05t) on the very same 300 examples ends ${f3(DECAY.dist)} from the optimum, against ${f3(CONST.dist)} with the constant step. sklearn's default "optimal" schedule is η = 1/(α(t + t₀)); averaging the iterates (average=True) also tames the noise.`}</p>
-      </>
-    ),
-    stage: <SgdPathMovie start="decay" />,
-    takeaway: 'Constant η → noise ball; decaying η (Σ = ∞, Σ² < ∞) converges.',
-  },
-  {
-    title: 'Why feature scaling is not optional',
-    body: (
-      <>
-        <p>The largest stable step is set by the steepest direction of the loss bowl (about 2/λmax of the Hessian). If one feature is 5× larger, the bowl is 25× steeper along it, the safe step shrinks, and progress along the other weight crawls.</p>
-        <p>{`Same data, same start, GD with step 1/λmax: standardised features converge in ${SCALE[0].steps} steps (condition number ${SCALE[0].cond.toFixed(2)}); with feature b multiplied by 5 it takes ${SCALE[1].steps} steps (condition number ${SCALE[1].cond.toFixed(1)}).`}</p>
-        <p>Put <code>StandardScaler</code> in the same pipeline, fitted on training data only.</p>
-      </>
-    ),
-    stage: <ScalingMovie />,
-    takeaway: 'Unscaled features → ill-conditioned bowl → tiny safe step → slow SGD.',
-  },
-  {
-    title: 'Online and out-of-core learning',
-    body: (
-      <>
-        <p>Because each update needs only one example (or a mini-batch), the model never needs the full dataset in memory. <code>partial_fit</code> trains on chunks streamed from disk, or on new data as it arrives:</p>
-        <ol className="lsn-steps">
-          <li>Fit the scaler on a first sample (or use a streaming scaler).</li>
-          <li>For each chunk: transform, then <code>clf.partial_fit(X, y, classes=all_classes)</code>.</li>
-          <li>Pair with <code>HashingVectorizer</code> for text so the feature space is fixed in advance.</li>
-        </ol>
-        <p>The cost: more hyperparameters (η schedule, epochs, α) and noisier results than a batch solver on data that fits in memory.</p>
-      </>
-    ),
-    stage: <SgdPathMovie start="decay" />,
-    takeaway: 'partial_fit streams chunks: linear models on data bigger than memory.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Why is SGD's gradient useful if it is noisy?</dt><dd>It is unbiased, and it costs 1/n of a full gradient, so many cheap noisy steps beat few exact ones on large data.</dd></dl>
-        <dl className="lsn-qa"><dt>What conditions on the learning rate guarantee convergence?</dt><dd>Σηₜ = ∞ and Σηₜ² &lt; ∞ (Robbins–Monro), e.g. ηₜ ∝ 1/t.</dd></dl>
-        <dl className="lsn-qa"><dt>SGDClassifier(loss="hinge") is which model?</dt><dd>A linear SVM; with loss="log_loss" it is logistic regression.</dd></dl>
-        <dl className="lsn-qa"><dt>Why scale features for SGD?</dt><dd>Different scales make the loss ill-conditioned; the step must suit the steepest direction, so flat directions converge very slowly.</dd></dl>
-        <dl className="lsn-qa"><dt>When choose SGD over a batch solver?</dt><dd>Very large n, streaming data, or data that does not fit in memory.</dd></dl>
-      </>
-    ),
-    stage: <ScalingMovie />,
-    takeaway: 'Losses, single-example updates, schedules, scaling, partial_fit.',
+    stage: at(4, <CurvesMovie />),
+    takeaway: 'SGD = the optimizer; the loss decides regressor vs classifier.',
   },
 ];
 
