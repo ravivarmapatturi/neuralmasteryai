@@ -149,11 +149,20 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
     if (reduced) { setPlaying(false); setT(duration); }
   }, [reduced, duration]);
 
+  /* Back-and-forth playback: play forward, hold 3 s on the end state, play backwards, hold 3 s, repeat,
+     so the learner sees the change happen again and again without pressing replay. */
+  const HOLD = 3;
+  const phase = useRef<{ dir: 1 | -1; hold: number }>({ dir: 1, hold: 0 });
   const onTick = (dt: number) => {
-    const next = tRef.current + dt;
-    if (next >= duration) {
-      if (loop) setT(0);
-      else { setT(duration); setPlaying(false); }
+    const ph = phase.current;
+    if (ph.hold > 0) { ph.hold = Math.max(0, ph.hold - dt); return; }
+    const next = tRef.current + ph.dir * dt;
+    if (ph.dir === 1 && next >= duration) {
+      setT(duration);
+      if (loop) { setT(0); return; }
+      ph.dir = -1; ph.hold = HOLD;
+    } else if (ph.dir === -1 && next <= 0) {
+      setT(0); ph.dir = 1; ph.hold = HOLD;
     } else setT(next);
   };
 
@@ -175,7 +184,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
   const resetView = () => { setZoom(1); setResetKey((k) => k + 1); };
   const notes = useContext(NotesContext);
   const shift = 0;
-  const done = t >= duration;
+  const done = false;
   return (
     <div className="m3d" ref={rootRef}>
       <div className="m3d-frame" style={height ? { height } : undefined}>
@@ -238,7 +247,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           max={duration}
           step={0.01}
           value={t}
-          onChange={(e) => { setPlaying(false); setT(Number(e.target.value)); }}
+          onChange={(e) => { setPlaying(false); phase.current = { dir: 1, hold: 0 }; setT(Number(e.target.value)); }}
         />
         <span className="m3d-time">{t.toFixed(1)}s / {duration}s</span>
       </div>

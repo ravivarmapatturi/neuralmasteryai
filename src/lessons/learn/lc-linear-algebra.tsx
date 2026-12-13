@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { AddMovie, BasisMovie, DotMovie, MatrixMovie, MultiplyMovie, VectorMovie } from '../three/learn/LinAlgBasics3D';
-import { MsrPowerMovie, MsrTransformMovie } from '../three/learn/MsrLinAlgScenes';
-import { POWER, svd2, MSR_MATS } from '../three/learn/MsrLinAlgMath';
+import { AddMovie, BasisMovie, ColumnsMovie, DotMovie, EigenMovie, MatrixIntroMovie, MatrixMovie, MultiplyMovie, VectorMovie } from '../three/learn/LinAlgBasics3D';
+import { MsrTransformMovie } from '../three/learn/MsrLinAlgScenes';
+import { svd2, MSR_MATS } from '../three/learn/MsrLinAlgMath';
 
 const SH = svd2(MSR_MATS.shear.M);
-const FLOW = ['Vector', 'Add & scale', 'Dot product', 'Basis', 'Matrix', 'Multiply', 'Circle → ellipse', 'Rank', 'Eigenvectors', 'SVD'];
+const FLOW = ['Vector', 'Add & scale', 'Dot product', 'Basis', 'Matrix', 'Multiply', 'Columns', 'Transformation', 'Determinant', 'Rank', 'Eigenvectors', 'SVD'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Linear algebra flow">
@@ -67,93 +67,129 @@ const STEPS: LessonStep[] = [
       <>
         <p>Two special vectors: <b>e₁ = (1, 0)</b>, one step right (red), and <b>e₂ = (0, 1)</b>, one step up (green). Together they are called the <b>standard basis</b>.</p>
         <p>"Basis" just means: a set of building blocks from which you can make every vector, in exactly one way, by scaling and adding. Our a = (3, 1) is 3 steps of e₁ plus 1 step of e₂: <b>a = 3e₁ + 1e₂</b>. The stage builds it block by block. The numbers in a vector are simply "how many of each building block".</p>
-        <p>This is the key to the next step: if you know what happens to e₁ and e₂, you know what happens to every vector.</p>
+        <p><b>In 3D</b> we need a third building block, one step up out of the page: e₁ = (1, 0, 0), e₂ = (0, 1, 0), e₃ = (0, 0, 1). Then (3, 1, 2) = 3e₁ + 1e₂ + 2e₃. A vector with 768 numbers simply uses 768 building blocks.</p>
+        <p>Remember this: the numbers in a vector are just "how many of each building block". It will make matrices easy.</p>
       </>
     ),
     stage: at(3, <BasisMovie />),
     takeaway: 'Basis = building blocks; (3, 1) means 3·e₁ + 1·e₂.',
   },
   {
-    title: 'A matrix moves every vector',
+    title: 'What a matrix is',
     body: (
       <>
-        <p>A <b>matrix</b> is a grid of numbers. Our running example is</p>
+        <p>A <b>matrix</b> is a rectangle of numbers, arranged in <b>rows</b> (across) and <b>columns</b> (down). Our running example has 2 rows and 2 columns:</p>
         <Tex block>{String.raw`A = \begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix}`}</Tex>
-        <p>Think of A as a machine: a vector goes in, another vector comes out. Watch the stage: the whole grid moves at once. Lines stay straight, parallel lines stay parallel and the origin stays put; that is what makes it a <b>linear transformation</b>.</p>
-        <p>Here is the trick that makes matrices easy to read. Follow the two building blocks:</p>
-        <ul>
-          <li>e₁ lands on <b>A e₁ = (2, 0)</b>: exactly the first column of A.</li>
-          <li>e₂ lands on <b>A e₂ = (1, 1)</b>: exactly the second column.</li>
-        </ul>
-        <p>Since a = 3e₁ + 1e₂, it must land on 3·(2, 0) + 1·(1, 1) = <b>(7, 1)</b>. Both labels are drawn on the stage. Try the other matrices: stretch, rotate 90°, rank 1.</p>
+        <p>Row 1 is (2, 1). Column 1 is (2, 0), reading downwards. The stage lights them up one after the other.</p>
+        <p>What is it for? Think of A as a <b>machine</b>: you put a vector in, and a new vector comes out. Put in a = (3, 1) and out comes (7, 1). The next step shows exactly how those numbers are made.</p>
+        <p>In ML a matrix is everywhere: a table of data (one row per house, one column per feature) or the weights of a neural-network layer.</p>
       </>
     ),
-    stage: at(4, <MatrixMovie start="A" />),
-    takeaway: 'The columns of a matrix are where e₁ and e₂ land; everything else follows.',
+    stage: at(4, <MatrixIntroMovie />),
+    takeaway: 'Matrix = rows × columns of numbers = a machine that turns one vector into another.',
   },
   {
-    title: 'Multiplying a matrix by a vector, with numbers',
+    title: 'How the machine works: multiply row by row',
     body: (
       <>
-        <p>The same answer, the way a computer does it: each entry of the output is one <b>row</b> of A dotted with a.</p>
-        <Tex block>{String.raw`\begin{bmatrix} 2 & 1 \\ 0 & 1 \end{bmatrix}\begin{bmatrix} 3 \\ 1 \end{bmatrix} = \begin{bmatrix} 2\cdot 3 + 1\cdot 1 \\ 0\cdot 3 + 1\cdot 1 \end{bmatrix} = \begin{bmatrix} 7 \\ 1 \end{bmatrix}`}</Tex>
-        <p>Two views, one result: "rows dotted with the input" (how you compute it) and "a mix of the columns" (how you picture it). A neural-network layer is exactly this, y = Wx + b, with thousands of rows: each output neuron is one row of W dotted with the input.</p>
+        <p>To get each number of the output, take one row of A and the vector a, multiply the numbers that line up, and add:</p>
+        <ul>
+          <li>Row 1 is (2, 1), a is (3, 1): 2 × 3 + 1 × 1 = <b>7</b>. That is the first output number.</li>
+          <li>Row 2 is (0, 1), a is (3, 1): 0 × 3 + 1 × 1 = <b>1</b>. That is the second.</li>
+        </ul>
+        <p>So A turns (3, 1) into (7, 1). "Multiply what lines up and add" is exactly the dot product from step 3: each output number is one row · a.</p>
+        <p>A neural-network layer does this with thousands of rows: each output neuron is one row of weights · the input.</p>
       </>
     ),
     stage: at(5, <MultiplyMovie />),
-    takeaway: 'Each output entry = one row · input; the output is a mix of the columns.',
+    takeaway: 'Each output number = one row of A · a.',
   },
   {
-    title: 'Every point at once: a circle becomes an ellipse',
+    title: 'Where do the building blocks go? The columns',
     body: (
       <>
-        <p>The purple ring is every vector of the same length, a circle. Apply A to all of them at once and watch where they go: because the grid is stretched and slanted, the circle turns into an <b>ellipse</b>. Its longest direction is where A stretches the most; its shortest where it stretches the least.</p>
-        <p>The area also changes. The factor is the <b>determinant</b>: for A it is 2·1 − 1·0 = 2, so every shape doubles its area. Rotate 90° keeps the area (determinant 1).</p>
+        <p>Now a shortcut that makes matrices easy to picture. Put the building blocks through the machine:</p>
+        <ul>
+          <li>A × e₁ = A × (1, 0) = (2·1 + 1·0, 0·1 + 1·0) = <b>(2, 0)</b>. That is column 1 of A.</li>
+          <li>A × e₂ = A × (0, 1) = (2·0 + 1·1, 0·0 + 1·1) = <b>(1, 1)</b>. That is column 2 of A.</li>
+        </ul>
+        <p>So <b>the columns of a matrix tell you where e₁ and e₂ land</b>. And since a = 3e₁ + 1e₂ (step 4), a must land on 3 × (2, 0) + 1 × (1, 1) = (7, 1): the same answer as multiplying row by row. The stage builds it with 3 red steps and 1 green step.</p>
       </>
     ),
-    stage: at(6, <MatrixMovie start="A" circle />),
-    takeaway: 'A matrix turns circles into ellipses; the determinant is the area factor.',
+    stage: at(6, <ColumnsMovie />),
+    takeaway: 'Column 1 = where e₁ lands, column 2 = where e₂ lands.',
   },
   {
-    title: 'Rank: when a matrix flattens the plane',
+    title: 'A linear transformation: the whole grid moves',
     body: (
       <>
-        <p>Pick <b>rank 1</b> on the stage. Its columns are (1, 0.5) and (2, 1), and the second is exactly twice the first: both building blocks land on the <b>same line</b>. Then every vector lands on that line too, the whole plane is flattened, and the circle collapses to a segment. Area becomes 0: the determinant is 1·1 − 2·0.5 = 0.</p>
-        <p>The <b>rank</b> is the number of genuinely different directions the outputs can reach. Columns that are not multiples (or mixes) of each other are called <b>linearly independent</b>; rank = how many independent columns. Rank 2 here = full rank, rank 1 = one direction lost.</p>
-        <p>Once flattened, you cannot undo it: many inputs land on the same output, so the matrix has no inverse. In ML, two features that are copies of each other make the data matrix rank-deficient, and linear regression's normal equation has no unique answer.</p>
+        <p>A machine that moves every vector is called a <b>transformation</b>. Watch what A does to <b>every</b> point at once: the light grid is the old grid, the blue grid is where each of its points lands.</p>
+        <p>It is called <b>linear</b> because three things stay true: straight lines stay straight, evenly spaced lines stay evenly spaced, and the origin does not move. Every matrix moves space this way, and every such move is a matrix.</p>
+        <p>Try the buttons: <b>stretch</b> pulls the grid wider, <b>rotate 90°</b> turns it, <b>rank 1</b> squashes it flat. In each case the red and green arrows land on the matrix's columns.</p>
       </>
     ),
-    stage: at(7, <MatrixMovie start="rank1" circle />),
-    takeaway: 'Rank = independent output directions; rank loss = determinant 0 = no inverse.',
+    stage: at(7, <MatrixMovie start="A" />),
+    takeaway: 'Linear transformation = move every point; lines stay straight and evenly spaced, origin fixed.',
   },
   {
-    title: 'Eigenvectors: directions that only stretch',
+    title: 'The determinant: how much area grows',
     body: (
       <>
-        <p>Most vectors get turned by a matrix. A few special directions do not: they only get longer or shorter. Those are <b>eigenvectors</b>, and the stretch factor is the <b>eigenvalue</b> λ:</p>
-        <Tex block>{String.raw`A\mathbf{v} = \lambda\mathbf{v}`}</Tex>
-        <p>For the symmetric matrix [[2, 1], [1, 2]], the direction (1, 1) is stretched 3× (λ = 3) and the direction (1, −1) is left as is (λ = 1). These are the axes of its ellipse.</p>
-        <p>{`To find the biggest one, multiply any vector by the matrix again and again (re-scaling to length 1 each time): it swings towards the λ = 3 direction. On the stage, starting from (1, 0), the angle error goes ${POWER[1].angErr.toFixed(1)}°, ${POWER[2].angErr.toFixed(1)}°, ${POWER[3].angErr.toFixed(1)}°: about 3× smaller each step, the ratio λ₁ / λ₂. This is `}<b>power iteration</b>{`; Google's original PageRank is this loop on the web graph.`}</p>
+        <p>Follow one small shape, the 1 × 1 square built from e₁ and e₂ (area 1). After A it becomes a slanted shape built from the two columns, (2, 0) and (1, 1). Its area is now 2.</p>
+        <p>That number is the <b>determinant</b>. For a 2 × 2 matrix [a b; c d] it is a·d − b·c; for A that is 2·1 − 1·0 = 2. Every shape A touches doubles its area.</p>
+        <ul>
+          <li>Determinant 1 (rotate): area unchanged.</li>
+          <li>Determinant 0 (rank 1): the square is squashed flat, area 0 (next step).</li>
+        </ul>
       </>
     ),
-    stage: at(8, <MsrPowerMovie />),
-    takeaway: 'Av = λv: eigenvectors keep their direction; λ is the stretch.',
+    stage: at(8, <MatrixMovie start="A" circle />),
+    takeaway: 'Determinant = area of the transformed 1×1 square (a·d − b·c).',
   },
   {
-    title: 'SVD: every matrix is rotate, stretch, rotate',
+    title: 'Rank: when the grid gets squashed flat',
     body: (
       <>
-        <p>Every matrix, even a non-square one, can be written as three simple moves, the <b>singular value decomposition</b>:</p>
+        <p>Look at the rank-1 matrix [1 2; 0.5 1]. Its columns are (1, 0.5) and (2, 1), and (2, 1) is just 2 × (1, 0.5): both building blocks land on the <b>same line</b>. So every vector lands on that line, the 1 × 1 square becomes a flat line, and its area (the determinant) is 0.</p>
+        <p>The <b>rank</b> counts how many different directions the outputs can still point in. Here only one: rank 1. Our A keeps two: rank 2, "full rank".</p>
+        <p>Squashing cannot be undone: many inputs now land on the same output, so there is no way back (no inverse). In ML this happens when two features are copies of each other.</p>
+      </>
+    ),
+    stage: at(9, <MatrixMovie start="rank1" circle />),
+    takeaway: 'Rank = number of directions left; flattened = determinant 0 = no way back.',
+  },
+  {
+    title: 'Eigenvectors: arrows that do not turn',
+    body: (
+      <>
+        <p>Take a new matrix S = [2 1; 1 2] and put eight arrows through it. Most of them <b>change direction</b>: (1, 0) becomes (2, 1), it turned.</p>
+        <p>But two directions do not turn, they only get longer or shorter:</p>
+        <ul>
+          <li>(1, 1) becomes (3, 3): same line, 3 times longer.</li>
+          <li>(−1, 1) becomes (−1, 1): same line, same length.</li>
+        </ul>
+        <p>These special directions are the <b>eigenvectors</b> of S, and how much each one is stretched is its <b>eigenvalue</b>, written λ: here 3 and 1. In symbols, S v = λ v: "S does to v nothing but stretch it".</p>
+        <p>Why care? Eigenvectors are a matrix's natural directions. PCA finds the directions in which data varies most this way, and Google's PageRank is the top eigenvector of the web's link matrix.</p>
+      </>
+    ),
+    stage: at(10, <EigenMovie />),
+    takeaway: 'Eigenvector = a direction the matrix only stretches; eigenvalue = by how much.',
+  },
+  {
+    title: 'SVD: every matrix is turn, stretch, turn',
+    body: (
+      <>
+        <p>Not every matrix has eigenvectors that are easy to use. But every matrix, of any shape, can be split into three simple moves: <b>turn, stretch, turn</b>. This is the <b>singular value decomposition</b>:</p>
         <Tex block>{String.raw`A = U\,\Sigma\,V^{\top}`}</Tex>
-        <p>rotate (Vᵀ), stretch along the axes (Σ), rotate again (U). The stretch factors, the <b>singular values</b>, are the half-lengths of the ellipse the circle becomes. {`For the shear matrix on the stage they are ${SH[0].s.toFixed(3)} and ${SH[1].s.toFixed(3)}.`}</p>
-        <p>Keep only the biggest singular values and you get the best low-rank approximation of the matrix. That idea is behind PCA, LoRA fine-tuning, image compression and recommender systems.</p>
-        <dl className="lsn-qa"><dt>What does a dot product of 0 mean?</dt><dd>The vectors are perpendicular: neither has any component along the other.</dd></dl>
-        <dl className="lsn-qa"><dt>What are the columns of a matrix?</dt><dd>Where the basis vectors e₁, e₂, … land.</dd></dl>
-        <dl className="lsn-qa"><dt>What does rank tell you?</dt><dd>How many independent directions the output spans; a square matrix below full rank has determinant 0 and no inverse.</dd></dl>
+        <p>Vᵀ turns, Σ stretches along the axes, U turns again. Do this to the grey circle of all length-1 arrows and you get the blue ellipse. {`The stretch amounts, the `}<b>singular values</b>{`, are the ellipse's half-lengths: ${SH[0].s.toFixed(2)} and ${SH[1].s.toFixed(2)} for the shear matrix on the stage.`}</p>
+        <p>Keep only the biggest stretches and drop the small ones, and you get the closest simpler matrix. That is how PCA compresses data and how LoRA fine-tunes big models cheaply.</p>
+        <dl className="lsn-qa"><dt>What does a dot product of 0 mean?</dt><dd>The arrows are perpendicular: no shadow on each other.</dd></dl>
+        <dl className="lsn-qa"><dt>What are the columns of a matrix?</dt><dd>Where the building blocks e₁, e₂, … land.</dd></dl>
+        <dl className="lsn-qa"><dt>What does a determinant of 0 tell you?</dt><dd>Space is squashed flat: rank is lost and there is no inverse.</dd></dl>
       </>
     ),
-    stage: at(9, <MsrTransformMovie start="shear" />),
-    takeaway: 'SVD exists for every matrix; truncating it gives the best low-rank approximation.',
+    stage: at(11, <MsrTransformMovie start="shear" />),
+    takeaway: 'SVD = turn, stretch, turn; keeping the big stretches = best simpler matrix.',
   },
 ];
 
