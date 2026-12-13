@@ -1,108 +1,87 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { GenMovie, ParamMovie } from '../three/learn/NaiveBayesScenes';
-import { genParams, GENS } from '../three/learn/ml1Math';
-import { pc } from '../three/learn/ml1Plot';
+import { GaussMovie } from '../three/learn/GaussHouse3D';
+import { CORR, MEAN, PRIOR, RESULTS } from '../three/learn/gaussHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [NB, LDA, QDA] = GENS;
+const pct = (v: number) => `${Math.round(v * 100)}%`, f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Model each class', 'Naive Bayes', 'LDA', 'QDA', 'Which one'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Generative classifiers flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const r = (k: string) => RESULTS.find((x) => x.k === k)!;
 
 const STEPS: LessonStep[] = [
   {
-    title: "Classifying with Bayes' rule",
+    title: 'A different idea: describe each class, then use Bayes',
     body: (
       <>
-        <p className="lsn-definition"><b>Naive Bayes</b> classifies with Bayes' rule, assuming features are independent given the class. <b>LDA</b> and <b>QDA</b> model each class as a Gaussian distribution, with a shared covariance (linear boundaries) or a per-class covariance (quadratic boundaries).</p>
-        <p>Generative classifiers model how each class produces its data, <Tex>{String.raw`p(\mathbf{x}\mid y=k)`}</Tex>, plus how common each class is, π_k. Bayes' rule turns that into a classifier:</p>
-        <Tex block>{String.raw`P(y=k\mid\mathbf{x}) = \frac{\pi_k\,p(\mathbf{x}\mid k)}{\sum_j \pi_j\,p(\mathbf{x}\mid j)}`}</Tex>
-        <p>Predicting the most probable class is the <b>Bayes classifier</b>, which minimises the error rate if the densities are right. The three models differ only in what they assume about <Tex>{String.raw`p(\mathbf{x}\mid k)`}</Tex>.</p>
-        <p>The toy: two Gaussian classes with different, tilted covariances, 40 training points each.</p>
+        <p className="lsn-definition"><b>Naive Bayes, LDA and QDA</b> are <b>generative</b> classifiers: they model how the features of each class are distributed (here as bell-shaped Gaussian clouds), then classify a new example with Bayes' rule by asking which class most likely produced it.</p>
+        <p>Logistic regression and SVMs learn the boundary directly. These models instead describe each class. {`On the 140 training listings: houses that sold fast sit around a price gap of ${f1(MEAN.fast[0])} L and ${f1(MEAN.fast[1])} m²; slow ones around +${f1(MEAN.slow[0])} L and ${f1(MEAN.slow[1])} m². Each class gets a cloud (each ellipse marks the typical spread, one standard deviation).`}</p>
+        <Tex block>{String.raw`P(\text{fast}\mid\mathbf{x}) = \frac{p(\mathbf{x}\mid\text{fast})\,P(\text{fast})}{p(\mathbf{x}\mid\text{fast})\,P(\text{fast}) + p(\mathbf{x}\mid\text{slow})\,P(\text{slow})}`}</Tex>
+        <p>{`The prior P(fast) is ${f2(PRIOR.fast)} here. The background colour is the resulting P(sold fast).`}</p>
       </>
     ),
-    stage: <GenMovie start={2} />,
-    takeaway: 'Model p(x|k) and π_k, then classify with Bayes’ rule.',
+    stage: at(0, <GaussMovie start="lda" />),
+    takeaway: 'Generative: model each class, then Bayes\' rule gives P(class | x).',
   },
   {
-    title: 'Naive Bayes',
+    title: 'Naive Bayes: features treated as independent',
     body: (
       <>
-        <p>Assume the features are independent within each class, so the density factorises:</p>
-        <Tex block>{String.raw`p(\mathbf{x}\mid k) = \prod_{j=1}^{d} p(x_j\mid k)`}</Tex>
-        <p>Each factor is one-dimensional and easy to estimate: Gaussian for numbers, multinomial or Bernoulli counts for words. Work in log space so products become sums and nothing underflows; add Laplace smoothing so an unseen word does not zero out a class.</p>
-        <p>{`The assumption is usually false (here the features are correlated) yet the ranking survives: test accuracy ${pc(NB.test)}. Its probabilities, though, tend to be overconfident.`}</p>
+        <p>Naive Bayes assumes that, within a class, the features have nothing to do with each other. Then each class's cloud only needs a spread per feature, and its ellipses stay upright, aligned with the axes.</p>
+        <p>{`That is "naive": here size and gap are slightly related within each class (correlation ${f2(CORR.fast)} for fast, ${f2(CORR.slow)} for slow), and naive Bayes ignores that. It still reaches ${pct(r('nb').val)} on validation.`}</p>
+        <p>Its strength is scale: with thousands of features (every word in an email), it needs only one mean and spread per feature and class. That is why the classic spam filter from the probability chapter is a naive Bayes model.</p>
       </>
     ),
-    stage: <GenMovie start={0} />,
-    takeaway: 'Independence within class → product of 1-D densities; fast, robust, overconfident.',
+    stage: at(1, <GaussMovie start="nb" />),
+    takeaway: 'Naive Bayes: independent features per class; tiny, fast, great with many features.',
   },
   {
-    title: 'LDA: a shared covariance gives a straight line',
+    title: 'LDA: one shared shape, a straight boundary',
     body: (
       <>
-        <p>Linear Discriminant Analysis models each class as a Gaussian with its own mean but <b>one shared covariance</b> Σ. The quadratic terms cancel in the log-ratio, leaving a linear function:</p>
-        <Tex block>{String.raw`\log\frac{P(1\mid\mathbf{x})}{P(0\mid\mathbf{x})} = \mathbf{x}^\top\Sigma^{-1}(\boldsymbol\mu_1-\boldsymbol\mu_0) + \text{const}`}</Tex>
-        <p>{`So the boundary is a straight line. On the toy, where the true covariances differ, LDA tests at ${pc(LDA.test)}. LDA also doubles as supervised dimensionality reduction: project onto the K − 1 discriminant directions.`}</p>
+        <p><b>Linear discriminant analysis</b> lets the features be correlated, but assumes both classes have the <b>same</b> cloud shape (one shared covariance), only centred in different places. Both sets of ellipses are tilted the same way.</p>
+        <p>{`With equal shapes, the place where the two classes are equally likely is a straight line, just like logistic regression's. Validation ${pct(r('lda').val)}, test ${pct(r('lda').test)}.`}</p>
+        <p>LDA is also used for dimensionality reduction: it finds the directions that best separate the class centres.</p>
       </>
     ),
-    stage: <GenMovie start={1} />,
-    takeaway: 'Shared Σ → quadratic terms cancel → linear boundary.',
+    stage: at(2, <GaussMovie start="lda" />),
+    takeaway: 'LDA: shared covariance → linear boundary.',
   },
   {
-    title: 'QDA: separate covariances give a curve',
+    title: 'QDA: each class its own shape, a curved boundary',
     body: (
       <>
-        <p>Quadratic Discriminant Analysis gives each class its own covariance Σ_k. Nothing cancels:</p>
-        <Tex block>{String.raw`\delta_k(\mathbf{x}) = -\tfrac12\log|\Sigma_k| - \tfrac12(\mathbf{x}-\boldsymbol\mu_k)^\top\Sigma_k^{-1}(\mathbf{x}-\boldsymbol\mu_k) + \log\pi_k`}</Tex>
-        <p>{`The boundary is a conic section (ellipse, parabola or hyperbola), so it can bend. Because the toy really has different covariances, QDA wins: ${pc(QDA.test)} test accuracy against ${pc(LDA.test)} for LDA and ${pc(NB.test)} for naive Bayes.`}</p>
+        <p><b>Quadratic discriminant analysis</b> gives each class its own cloud shape. When the shapes differ, the line of equal probability bends into a curve (a quadratic).</p>
+        <p>{`It is more flexible but has more numbers to estimate (a full covariance per class), so it needs more data. Here: validation ${pct(r('qda').val)}, test ${pct(r('qda').test)}.`}</p>
       </>
     ),
-    stage: <GenMovie start={2} />,
-    takeaway: 'Own Σ_k per class → quadratic boundary; best when covariances truly differ.',
+    stage: at(3, <GaussMovie start="qda" />),
+    takeaway: 'QDA: per-class covariance → curved boundary, more parameters.',
   },
   {
-    title: 'Choosing among them: counting parameters',
+    title: 'Which one?',
     body: (
       <>
-        <p>More flexible models have more parameters to estimate from the same data. For K = 2 classes and d features:</p>
-        <ul className="lsn-defs">
-          <li style={def('#16a34a')}><b>Naive Bayes</b>2Kd (a mean and a variance per class and feature).</li>
-          <li style={def('#2563eb')}><b>LDA</b>Kd + d(d+1)/2.</li>
-          <li style={def('#ea580c')}><b>QDA</b>K(d + d(d+1)/2).</li>
+        <p>{`On these listings all three tie on validation (${pct(r('nb').val)}): whether a house sells fast depends mostly on the price gap, so a nearly straight boundary is all the data supports. Simpler is safer then.`}</p>
+        <ul>
+          <li><b>Naive Bayes</b>: very many features, little data, text. Fast and a strong baseline; its probabilities are often over-confident.</li>
+          <li><b>LDA</b>: classes with similar spreads; few parameters; linear boundary.</li>
+          <li><b>QDA</b>: classes with clearly different spreads and enough data.</li>
         </ul>
-        <p>{`At d = 100 that is ${genParams('naive Bayes', 100).toLocaleString('en-US')}, ${genParams('LDA', 100).toLocaleString('en-US')} and ${genParams('QDA', 100).toLocaleString('en-US')}. With few samples per class, QDA's covariances are noise; regularised LDA (shrinkage) or naive Bayes win.`}</p>
+        <dl className="lsn-qa"><dt>Generative vs discriminative?</dt><dd>Generative models p(x | class) and uses Bayes' rule; discriminative (logistic regression, SVM) learns the boundary or P(class | x) directly.</dd></dl>
+        <dl className="lsn-qa"><dt>Why is LDA's boundary linear?</dt><dd>With a shared covariance, the quadratic terms cancel in the log-ratio of the two class densities.</dd></dl>
+        <dl className="lsn-qa"><dt>What is naive about naive Bayes?</dt><dd>It assumes features are independent within each class.</dd></dl>
       </>
     ),
-    stage: <ParamMovie />,
-    takeaway: 'NB O(d) ≪ LDA O(d²) < QDA O(Kd²): match flexibility to data size.',
-  },
-  {
-    title: 'Generative or discriminative?',
-    body: (
-      <>
-        <p>LDA and logistic regression produce the same <i>form</i> of boundary, a linear log-odds, but fit it differently: LDA via the class densities, logistic regression directly on P(y|x).</p>
-        <ul className="lsn-defs">
-          <li style={def('#7c3aed')}><b>Generative</b>Needs less data when its assumptions hold (Ng and Jordan, 2002), handles missing features, can generate samples.</li>
-          <li style={def('#334155')}><b>Discriminative</b>Asymptotically better when the assumptions are wrong, since it models only what matters for the decision.</li>
-        </ul>
-      </>
-    ),
-    stage: <GenMovie start={1} />,
-    takeaway: 'Generative wins on small data with true assumptions; discriminative wins asymptotically.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Why is naive Bayes "naive"?</dt><dd>It assumes features are conditionally independent given the class.</dd></dl>
-        <dl className="lsn-qa"><dt>Why does LDA give a linear boundary?</dt><dd>With a shared covariance, the xᵀΣ⁻¹x terms cancel between classes, leaving a linear log-odds.</dd></dl>
-        <dl className="lsn-qa"><dt>When prefer LDA over QDA?</dt><dd>When data per class is small relative to d²: QDA's separate covariances are too noisy to estimate.</dd></dl>
-        <dl className="lsn-qa"><dt>What is Laplace smoothing for?</dt><dd>Avoiding zero probabilities for unseen feature values, which would wipe out a class.</dd></dl>
-        <dl className="lsn-qa"><dt>LDA vs logistic regression?</dt><dd>Same linear form; LDA fits Gaussian class densities, logistic regression fits P(y|x) directly and is more robust to non-Gaussian data.</dd></dl>
-      </>
-    ),
-    stage: <ParamMovie />,
-    takeaway: 'Bayes rule, NB independence, LDA linear, QDA quadratic, parameter counts.',
+    stage: at(4, <GaussMovie start="qda" />),
+    takeaway: 'NB for many features, LDA for shared spreads, QDA for different spreads.',
   },
 ];
 
