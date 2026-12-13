@@ -1,108 +1,91 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { SVMS } from '../three/learn/ml1Math';
-import { f2 } from '../three/learn/ml1Plot';
-import { LIFT_T, LiftMovie, MarginMovie } from '../three/learn/SvmScenes';
+import { HingeMovie, MarginMovie } from '../three/learn/SvmHouse3D';
+import { SVMS } from '../three/learn/svmHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [S0, S1, S2] = SVMS;
+const pct = (v: number) => `${Math.round(v * 100)}%`, f2 = (v: number) => v.toFixed(2);
+const FLOW = ['The widest street', 'Support vectors', 'The hinge loss', 'Soft margin: C', 'Kernels'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="SVM flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const [s001, , s1, s100] = SVMS;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'The margin as a distance',
+    title: 'What a support vector machine is',
     body: (
       <>
-        <p className="lsn-definition">A <b>support vector machine (SVM)</b> finds the boundary that separates two classes with the widest possible margin, defined by the closest training points (the support vectors); <b>kernels</b> let it draw non-linear boundaries, and <b>SVR</b> applies the same idea to regression.</p>
-        <p>A linear classifier predicts with the sign of <Tex>{String.raw`\mathbf{w}^\top\mathbf{x} + b`}</Tex>. Many lines separate two classes; the SVM picks the one farthest from both. The distance of a point to the boundary is</p>
-        <Tex block>{String.raw`\frac{|\mathbf{w}^\top\mathbf{x} + b|}{\lVert\mathbf{w}\rVert}`}</Tex>
-        <p>Fix the scale so the closest points satisfy <Tex>{String.raw`y_i(\mathbf{w}^\top\mathbf{x}_i + b) = 1`}</Tex>. Then the gap between the two margin lines is <Tex>{String.raw`2/\lVert\mathbf{w}\rVert`}</Tex>.</p>
+        <p className="lsn-definition">A <b>support vector machine (SVM)</b> is a classifier that separates two classes with the boundary that has the <b>widest margin</b>: the largest gap to the nearest training points of either class. A soft-margin SVM allows some points inside the margin or on the wrong side, controlled by a parameter C.</p>
+        <p>Back to the agency's 200 listings: did a house sell within 30 days (green) or not (red), given its <b>price gap</b> (asking price minus fair price) and its <b>size</b>? Logistic regression drew one line through these points. Many lines separate them about equally well; which one is best?</p>
+        <p>The SVM's answer: the one in the middle of the <b>widest street</b> between the classes (purple line, dashed edges). A line with room on both sides is less likely to flip its answer for a new house that lands near it.</p>
       </>
     ),
-    stage: <MarginMovie start={2} />,
-    takeaway: 'Margin width = 2/‖w‖ once the closest points sit at y(wᵀx+b) = 1.',
+    stage: at(0, <MarginMovie start={1} />),
+    takeaway: 'SVM: the separating line with the widest margin.',
   },
   {
-    title: 'Maximising the margin',
+    title: 'Support vectors: the points that hold the street',
     body: (
       <>
-        <p>Maximising 2/‖w‖ is minimising ‖w‖², a convex quadratic program:</p>
-        <Tex block>{String.raw`\min_{\mathbf{w},b}\ \tfrac12\lVert\mathbf{w}\rVert^2 \quad\text{s.t.}\quad y_i(\mathbf{w}^\top\mathbf{x}_i + b) \ge 1\ \ \forall i`}</Tex>
-        <p>A wide margin means small changes in the inputs do not flip predictions, which is the intuition behind the SVM's good generalisation in high dimensions.</p>
+        <p>Only the points on the edge of the street, or inside it, decide where it goes. These are the <b>support vectors</b> (ringed on the stage). Move any other point a little and the line does not change at all.</p>
+        <p>{`With C = 1, ${s1.sv} of the 140 training listings are support vectors. The model can be written using only those points, which keeps it compact and is what makes the kernel trick (step 5) possible.`}</p>
+        <Tex block>{String.raw`f(\mathbf{x}) = \mathbf{w}\cdot\mathbf{x} + b,\qquad \text{predict sold fast if } f(\mathbf{x}) \ge 0,\qquad \text{margin width} = \frac{2}{\lVert \mathbf{w}\rVert}`}</Tex>
       </>
     ),
-    stage: <MarginMovie start={2} />,
-    takeaway: 'Hard-margin SVM: min ½‖w‖² subject to every point outside the margin.',
+    stage: at(1, <MarginMovie start={1} />),
+    takeaway: 'Only the points on or inside the margin (support vectors) shape the boundary.',
   },
   {
-    title: 'The dual, and why only support vectors matter',
+    title: 'The hinge loss',
     body: (
       <>
-        <p>With Lagrange multipliers α_i ≥ 0, the solution is a weighted sum of training points:</p>
-        <Tex block>{String.raw`\mathbf{w} = \sum_i \alpha_i y_i \mathbf{x}_i, \qquad \max_{\boldsymbol\alpha}\ \sum_i\alpha_i - \tfrac12\sum_{i,j}\alpha_i\alpha_j y_i y_j\,\mathbf{x}_i^\top\mathbf{x}_j`}</Tex>
-        <p>Most α_i end up exactly 0. Only points on or inside the margin, the <b>support vectors</b>, have α_i &gt; 0. Delete any other point and the boundary does not move.</p>
-        <p>{`The stage solves this dual by coordinate descent. With C = 1, ${S1.sv.length} of the 25 points are support vectors.`}</p>
+        <p>Training an SVM minimises the <b>hinge loss</b> plus a term that keeps the margin wide:</p>
+        <Tex block>{String.raw`\min_{\mathbf{w},b}\; \tfrac12\lVert\mathbf{w}\rVert^2 + C\sum_i \max\big(0,\; 1 - y_i f(\mathbf{x}_i)\big)`}</Tex>
+        <p>For each training point, y·f(x) is its margin: positive when it is on the correct side, larger the further away. The hinge loss is zero once the margin reaches 1: a point safely on the right side costs nothing, however far it is. Logistic regression's log loss never reaches zero, so every point keeps pulling a little.</p>
+        <p>That flat zero region is exactly why only the support vectors matter.</p>
       </>
     ),
-    stage: <MarginMovie start={1} />,
-    takeaway: 'w = Σ αᵢyᵢxᵢ; only support vectors (α > 0) shape the boundary.',
+    stage: at(2, <HingeMovie />),
+    takeaway: 'Hinge loss = 0 for points safely on the right side; only near points count.',
   },
   {
-    title: 'Soft margins and the hinge loss',
+    title: 'Soft margin: the C knob',
     body: (
       <>
-        <p>Real data overlaps, so allow violations ξ_i at a price C:</p>
-        <Tex block>{String.raw`\min\ \tfrac12\lVert\mathbf{w}\rVert^2 + C\sum_i \max\big(0,\ 1 - y_i(\mathbf{w}^\top\mathbf{x}_i+b)\big)`}</Tex>
-        <p>The max(0, 1 − y·f) term is the <b>hinge loss</b>: zero for points safely outside the margin, linear inside it. In the dual, C simply caps each α_i.</p>
-        <p>{`On the toy (one blue point planted among the orange): C = 0.05 gives a margin ${f2(S0.width)} wide with ${S0.sv.length} support vectors; C = 1 narrows it to ${f2(S1.width)} (${S1.sv.length} SVs); C = 100 to ${f2(S2.width)} (${S2.sv.length} SVs). One training point stays misclassified at every C: no line can fix it.`}</p>
-      </>
-    ),
-    stage: <MarginMovie start={0} />,
-    takeaway: 'Hinge loss + C: small C = wide soft margin, large C = narrow hard margin.',
-  },
-  {
-    title: 'Curved boundaries without curved features',
-    body: (
-      <>
-        <p>The dual only uses inner products x_iᵀx_j. Replace them by a <b>kernel</b> <Tex>{String.raw`K(\mathbf{x}_i,\mathbf{x}_j) = \phi(\mathbf{x}_i)^\top\phi(\mathbf{x}_j)`}</Tex> and the SVM works in the feature space φ without ever computing φ.</p>
-        <p>{`The stage does it explicitly: 16 points on a line, orange in the middle, cannot be split by one threshold. Mapping x → (x, x²/3) makes them linearly separable; the linear SVM's line there is the rule |x| < ${f2(LIFT_T)} back on the original line.`}</p>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>RBF</b><Tex>{String.raw`K = \exp(-\gamma\lVert\mathbf{x}-\mathbf{x}'\rVert^2)`}</Tex>: the default; γ sets how local each support vector's influence is.</li>
-          <li style={def('#2563eb')}><b>Polynomial</b><Tex>{String.raw`K = (\mathbf{x}^\top\mathbf{x}' + c)^d`}</Tex>.</li>
+        <p>Real data overlaps, so some points must end up inside the street or on the wrong side. C sets how much each such violation costs:</p>
+        <ul>
+          <li>{`Small C (0.01): violations are cheap, so the street is wide (${f2(s001.width)}) and ${s001.sv} points act as support vectors.`}</li>
+          <li>{`Large C (100): violations are expensive, so the street narrows (${f2(s100.width)}) to classify more training points correctly, with ${s100.sv} support vectors.`}</li>
         </ul>
+        <p>{`Here validation accuracy is ${pct(s001.val)} for every C we tried: the classes overlap, and the line's direction barely changes. On other data small C can underfit and large C can overfit; choose C by cross-validation, after scaling the features.`}</p>
       </>
     ),
-    stage: <LiftMovie />,
-    takeaway: 'Kernel trick: inner products in a lifted space, curved boundaries for free.',
+    stage: at(3, <MarginMovie start={0.01} />),
+    takeaway: 'Small C: wide, forgiving margin. Large C: narrow margin, fewer violations.',
   },
   {
-    title: 'SVR, probabilities and scale',
+    title: 'Kernels: curved boundaries',
     body: (
       <>
-        <p><b>Support Vector Regression</b> fits a tube of half-width ε: errors inside it cost nothing, outside they cost linearly (ε-insensitive loss). Only points on or outside the tube become support vectors.</p>
-        <ul className="lsn-defs">
-          <li style={def('#7c3aed')}><b>Probabilities</b>SVM scores are not probabilities; Platt scaling fits a sigmoid on top (sklearn <code>probability=True</code>, with internal CV).</li>
-          <li style={def('#16a34a')}><b>Many classes</b>One-vs-one (sklearn SVC) or one-vs-rest.</li>
-          <li style={def('#dc2626')}><b>Scale</b>Kernel SVMs cost O(n²) to O(n³): fine to ~10⁵ rows; beyond, use a linear SVM or SGD with hinge loss. Always standardise features.</li>
+        <p>A straight line cannot separate classes that form rings or blobs. The <b>kernel trick</b> lets an SVM work as if the points were mapped into a much richer feature space (for example all squared and cross terms), without ever computing that space: it only needs a similarity between pairs of points, the kernel.</p>
+        <ul>
+          <li><b>Linear</b>: the plain dot product, as on the stage.</li>
+          <li><b>Polynomial</b>: curved boundaries of a chosen degree.</li>
+          <li><b>RBF (Gaussian)</b>: similarity falls with distance; very flexible. Its width γ is a second knob next to C.</li>
         </ul>
+        <dl className="lsn-qa"><dt>What are support vectors?</dt><dd>The training points on or inside the margin; they alone determine the boundary.</dd></dl>
+        <dl className="lsn-qa"><dt>What does C control?</dt><dd>The cost of margin violations: small C, wider margin and more tolerance; large C, narrower margin.</dd></dl>
+        <dl className="lsn-qa"><dt>SVM vs logistic regression?</dt><dd>Hinge vs log loss: SVM focuses on points near the boundary and gives no probabilities by default; logistic regression uses every point and outputs probabilities.</dd></dl>
       </>
     ),
-    stage: <LiftMovie />,
-    takeaway: 'SVR uses an ε-tube; Platt scaling for probabilities; kernels scale poorly in n.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>What are support vectors?</dt><dd>Training points on or inside the margin (α &gt; 0); the boundary depends only on them.</dd></dl>
-        <dl className="lsn-qa"><dt>What does C control?</dt><dd>The penalty on margin violations: large C fits training data tightly (narrow margin, overfit risk), small C allows more violations (wider margin).</dd></dl>
-        <dl className="lsn-qa"><dt>What is the kernel trick?</dt><dd>The dual uses only inner products, so replacing them with K(x, x′) trains a linear classifier in a high-dimensional feature space without computing it.</dd></dl>
-        <dl className="lsn-qa"><dt>Write the hinge loss.</dt><dd>max(0, 1 − y·f(x)).</dd></dl>
-        <dl className="lsn-qa"><dt>When avoid kernel SVMs?</dt><dd>Very large n (quadratic memory/time), or when calibrated probabilities are central.</dd></dl>
-      </>
-    ),
-    stage: <MarginMovie start={1} />,
-    takeaway: 'Margin, dual, support vectors, hinge + C, kernels, SVR.',
+    stage: at(4, <MarginMovie start={100} />),
+    takeaway: 'Kernels give SVMs curved boundaries via pairwise similarities.',
   },
 ];
 
