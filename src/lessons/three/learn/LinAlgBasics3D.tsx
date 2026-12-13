@@ -208,7 +208,7 @@ function MatrixScene({ k, showA = true, circle = false }: { k: string; showA?: b
 /* 6. multiply with numbers: each output entry is a row · a */
 /* number cells drawn in the scene: a matrix or a vector with brackets, cells can light up */
 const CELL = 0.62;
-function Cells({ at, vals, hi = () => false, tone = '#7c3aed', label }: { at: Vec3; vals: (number | string)[][]; hi?: (r: number, c: number) => boolean; tone?: string; label?: string }) {
+export function Cells({ at, vals, hi = () => false, tone = '#7c3aed', label }: { at: Vec3; vals: (number | string)[][]; hi?: (r: number, c: number) => boolean; tone?: string; label?: string }) {
   const R = vals.length, K = vals[0].length, w = K * CELL, h = R * CELL;
   const x0 = at[0] - w / 2, y0 = at[1] + h / 2;
   const br = (x: number, d: number): Vec3[] => [[x + d * 0.12, y0 + 0.05, 0.02], [x, y0 + 0.05, 0.02], [x, y0 - h - 0.05, 0.02], [x + d * 0.12, y0 - h - 0.05, 0.02]];
