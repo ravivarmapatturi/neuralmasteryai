@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { FamilyMovie, JudgeMovie, ScaleMovie } from '../three/learn/UnsupervisedScenes';
@@ -7,18 +7,29 @@ import { JUDGE, PC, SCALE_ARI } from '../three/learn/unsupervisedMath';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['No labels', 'Four families', 'Judging results', 'Scaling pitfall', 'Which family', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="unsupervised learning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What there is to learn without labels',
     body: (
       <>
         <p className="lsn-definition"><b>Unsupervised learning</b> finds structure in data without labels: <b>clustering</b> groups similar points, <b>dimensionality reduction</b> compresses features while keeping the important variation, and <b>anomaly detection</b> flags unusual points.</p>
+        <p><b>In plain words:</b> the data comes with no answers attached. Instead of learning to predict a label, the model looks for structure on its own: groups of similar points, the few directions that matter, or points that do not fit anywhere.</p>
         <p>Supervised learning sees pairs (x, y) and learns P(y | x). Unsupervised learning sees only x<sub>1</sub>, …, x<sub>n</sub>, drawn from some distribution p(x). Everything it can learn is a property of that distribution.</p>
         <Tex block>{String.raw`\text{data: } \mathbf{x}_1,\dots,\mathbf{x}_n \sim p(\mathbf{x}) \qquad \text{goal: describe } p(\mathbf{x})`}</Tex>
         <p>The stage shows one small cloud of 78 points with no labels. Switch the question you ask of it.</p>
       </>
     ),
-    stage: <FamilyMovie />,
+    stage: at(0, <FamilyMovie />),
     takeaway: 'No labels: everything learnable is a property of p(x).',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>Density estimation ties them together: a Gaussian mixture estimates p(x) as a sum of bumps, each bump is a cluster, and low-density points are anomalies.</p>
       </>
     ),
-    stage: <FamilyMovie />,
+    stage: at(1, <FamilyMovie />),
     takeaway: 'Clusters, low-dimensional structure, rare regions, co-occurrences.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>The Adjusted Rand Index needs labels: 0 for random agreement, 1 for perfect. Kleinberg showed no clustering method can be scale-invariant, rich and consistent at once, so judge against the purpose and check stability.</p>
       </>
     ),
-    stage: <JudgeMovie />,
+    stage: at(2, <JudgeMovie />),
     takeaway: 'Higher silhouette is not the same as the right groups.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ScaleMovie />,
+    stage: at(3, <ScaleMovie />),
     takeaway: 'Scale before any distance: raw units let the largest-range feature decide.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>Modern practice clusters and searches learned embeddings rather than raw features. Treat every pattern found as a hypothesis to check against domain evidence.</p>
       </>
     ),
-    stage: <FamilyMovie />,
+    stage: at(4, <FamilyMovie />),
     takeaway: 'Pick the family from the question; treat the output as a hypothesis.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does Kleinberg's theorem say?</dt><dd>No clustering function is simultaneously scale-invariant, rich and consistent, so there is no single correct clustering objective.</dd></dl>
       </>
     ),
-    stage: <JudgeMovie />,
+    stage: at(5, <JudgeMovie />),
     takeaway: 'p(x), four families, silhouette vs ARI, scaling, Kleinberg.',
   },
 ];
