@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CoxMovie, KmMovie, TimelineMovie } from '../three/learn/SurvivalScenes';
@@ -7,17 +7,28 @@ import { CENSORED, COX, DATA, KM, LR, median, NAIVE, S12, TRUE_HR } from '../thr
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Censoring', 'Survival & hazard', 'Kaplan-Meier', 'Log-rank', 'Cox model', 'Checking', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="survival analysis flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Censoring, and why naive methods fail',
     body: (
       <>
         <p className="lsn-definition"><b>Survival analysis</b> models the time until an event (churn, failure, death) when some subjects have not yet had the event (<b>censoring</b>). The <b>Kaplan–Meier</b> estimator gives the survival curve; the <b>Cox proportional hazards</b> model relates features to the event rate.</p>
+        <p><b>In plain words:</b> we often want to know how long until something happens: a customer leaves, a machine fails, a patient relapses. Some people have not had the event yet when the study ends; survival analysis uses their partial information instead of throwing it away.</p>
         <p>{`Survival analysis models time until an event (death, churn, machine failure). Its defining problem is censoring: ${CENSORED} of our ${DATA.length} subjects left the study event-free, so we only know their event time is later than what we saw.`}</p>
         <p>{`Treating censored times as event times shortens everything: group A's naive mean is ${NAIVE[0].meanAll.toFixed(1)} months, while its true mean is 10. Dropping censored subjects also biases toward short times, because long survivors are exactly the ones most likely to be censored.`}</p>
       </>
     ),
-    stage: <TimelineMovie />,
+    stage: at(0, <TimelineMovie />),
     takeaway: 'Censored = event not yet seen; ignoring or dropping it biases times down.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TimelineMovie />,
+    stage: at(1, <TimelineMovie />),
     takeaway: 'S(t) = chance to survive past t; h(t) = event rate among those at risk.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>{`Group A: median survival ${median(KM[0]).toFixed(1)} months, S(12) = ${f2(S12[0])}. Group B: median ${median(KM[1]).toFixed(1)}, S(12) = ${f2(S12[1])}. Toggle to the naive curve to see how dropping censored subjects pulls both down.`}</p>
       </>
     ),
-    stage: <KmMovie />,
+    stage: at(2, <KmMovie />),
     takeaway: 'KM: product of (1 − deaths/at-risk) over event times.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>{`Group B had ${LR.O} events against ${LR.E.toFixed(1)} expected: χ² = ${LR.chi2.toFixed(2)}, p = ${LR.p.toFixed(3)}. It is most powerful when hazards are proportional, and weak when curves cross.`}</p>
       </>
     ),
-    stage: <KmMovie />,
+    stage: at(3, <KmMovie />),
     takeaway: 'Log-rank: observed vs expected events, summed over time.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>{`The partial likelihood only asks "of those at risk, why this one?", so h₀ cancels. Newton's method converges in two steps: β = ${COX.beta.toFixed(3)}, hazard ratio ${f2(COX.hr)} (95% CI ${f2(COX.lo)}–${f2(COX.hi)}), against the true ${TRUE_HR.toFixed(1)}.`}</p>
       </>
     ),
-    stage: <CoxMovie />,
+    stage: at(4, <CoxMovie />),
     takeaway: 'Cox: h = h₀(t)·exp(βx); e^β is the hazard ratio; h₀ never estimated for β.',
   },
   {
@@ -78,7 +89,7 @@ const STEPS: LessonStep[] = [
         <p>Evaluate with the concordance index (C-index: share of comparable pairs ordered correctly, 0.5 random) and time-dependent Brier scores, both of which handle censoring.</p>
       </>
     ),
-    stage: <CoxMovie />,
+    stage: at(5, <CoxMovie />),
     takeaway: 'Check PH with Schoenfeld residuals; evaluate with C-index and Brier.',
   },
   {
@@ -92,7 +103,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you evaluate a survival model?</dt><dd>Concordance index for ranking, integrated Brier score for calibration, both censoring-aware.</dd></dl>
       </>
     ),
-    stage: <KmMovie />,
+    stage: at(6, <KmMovie />),
     takeaway: 'Censoring, KM, log-rank, Cox, PH checks, C-index.',
   },
 ];

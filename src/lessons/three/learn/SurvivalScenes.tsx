@@ -63,7 +63,7 @@ function KmScene({ m }: { m: Mode }) {
       <Seg a={at(0, 0.5)} b={at(24, 0.5)} color="#cbd5e1" dashed />
       <Label position={[x0 + W + 0.15, 1.2, 0]} size={0.12} color={GC[0]} anchorX="left">group A</Label>
       <Label position={[x0 + W + 0.15, 0.9, 0]} size={0.12} color={GC[1]} anchorX="left">group B</Label>
-      <Title y={2.2}>{m === 'Kaplan-Meier' ? `log-rank χ² = ${LR.chi2.toFixed(2)}, p = ${LR.p.toFixed(3)}` : 'censored subjects dropped: curves fall too fast'}</Title>
+      <Title y={-2.45}>{m === 'Kaplan-Meier' ? `log-rank χ² = ${LR.chi2.toFixed(2)}, p = ${LR.p.toFixed(3)}` : 'censored subjects dropped: curves fall too fast'}</Title>
     </group>
   );
 }

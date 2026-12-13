@@ -7,6 +7,7 @@ import { ALPHA, BANDS, CAL_SCORES, EVAL, MEAN, Q_ABS, TEST } from './conformalMa
 
 type V3 = [number, number, number];
 
+const ord = (n: number) => (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 function QuantileScene() {
   const t = useSceneTime();
   const a = seg(t, 0.3, 3);
@@ -18,7 +19,7 @@ function QuantileScene() {
     <group>
       {sorted.slice(0, shown).map((s, i) => (i % 3 === 0 ? <Bar key={`c${i}`} x={x0 + (i / n) * W} y0={y0} h={(s / mx) * H} w={0.07} color={i <= k ? '#93c5fd' : '#f97316'} /> : null))}
       {a > 0.95 && <Seg a={[x0, y0 + (Q_ABS / mx) * H, 0]} b={[x0 + W, y0 + (Q_ABS / mx) * H, 0]} color="#dc2626" dashed />}
-      {a > 0.95 && <Label position={[x0 + 0.1, y0 + (Q_ABS / mx) * H + 0.2, 0]} size={0.13} color="#dc2626" anchorX="left">{`q̂ = ${Q_ABS.toFixed(3)}: the ⌈(n+1)(1−α)⌉ = ${k + 1}th smallest of ${n}`}</Label>}
+      {a > 0.95 && <Label position={[x0 + 0.1, y0 + (Q_ABS / mx) * H + 0.2, 0]} size={0.13} color="#dc2626" anchorX="left">{`q̂ = ${Q_ABS.toFixed(3)}: the ⌈(n+1)(1−α)⌉ = ${k + 1}${ord(k + 1)} smallest of ${n}`}</Label>}
       <Title y={2.2}>{`${n} calibration residuals |y − ŷ|, sorted; interval = ŷ ± q̂ for 1 − α = ${1 - ALPHA}`}</Title>
       <Label position={[0, -2.4, 0]} size={0.12} color="#475569">orange = the 10% of calibration points the interval is allowed to miss</Label>
     </group>

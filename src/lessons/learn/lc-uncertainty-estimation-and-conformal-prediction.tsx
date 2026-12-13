@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BandMovie, QuantileMovie } from '../three/learn/ConformalScenes';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f3 = (v: number) => v.toFixed(3);
 const sc = EVAL['split conformal'], qr = EVAL['raw quantile regression'], cqr = EVAL.CQR;
 
+const FLOW = ['Two uncertainties', 'Quantiles & ensembles', 'Split conformal', 'Adaptive intervals', 'Variants', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="uncertainty estimation and conformal prediction flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two kinds of uncertainty',
     body: (
       <>
         <p className="lsn-definition"><b>Uncertainty estimation</b> quantifies how confident a model is in each prediction. <b>Conformal prediction</b> turns any model's scores into prediction sets or intervals that contain the true answer with a guaranteed probability (such as 90%), using a held-out calibration set.</p>
+        <p><b>In plain words:</b> instead of a single guess, give a range that contains the true answer, say, 90% of the time. Conformal prediction builds such ranges around any model, using a held-out set to measure how wrong the model usually is.</p>
         <ul className="lsn-defs">
           <li style={def('#ea580c')}><b>Aleatoric</b>Noise in the data itself. More data does not remove it. Here the noise grows with x.</li>
           <li style={def('#2563eb')}><b>Epistemic</b>The model's ignorance: large far from the training data, shrinks with more data. Ensembles and Bayesian methods estimate it.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>A point prediction hides both. We want an interval that contains the truth with a stated probability, and stays honest even if the model is wrong.</p>
       </>
     ),
-    stage: <BandMovie />,
+    stage: at(0, <BandMovie />),
     takeaway: 'Aleatoric = data noise; epistemic = model ignorance.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`Here it reaches ${f3(qr.all)} coverage, with ${f3(qr.low)} for x < 1. Its coverage is only as good as the fit; nothing guarantees it. Deep ensembles (several networks from different seeds) estimate epistemic spread, but their raw intervals are usually miscalibrated too.`}</p>
       </>
     ),
-    stage: <BandMovie />,
+    stage: at(1, <BandMovie />),
     takeaway: 'Pinball loss gives adaptive intervals, but no coverage guarantee.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>{`The guarantee needs only exchangeability (calibration and test points are like a random shuffle of each other), not a correct model. With 300 calibration points, q̂ = ${f3(Q_ABS)} and test coverage is ${f3(sc.all)}.`}</p>
       </>
     ),
-    stage: <QuantileMovie />,
+    stage: at(2, <QuantileMovie />),
     takeaway: 'Calibration-residual quantile → finite-sample 1 − α coverage, any model.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>{`Here q̂ = ${f3(Q_CQR)}, a tiny correction, because the quantile models were already good; the point is that the guarantee now holds regardless. Coverage ${f3(cqr.all)}, ${f3(cqr.low)} on the quiet side and ${f3(cqr.high)} on the noisy side, mean width ${cqr.width.toFixed(2)} vs ${sc.width.toFixed(2)}.`}</p>
       </>
     ),
-    stage: <BandMovie />,
+    stage: at(3, <BandMovie />),
     takeaway: 'CQR = adaptive width from quantile regression + conformal guarantee.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <QuantileMovie />,
+    stage: at(4, <QuantileMovie />),
     takeaway: 'Prediction sets for classification; reweight or adapt under shift.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Aleatoric vs epistemic?</dt><dd>Aleatoric is irreducible data noise; epistemic is model uncertainty from limited data, reduced by more data.</dd></dl>
       </>
     ),
-    stage: <BandMovie />,
+    stage: at(5, <BandMovie />),
     takeaway: 'Uncertainty types, pinball, split conformal, CQR, shift.',
   },
 ];
