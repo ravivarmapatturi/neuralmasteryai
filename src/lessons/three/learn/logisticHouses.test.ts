@@ -19,3 +19,12 @@ describe('house examples', () => {
     expect(ACC1.train).toBeGreaterThan(0.7);
   });
 });
+
+import { BEST_ROOT, ROOT, TREES } from './treeHouses';
+describe('decision tree on the listings', () => {
+  it('root split lowers Gini; deeper trees fit train better and test worse', () => {
+    expect(BEST_ROOT.g).toBeLessThan(ROOT.gini);
+    expect(TREES[2].train).toBe(1);
+    expect(TREES[2].test).toBeLessThan(TREES[0].test);
+  });
+});

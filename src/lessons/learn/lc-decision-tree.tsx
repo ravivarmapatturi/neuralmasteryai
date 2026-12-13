@@ -1,110 +1,114 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { BEST, DepthMovie, SplitMovie } from '../three/learn/DecisionTreeScenes';
-import { ROOT_GINI, TREES } from '../three/learn/ml1Math';
-import { f3, pc } from '../three/learn/ml1Plot';
+import { ListingsMovie } from '../three/learn/LogisticHouse3D';
+import { DepthMovie, RegionMovie, SweepMovie, TreeMovie } from '../three/learn/TreeHouse3D';
+import { BEST_ROOT, ROOT, TREES } from '../three/learn/treeHouses';
+import { ACC1 } from '../three/learn/logisticHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [D1, D2, D4, D12] = TREES;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const FLOW = ['The question', 'A tree of questions', 'Impurity', 'Best split', 'Regions', 'Depth & overfitting', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Decision tree flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const [d1, d2, d3] = TREES;
+const left = BEST_ROOT.left, right = BEST_ROOT.right;
+const cnt = (ls: typeof left) => `${ls.filter((l) => l.fast).length} fast, ${ls.filter((l) => !l.fast).length} slow`;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'What a tree is',
+    title: 'What a decision tree is',
     body: (
       <>
-        <p className="lsn-definition">A <b>decision tree</b> predicts by asking a sequence of yes/no questions about the features, each split chosen to make the resulting groups as pure as possible (by Gini impurity or entropy), until it reaches a leaf that gives the prediction.</p>
-        <p>A decision tree asks a sequence of yes/no questions of the form "is feature j below threshold t?". Each answer sends the example left or right until it reaches a <b>leaf</b>, which holds the prediction.</p>
-        <p>Geometrically, the questions cut feature space into axis-aligned boxes, one per leaf, and the model is constant inside each box:</p>
-        <Tex block>{String.raw`f(\mathbf{x}) = \sum_{m=1}^{M} c_m\,\mathbb{1}[\mathbf{x} \in R_m]`}</Tex>
-        <p>The stage shows real trees on the 2-D toy; the shading inside each box is the share of orange training points in that leaf.</p>
+        <p className="lsn-definition"><b>A decision tree</b> is a supervised learning model that predicts a label by asking a sequence of yes/no questions about the features, each of the form "feature ≤ threshold?", learned from data by repeatedly choosing the split that makes the resulting groups purest. It works for classification and regression.</p>
+        <p><b>In plain words:</b> a flowchart the computer writes for itself. Each question sends a house left or right until it reaches an answer.</p>
+        <p>We keep the same 20 listings as in logistic regression: did the house sell within 30 days? This time the model may use two features, the <b>price gap</b> and the <b>size</b>, and it learns from the same 12 training houses.</p>
       </>
     ),
-    stage: <DepthMovie start={1} />,
-    takeaway: 'A tree = nested threshold questions = constant predictions on boxes.',
+    stage: at(0, <ListingsMovie />),
+    takeaway: 'A tree = learned yes/no questions; each leaf holds a prediction.',
   },
   {
-    title: 'Measuring how mixed a node is',
+    title: 'A tree of questions',
     body: (
       <>
-        <p>A good split produces children that are purer than the parent. Two standard impurity measures for class proportions p_k:</p>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>Gini</b><Tex>{String.raw`G = 1 - \sum_k p_k^2`}</Tex> (two classes: 2p(1 − p)); 0 when pure, 0.5 at a 50/50 mix.</li>
-          <li style={def('#2563eb')}><b>Entropy</b><Tex>{String.raw`H = -\sum_k p_k\log_2 p_k`}</Tex>; information gain = parent entropy − weighted child entropy.</li>
-          <li style={def('#16a34a')}><b>Regression</b>Variance (squared error) of the targets in the node.</li>
+        <p>Here is the tree learned with a maximum depth of 2. Start at the top, the <b>root node</b>. Each <b>internal node</b> asks one question about one feature; "yes" goes left, "no" goes right. A <b>leaf node</b> gives the prediction: the majority label of the training houses that ended there.</p>
+        <p>Every node also shows how many training houses reach it and how mixed they are (the Gini number, next step). Change the depth to see the tree grow.</p>
+      </>
+    ),
+    stage: at(1, <TreeMovie depth={2} pick />),
+    takeaway: 'Root → internal nodes (questions) → leaves (answers). Depth = number of questions on the longest path.',
+  },
+  {
+    title: 'How mixed is a group? Gini impurity',
+    body: (
+      <>
+        <p>A good question splits the houses into groups that are each mostly one label. We need a number for "mixed". The <b>Gini impurity</b> of a group with a fraction p of fast sales is:</p>
+        <Tex block>{String.raw`G = 1 - p^2 - (1-p)^2`}</Tex>
+        <p>{`It is 0 for a pure group and 0.5 for a 50/50 mix. Our root has ${ROOT.fast} fast and ${ROOT.slow} slow training houses, so G = ${ROOT.gini.toFixed(3)}. The other common choice is `}<b>entropy</b>{`, −Σ p log₂ p; it almost always picks the same splits.`}</p>
+        <p>The quality of a split is the size-weighted average impurity of its two children. The drop from the parent is the <b>information gain</b>.</p>
+      </>
+    ),
+    stage: at(2, <SweepMovie />),
+    takeaway: 'Gini = chance two random houses from the group disagree; 0 is pure.',
+  },
+  {
+    title: 'Choose the best question',
+    body: (
+      <>
+        <p>To find the root question, the algorithm (CART) tries every feature and every threshold halfway between two neighbouring values, and keeps the split with the lowest weighted Gini. The stage sweeps the price-gap thresholds.</p>
+        <p>{`The winner: "price gap ≤ ${BEST_ROOT.th.toFixed(2)} L?". Yes: ${cnt(left)}. No: ${cnt(right)}. Weighted Gini falls from ${ROOT.gini.toFixed(3)} to ${BEST_ROOT.g.toFixed(3)}.`}</p>
+        <p>Then it repeats the same search inside each child, using only the houses that reached it. This is <b>greedy</b>: each split is the best right now, with no look-ahead, so the final tree is not guaranteed to be the best possible tree.</p>
+      </>
+    ),
+    stage: at(3, <SweepMovie />),
+    takeaway: 'Try every feature × threshold, keep the lowest weighted impurity, recurse.',
+  },
+  {
+    title: 'What the tree draws: boxes',
+    body: (
+      <>
+        <p>Every question is "one feature ≤ threshold", so every border it draws is a straight vertical or horizontal line. The tree splits the feature plane into rectangles, one per leaf, each coloured with its prediction.</p>
+        <p>{`At depth 1 there is a single cut on price gap. At depth 3 the tree has ${d3.leaves} boxes, some of them around a single training house. Compare with logistic regression, which drew one slanted line.`}</p>
+        <p>Because only the order of values matters, trees need no feature scaling and handle mixed units without fuss.</p>
+      </>
+    ),
+    stage: at(4, <RegionMovie />),
+    takeaway: 'Axis-aligned cuts → a staircase of boxes; no scaling needed.',
+  },
+  {
+    title: 'Too deep: overfitting',
+    body: (
+      <>
+        <p>{`Let the tree grow and it keeps splitting until every leaf is pure. At depth 3 it gets ${pct(d3.train)} of the training houses right, but only ${pct(d3.val)} of validation and ${pct(d3.test)} of test houses. At depth 1: ${pct(d1.train)} train, ${pct(d1.val)} validation, ${pct(d1.test)} test. Depth 2 is worse on new houses still (${pct(d2.val)} validation).`}</p>
+        <p>The deep tree memorised noise: the one overpriced house that sold fast got its own box. That is <b>overfitting</b>: low bias, high variance. Small changes to the training data can change the whole tree.</p>
+        <p>The fix is to limit growth and choose the limit on the validation set: <b>max_depth</b>, <b>min_samples_leaf</b>, <b>min_impurity_decrease</b>, or grow fully and then <b>prune</b> back (cost-complexity pruning, ccp_alpha in scikit-learn). Here validation accuracy ties at depths 1 and 3, so we keep the simpler tree, depth 1; the test score then confirms it (the depth-3 tree drops to {pct(d3.test)}).</p>
+      </>
+    ),
+    stage: at(5, <DepthMovie />),
+    takeaway: 'Deeper = fits training data better and new data worse; pick depth on validation.',
+  },
+  {
+    title: 'Recap, and when to use a tree',
+    body: (
+      <>
+        <p>{`Data → a question at each node → Gini decides the question → boxes in feature space → limit depth with the validation set. On this tiny dataset, the depth-1 tree and logistic regression both reach ${pct(ACC1.test)} test accuracy.`}</p>
+        <ul>
+          <li><b>Good at:</b> readable rules, mixed feature types, no scaling, interactions between features, non-linear boundaries.</li>
+          <li><b>Bad at:</b> high variance, staircase boundaries for smooth or slanted borders, no extrapolation.</li>
+          <li><b>Next:</b> average many trees to cut variance (random forest) or add trees that fix each other's errors (gradient boosting).</li>
         </ul>
-        <p>{`The toy's root node is close to 50/50: Gini ${f3(ROOT_GINI)}.`}</p>
+        <dl className="lsn-qa"><dt>Gini or entropy?</dt><dd>Nearly always the same splits; Gini is slightly faster (no logarithm).</dd></dl>
+        <dl className="lsn-qa"><dt>Regression trees?</dt><dd>Same algorithm; split by the drop in variance (MSE); a leaf predicts the mean of its training labels.</dd></dl>
       </>
     ),
-    stage: <SplitMovie />,
-    takeaway: 'Gini = 1 − Σp², entropy = −Σp log p; lower is purer.',
-  },
-  {
-    title: 'Growing the tree: greedy splitting',
-    body: (
-      <>
-        <p>CART tries every feature and every threshold between consecutive sorted values, and keeps the split with the lowest weighted child impurity:</p>
-        <Tex block>{String.raw`\text{score}(j,t) = \frac{n_L}{n}G(L) + \frac{n_R}{n}G(R)`}</Tex>
-        <p>{`The stage scans both features at the root. The best threshold on x₁ only gets to ${f3(BEST[0].imp)}; the best on x₂ (at ${BEST[1].t.toFixed(2)}) reaches ${f3(BEST[1].imp)}, so the root splits on x₂.`}</p>
-        <p>Then it recurses into each child. It is greedy: each split is the best <i>now</i>, never revised, which is why finding the globally optimal tree (NP-hard) is avoided. Sorting makes each node cost O(d·n log n).</p>
-      </>
-    ),
-    stage: <SplitMovie />,
-    takeaway: 'Try every (feature, threshold); keep the lowest weighted impurity; recurse.',
-  },
-  {
-    title: 'Leaves and the staircase boundary',
-    body: (
-      <>
-        <p>A classification leaf predicts the majority class (and the class shares as probabilities); a regression leaf predicts the mean of its targets, the value that minimises squared error.</p>
-        <p>Because every cut is parallel to an axis, a diagonal or curved boundary becomes a staircase. A tree needs many boxes to approximate the toy's wave, and a simple diagonal x₁ = x₂ would need many steps too, while a linear model gets it with one line.</p>
-      </>
-    ),
-    stage: <DepthMovie start={2} />,
-    takeaway: 'Leaves predict majority/mean; boundaries are axis-aligned staircases.',
-  },
-  {
-    title: 'Stopping a tree from memorising',
-    body: (
-      <>
-        <p>Grown to the end, a tree puts every training point in a pure leaf: 100% training accuracy, including the noise.</p>
-        <p>{`On the toy: depth 1 (${D1.leaves} leaves) test accuracy ${pc(D1.test)}; depth 2 ${pc(D2.test)}; depth 4 (${D4.leaves} leaves) ${pc(D4.test)}; fully grown (${D12.leaves} leaves) trains at ${pc(D12.train)} but tests at only ${pc(D12.test)}.`}</p>
-        <ul className="lsn-defs">
-          <li style={def('#ea580c')}><b>Pre-pruning</b><code>max_depth</code>, <code>min_samples_leaf</code>, <code>min_impurity_decrease</code>.</li>
-          <li style={def('#2563eb')}><b>Post-pruning</b>Cost-complexity pruning: minimise error + α·(number of leaves), α chosen by CV (<code>ccp_alpha</code>).</li>
-        </ul>
-      </>
-    ),
-    stage: <DepthMovie start={3} />,
-    takeaway: 'Full trees memorise noise; limit depth/leaf size or prune with ccp_alpha.',
-  },
-  {
-    title: 'What trees are good and bad at',
-    body: (
-      <>
-        <ul className="lsn-defs">
-          <li style={def('#16a34a')}><b>Good</b>Readable rules, no feature scaling, mixed types, interactions for free, fast prediction.</li>
-          <li style={def('#dc2626')}><b>Bad</b>High variance: a small data change can change the root split and the whole tree. Staircase boundaries. No extrapolation.</li>
-        </ul>
-        <p>The fix for the variance is not a better single tree but many of them: random forests average decorrelated trees, boosting adds small trees in sequence.</p>
-      </>
-    ),
-    stage: <DepthMovie start={3} />,
-    takeaway: 'Readable and scale-free but unstable; ensembles fix the variance.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>How does a tree choose a split?</dt><dd>It evaluates every feature and threshold and keeps the one with the lowest weighted child impurity (Gini, entropy, or variance).</dd></dl>
-        <dl className="lsn-qa"><dt>Gini vs entropy?</dt><dd>Nearly always the same splits; Gini is slightly cheaper (no log).</dd></dl>
-        <dl className="lsn-qa"><dt>Why don't trees need feature scaling?</dt><dd>Splits depend only on the order of values, which scaling does not change.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you stop overfitting?</dt><dd>Limit depth or leaf size, or cost-complexity prune with α chosen by CV.</dd></dl>
-        <dl className="lsn-qa"><dt>Why are single trees unstable?</dt><dd>Greedy top-down splits: a different root split changes every split below it.</dd></dl>
-      </>
-    ),
-    stage: <SplitMovie />,
-    takeaway: 'Impurity, greedy split, leaves, staircase, pruning, variance.',
+    stage: at(6, <TreeMovie depth={1} />),
+    takeaway: 'Greedy Gini splits, axis-aligned boxes, depth limited by validation.',
   },
 ];
 
