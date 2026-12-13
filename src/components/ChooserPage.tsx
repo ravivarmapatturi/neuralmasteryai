@@ -64,7 +64,7 @@ export default function ChooserPage() {
     <div className="nb-theme nm-home">
       <IntroSplash />
       <Navbar />
-      <LiveStatsTicker pages={pages.length} />
+      <LiveStatsTicker pages={pages.length} starred={starredQuestions} />
       <main ref={root}>
         {/* Hero */}
         <section className="nm-hero2" aria-labelledby="hero-title">
@@ -87,7 +87,6 @@ export default function ChooserPage() {
               <ul className="nm-hero2-stats" aria-label="What is on the site">
                 <li><Link to="/learn"><strong>{pages.length}</strong><span>step-by-step topics</span></Link></li>
                 <li><Link to="/interview/questions"><strong>{interviewCounts.questions}</strong><span>interview questions</span></Link></li>
-                <li><Link to="/interview?topic=most-asked"><strong>{starredQuestions}</strong><span>starred by people who faced them</span></Link></li>
               </ul>
             </div>
             <div className="nm-hero2-side" aria-label="What Neural Mastery gives you">

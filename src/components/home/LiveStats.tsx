@@ -141,7 +141,7 @@ function plural(n: number, one: string, many: string) {
  * - prefers-reduced-motion gets the same items standing still.
  * - Not a live region: screen readers read it once, not every 30 seconds.
  */
-export function LiveStatsTicker({ pages }: { pages: number }) {
+export function LiveStatsTicker({ pages, starred = 0 }: { pages: number; starred?: number }) {
   const stats = useSiteStats();
   const loves = useTotalLoves();
   const [paused, setPaused] = useState(false);
@@ -152,6 +152,7 @@ export function LiveStatsTicker({ pages }: { pages: number }) {
     stats.visits > 0 && plural(stats.visits, 'person this week', 'people this week'),
     stats.todayViews > 0 && plural(stats.todayViews, 'page read today', 'pages read today'),
     loves !== null && loves > 0 && `♥ ${plural(loves, 'love', 'loves')} from learners`,
+    starred > 0 && `★ ${plural(starred, 'starred interview question', 'starred interview questions')}`,
     `${pages.toLocaleString('en-US')} lessons`,
   ].filter(Boolean) as string[];
 
