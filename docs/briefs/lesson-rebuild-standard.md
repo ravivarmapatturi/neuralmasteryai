@@ -53,3 +53,33 @@ So each lesson must cover the real mechanics, the formulas (written plainly), th
 "why", not just the intuition. The last step before the recap is an "Interview check": 4-6 real interview questions with
 short model answers in the body (questions as <h3> or bold, answers as plain paragraphs), each answer tied to what the
 learner just SAW in the scenes.
+
+## Owner review rules (2026-12-05, from the self-attention review; apply to EVERY lesson)
+- Never claim the model "knows" something. Show it is LEARNED: e.g. untrained (random weights) vs trained, side by side.
+- Show every operation's mechanics, not just its result: a transpose must visibly turn rows into columns; a matrix product must
+  show one row × one column with the multiply-and-add arithmetic; a mask must show WHAT is added/multiplied and why it becomes 0;
+  softmax must show exponentiate -> add up -> divide with the real numbers.
+- Every "why" gets a contrast visual (e.g. with vs without scaling, with a control to change the dimension).
+- Define every term the moment it appears, with an analogy a beginner already knows (dictionary for key/value).
+- Text structure: one idea per paragraph; definitions as `<ul className="lsn-defs"><li style={{'--def': color}}><b>Term</b>meaning</li></ul>`
+  (CSS gives each its own card and spacing); formulas in `<span className="lsn-formula">`; procedures as `<ol className="lsn-steps">`;
+  interview Q&A as `<dl className="lsn-qa"><dt>question</dt><dd>answer</dd></dl>`. Never cram definitions into one paragraph.
+- The 3D font has no superscript letters: write K^T, not Kᵀ/Kᵗ, inside 3D labels (HTML prose may use Kᵀ).
+- Reference for this level of detail: src/lessons/llm/llm-self-attention.tsx + src/lessons/three/llm/SelfAttentionScenes.tsx.
+
+## v3 additions (2026-12-13, owner order: "rebuild all 3D lessons from first principles, matching the 2D page")
+
+- **New reference lesson:** `src/lessons/learn/lc-linear-regression.tsx` + `src/lessons/three/learn/HousePrice3D.tsx` + data/maths in
+  `src/lessons/three/learn/housePrices.ts`. Copy its shape:
+  - step 1 opens with a crisp standard definition (`p.lsn-definition`), then "In plain words";
+  - one concrete dataset shown as objects;
+  - train/validation/test split as a visible step;
+  - then increasing complexity;
+  - a progress rail (`lsn-flow` / `lsn-rail`) on every stage;
+  - step titles a beginner understands ("Measure how wrong a line is", not "The cost: MSE").
+- **Visual style = isometric diorama** (`src/lessons/three/iso.tsx`): IsoBox/IsoDb/IsoDoc/IsoPerson with outlines and top glyphs,
+  IsoLabel (name plus grey sub), FloorPath, IsoChip for things in motion, DataCard for numbers. No flat grey boxes holding sentences.
+  Reference: `src/lessons/three/llm/RagPipelineIso.tsx`.
+- **Match the 2D page:** read the lesson's Learn page (`src/content/docs/**`, see `src/data/docLessonPairs.generated.json`) and follow
+  the same order of ideas and the same terms, so a learner can switch between 3D and the written page without getting lost.
+- Plots: `src/lessons/three/learn/ml1Plot.tsx` (Frame, Dots, Curve, Pills). Set Movie3D `fit` so nothing is cut off (≈6 with controls).
