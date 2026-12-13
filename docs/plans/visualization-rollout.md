@@ -72,3 +72,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - Lasso rebuilt: houses + listing no. + weekday (seeded); λ=0.5 zeros both useless columns, validation 1.74→1.67; bedrooms leaves at λ≈8.25. Next: elastic net.
 - Elastic net rebuilt (λ=0.3, α 1/0.9/0.5/0). Note: bootstrap flip-rate experiment abandoned — the quick coordinate-descent update assumes train-sample unit variance and diverged on resamples; full-train fits are exact. Next: SGD classifier/regressor, then k-NN.
 - SGD rebuilt: after 1 pass batch 1654 vs SGD(0.05) 589 vs SGD(0.2) 3.8; final 2.55 / 2.53 / 2.77 (bouncing 2.77–5.32) / decay 2.53. Next: k-NN.
+- k-NN rebuilt: query = val house 140 m² (₹75 L): k=1 82.0, k=3 80.0, k=9 64.8; val by k 5.10/2.35/3.60/7.12/19.10; raw size+beds == size alone (3.60), scaled 2.65; 1 bedroom ≈ 34.3 m² after scaling. Next: boosting (decision tree and random forest already done).
