@@ -1,112 +1,89 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { BicMovie, EmMovie, SpectralMovie } from '../three/learn/GmmScenes';
-import { BIC, EM_ARI, EM_RUN, KM_ARI, RING_ARI } from '../three/learn/gmmMath';
+import { BicMovie, EmMovie, UnsureMovie } from '../three/learn/GmmHouse3D';
+import { BICS, GMM, MATCH, UNSURE } from '../three/learn/gmmHouses';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const f2 = (v: number) => v.toFixed(2);
-const best = BIC.reduce((a, b) => (b.bic < a.bic ? b : a));
+const FLOW = ['Soft clusters', 'EM', 'Unsure houses', 'Choosing k', 'Spectral'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="GMM flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const pctU = UNSURE.map((u) => `${Math.round(u.top * 100)}%`).join(', ');
 
 const STEPS: LessonStep[] = [
   {
-    title: 'The mixture model',
+    title: 'What a Gaussian mixture model is',
     body: (
       <>
-        <p className="lsn-definition">A <b>Gaussian mixture model (GMM)</b> clusters data by modelling it as a weighted sum of Gaussian distributions, fitted with expectation–maximization, so each point gets a probability of belonging to each cluster. <b>Spectral clustering</b> clusters the points using eigenvectors of a similarity graph, which finds non-convex shapes.</p>
-        <p>A Gaussian mixture says each point was produced by first picking a component k with probability π<sub>k</sub>, then drawing from that component's Gaussian:</p>
-        <Tex block>{String.raw`p(\mathbf{x}) = \sum_{k=1}^{K} \pi_k\, \mathcal{N}(\mathbf{x} \mid \boldsymbol{\mu}_k, \boldsymbol{\Sigma}_k)`}</Tex>
-        <p>Each component has its own mean and full covariance, so clusters can be elongated, tilted and of different sizes. The result is a soft assignment: a probability for every cluster.</p>
+        <p className="lsn-definition">A <b>Gaussian mixture model (GMM)</b> describes the data as a blend of several Gaussian (bell-shaped, elliptical) clouds. Each point gets a <b>probability</b> of belonging to each cloud (soft clustering), and the clouds are fitted with the <b>expectation–maximisation (EM)</b> algorithm.</p>
+        <p>k-means gives every house exactly one neighbourhood and assumes round clusters. A GMM lets each cluster be a tilted ellipse of any width, and says how sure it is: "80% old town, 20% new towers".</p>
+        <Tex block>{String.raw`p(\mathbf{x}) = \sum_{k=1}^{K} \pi_k\, \mathcal{N}(\mathbf{x} \mid \boldsymbol\mu_k, \Sigma_k)`}</Tex>
+        <p>Each cloud has a weight π (its share of the houses), a centre μ and a shape Σ (its covariance: how wide and how tilted).</p>
       </>
     ),
-    stage: <EmMovie />,
-    takeaway: 'GMM = weighted sum of Gaussians; covariances let clusters be ellipses.',
+    stage: at(0, <EmMovie start={39} />),
+    takeaway: 'GMM: elliptical clusters with soft, probabilistic membership.',
   },
   {
-    title: 'Fitting it: the EM algorithm',
+    title: 'EM: guess memberships, refit clouds, repeat',
     body: (
       <>
+        <p>EM works like k-means with soft assignments. Start from three round clouds, then repeat:</p>
         <ol className="lsn-steps">
-          <li><b>E-step</b>: responsibilities, the posterior that component k produced point i.</li>
-          <li><b>M-step</b>: refit each π<sub>k</sub>, μ<sub>k</sub>, Σ<sub>k</sub> as responsibility-weighted averages.</li>
+          <li><b>E-step</b>: for each house, compute the chance it came from each cloud (its colour blends accordingly).</li>
+          <li><b>M-step</b>: refit each cloud's weight, centre and shape, counting every house by its chance.</li>
         </ol>
-        <Tex block>{String.raw`r_{ik} = \frac{\pi_k \mathcal{N}(\mathbf{x}_i \mid \boldsymbol{\mu}_k, \boldsymbol{\Sigma}_k)}{\sum_j \pi_j \mathcal{N}(\mathbf{x}_i \mid \boldsymbol{\mu}_j, \boldsymbol{\Sigma}_j)}, \qquad \boldsymbol{\mu}_k = \frac{\sum_i r_{ik}\mathbf{x}_i}{\sum_i r_{ik}}`}</Tex>
-        <p>{`Each round never lowers the log-likelihood. On the stage it climbs from ${EM_RUN[0].ll.toFixed(1)} to ${EM_RUN.at(-1)!.ll.toFixed(1)} over 60 iterations, with a long plateau before the ellipses finally separate the two stripes. k-means is the limit of EM with equal, shrinking spherical covariances and hard assignments.`}</p>
+        <p>{`Each round can only raise the log-likelihood, how well the clouds explain the houses: ${GMM.hist[0].ll.toFixed(1)} after round 1, ${GMM.hist[3].ll.toFixed(1)} after round 4, ${GMM.last.ll.toFixed(1)} at the end. The final clusters match the hidden neighbourhoods for ${Math.round(MATCH * 100)}% of houses.`}</p>
       </>
     ),
-    stage: <EmMovie />,
-    takeaway: 'E-step: soft assign; M-step: weighted refit; likelihood never decreases.',
+    stage: at(1, <EmMovie start={0} />),
+    takeaway: 'E: soft memberships. M: refit the Gaussians. Likelihood never drops.',
   },
   {
-    title: 'Why the shapes matter',
+    title: 'Knowing when it is not sure',
     body: (
       <>
-        <p>{`The two thin parallel stripes are closer to each other across than along their length. k-means, which only measures distance to a centre, cuts them crosswise: ARI ${f2(KM_ARI)}. The GMM, with a tilted covariance per stripe, recovers all three groups: ARI ${f2(EM_ARI)}.`}</p>
-        <ul className="lsn-defs">
-          <li style={def('#dc2626')}><b>Singularities</b>A component can collapse onto one point (Σ → 0, likelihood → ∞). Add a small reg_covar to the diagonal.</li>
-          <li style={def('#2563eb')}><b>Covariance type</b>full, tied, diag or spherical: fewer parameters when data is scarce.</li>
-          <li style={def('#16a34a')}><b>Restarts</b>EM finds a local optimum, so initialise from k-means and use several restarts.</li>
-        </ul>
+        <p>{`Most houses end up 99%+ in one neighbourhood. But ${UNSURE.length} houses sit between two clouds, and the model says so: its best guesses for them are only ${pctU}. They are drawn larger, with their top two chances.`}</p>
+        <p>That honesty is useful: flag uncertain cases for a human, or use the probabilities downstream instead of a hard label. k-means would put each of them firmly in one cluster.</p>
       </>
     ),
-    stage: <EmMovie />,
-    takeaway: 'Full covariances capture elongated clusters k-means cuts in half.',
+    stage: at(2, <UnsureMovie />),
+    takeaway: 'Soft membership exposes the borderline cases.',
   },
   {
-    title: 'Choosing k with BIC',
+    title: 'How many clouds? BIC',
     body: (
       <>
-        <p>Because a GMM is a probability model, k can be chosen with an information criterion that trades fit against parameter count p:</p>
-        <Tex block>{String.raw`\text{BIC} = -2 \log L + p \log n`}</Tex>
-        <p>{`Here BIC is lowest at k = ${best.k} (${best.bic.toFixed(0)}), the true number. Note the k = 4 fit reached a lower log-likelihood (${BIC[3].ll.toFixed(0)}) than k = 3 (${BIC[2].ll.toFixed(0)}): a single EM run can get stuck, which is why restarts matter.`}</p>
+        <p>More clouds always fit better, so likelihood alone cannot choose k. The <b>Bayesian information criterion</b> adds a penalty for every parameter:</p>
+        <Tex block>{String.raw`\text{BIC} = -2\log L + p\,\log n`}</Tex>
+        <p>{`Lower is better. For k = 1 to 5 (best of three starts each): ${BICS.map((b) => b.bic.toFixed(0)).join(', ')}. The minimum is at k = 3: the three neighbourhoods.`}</p>
       </>
     ),
-    stage: <BicMovie />,
-    takeaway: 'Lowest BIC picks k; remember EM can stop at a local optimum.',
+    stage: at(3, <BicMovie />),
+    takeaway: 'BIC = misfit + complexity penalty; pick the lowest.',
   },
   {
-    title: 'Spectral clustering: cutting a graph',
+    title: 'Spectral clustering: when clusters are not blobs',
     body: (
       <>
-        <p>Some clusters are not blobs at all. Spectral clustering builds a similarity graph, w<sub>ij</sub> = exp(−‖x<sub>i</sub> − x<sub>j</sub>‖² / 2σ²), and looks for a cut that removes little edge weight while keeping both sides large (normalized cut).</p>
-        <Tex block>{String.raw`L_{\text{sym}} = I - D^{-1/2} W D^{-1/2}`}</Tex>
-        <ol className="lsn-steps">
-          <li>Take the eigenvectors of the k smallest eigenvalues of the Laplacian.</li>
-          <li>Use them as new coordinates for each point (rows normalized).</li>
-          <li>Run k-means in that space.</li>
-        </ol>
-        <p>{`On two concentric rings, k-means scores ARI ${f2(RING_ARI.km)}; spectral clustering scores ${f2(RING_ARI.spec)}. The two smallest eigenvalues are ${RING_ARI.vals[0].toFixed(3)} and ${RING_ARI.vals[1].toFixed(3)}, nearly zero: two almost-disconnected components.`}</p>
+        <p>GMMs and k-means both expect compact clouds. Some groups are shaped like rings, moons or chains: two points can be in the same group yet far apart, connected only through neighbours.</p>
+        <p><b>Spectral clustering</b> handles this by thinking in terms of a graph: connect each point to its near neighbours, then find the cut that separates the graph into well-connected pieces. Mathematically it takes the leading eigenvectors of the graph Laplacian (linear algebra chapter) as new coordinates and runs k-means there.</p>
+        <p>Our neighbourhoods are compact blobs, so a GMM is the right tool for them; spectral clustering earns its keep on connected, non-convex shapes and on graph data like social networks.</p>
+        <dl className="lsn-qa"><dt>GMM vs k-means?</dt><dd>k-means is a GMM with equal round clusters and hard assignments; a GMM has full covariances and soft probabilities.</dd></dl>
+        <dl className="lsn-qa"><dt>What does EM guarantee?</dt><dd>The likelihood never decreases; it converges to a local optimum, so use several starts.</dd></dl>
+        <dl className="lsn-qa"><dt>When spectral clustering?</dt><dd>Non-convex shapes or data already given as a similarity graph.</dd></dl>
       </>
     ),
-    stage: <SpectralMovie />,
-    takeaway: 'Similarity graph → Laplacian eigenvectors → k-means in that space.',
-  },
-  {
-    title: 'Choosing among the clustering methods',
-    body: (
-      <>
-        <p>k-means for round clusters at scale; GMM when clusters are elliptical or you need probabilities and BIC; DBSCAN/HDBSCAN for arbitrary shapes and noise; spectral for graph-shaped structure on up to tens of thousands of points (it needs an n×n affinity and an eigendecomposition); hierarchical when you want the whole tree.</p>
-      </>
-    ),
-    stage: <SpectralMovie />,
-    takeaway: 'Match the method to what a cluster means in your data.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>What do the E and M steps do?</dt><dd>E computes responsibilities (posterior of each component per point); M refits weights, means and covariances as responsibility-weighted averages.</dd></dl>
-        <dl className="lsn-qa"><dt>How is k-means related to a GMM?</dt><dd>It is the hard-assignment limit of EM with equal spherical covariances shrinking to zero.</dd></dl>
-        <dl className="lsn-qa"><dt>Why can GMM likelihood blow up?</dt><dd>A component can collapse onto one point with zero variance; regularize the covariance diagonal.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you pick k for a GMM?</dt><dd>Fit several k and take the lowest BIC = −2 log L + p log n.</dd></dl>
-        <dl className="lsn-qa"><dt>Why does spectral clustering separate concentric rings?</dt><dd>It clusters connectivity in a similarity graph, not distance to a centre; the Laplacian's small eigenvectors are near-constant on each connected ring.</dd></dl>
-      </>
-    ),
-    stage: <BicMovie />,
-    takeaway: 'Mixture, EM, singularities, BIC, spectral cut.',
+    stage: at(4, <EmMovie start={39} />),
+    takeaway: 'Spectral: cluster the similarity graph via Laplacian eigenvectors.',
   },
 ];
 
-export default function LcGmmSpectral({ next }: { next?: { href?: string; label: string } }) {
+export default function LcGmmSpectralClustering({ next }: { next?: { href?: string; label: string } }) {
   return <LessonShell steps={STEPS} next={next} />;
 }
