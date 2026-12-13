@@ -1,103 +1,109 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { FAMILY } from '../three/learn/ml1Math';
-import { f3 } from '../three/learn/ml1Plot';
-import { ABS, AVG, FamilyMovie, LossTargetMovie, SQ } from '../three/learn/SupervisedScenes';
+import { ErrorMovie, EvalMovie, HouseDataMovie } from '../three/learn/HousePrice3D';
+import { PolyMovie, TwoTasksMovie } from '../three/learn/SupervisedHouse3D';
+import { ERR, HOUSES, POLY, SPLIT } from '../three/learn/housePrices';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const [LIN, KNN, TREE] = FAMILY;
+const f2 = (v: number) => v.toFixed(2);
+const FLOW = ['Labelled examples', 'Two kinds of question', 'Split', 'Learn = lower the loss', 'Under / overfitting', 'Test once'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Supervised learning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+const [p0, p1, p3, p8] = POLY;
 
 const STEPS: LessonStep[] = [
   {
-    title: 'The setup: pairs in, a function out',
+    title: 'What supervised learning is',
     body: (
       <>
-        <p className="lsn-definition"><b>Supervised learning</b> trains a model on labelled examples, inputs paired with correct outputs, so it learns a mapping it can apply to new inputs: <b>classification</b> when the output is a category, <b>regression</b> when it is a number.</p>
-        <p>Supervised learning starts from pairs <Tex>{String.raw`(\mathbf{x}_i, y_i)`}</Tex>: an input made of <b>features</b> and its <b>label</b>. We want a function <Tex>{'f'}</Tex> that predicts <Tex>{'y'}</Tex> well on <i>new</i> pairs from the same source.</p>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Regression</b>y is a number: a price, a temperature, a delivery time.</li>
-          <li style={def('#ea580c')}><b>Classification</b>y is one of K classes; most classifiers output a probability per class.</li>
+        <p className="lsn-definition"><b>Supervised learning</b> trains a model on labelled examples, inputs paired with their correct outputs, so it learns a mapping it can apply to new inputs: <b>regression</b> when the output is a number, <b>classification</b> when it is a category.</p>
+        <p><b>In plain words:</b> show the computer many solved examples, and it works out the rule, so it can answer new ones.</p>
+        <p>{`Our running example for the whole Machine Learning section: ${HOUSES.length} houses that have already sold. For each we know the `}<b>features</b>{` (size, bedrooms) and the `}<b>label</b>{` (the price it sold for). The model's job: estimate the price of a house it has never seen.`}</p>
+        <p>"Supervised" because the labels act like a teacher: during training the model's guess is always compared with the right answer.</p>
+      </>
+    ),
+    stage: at(0, <HouseDataMovie />),
+    takeaway: 'Supervised = learn from examples whose answers are known.',
+  },
+  {
+    title: 'Two kinds of question: regression and classification',
+    body: (
+      <>
+        <p>The same houses can answer two different questions:</p>
+        <ul>
+          <li><b>Regression</b>: "how much will it sell for?" The answer is a number (₹63 L). Left plot: a line through price vs size.</li>
+          <li><b>Classification</b>: "will it sell within 30 days?" The answer is a category, yes or no. Right plot: each listing is a dot at 1 (sold fast) or 0 (slow), and the curve gives the probability of "yes".</li>
         </ul>
-        <p>Training means minimising an average loss over the training pairs, usually plus a penalty on complexity:</p>
-        <Tex block>{String.raw`\hat f = \arg\min_f \frac{1}{n}\sum_{i=1}^n L\big(y_i, f(\mathbf{x}_i)\big) + \text{penalty}(f)`}</Tex>
+        <p>The type of label decides the type of problem, the loss and the metrics. Linear regression (next chapters) answers the first; logistic regression, trees and many others answer the second.</p>
       </>
     ),
-    stage: <FamilyMovie />,
-    takeaway: 'Learn f from labelled pairs so it predicts well on new pairs.',
+    stage: at(1, <TwoTasksMovie />),
+    takeaway: 'Number out → regression; category out → classification.',
   },
   {
-    title: 'The loss decides the target',
+    title: 'Split before anything else',
     body: (
       <>
-        <p>Give a model total freedom and ask what single number <Tex>{'c'}</Tex> it should predict for an input whose label is uncertain. The answer depends on the loss, not the model:</p>
-        <Tex block>{String.raw`\arg\min_c \mathbb{E}[(y-c)^2] = \mathbb{E}[y], \qquad \arg\min_c \mathbb{E}|y-c| = \operatorname{median}(y)`}</Tex>
-        <p>{`The stage slides c across nine labels with one outlier at 12 and measures the loss for real. Squared error bottoms out at c = ${SQ.c.toFixed(2)}, the mean; absolute error at c = ${ABS.c.toFixed(2)}, the median. One outlier moved the squared-error answer a whole unit.`}</p>
-        <p>For classification, zero-one loss is minimised by the most probable class: the Bayes classifier.</p>
-      </>
-    ),
-    stage: <LossTargetMovie />,
-    takeaway: 'Squared loss → conditional mean; absolute loss → median; 0-1 loss → most probable class.',
-  },
-  {
-    title: 'Model families and their bets',
-    body: (
-      <>
-        <p>The loss fixes what we estimate; the model decides how. Each family makes a bet about the shape of the answer, its <b>inductive bias</b>:</p>
-        <ul className="lsn-defs">
-          <li style={def('#64748b')}><b>Linear</b>Effects add up with fixed weights.</li>
-          <li style={def('#16a34a')}><b>Trees</b>The answer is constant inside axis-aligned boxes.</li>
-          <li style={def('#7c3aed')}><b>Nearest neighbours</b>Similar inputs have similar outputs.</li>
+        <p>Before training, set some houses aside. A model can simply memorise the houses it learned from, so the only honest test is on houses it never saw.</p>
+        <ul>
+          <li>{`Training set (${SPLIT.train.length} houses): the model learns from these.`}</li>
+          <li>{`Validation set (${SPLIT.val.length}): used to compare choices, like how flexible the model should be.`}</li>
+          <li>{`Test set (${SPLIT.test.length}): locked away and used once, at the very end.`}</li>
         </ul>
-        <p>{`On the 24 training points of a wiggly curve, test MSE inside the data range is ${f3(LIN.test)} for the straight line, ${f3(KNN.test)} for 4-NN and ${f3(TREE.test)} for a depth-3 tree. The line cannot bend; the flexible models can.`}</p>
-        <p>Linear models are <b>parametric</b> (fixed size); k-NN and trees are <b>non-parametric</b> and grow with the data.</p>
+        <p>Typical splits are about 70 / 15 / 15, or k-fold cross-validation when data is scarce. Data that comes in time order is split by date, never at random.</p>
       </>
     ),
-    stage: <FamilyMovie start="knn" />,
-    takeaway: 'Every model is a bet about the shape of f; flexible bets win when the data is curved.',
+    stage: at(2, <HouseDataMovie split />),
+    takeaway: 'Train to learn, validation to choose, test once to report.',
   },
   {
-    title: 'What happens away from the data',
+    title: 'Learning means making the loss small',
     body: (
       <>
-        <p>Inside the training range, flexible models follow the pattern. Beyond it, each model does what its bias dictates: the line keeps going, while trees and k-NN go flat at the value of the edge.</p>
-        <p>{`On x from 3 to 4.5, where there is no training data, the MSE is ${f3(LIN.far)} for the line, ${f3(KNN.far)} for k-NN and ${f3(TREE.far)} for the tree. Here the line happens to win, because the true curve keeps rising, but none of them is reliable: the data says nothing about that region.`}</p>
-        <p>Production will ask about next year's prices or a sensor beyond its usual range. Know what your model does there.</p>
+        <p>The model starts with a guess, for example a straight line. For each training house, the error is the real price minus the predicted price (the red gaps). The <b>loss</b> turns all those errors into one number; for prices, the usual loss is the mean squared error:</p>
+        <Tex block>{String.raw`\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}\big(y_i - \hat y_i\big)^2`}</Tex>
+        <p>{`Training = adjusting the model until this number is as small as possible. For the best straight line the typical miss (√MSE) is ₹${f2(ERR.train)} L per training house. The linear-regression chapter shows exactly how the line is found.`}</p>
       </>
     ),
-    stage: <FamilyMovie start="tree" />,
-    takeaway: 'Lines extrapolate linearly, trees and k-NN go flat; neither is trustworthy off the data.',
+    stage: at(3, <ErrorMovie />),
+    takeaway: 'Loss = one number for how wrong the model is; training lowers it.',
   },
   {
-    title: 'Combining models',
+    title: 'Too simple, just right, too flexible',
     body: (
       <>
-        <p>Different models make different mistakes, so combining them can cancel some out.</p>
-        <ol className="lsn-steps">
-          <li><b>Averaging</b> (voting): helps most when the models' errors are weakly correlated. Random forests are built on this.</li>
-          <li><b>Boosting</b>: fit models in sequence, each on the errors of the previous ones; reduces bias.</li>
-          <li><b>Stacking</b>: train a meta-model on out-of-fold predictions of the base models.</li>
-        </ol>
-        <p>{`Averaging the k-NN and tree predictions gives inside-range MSE ${f3(AVG.test)}, against ${f3(KNN.test)} and ${f3(TREE.test)} alone: on this toy the average sits between the two, not below both. Averaging pays off when the errors are less correlated than these two.`}</p>
-        <p>Some problems need their own loss and evaluation: time series (no random splits), survival analysis (censoring), ranking (NDCG).</p>
+        <p>How flexible should the model be? Try curves of different <b>degree</b> on the stage (degree 0 is a flat line, 1 a straight line, 8 a very wiggly curve):</p>
+        <ul>
+          <li>{`Degree 0: training error ₹${f2(p0.train)} L, validation ₹${f2(p0.val)} L. Too simple: it misses the pattern even on the training houses. That is `}<b>underfitting</b>{` (high bias).`}</li>
+          <li>{`Degree 1: ₹${f2(p1.train)} L and ₹${f2(p1.val)} L. Small errors everywhere: the best of the four on new houses.`}</li>
+          <li>{`Degree 3: training ₹${f2(p3.train)} L, but validation ₹${f2(p3.val)} L: already slightly worse on new houses.`}</li>
+          <li>{`Degree 8: training ₹${f2(p8.train)} L (it passes through every training house) but validation ₹${f2(p8.val)} L. It memorised the noise. That is `}<b>overfitting</b>{` (high variance).`}</li>
+        </ul>
+        <p>Training error alone always prefers the most flexible model. That is why we choose on the validation set.</p>
       </>
     ),
-    stage: <FamilyMovie start="avg" />,
-    takeaway: 'Average to cut variance, boost to cut bias, stack to learn the combination.',
+    stage: at(4, <PolyMovie />),
+    takeaway: 'Underfit: bad everywhere. Overfit: perfect on training, bad on new data. Choose on validation.',
   },
   {
-    title: 'Interview check',
+    title: 'Test once, then ship',
     body: (
       <>
-        <dl className="lsn-qa"><dt>What does a model trained with squared error estimate?</dt><dd>The conditional mean E[y | x]; absolute error gives the conditional median, quantile loss a quantile.</dd></dl>
-        <dl className="lsn-qa"><dt>Regression vs classification?</dt><dd>Regression predicts a number; classification predicts one of K classes, usually via class probabilities and a threshold.</dd></dl>
-        <dl className="lsn-qa"><dt>What is inductive bias?</dt><dd>The assumption a model makes about the form of f (additive, piecewise constant, locally smooth). It decides what the model can learn from finite data.</dd></dl>
-        <dl className="lsn-qa"><dt>How does a random forest extrapolate?</dt><dd>It doesn't: beyond the training range it predicts the constant of the edge leaves, a flat line.</dd></dl>
-        <dl className="lsn-qa"><dt>Why must stacking use out-of-fold predictions?</dt><dd>In-sample predictions are overfit and look better than they are, so the meta-model would learn to trust the wrong base model.</dd></dl>
+        <p>{`With the choices made on validation (a straight line), score the model once on the locked test houses: RMSE ₹${f2(ERR.test)} L. That is the number you report, because it is the only one the model and you never looked at while deciding.`}</p>
+        <p>The whole recipe, used for every model in this section: <b>labelled data → split → pick a model and a loss → train on the training set → compare choices on validation → report once on test</b>.</p>
+        <dl className="lsn-qa"><dt>Regression or classification?</dt><dd>Decided by the label: a number is regression, a category is classification.</dd></dl>
+        <dl className="lsn-qa"><dt>Why not tune on the test set?</dt><dd>Every decision made by looking at it leaks information, so the test score stops measuring performance on truly new data.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you spot overfitting?</dt><dd>Training error keeps falling while validation error rises.</dd></dl>
       </>
     ),
-    stage: <LossTargetMovie />,
-    takeaway: 'Loss → target, model → bias, combine to cancel errors, check behaviour off the data.',
+    stage: at(5, <EvalMovie />),
+    takeaway: 'Labelled data → split → train → choose on validation → test once.',
   },
 ];
 

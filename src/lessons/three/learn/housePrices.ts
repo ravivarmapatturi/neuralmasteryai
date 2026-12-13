@@ -75,3 +75,21 @@ export const FIT2 = { b: th[0], wSize: th[1], wBeds: th[2] };
 const pred2 = (h: House) => FIT2.b + FIT2.wSize * h.size + FIT2.wBeds * h.beds;
 const rmse2 = (hs: House[]) => Math.sqrt(hs.reduce((s, h) => s + (pred2(h) - h.price) ** 2, 0) / hs.length);
 export const ERR2 = { train: rmse2(TRAIN), val: rmse2(VAL), test: rmse2(TEST) };
+
+/** least-squares polynomial of a given degree in size (size scaled to about −1..1), fitted on the training houses */
+const sx = (s: number) => (s - 122.5) / 67.5;
+export function polyFit(d: number) {
+  const n = d + 1, A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+  for (const h of TRAIN) { const ph = Array.from({ length: n }, (_, k) => sx(h.size) ** k); for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += ph[i] * ph[j]; A[i][n] += ph[i] * h.price; } }
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; }
+  }
+  const w = A.map((r, i) => r[n] / r[i]);
+  const f = (size: number) => w.reduce((s, c, k) => s + c * sx(size) ** k, 0);
+  const err = (hs: House[]) => Math.sqrt(hs.reduce((s, h) => s + (f(h.size) - h.price) ** 2, 0) / hs.length);
+  return { d, f, train: err(TRAIN), val: err(VAL) };
+}
+export const DEGREES = [0, 1, 3, 8] as const;
+export const POLY = DEGREES.map(polyFit);
