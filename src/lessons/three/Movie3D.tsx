@@ -161,7 +161,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
   const controlsRef = useRef<OrbitCtl | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(() => typeof document !== 'undefined' && !!document.fullscreenElement);
   useEffect(() => {
     const on = () => setFull(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', on);
@@ -169,7 +169,8 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
   }, []);
   const toggleFull = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void ((rootRef.current?.closest('.lsn-shell') as HTMLElement | null) ?? rootRef.current)?.requestFullscreen?.();
+    // full screen takes the whole lesson (steps, stage and Back/Next), so the learner can keep moving between steps
+    else void ((rootRef.current?.closest('.lsn-shell') as HTMLElement | null) ?? (rootRef.current?.closest('.lsn') as HTMLElement | null) ?? rootRef.current)?.requestFullscreen?.();
   };
   const resetView = () => { setZoom(1); setResetKey((k) => k + 1); };
   const notes = useContext(NotesContext);

@@ -276,6 +276,12 @@ a.lsn-lesson:hover { border-color: var(--nm-accent-primary); }
 /* whole lesson in full screen: steps, notes, stage and controls fill the monitor */
 .lsn-shell:fullscreen { width: 100%; height: 100vh; padding: 0.6rem 1rem; box-sizing: border-box; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; }
 .lsn-shell:fullscreen .lsn { flex: 1; min-height: 0; }
+/* embedded lessons (Learn pages) go full screen as the lesson itself, keeping the step rail and Back/Next */
+.lsn:fullscreen { width: 100%; height: 100vh; max-height: none; padding: 0.6rem 1rem; box-sizing: border-box; background: #ffffff; overflow: hidden; display: flex; flex-direction: column; }
+.lsn:fullscreen .lsn-scene { flex: 1; min-height: 0; }
+.lsn:fullscreen .lsn-stage, .lsn:fullscreen .lsn-stage__body, .lsn:fullscreen .lsn-flow { min-height: 0; height: 100%; }
+.lsn:fullscreen .m3d-canvas { flex: 1; height: auto !important; }
+.lsn:fullscreen .lsn-nav { flex: 0 0 auto; }
 /* crisp HTML labels inside 3D scenes */
 .m3d-label { font-family: 'Itim', var(--font-hand, cursive); line-height: 1.15; user-select: none; }
 .m3d-label .katex { font-size: 1em; }
