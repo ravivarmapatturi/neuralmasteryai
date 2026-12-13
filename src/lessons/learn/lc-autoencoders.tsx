@@ -1,9 +1,19 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AE_TEST_MSE, ANOM, AnomMovie, PCA_TEST_MSE, ReconMovie, VAE_CASES, VaeMovie, klGauss } from '../three/learn/AutoencoderScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
+
+const FLOW = ['Bottleneck', 'vs PCA', 'Variants', 'Anomaly score', 'VAE', 'Discrete codes', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="autoencoders flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -11,13 +21,14 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p className="lsn-definition">An <b>autoencoder</b> is a network trained to reconstruct its input through a narrow bottleneck: an encoder compresses the input to a latent code and a decoder rebuilds it. A <b>variational autoencoder (VAE)</b> makes the latent code a probability distribution, so new samples can be generated.</p>
+        <p><b>In plain words:</b> an autoencoder squeezes each input through a small middle layer and learns to rebuild it, so the middle layer is forced to keep only what matters.</p>
         <p>An <b>encoder</b> f maps the input to a small <b>latent code</b> z = f(x); a <b>decoder</b> g maps it back. Both are trained together to reconstruct the input:</p>
         <Tex block>{String.raw`\mathcal L = \lVert \mathbf x - g(f(\mathbf x)) \rVert^2`}</Tex>
         <p>No labels: the input is its own target (self-supervised). The <b>bottleneck</b> is essential: if z were as large as x, the networks could learn the identity and learn nothing. A narrow code forces them to keep only what matters.</p>
         <p>The stage squeezes 2-D points through a single number and back.</p>
       </>
     ),
-    stage: <ReconMovie />,
+    stage: at(0, <ReconMovie />),
     takeaway: 'Compress, then reconstruct; the bottleneck forces useful structure.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>The Learn page sees the same effect on real digits (2-number code: PCA 0.0526, autoencoder 0.0409). PCA still wins on simplicity: no training, ordered orthogonal components, no overfitting.</p>
       </>
     ),
-    stage: <ReconMovie />,
+    stage: at(1, <ReconMovie />),
     takeaway: 'Nonlinear codes follow curved data; PCA can only use flat subspaces.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ReconMovie />,
+    stage: at(2, <ReconMovie />),
     takeaway: 'Noise, sparsity or masking can replace a narrow bottleneck.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>The weakness of a plain autoencoder shows up when you try to generate: its codes sit wherever training put them, so random codes decode to garbage.</p>
       </>
     ),
-    stage: <AnomMovie />,
+    stage: at(3, <AnomMovie />),
     takeaway: 'High reconstruction error = not like the training data.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p><b>Reparameterization</b>: z = μ + σ·ε with ε ~ N(0, I) moves the randomness outside the network, so gradients reach μ and σ.</p>
       </>
     ),
-    stage: <VaeMovie />,
+    stage: at(4, <VaeMovie />),
     takeaway: 'VAE = probabilistic encoder + KL to N(0, I) + reparameterization trick.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <VaeMovie />,
+    stage: at(5, <VaeMovie />),
     takeaway: 'Autoencoders now supply the compact space other generators work in.',
   },
   {
@@ -96,7 +107,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why VQ-VAE?</dt><dd>Discrete codebook tokens let autoregressive transformers model images and audio like text.</dd></dl>
       </>
     ),
-    stage: <AnomMovie />,
+    stage: at(6, <AnomMovie />),
     takeaway: 'Compress, detect anomalies, sample (VAE), tokenise (VQ-VAE).',
   },
 ];

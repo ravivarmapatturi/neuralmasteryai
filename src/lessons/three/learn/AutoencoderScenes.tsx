@@ -95,16 +95,16 @@ function ReconScene({ which }: { which: 'pca' | 'ae' }) {
       {sub.map((p, i) => { const r = rec(p); return <Line key={`r${i}`} points={[fp(FA, p[0], p[1], 0.04), fp(FA, p[0] + (r[0] - p[0]) * a, p[1] + (r[1] - p[1]) * a, 0.04)]} color="#f59e0b" lineWidth={1.5} />; })}
       <Scatter f={FA} pts={R.map((r, i) => [DATA[i][0] + (r[0] - DATA[i][0]) * a, DATA[i][1] + (r[1] - DATA[i][1]) * a] as P)} colors={which === 'pca' ? '#2563eb' : '#dc2626'} size={0.045} show={a} />
       {t > 2.4 && which === 'pca' && <Line points={curve.filter((_, i) => i > 8 && i < 72)} color="#2563eb" lineWidth={2} />}
-      <Label position={[2.9, 1.8, 0]} size={0.16} color={which === 'pca' ? '#2563eb' : '#dc2626'}>{which === 'pca' ? 'PCA: code = position along a line' : 'autoencoder: code = position along the arc'}</Label>
-      <Label position={[2.9, 1.45, 0]} size={0.14} color="#334155">{`held-out MSE ${(which === 'pca' ? PCA_TEST_MSE : AE_TEST_MSE).toFixed(4)}`}</Label>
-      <Label position={[2.9, 1.15, 0]} size={0.13} color="#475569">2 numbers in → 1 number → 2 numbers out</Label>
+      <Label anchorX="left" position={[2.75, -0.5, 0]} size={0.16} color={which === 'pca' ? '#2563eb' : '#dc2626'}>{which === 'pca' ? 'PCA: code = position along a line' : 'autoencoder: code = position along the arc'}</Label>
+      <Label anchorX="left" position={[2.75, -0.85, 0]} size={0.14} color="#334155">{`held-out MSE ${(which === 'pca' ? PCA_TEST_MSE : AE_TEST_MSE).toFixed(4)}`}</Label>
+      <Label anchorX="left" position={[2.75, -1.15, 0]} size={0.13} color="#475569">2 numbers in → 1 number → 2 numbers out</Label>
     </group>
   );
 }
 export function ReconMovie() {
   const [w, setW] = useState<'pca' | 'ae'>('pca');
   return (
-    <Movie3D key={w} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Grey: data on a curved arc. Orange lines: each point moved to its reconstruction from a 1-number code'}
+    <Movie3D key={w} duration={3} camera={[0, 0, 10.8]} caption={() => 'Orange = how far each point moves when rebuilt'}
       controls={<div className="lsn-pills" role="group" aria-label="Model">{(['pca', 'ae'] as const).map((v) => <button key={v} type="button" aria-pressed={w === v} onClick={() => setW(v)}>{v === 'pca' ? 'PCA (linear)' : 'autoencoder (trained)'}</button>)}</div>}>
       <ReconScene which={w} />
     </Movie3D>
@@ -123,14 +123,14 @@ function AnomScene() {
       <Plot2D f={{ ...FA, ox: -3.6 }} grow={seg(t, 0, 0.4)} xTicks={[]} yTicks={[]} grid={false} />
       <Scatter f={{ ...FA, ox: -3.6 }} pts={TEST} colors="#16a34a" size={0.06} show={seg(t, 0.2, 1)} />
       <Scatter f={{ ...FA, ox: -3.6 }} pts={NOISE} colors="#dc2626" size={0.06} show={seg(t, 0.6, 1.4)} />
-      <Bars values={[ANOM.normal, ANOM.noise]} labels={['new arc points', 'random points']} x={2.9} y={-1.5} width={0.9} gap={0.6} maxH={3} colors={['#16a34a', '#dc2626']} grow={seg(t, 1.2, 2.4)} fmt={(v) => v.toFixed(4)} />
-      <Label position={[2.9, 2.1, 0]} size={0.15} color="#334155">{`mean reconstruction error: ${(ANOM.noise / ANOM.normal).toFixed(0)}× larger off the arc`}</Label>
+      <Bars values={[ANOM.normal, ANOM.noise]} labels={['arc', 'random']} x={3.1} y={-1.5} width={0.9} gap={0.9} maxH={3} colors={['#16a34a', '#dc2626']} grow={seg(t, 1.2, 2.4)} fmt={(v) => v.toFixed(4)} />
+      <Label position={[3.4, 2.25, 0]} size={0.14} color="#334155">{`mean rebuild error: ${Math.round(ANOM.noise / ANOM.normal)}× larger for random points`}</Label>
     </group>
   );
 }
 export function AnomMovie() {
   return (
-    <Movie3D duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Trained only on the arc, the autoencoder can only rebuild things that look like the arc'}>
+    <Movie3D duration={2.8} camera={[0, 0, 10.8]} caption={() => 'Trained on the arc, it only rebuilds arc-like points'}>
       <AnomScene />
     </Movie3D>
   );
@@ -163,7 +163,7 @@ function VaeScene({ c }: { c: number }) {
 export function VaeMovie() {
   const [c, setC] = useState(0);
   return (
-    <Movie3D key={c} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'The KL term pulls every code distribution towards N(0, 1), so random draws from the prior decode to something real'}
+    <Movie3D key={c} duration={3} camera={[0, 0, 10.8]} caption={() => 'KL pulls each code towards N(0, 1)'}
       controls={<div className="lsn-pills" role="group" aria-label="Encoder output">{VAE_CASES.map((v, i) => <button key={`c${i}`} type="button" aria-pressed={c === i} onClick={() => setC(i)}>{`μ=${v.mu}, σ=${v.sigma}`}</button>)}</div>}>
       <VaeScene c={c} />
     </Movie3D>
