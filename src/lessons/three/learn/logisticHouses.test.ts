@@ -28,3 +28,14 @@ describe('decision tree on the listings', () => {
     expect(TREES[2].test).toBeLessThan(TREES[0].test);
   });
 });
+
+import { BY_SIZE, OOB, SINGLE } from './forestHouses';
+describe('random forest on 200 listings', () => {
+  it('the forest beats one deep tree on new houses, and OOB is close to validation', () => {
+    const f25 = BY_SIZE.find((b) => b.n === 25)!;
+    expect(SINGLE.train).toBeGreaterThan(0.95);
+    expect(f25.val).toBeGreaterThan(SINGLE.val);
+    expect(f25.test).toBeGreaterThan(SINGLE.test);
+    expect(Math.abs(OOB.acc - f25.val)).toBeLessThan(0.1);
+  });
+});

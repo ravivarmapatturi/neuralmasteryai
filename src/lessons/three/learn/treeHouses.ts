@@ -22,15 +22,15 @@ export function candidates(ls: Listing[], f: Feat) {
 
 export interface Node { id: string; depth: number; rows: Listing[]; gini: number; fast: number; slow: number; pred: 0 | 1; split?: { f: Feat; th: number; gain: number }; left?: Node; right?: Node }
 
-export function grow(rows: Listing[], maxDepth: number, depth = 0, id = 'r'): Node {
+export function grow(rows: Listing[], maxDepth: number, depth = 0, id = 'r', feats: () => Feat[] = () => ['gap', 'size']): Node {
   const fast = rows.filter((l) => l.fast).length;
   const node: Node = { id, depth, rows, gini: gini(rows), fast, slow: rows.length - fast, pred: fast * 2 >= rows.length ? 1 : 0 };
   if (depth >= maxDepth || node.gini === 0 || rows.length < 2) return node;
-  const best = [...candidates(rows, 'gap'), ...candidates(rows, 'size')].sort((a, b) => a.g - b.g)[0];
+  const best = feats().flatMap((f) => candidates(rows, f)).sort((a, b) => a.g - b.g)[0];
   if (!best || best.g >= node.gini - 1e-12) return node;
   node.split = { f: best.f, th: best.th, gain: node.gini - best.g };
-  node.left = grow(best.left, maxDepth, depth + 1, id + 'L');
-  node.right = grow(best.right, maxDepth, depth + 1, id + 'R');
+  node.left = grow(best.left, maxDepth, depth + 1, id + 'L', feats);
+  node.right = grow(best.right, maxDepth, depth + 1, id + 'R', feats);
   return node;
 }
 
