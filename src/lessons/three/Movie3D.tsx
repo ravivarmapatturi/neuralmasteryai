@@ -165,11 +165,12 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
         )}
         <div className="m3d-canvas">
         <Canvas camera={{ position: camera, fov: 42 }} dpr={[1, 1.75]} gl={{ antialias: true, alpha: true }} flat>
-          <hemisphereLight args={['#ffffff', '#e2e8f0', 0.9]} />
-          <ambientLight intensity={0.55} />
-          <directionalLight position={[4, 8, 6]} intensity={1.6} />
-          <pointLight position={[-5, 4, 6]} intensity={10} color="#ffffff" distance={22} />
-          <directionalLight position={[-6, 3, -4]} intensity={0.35} />
+          {/* balanced key/fill so materials keep their real, saturated colour instead of washing to pastel */}
+          <hemisphereLight args={['#ffffff', '#e2e8f0', 0.8]} />
+          <ambientLight intensity={0.5} />
+          <directionalLight position={[4, 8, 6]} intensity={1.15} />
+          <pointLight position={[-5, 4, 6]} intensity={3.5} color="#ffffff" distance={22} />
+          <directionalLight position={[-6, 3, -4]} intensity={0.25} />
           <StudioEnvironment />
           <ViewShift shift={shift} />
           <FitWidth key={resetKey} base={camera} controls={controlsRef} half={fit} />

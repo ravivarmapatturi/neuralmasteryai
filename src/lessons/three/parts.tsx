@@ -26,7 +26,19 @@ export function samplePath(points: Vec3[], progress: number, closed = false): Ve
 }
 
 const TEXT_SCALE = 1.25;
-const DARKER: Record<string, string> = { '#94a3b8': '#64748b', '#64748b': '#475569', '#475569': '#334155', '#cbd5e1': '#94a3b8', '#ffffff': '#ffffff' };
+/** Make any label colour readable on the white stage: darken it until it reaches 4.5:1 contrast (WCAG AA). White stays white (it sits on coloured blocks). */
+const lum = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const READABLE = new Map<string, string>();
+function readable(color: string) {
+  const h = color.toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(h) || h === '#ffffff') return color;
+  const hit = READABLE.get(h); if (hit) return hit;
+  let rgb = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const hex = () => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+  for (let k = 0; k < 20 && 1.05 / (lum(hex()) + 0.05) < 4.5; k++) rgb = rgb.map((v) => v * 0.88);
+  READABLE.set(h, hex());
+  return hex();
+}
 /** Font size reference: Html scales elements by distanceFactor / (2·tan(fov/2)·distance). */
 const DF = 10;
 
@@ -61,7 +73,7 @@ export function Label({
 }) {
   const vp = useThree((st) => st.size);
   const px = (size * TEXT_SCALE * vp.height) / DF;
-  const col = DARKER[color.toLowerCase()] ?? color;
+  const col = readable(color);
   const html = mathHtml(children);
   const tx = anchorX === 'left' ? '0%' : anchorX === 'right' ? '-100%' : '-50%';
   const light = col.toLowerCase() === '#ffffff';
@@ -88,7 +100,8 @@ export function Label({
           color: col,
           whiteSpace: maxWidth ? 'pre-line' : 'nowrap',
           width: maxWidth ? `${(maxWidth * vp.height) / DF}px` : undefined,
-          textShadow: light ? '0 1px 2px rgba(0,0,0,.35)' : '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
+          textShadow: light ? '0 1px 2px rgba(15,23,42,.65), 0 0 1px rgba(15,23,42,.6)' : '0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff',
+          fontWeight: 600,
         }}
         {...(html ? { dangerouslySetInnerHTML: { __html: html } } : { children })}
       />
