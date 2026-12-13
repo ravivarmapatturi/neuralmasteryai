@@ -74,3 +74,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - SGD rebuilt: after 1 pass batch 1654 vs SGD(0.05) 589 vs SGD(0.2) 3.8; final 2.55 / 2.53 / 2.77 (bouncing 2.77–5.32) / decay 2.53. Next: k-NN.
 - k-NN rebuilt: query = val house 140 m² (₹75 L): k=1 82.0, k=3 80.0, k=9 64.8; val by k 5.10/2.35/3.60/7.12/19.10; raw size+beds == size alone (3.60), scaled 2.65; 1 bedroom ≈ 34.3 m² after scaling. Next: boosting (decision tree and random forest already done).
 - Boosting rebuilt: F0 = 64.8; stump 1 at 115 m²; lr 0.3 best round 9 (val 2.94), round 100 train 0.14 / val 4.99; lr 1 best 3.36. Next: XGBoost/LightGBM/CatBoost.
+- XGBoost/LightGBM/CatBoost rebuilt: leaf λ 0/1/5/20 → left −15.58/−12.98/−7.79/−3.12; bins exact 96 → Gini .4698, 16 bins (15 cand.) .4698, 8 bins .4711. Next: SVM, then naive Bayes/LDA/QDA, model evaluation metrics.
