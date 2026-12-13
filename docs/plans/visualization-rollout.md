@@ -59,3 +59,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - Interview "Read the answer" text enlarged (18 px body).
 - Brief v3 added to `docs/briefs/lesson-rebuild-standard.md`; agy lane `wt-lc-ml1` rebuilding logistic regression, decision tree, random forest.
 - Logistic regression rebuilt on the same houses (listings, price gap → sold within 30 days): line failure, sigmoid, log loss, GD (α pills), threshold playground with confusion counts, two-feature boundary; unit test added. agy hit its quota, so Claude built it (fallback chain).
+- Decision tree rebuilt on the same listings (CART + Gini computed in code): tree-of-questions with depth pills, Gini threshold sweep, axis-aligned regions playground, train/val/test by depth (depth 3: 100% train, 50% test). Caught and fixed a false claim (validation alone did not show overfitting; test bars added).
