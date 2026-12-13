@@ -1,7 +1,7 @@
 import LessonShell, { type LessonStep } from '../LessonShell';
 import RagFlow from '../rag/RagFlow';
 import { RagMap } from '../rag/RagStory';
-import RagPipeline3D from '../three/llm/RagPipeline3D';
+import RagPipelineIso from '../three/llm/RagPipelineIso';
 import { QUESTION, recursiveSplit, holdsAnswer } from '../rag/ragWorld';
 
 const chunks = recursiveSplit(200, 20);
@@ -21,7 +21,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RagPipeline3D />,
+    stage: <RagPipelineIso />,
     extra: { label: 'Map', node: <div className="rag-stage"><RagMap /></div> },
     takeaway: 'Indexing prepares the knowledge once; querying uses it on every question.',
   },
