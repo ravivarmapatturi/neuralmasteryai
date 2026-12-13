@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AprioriMovie, FpMovie, RuleMovie } from '../three/learn/AssocScenes';
@@ -8,13 +8,24 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f2 = (v: number) => v.toFixed(2);
 const [bb, bc, mb, bmb] = RULES;
 
+const FLOW = ['Three scores', 'Confidence misleads', 'The search problem', 'Apriori', 'FP-Growth', 'Fake rules', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Association rules flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Support, confidence and lift',
     body: (
       <>
         <p className="lsn-definition"><b>Association rule mining</b> finds rules such as {'{'}bread, butter{'}'} → {'{'}milk{'}'} in transaction data, scored by <b>support</b> (how often items appear together), <b>confidence</b> (how often the rule holds) and <b>lift</b>; <b>Apriori</b> and <b>FP-Growth</b> are the standard algorithms.</p>
-        <p>A rule X → Y says "baskets with X tend to contain Y". Three numbers judge it:</p>
+        <p><b>In plain words:</b> look through shopping baskets for items that are bought together more often than chance would explain, like "people who buy bread usually buy butter too". Shops use it for shelf layout and bundles; sites use it for "frequently bought together".</p>
+        <p>Our running example is ten baskets over five items (each column on the stage is one basket). A rule X → Y says "baskets with X tend to contain Y". Three numbers judge it:</p>
         <Tex block>{String.raw`\text{supp}(X \cup Y) = \frac{\#\{X \cup Y\}}{N}, \quad \text{conf} = \frac{\text{supp}(X \cup Y)}{\text{supp}(X)}, \quad \text{lift} = \frac{\text{conf}}{\text{supp}(Y)}`}</Tex>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Support</b>How common the whole pattern is. Filters out rare flukes.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>{`bread → butter: ${bb.nxy} of the ${bb.nx} bread baskets have butter, confidence ${f2(bb.confidence)}, lift ${f2(bb.lift)}.`}</p>
       </>
     ),
-    stage: <RuleMovie />,
+    stage: at(0, <RuleMovie />),
     takeaway: 'Support = how often, confidence = P(Y|X), lift = vs independence.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>Always report lift (or leverage, conviction) next to confidence.</p>
       </>
     ),
-    stage: <RuleMovie />,
+    stage: at(1, <RuleMovie />),
     takeaway: 'A rule with lift ≤ 1 is not an association, whatever its confidence.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Every subset of a frequent itemset is frequent, so if any subset is infrequent, the superset can be skipped without counting.</p>
       </>
     ),
-    stage: <AprioriMovie />,
+    stage: at(2, <AprioriMovie />),
     takeaway: 'Supersets of infrequent sets are infrequent: prune them unseen.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>{`With min support ${MINSUP} of 10 baskets, Apriori counts ${COUNTED} itemsets instead of all ${ALL_SUBSETS}. {milk, butter, chips} is skipped without counting because {butter, chips} appears once. The only frequent triple, {bread, milk, butter}, gives the rule bread, milk → butter with confidence ${f2(bmb.confidence)}, lift ${f2(bmb.lift)}.`}</p>
       </>
     ),
-    stage: <AprioriMovie />,
+    stage: at(3, <AprioriMovie />),
     takeaway: 'Level-wise: join, prune by subsets, count; one data pass per level.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our 10 baskets become a tree of ${FP.nodes.length - 1} item nodes. Frequent itemsets are then mined recursively from each item's conditional pattern base (the paths that lead to it) with no candidate generation at all. It is usually much faster than Apriori on dense data.`}</p>
       </>
     ),
-    stage: <FpMovie />,
+    stage: at(4, <FpMovie />),
     takeaway: 'FP-Growth: compress into a prefix tree, mine it recursively, no candidates.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <p>Mining thousands of rules guarantees some strong-looking ones by chance (multiple comparisons). Many rules are redundant (a longer rule with the same confidence as a shorter one) or obvious. Filter by lift and a minimum count, test significance (e.g. Fisher's exact test with correction), and check on held-out transactions. And rules are correlations: placing butter next to bread may not change what anyone buys.</p>
       </>
     ),
-    stage: <RuleMovie />,
+    stage: at(5, <RuleMovie />),
     takeaway: 'Filter by lift and significance, validate on new data; rules are not causes.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you avoid spurious rules?</dt><dd>Require lift &gt; 1 and a minimum count, correct for multiple testing, remove redundant rules, and validate on held-out data.</dd></dl>
       </>
     ),
-    stage: <AprioriMovie />,
+    stage: at(6, <AprioriMovie />),
     takeaway: 'Metrics, lift trap, downward closure, Apriori, FP-Growth.',
   },
 ];
