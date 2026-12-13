@@ -50,8 +50,8 @@ export function IsoLabel({ position, name, sub, color = '#0f172a' }: { position:
   );
 }
 
-export function IsoBox({ position, tone = 'slate', size = [1.1, 0.7, 1.1], glyph = 'none', name, sub, glow = 0, scale = 1 }: {
-  position: Vec3; tone?: IsoTone; size?: [number, number, number]; glyph?: Glyph; name?: string; sub?: string; glow?: number; scale?: number;
+export function IsoBox({ position, tone = 'slate', size = [1.1, 0.7, 1.1], glyph = 'none', name, sub, glow = 0, scale = 1, labelAt }: {
+  position: Vec3; tone?: IsoTone; size?: [number, number, number]; glyph?: Glyph; name?: string; sub?: string; glow?: number; scale?: number; labelAt?: Vec3;
 }) {
   const { fill, edge } = ISO[tone];
   const [w, h, d] = size;
@@ -62,13 +62,13 @@ export function IsoBox({ position, tone = 'slate', size = [1.1, 0.7, 1.1], glyph
         <Edges threshold={20} color={edge} />
       </RoundedBox>
       <TopGlyph glyph={glyph} w={w} d={d} h={h} color={edge} />
-      {name && <IsoLabel position={[0, -h / 2 - 0.05, d / 2 + 0.55]} name={name} sub={sub} />}
+      {name && <IsoLabel position={labelAt ?? [0, -h / 2 - 0.05, d / 2 + 0.55]} name={name} sub={sub} />}
     </group>
   );
 }
 
 /** database / vector index: a stack of discs */
-export function IsoDb({ position, tone = 'blue', name, sub, glow = 0, discs = 3 }: { position: Vec3; tone?: IsoTone; name?: string; sub?: string; glow?: number; discs?: number }) {
+export function IsoDb({ position, tone = 'blue', name, sub, glow = 0, discs = 3, labelAt }: { position: Vec3; tone?: IsoTone; name?: string; sub?: string; glow?: number; discs?: number; labelAt?: Vec3 }) {
   const { fill, edge } = ISO[tone];
   return (
     <group position={position}>
@@ -79,7 +79,7 @@ export function IsoDb({ position, tone = 'blue', name, sub, glow = 0, discs = 3 
           <Edges threshold={30} color={edge} />
         </mesh>
       ))}
-      {name && <IsoLabel position={[0, -0.15, 0.95]} name={name} sub={sub} />}
+      {name && <IsoLabel position={labelAt ?? [0, -0.15, 0.95]} name={name} sub={sub} />}
     </group>
   );
 }

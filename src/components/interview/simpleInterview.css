@@ -2598,3 +2598,15 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 @media (max-width: 640px) { .simple-interview .si-most-asked-btn { flex-basis: 100%; } }
 .simple-interview button.si-most-asked-btn { border: 1.5px solid color-mix(in srgb, #d97706 45%, var(--line, #e2e8f0)) !important; background: color-mix(in srgb, #f59e0b 9%, var(--bg, #fff)) !important; box-shadow: none; min-height: 0 !important; }
 .simple-interview button.si-most-asked-btn.on { background: color-mix(in srgb, #f59e0b 20%, var(--bg, #fff)) !important; border-color: #d97706 !important; }
+
+/* Read the answer: bigger, easier reading text (owner request 2026-12-13) */
+.simple-interview .si-read-answer { padding: 22px 26px; }
+.simple-interview .si-read-answer h2 { font-size: 1.3rem; }
+.simple-interview .si-read-answer h3 { font-size: 1.12rem; margin: 18px 0 8px; }
+.simple-interview .si-read-answer p,
+.simple-interview .si-read-answer li { font-size: 18px; line-height: 1.75; }
+.simple-interview .si-read-answer code { font-size: .9em; }
+@media (max-width: 480px) {
+  .simple-interview .si-read-answer { padding: 16px 16px; }
+  .simple-interview .si-read-answer p, .simple-interview .si-read-answer li { font-size: 16.5px; }
+}

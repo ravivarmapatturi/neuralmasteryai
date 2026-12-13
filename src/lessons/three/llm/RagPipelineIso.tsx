@@ -20,7 +20,7 @@ const CITED = TOP.findIndex((i) => holdsAnswer(CHUNKS[i])) + 1;
 
 /* floor layout (x, z): back lane z = -1.2, front lane z = 1.9 */
 const P = {
-  doc: [-5.4, -1.7] as [number, number], chunker: [-2.7, -1.7] as [number, number], embed: [0.1, -1.7] as [number, number], index: [3.2, -1.7] as [number, number],
+  doc: [-6.4, -1.9] as [number, number], chunker: [-3.4, -1.9] as [number, number], embed: [0.0, -1.9] as [number, number], index: [3.6, -1.9] as [number, number],
   user: [-5.2, 2.0] as [number, number], retriever: [-0.4, 2.0] as [number, number], llm: [3.9, 2.0] as [number, number],
 };
 const v3 = ([x, z]: [number, number], y = 0.35): Vec3 => [x, y, z];
@@ -40,7 +40,7 @@ function Scene() {
   const answered = seg(t, ISO_T.answer[0] + 1.4, ISO_T.answer[0] + 1.9);
   return (
     <group position={[0, -0.6, -0.2]}>
-      <IsoFloor w={14} d={7.5} />
+      <IsoFloor w={15.5} d={7.5} />
       {/* paths */}
       <FloorPath pts={[P.doc, P.chunker, P.embed, P.index]} color="#94a3b8" />
       <FloorPath pts={[P.user, P.retriever, P.llm]} color="#94a3b8" />
@@ -61,7 +61,7 @@ function Scene() {
       {t >= ISO_T.ask[0] && ask < 1 && <IsoChip position={along(P.user, P.retriever, ask)} text={`"${QUESTION}"`} color="#c2410c" />}
       {probe > 0 && probe < 1 && <IsoChip position={[lerp(P.retriever[0], P.index[0], probe), 0.9, 0.3]} text="query vector" color="#0f766e" />}
       {results > 0 && answered <= 0 && (
-        <DataCard position={[P.index[0] + 1.6, 1.9, P.index[1]]} title={`top-${K} results (cosine)`} tone="teal"
+        <DataCard position={[P.index[0] + 3.4, 0.6, P.index[1] + 2.4]} title={`top-${K} results (cosine)`} tone="teal"
           rows={ORDER.map((i, r) => <span key={i} style={{ opacity: r < K ? 1 : 0.45, fontWeight: r < K ? 700 : 400 }}>{`${SCORES[i].toFixed(2)}  chunk ${i + 1} · ${sectionOf(CHUNKS[i].start)}${holdsAnswer(CHUNKS[i]) ? ' ✓' : ''}`}</span>)} />
       )}
       {toLlm > 0 && toLlm < 1 && <IsoChip position={along(P.retriever, P.llm, toLlm)} text={`prompt = question + ${K} chunks`} color="#b4234d" />}
@@ -83,7 +83,7 @@ const CAPTIONS: [number, string][] = [
 export default function RagPipelineIso() {
   const caption = useMemo(() => (t: number) => [...CAPTIONS].reverse().find(([s]) => t >= s)?.[1] ?? '', []);
   return (
-    <Movie3D duration={DURATION} camera={ISO_CAMERA} caption={caption} fit={5.0}>
+    <Movie3D duration={DURATION} camera={ISO_CAMERA} caption={caption} fit={5.6}>
       <Scene />
     </Movie3D>
   );
