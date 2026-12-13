@@ -1,104 +1,135 @@
-import type { CSSProperties } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { MSR_BAYES, MSR_BOOT, MSR_CLT, MSR_COIN, MSR_INFO } from '../three/learn/MsrProbMath';
+import { MSR_BOOT, MSR_CLT } from '../three/learn/MsrProbMath';
 import { MsrBootMovie, MsrCltMovie } from '../three/learn/MsrProbScenes';
+import {
+  BayesMovie, DistMovie, FreeMovie, InboxMovie, LikMovie, SurpriseMovie,
+  LINK_COUNTS, MEAN_LINKS, N, N_FREE, N_FREE_SPAM, N_SPAM, P_FREE, P_FREE_GIVEN_SPAM, P_SPAM, P_SPAM_GIVEN_FREE, VAR_LINKS,
+} from '../three/learn/ProbBasics3D';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
-const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
+const f2 = (v: number) => v.toFixed(2);
 const B = MSR_BOOT;
+const FLOW = ['Probability', 'Distribution', 'Conditional', 'Bayes', 'Estimate', 'Averages (CLT)', 'Uncertainty', 'Cross-entropy'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="Probability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
-    title: 'Random variables, expectation and variance',
+    title: 'What a probability is',
     body: (
       <>
-        <p className="lsn-definition"><b>Probability</b> quantifies uncertainty with distributions, expectation, conditional probability and Bayes' rule. <b>Statistics</b> draws conclusions from data with estimates, confidence intervals and hypothesis tests. Together they underpin model training, evaluation and A/B testing.</p>
-        <p>A random variable is a number produced by a random process, described by its distribution. Two summaries matter most: the expectation <Tex>{String.raw`\mathbb{E}[X]`}</Tex> (the long-run average) and the variance <Tex>{String.raw`\mathrm{Var}(X) = \mathbb{E}[(X - \mu)^2]`}</Tex> (the spread). Covariance measures whether two variables move together.</p>
-        <p>The stage draws from an Exponential(1) distribution, mean 1 and standard deviation 1, heavily skewed. Pick n = 1 to see that raw shape.</p>
+        <p className="lsn-definition"><b>Probability</b> is the mathematics of uncertainty: a number from 0 (impossible) to 1 (certain) for how likely something is. <b>Statistics</b> goes the other way: from observed data back to conclusions about the process that produced it. Machine learning uses both, because a model is a guess about data it has not seen yet.</p>
+        <p>Our running example is an inbox of <b>100 emails</b>. Each tile is one email; the red ones are spam. Count them: {N_SPAM}.</p>
+        <p>The probability that an email picked at random is spam is simply the count divided by the total:</p>
+        <Tex block>{String.raw`P(\text{spam}) = \frac{${N_SPAM}}{${N}} = ${f2(P_SPAM)}`}</Tex>
+        <p>"P( … )" just means "the probability of …". Everything else in this chapter is built from counting like this.</p>
       </>
     ),
-    stage: <MsrCltMovie />,
-    takeaway: 'Distribution → mean (location) and variance (spread).',
+    stage: at(0, <InboxMovie />),
+    takeaway: 'Probability = how many out of how many, between 0 and 1.',
   },
   {
-    title: "Bayes' theorem",
+    title: 'A distribution: how often each value appears',
     body: (
       <>
-        <Tex block>{String.raw`P(H \mid D) = \frac{P(D \mid H)\,P(H)}{P(D)}`}</Tex>
-        <p>{`A screening test with ${pc(MSR_BAYES.se)} sensitivity and ${pc(MSR_BAYES.sp)} specificity, for a condition with ${pc(MSR_BAYES.p)} prevalence. A positive result happens ${pc(MSR_BAYES.pos)} of the time, and only ${pc(MSR_BAYES.post)} of positives actually have the condition.`} The prior dominates: false positives from the 99% healthy outnumber true positives from the 1% sick.</p>
-        <p>This is why a classifier's precision collapses on rare classes even when its recall and specificity look excellent.</p>
-      </>
-    ),
-    stage: <MsrCltMovie />,
-    takeaway: 'Posterior ∝ likelihood × prior; rare events make positives unreliable.',
-  },
-  {
-    title: 'MLE vs MAP',
-    body: (
-      <>
-        <p>Maximum likelihood picks the parameter that makes the data most probable. MAP also multiplies in a prior:</p>
-        <Tex block>{String.raw`\hat\theta_{\text{MAP}} = \arg\max_\theta\; \log p(D\mid\theta) + \log p(\theta)`}</Tex>
-        <p>{`Three coin flips, three heads: the MLE says P(heads) = ${MSR_COIN.mle.toFixed(2)}, a certain coin. With a Beta(2, 2) prior, MAP gives ${MSR_COIN.map.toFixed(2)}.`} A Gaussian prior on weights turns MAP into L2 regularisation; a Laplace prior gives L1. Minimising cross-entropy is MLE for a classifier.</p>
-      </>
-    ),
-    stage: <MsrCltMovie />,
-    takeaway: 'MAP = MLE + log prior; priors are regularisers.',
-  },
-  {
-    title: 'The central limit theorem',
-    body: (
-      <>
-        <p>Average n independent draws with mean μ and standard deviation σ: the average is approximately</p>
-        <Tex block>{String.raw`\bar X_n \approx \mathcal{N}\!\left(\mu,\; \sigma^2/n\right)`}</Tex>
-        <p>{`On the stage, 4000 repeats each: the spread of the mean is ${MSR_CLT[0].sd.toFixed(3)} for n = 1, ${MSR_CLT[1].sd.toFixed(3)} for n = 4 (theory 0.5) and ${MSR_CLT[2].sd.toFixed(3)} for n = 30 (theory 0.183). By n = 30 the skewed exponential has become a near-normal bump.`}</p>
-        <p>This is what justifies confidence intervals and A/B test z-tests: the metric's average is normal even when individual users are not.</p>
-      </>
-    ),
-    stage: <MsrCltMovie />,
-    takeaway: 'Means of n draws ≈ normal with spread σ/√n.',
-  },
-  {
-    title: 'Hypothesis tests and the bootstrap',
-    body: (
-      <>
-        <p>A p-value is the probability, assuming no effect, of data at least this extreme. It is not the probability the null is true. Run many tests and some will be "significant" by chance; correct for multiple comparisons.</p>
-        <p>When no formula fits, resample. The percentile bootstrap draws n points with replacement from the sample, recomputes the statistic, repeats, and reads the CI from the 2.5% and 97.5% quantiles.</p>
-        <p>{`20 skewed response times, mean ${B.mean.toFixed(1)} ms. 2000 resamples give a 95% CI of ${B.lo.toFixed(1)} to ${B.hi.toFixed(1)} ms; the normal formula gives ${B.normLo.toFixed(1)} to ${B.normHi.toFixed(1)}. The bootstrap interval is shifted right, following the long tail.`}</p>
-        <p>Permutation tests do the same for comparisons: shuffle the group labels to simulate "no difference". Neither fixes sampling bias: if the data were collected badly, resampling just reproduces the bias.</p>
-      </>
-    ),
-    stage: <MsrBootMovie />,
-    takeaway: 'p-value ≠ P(null); the bootstrap estimates uncertainty by resampling.',
-  },
-  {
-    title: 'Entropy, cross-entropy and KL',
-    body: (
-      <>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Entropy H(p)</b>Average surprise, −Σ p log p. {`For p = (0.7, 0.2, 0.1): ${MSR_INFO.Hp.toFixed(3)} bits.`}</li>
-          <li style={def('#ea580c')}><b>Cross-entropy H(p, q)</b>Average surprise when you code p's outcomes with q. {`With q = (0.4, 0.4, 0.2): ${MSR_INFO.CEpq.toFixed(3)} bits.`}</li>
-          <li style={def('#16a34a')}><b>KL(p‖q)</b>The gap, H(p, q) − H(p). {`Here ${MSR_INFO.KL.toFixed(3)} bits. Never negative, not symmetric.`}</li>
+        <p>Now count something that can take several values: the number of links in each email. Some have 0, some 1, up to 4. The bars show how many emails have each count: {LINK_COUNTS.join(', ')}. That picture is a <b>distribution</b>.</p>
+        <p>Two numbers summarise it:</p>
+        <ul>
+          <li>{`The `}<b>mean</b>{` (or `}<b>expected value</b>{`): the average, ${MEAN_LINKS} links. It is the balance point of the bars, the red marker.`}</li>
+          <li>{`The `}<b>variance</b>{`: the average squared distance from the mean, ${f2(VAR_LINKS)}. Its square root, the `}<b>standard deviation</b>{` (${f2(Math.sqrt(VAR_LINKS))}), is a typical distance from the mean: the green bar.`}</li>
         </ul>
-        <p>Training a classifier with cross-entropy minimises KL from the label distribution to the model, since H(p) is fixed.</p>
+        <p>A feature in a dataset, a model's prediction error, the noise in a measurement: all are described by distributions.</p>
       </>
     ),
-    stage: <MsrBootMovie />,
-    takeaway: 'Cross-entropy = entropy + KL; minimising it = MLE.',
+    stage: at(1, <DistMovie />),
+    takeaway: 'Distribution = how often each value appears; mean = centre, standard deviation = spread.',
   },
   {
-    title: 'Interview check',
+    title: 'Conditional probability: once you know something',
     body: (
       <>
-        <dl className="lsn-qa"><dt>What does a p-value of 0.03 mean?</dt><dd>If there were no effect, data this extreme would appear 3% of the time. It is not a 3% chance the null is true.</dd></dl>
-        <dl className="lsn-qa"><dt>Why does the CLT matter for A/B tests?</dt><dd>The difference in mean metrics is approximately normal, so z-tests and confidence intervals apply even to skewed per-user data.</dd></dl>
-        <dl className="lsn-qa"><dt>How is L2 regularisation a prior?</dt><dd>It is MAP with a zero-mean Gaussian prior on the weights.</dd></dl>
-        <dl className="lsn-qa"><dt>When would you bootstrap?</dt><dd>For CIs of statistics with no easy formula (medians, ratios, AUC) or small skewed samples.</dd></dl>
-        <dl className="lsn-qa"><dt>Is KL divergence a distance?</dt><dd>No: it is asymmetric and violates the triangle inequality.</dd></dl>
+        <p>{`Some emails contain the word "free" (orange rings). There are ${N_FREE} of them. If you are told an email contains "free", is it more likely to be spam?`}</p>
+        <p>Answer by counting, but only inside that group: the stage pulls the "free" emails together. {`${N_FREE_SPAM} of the ${N_FREE} are spam.`}</p>
+        <Tex block>{String.raw`P(\text{spam} \mid \text{free}) = \frac{${N_FREE_SPAM}}{${N_FREE}} = ${f2(P_SPAM_GIVEN_FREE)}`}</Tex>
+        <p>{`The bar "|" reads "given that". Knowing the word moved the chance of spam from ${f2(P_SPAM)} to ${f2(P_SPAM_GIVEN_FREE)}. That is how a spam filter learns from words: each word shifts the probability.`}</p>
       </>
     ),
-    stage: <MsrBootMovie />,
-    takeaway: 'Bayes, MLE/MAP, CLT, bootstrap, KL.',
+    stage: at(2, <FreeMovie />),
+    takeaway: 'P(A | B) = count inside the B group only.',
+  },
+  {
+    title: "Bayes' rule: flipping the question",
+    body: (
+      <>
+        <p>Often you know the probability the "wrong way round". From past spam you know how often spam contains "free", but you want how often "free" means spam. <b>Bayes' rule</b> flips it:</p>
+        <Tex block>{String.raw`P(\text{spam} \mid \text{free}) = \frac{P(\text{free} \mid \text{spam}) \times P(\text{spam})}{P(\text{free})}`}</Tex>
+        <p>{`With our counts: P(free | spam) = ${N_FREE_SPAM}/${N_SPAM} = ${f2(P_FREE_GIVEN_SPAM)}, P(spam) = ${f2(P_SPAM)}, P(free) = ${N_FREE}/${N} = ${f2(P_FREE)}. So ${f2(P_FREE_GIVEN_SPAM)} × ${f2(P_SPAM)} ÷ ${f2(P_FREE)} = ${f2((P_FREE_GIVEN_SPAM * P_SPAM) / P_FREE)}: exactly what we counted in the last step.`}</p>
+        <p>The names: P(spam) is the <b>prior</b> (before seeing the word), P(spam | free) the <b>posterior</b> (after), P(free | spam) the <b>likelihood</b>. Naive Bayes spam filters apply this to every word.</p>
+      </>
+    ),
+    stage: at(3, <BayesMovie />),
+    takeaway: 'Posterior = likelihood × prior ÷ evidence; it flips P(B | A) into P(A | B).',
+  },
+  {
+    title: 'Estimating from data: maximum likelihood',
+    body: (
+      <>
+        <p>Statistics runs the other way. Suppose the true spam rate θ (theta) of all email in the world is unknown; we only see our 100. What is the best guess for θ?</p>
+        <p>For each candidate θ, ask: <b>how likely would our exact inbox be</b> if the true rate were θ? That is the <b>likelihood</b>, θ²⁰ × (1 − θ)⁸⁰ for 20 spam and 80 normal emails. The stage slides θ along the curve; it is highest at θ = 20/100 = 0.2.</p>
+        <p>Picking the θ with the highest likelihood is <b>maximum likelihood estimation</b> (MLE). Training a model is the same idea with millions of parameters: choose the weights that make the training data most likely. Adding a prior belief about θ gives <b>MAP</b> estimation, which is where regularisation comes from.</p>
+      </>
+    ),
+    stage: at(4, <LikMovie />),
+    takeaway: 'MLE: pick the parameter that makes the observed data most likely.',
+  },
+  {
+    title: 'Why averages behave: the central limit theorem',
+    body: (
+      <>
+        <p>Measure something many times and average. Even if single measurements follow a lopsided distribution, the <b>average</b> of many of them follows a bell curve, and the bell gets narrower as you average more. That is the <b>central limit theorem</b>.</p>
+        <p>{`On the stage the single values are skewed. Averaging 4 at a time, the spread of the average shrinks to ${MSR_CLT[1].sd.toFixed(2)}; averaging 30, to ${MSR_CLT[2].sd.toFixed(2)}, and the shape is close to a bell. The spread falls like σ / √n: four times the data, half the spread.`}</p>
+        <p>This is why an A/B test can trust an average conversion rate even though each user is unpredictable.</p>
+      </>
+    ),
+    stage: at(5, <MsrCltMovie />),
+    takeaway: 'Averages of many draws are bell-shaped, with spread σ/√n.',
+  },
+  {
+    title: 'How sure are we? Confidence intervals and the bootstrap',
+    body: (
+      <>
+        <p>An estimate without an error bar is half an answer. A <b>95% confidence interval</b> is a range built so that, if we repeated the whole experiment many times, 95% of such ranges would contain the true value.</p>
+        <p>The <b>bootstrap</b> builds one without any formula: draw a new sample of the same size from your data <b>with replacement</b>, recompute the statistic, repeat 2000 times, and take the middle 95% of the results.</p>
+        <p>{`For 20 response times with mean ${B.mean.toFixed(1)} ms, the bootstrap gives ${B.lo.toFixed(1)} to ${B.hi.toFixed(1)} ms. A `}<b>p-value</b>{` answers a different question: if there were no real effect, how often would data look this extreme? It is not the chance that there is no effect.`}</p>
+      </>
+    ),
+    stage: at(6, <MsrBootMovie />),
+    takeaway: 'Resample with replacement to see how much an estimate would wobble.',
+  },
+  {
+    title: 'Surprise and cross-entropy: the loss of a classifier',
+    body: (
+      <>
+        <p>A spam filter outputs a probability. Take an email that really is spam. If the filter said P(spam) = 0.9, it is barely surprised; if it said 0.05, it is very surprised. Measure surprise as −log p:</p>
+        <ul>
+          <li>p = 0.9 → {f2(-Math.log(0.9))}: confident and right, tiny loss.</li>
+          <li>p = 0.05 → {f2(-Math.log(0.05))}: confident and wrong, a huge loss.</li>
+        </ul>
+        <p>Average this surprise over all emails and you get <b>cross-entropy</b>, the loss used to train almost every classifier, from logistic regression to large language models (which are classifiers over the next word). Minimising it is the same as maximum likelihood from step 5.</p>
+        <dl className="lsn-qa"><dt>What does P(A | B) mean?</dt><dd>The probability of A counted only among the cases where B happened.</dd></dl>
+        <dl className="lsn-qa"><dt>Prior, likelihood, posterior?</dt><dd>Belief before the evidence, how well each hypothesis explains the evidence, belief after.</dd></dl>
+        <dl className="lsn-qa"><dt>Why is cross-entropy the classification loss?</dt><dd>It is −log of the probability given to the true label; minimising it is maximum likelihood.</dd></dl>
+      </>
+    ),
+    stage: at(7, <SurpriseMovie />),
+    takeaway: 'Cross-entropy = average surprise −log p at the true label.',
   },
 ];
 
