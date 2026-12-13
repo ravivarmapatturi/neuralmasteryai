@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DROP, DropMovie, LR_TABLE, NOISY, SchedMovie, SpreadMovie, spread } from '../three/learn/InitScheduleScenes';
@@ -8,18 +8,29 @@ const e2 = (v: number) => v.toExponential(2);
 const fin = (k: string) => NOISY.find((n) => n.k === k)!.loss.at(-1)!.toFixed(3);
 const lr = (s: number) => LR_TABLE.find((x) => x.s === s)!.lr.toExponential(1);
 
+const FLOW = ['Starting point', 'Xavier & He', 'Regularisation', 'Soft targets & stops', 'LR over time', 'Schedules', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="initialization regularization scheduling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why the starting point matters',
     body: (
       <>
         <p className="lsn-definition"><b>Weight initialization</b> sets starting parameter values so signals neither vanish nor explode (Xavier, He). <b>Regularization</b> (weight decay, dropout) discourages overfitting. A <b>learning-rate schedule</b> (warmup, cosine decay) changes the step size during training.</p>
+        <p><b>In plain words:</b> three practical controls decide whether training works at all: where the weights start, what stops the model from memorising, and how the step size changes as training goes on.</p>
         <p>Two things go wrong with a bad start. <b>Symmetry</b>: if every weight in a layer is equal, every neuron computes the same thing and gets the same gradient forever. <b>Scale</b>: a pre-activation is a sum over n inputs, so variances add:</p>
         <Tex block>{String.raw`\operatorname{Var}(z) = n\,\operatorname{Var}(w)\,\operatorname{Var}(x)`}</Tex>
         <p>Each layer multiplies the signal's variance by n·Var(w). Over L layers that factor is raised to the L-th power: slightly below 1 and the signal vanishes, slightly above and it explodes.</p>
       </>
     ),
-    stage: <SpreadMovie />,
+    stage: at(0, <SpreadMovie />),
     takeaway: 'Random (not equal) weights, with variance chosen so n·Var(w) keeps the signal steady.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>Residual networks add a twist: scale down the last layer of each residual branch so the sum does not grow with depth.</p>
       </>
     ),
-    stage: <SpreadMovie />,
+    stage: at(1, <SpreadMovie />),
     takeaway: 'Xavier for tanh, He for ReLU; biases start at zero.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the stage, p = 0.5 zeroes half of 20 activations and doubles the rest. Over 10,000 random masks the average sum is ${DROP.mean.toFixed(2)} against ${DROP.exact.toFixed(2)} with no dropout.`}</p>
       </>
     ),
-    stage: <DropMovie />,
+    stage: at(2, <DropMovie />),
     takeaway: 'Dropout scales survivors by 1/(1−p): same expectation, nothing to change at inference.',
   },
   {
@@ -61,7 +72,7 @@ const STEPS: LessonStep[] = [
         <p>The strongest regulariser is more data. Large language models see each token about once and are often pretrained with little or no dropout: there is nothing to memorise.</p>
       </>
     ),
-    stage: <DropMovie />,
+    stage: at(3, <DropMovie />),
     takeaway: 'Regularize in proportion to how much the model can memorise.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs noisy SGD on ½θ² with identical noise under three schedules. Constant rate ends at loss ${fin('constant')}; cosine ${fin('cosine')}; warmup-stable-decay sits at the constant curve until step 1,600 and then falls to ${fin('wsd')} once the rate is cut.`}</p>
       </>
     ),
-    stage: <SchedMovie />,
+    stage: at(4, <SchedMovie />),
     takeaway: 'High rate explores, the decay phase settles: the loss drops when the rate drops.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <p>Warmup matters for Adam: its early second-moment estimates are noisy, and big early steps can wreck a freshly initialised network.</p>
       </>
     ),
-    stage: <SchedMovie />,
+    stage: at(5, <SchedMovie />),
     takeaway: 'Warmup then cosine (or WSD) to ~10% of the peak.',
   },
   {
@@ -104,7 +115,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why warmup?</dt><dd>Early on, Adam's moment estimates and the freshly initialised network are unstable; ramping the rate up avoids huge destructive first steps.</dd></dl>
       </>
     ),
-    stage: <SpreadMovie />,
+    stage: at(6, <SpreadMovie />),
     takeaway: 'He/Xavier init, regularize to taste, warmup then decay.',
   },
 ];

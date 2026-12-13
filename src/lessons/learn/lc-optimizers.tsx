@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BIAS, BiasMovie, DecayMovie, PULL, RACE, RaceMovie } from '../three/learn/OptimizerScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const r = (k: number, n: string) => RACE.find((x) => x.k === k)!.r.find((o) => o.n === n)!;
 const f4 = (v: number) => v.toFixed(4);
 
+const FLOW = ['Batch sizes', 'The ravine', 'Momentum', 'Per-parameter steps', 'Adam', 'AdamW', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="optimizers flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One update rule, three batch sizes',
     body: (
       <>
         <p className="lsn-definition">An <b>optimizer</b> is the algorithm that updates a model's parameters from their gradients to reduce the loss: <b>SGD</b> steps against the gradient, <b>momentum</b> adds a running velocity, and <b>Adam/AdamW</b> adapt the step size per parameter using running averages of gradients and squared gradients.</p>
+        <p><b>In plain words:</b> the optimiser decides how to step downhill once backprop has given every weight its slope: how big a step, in which direction, and how much to remember from earlier steps.</p>
         <p>Every optimizer starts from the same step against the gradient, with learning rate α:</p>
         <Tex block>{String.raw`\theta \leftarrow \theta - \alpha\,\nabla_\theta L(\theta)`}</Tex>
         <ul className="lsn-defs">
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(0, <RaceMovie />),
     takeaway: 'Mini-batch gradient descent is the base every optimizer modifies.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the stage, plain SGD needs ${r(100, 'sgd').steps} steps at k = 100. At k = 10,000 it is still ${r(10000, 'sgd').norm.toFixed(2)} from the minimum after 2,000 steps. Real networks have curvatures spanning many orders of magnitude.`}</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(1, <RaceMovie />),
     takeaway: 'One learning rate is capped by the steepest direction and crawls along the flattest.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p><b>Nesterov</b> momentum evaluates the gradient where the velocity is about to carry you, and is slightly better at no cost.</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(2, <RaceMovie />),
     takeaway: 'Momentum accelerates the flat direction but does not remove the cap.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Dividing by the typical gradient size makes every parameter's step roughly α times the sign of its gradient, whatever its scale. That is what lets a single α work on both the flat and the steep direction.</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(3, <RaceMovie />),
     takeaway: 'Adaptive methods normalise each parameter by its recent gradient size.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the ravine Adam needs ${r(100, 'adam').steps} steps at k = 100 (slower than momentum) and still ${r(10000, 'adam').steps} at k = 10,000, where it is the only one to converge. The page's NumPy Adam matches PyTorch to six decimals.`}</p>
       </>
     ),
-    stage: <BiasMovie />,
+    stage: at(4, <BiasMovie />),
     takeaway: 'Adam = momentum + RMSProp + bias correction; its step is about α per parameter.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <p>AdamW is the default for transformers. Newer options: Lion (sign of momentum, half the memory), 8-bit Adam, LAMB, Shampoo/SOAP, Muon.</p>
       </>
     ),
-    stage: <DecayMovie />,
+    stage: at(5, <DecayMovie />),
     takeaway: 'torch Adam(weight_decay) is L2; AdamW applies decay outside the adaptive scaling.',
   },
   {
@@ -100,7 +111,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Is Adam always faster than momentum?</dt><dd>No: on a clean mildly-elongated bowl (k = 100) momentum won, 134 vs 310 steps. Adam wins when scales differ by orders of magnitude.</dd></dl>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(6, <RaceMovie />),
     takeaway: 'Default: AdamW with warmup and a decaying learning rate.',
   },
 ];

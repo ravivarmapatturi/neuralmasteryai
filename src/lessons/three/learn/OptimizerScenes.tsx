@@ -94,7 +94,7 @@ function BiasScene({ corrected }: { corrected: boolean }) {
 export function BiasMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'm and v start at zero; dividing by 1 − β^t undoes that start-up bias'}
+    <Movie3D key={String(c)} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Adam\'s bias correction, step by step'}
       controls={<div className="lsn-pills" role="group" aria-label="Bias correction">{[false, true].map((v) => <button key={String(v)} type="button" aria-pressed={c === v} onClick={() => setC(v)}>{v ? 'corrected' : 'raw m / √v'}</button>)}</div>}>
       <BiasScene corrected={c} />
     </Movie3D>

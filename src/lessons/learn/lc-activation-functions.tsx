@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CurveMovie, DEAD, DEPTH, DeadMovie, DepthMovie, MINS, SoftmaxMovie, STABLE, TABLE } from '../three/learn/ActivationScenes';
@@ -9,12 +9,23 @@ const d3 = (v: number) => v.toFixed(3);
 const dep = (k: string) => DEPTH.find((d) => d.k === k)!.n;
 const dead = (s: number) => `${(DEAD.find((d) => d.s === s)!.frac * 100).toFixed(1)}%`;
 
+const FLOW = ['Two jobs', 'Saturation', 'Slopes multiply', 'ReLU', 'Smooth gates', 'Softmax', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="activation functions flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two jobs pulling against each other',
     body: (
       <>
         <p className="lsn-definition">An <b>activation function</b> is the non-linear function applied to each neuron's weighted input, such as ReLU, GELU, sigmoid or tanh. Without it, a stack of layers collapses to a single linear transformation and cannot learn non-linear patterns.</p>
+        <p><b>In plain words:</b> the activation is the small bend each neuron applies after its weighted sum. Without it, a deep network collapses into one straight line; with the wrong one, the learning signal fades as it travels back through the layers.</p>
         <p>A neuron computes <Tex>{'z = \\mathbf{w}^\\top\\mathbf{x} + b'}</Tex> and outputs <Tex>{'\\phi(z)'}</Tex>. Without a nonlinear <Tex>{'\\phi'}</Tex>, any stack of linear layers collapses into one linear layer and depth buys nothing.</p>
         <p>The activation has a second job on the backward pass. Its slope multiplies every gradient that flows through it:</p>
         <Tex block>{String.raw`\delta = (W^\top \delta_\text{above}) \odot \phi'(z)`}</Tex>
@@ -26,7 +37,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CurveMovie initial="relu" />,
+    stage: at(0, <CurveMovie initial="relu" />),
     takeaway: 'Forward: bend the signal. Backward: the slope scales every gradient.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>Both saturate at both ends. Sigmoid is still the right output for a binary classifier and for gates inside LSTMs; tanh survives in RNN hidden states.</p>
       </>
     ),
-    stage: <CurveMovie initial="sigmoid" />,
+    stage: at(1, <CurveMovie initial="sigmoid" />),
     takeaway: 'Peak slopes: sigmoid 0.25, tanh 1. Both fade to almost zero by |z| = 3.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>This is why deep networks were once thought untrainable, and why ReLU changed things around 2010 to 2012: its slope is exactly 1 on every active unit, so nothing shrinks.</p>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(2, <DepthMovie />),
     takeaway: 'Sigmoid in 12 hidden layers leaves ~1e-8 of the gradient for layer 1.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>The fixes change only the negative side: <b>leaky ReLU</b> keeps slope 0.01, <b>PReLU</b> learns it, <b>ELU</b> bends smoothly to −α. The first fix to try is a lower learning rate.</p>
       </>
     ),
-    stage: <DeadMovie />,
+    stage: at(3, <DeadMovie />),
     takeaway: 'Dead ReLU = input negative on every example = zero gradient forever.',
   },
   {
@@ -75,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p><b>SwiGLU</b> gates one projection with another, <Tex>{'W_2(\\text{SiLU}(W_1x)\\odot W_3x)'}</Tex>, with hidden width cut from 4d to about 8d/3 to keep parameters equal. It is the feed-forward block of most current LLMs.</p>
       </>
     ),
-    stage: <CurveMovie initial="gelu" />,
+    stage: at(4, <CurveMovie initial="gelu" />),
     takeaway: 'GELU and SiLU: smooth, no dead zone, slightly negative dip.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <p>In practice, never apply softmax and then log separately; use a fused cross-entropy on the logits.</p>
       </>
     ),
-    stage: <SoftmaxMovie />,
+    stage: at(5, <SoftmaxMovie />),
     takeaway: 'Subtract the max score before exponentiating; fuse with cross-entropy.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Softmax for multi-label outputs?</dt><dd>No: softmax forces one distribution summing to 1. Use an independent sigmoid per label.</dd></dl>
       </>
     ),
-    stage: <CurveMovie initial="silu" />,
+    stage: at(6, <CurveMovie initial="silu" />),
     takeaway: 'ReLU for CNNs, SwiGLU/GELU for transformers, sigmoid and softmax for outputs.',
   },
 ];

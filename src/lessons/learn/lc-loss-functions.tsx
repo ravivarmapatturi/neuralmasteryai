@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ConstMovie, FITS, FocalMovie, GradMovie, MEAN, focal, gradCE, gradSE } from '../three/learn/LossScenes';
@@ -6,12 +6,23 @@ import { ConstMovie, FITS, FocalMovie, GradMovie, MEAN, focal, gradCE, gradSE } 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const c = (k: string) => FITS.find((f) => f.k === k)!.c.toFixed(2);
 
+const FLOW = ['Where losses come from', 'Regression losses', 'What they predict', 'Cross-entropy', 'Imbalance & masks', 'Loss vs metric', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="loss functions flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Where losses come from',
     body: (
       <>
         <p className="lsn-definition">A <b>loss function</b> measures how wrong a model's prediction is compared with the true target, as one number to minimize during training: for example mean squared error for regression and cross-entropy for classification.</p>
+        <p><b>In plain words:</b> the loss is the single number that says how wrong the model is, and training only ever tries to make that number smaller. Choose it badly and the model optimises the wrong thing.</p>
         <p>Most standard losses come from one recipe: assume the target is the prediction plus some noise, then pick the parameters that make the data most probable. Maximising likelihood is minimising</p>
         <Tex block>{String.raw`\text{loss} = -\log p(y \mid \mathbf{x}; \theta)`}</Tex>
         <ul className="lsn-defs">
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>When you don't know the noise, or errors have unequal costs, you choose a loss for the behaviour you want.</p>
       </>
     ),
-    stage: <ConstMovie />,
+    stage: at(0, <ConstMovie />),
     takeaway: 'A loss is a negative log-likelihood under some noise assumption.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>The <b>quantile</b> loss charges τ per unit of under-prediction and 1 − τ per unit of over-prediction.</p>
       </>
     ),
-    stage: <ConstMovie />,
+    stage: at(1, <ConstMovie />),
     takeaway: 'MSE: smooth, outlier-sensitive. MAE: robust. Huber: both. Quantile: asymmetric.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>A network does the same per input: MSE learns the conditional mean, MAE the median, quantile loss the quantile. Pick the loss by what you want to predict.</p>
       </>
     ),
-    stage: <ConstMovie />,
+    stage: at(2, <ConstMovie />),
     takeaway: 'MSE → mean, MAE → median, quantile τ → τ-quantile.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>Categorical cross-entropy with softmax has the same gradient, <Tex>{'\\mathbf p - \\mathbf y'}</Tex>. <b>Label smoothing</b> (0.9 on the true class) stops logits racing to infinity.</p>
       </>
     ),
-    stage: <GradMovie />,
+    stage: at(3, <GradMovie />),
     takeaway: 'Cross-entropy gradient on the logit is p − y: it never vanishes when wrong.',
   },
   {
@@ -78,7 +89,7 @@ const STEPS: LessonStep[] = [
         <p><b>Embeddings</b> use distances: triplet loss <Tex>{'\\max(0, d(a,p) - d(a,n) + m)'}</Tex> and InfoNCE, a softmax cross-entropy over similarities with in-batch negatives (CLIP). <b>Segmentation</b> uses Dice, <Tex>{'1 - 2|P\\cap G|/(|P|+|G|)'}</Tex>, so a tumour covering 1% of pixels still counts.</p>
       </>
     ),
-    stage: <FocalMovie />,
+    stage: at(4, <FocalMovie />),
     takeaway: 'Focal for imbalance, InfoNCE for embeddings, Dice for small masks.',
   },
   {
@@ -94,7 +105,7 @@ const STEPS: LessonStep[] = [
         <p>Defaults: MSE for regression, BCE or cross-entropy on logits for classification, token cross-entropy for language models, InfoNCE for retrieval, cross-entropy plus Dice for segmentation.</p>
       </>
     ),
-    stage: <GradMovie />,
+    stage: at(5, <GradMovie />),
     takeaway: 'Train the surrogate, choose checkpoints and thresholds on the metric.',
   },
   {
@@ -108,7 +119,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How are embedding models like CLIP trained?</dt><dd>InfoNCE: softmax cross-entropy where the positive must beat all in-batch negatives in similarity, with a temperature.</dd></dl>
       </>
     ),
-    stage: <FocalMovie />,
+    stage: at(6, <FocalMovie />),
     takeaway: 'Loss = what mistakes you consider worse.',
   },
 ];
