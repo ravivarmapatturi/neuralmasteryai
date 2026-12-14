@@ -33,7 +33,7 @@ function ScreenScene({ rho }: { rho: number }) {
 export function MiscScreenMovie() {
   const [rho, setRho] = useState<number>(0.6);
   return (
-    <Movie3D key={rho} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'A fast imperfect predictor decides which expensive experiments to run'}
+    <Movie3D key={rho} duration={3.5} camera={[0, 0, 10.4]} caption={() => 'A cheap model picks which experiments to run'}
       controls={<Pills label="Surrogate quality" opts={RHOS} value={rho} set={setRho} name={(v) => `ρ = ${v}`} />}>
       <ScreenScene rho={rho} />
     </Movie3D>
@@ -66,7 +66,7 @@ function PinnScene({ fit }: { fit: Fit }) {
 export function MiscPinnMovie() {
   const [fit, setFit] = useState<Fit>('data');
   return (
-    <Movie3D key={fit} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => (fit === 'physics' ? 'The equation itself is the training signal' : 'Fits the data, then extrapolates into nonsense')}
+    <Movie3D key={fit} duration={3.5} camera={[0, 0, 10.4]} caption={() => (fit === 'physics' ? 'The equation itself is the training signal' : 'Fits the data, then extrapolates into nonsense')}
       controls={<Pills label="Loss" opts={['data', 'physics'] as Fit[]} value={fit} set={setFit} name={(v) => (v === 'data' ? 'data only' : 'physics residual')} />}>
       <PinnScene fit={fit} />
     </Movie3D>
