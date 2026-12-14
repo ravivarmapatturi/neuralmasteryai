@@ -13,7 +13,7 @@ function KappaScene({ k }: { k: number }) {
   const t = useSceneTime();
   const T = MISC_KAPPA_TABLES[k].t, s = miscKappa(T), g = seg(t, 0.2, 1.8);
   const cell = (r: number, c: number) => {
-    const v = T[r][c], h = (v / 90) * 2.2 * g + 0.02, agree = r === c;
+    const v = T[r][c], h = (v / 90) * 0.4 * g + 0.04, agree = r === c;
     const x = -3.2 + c * 1.3, z = 0;
     const y = 0.7 - r * 1.3;
     return (
@@ -26,7 +26,7 @@ function KappaScene({ k }: { k: number }) {
   return (
     <group>
       <Label position={[-2.55, 1.75, 0]} size={0.13} color="#334155">rater B: good / bad</Label>
-      <Label position={[-4.35, 0.05, 0]} size={0.12} color="#334155" anchorX="left">A</Label>
+      <Label position={[-3.95, 0.05, 0]} size={0.13} color="#334155" anchorX="right">rater A</Label>
       {[0, 1].flatMap((r) => [0, 1].map((c) => cell(r, c)))}
       <Label position={[-2.55, -1.55, 0]} size={0.13} color="#334155">{MISC_KAPPA_TABLES[k].name}</Label>
       <MsrBars b={{ x0: 0.6, y0: -1.5, w: 3.6, h: 2.9, xr: [0, 3], yr: [0, 1] }} vals={[s.po, s.pe, s.kappa].map((v) => v * seg(t, 1.5, 2.8))}
@@ -37,7 +37,7 @@ function KappaScene({ k }: { k: number }) {
 export function MiscKappaMovie() {
   const [k, setK] = useState<number>(0);
   return (
-    <Movie3D key={k} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'Kappa = (raw agreement − chance agreement) / (1 − chance)'}
+    <Movie3D key={k} duration={3.2} camera={[0, 0, 10.6]} caption={() => 'κ = (agree − chance) / (1 − chance)'}
       controls={<Pills label="Task" opts={[0, 1] as number[]} value={k} set={setK} name={(v) => MISC_KAPPA_TABLES[v].name} />}>
       <KappaScene k={k} />
     </Movie3D>
@@ -66,7 +66,7 @@ function PowerScene({ p }: { p: number }) {
 export function MiscPowerMovie() {
   const [p, setP] = useState<number>(0.55);
   return (
-    <Movie3D key={p} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Halving the effect you want to detect roughly quadruples the raters you need'}
+    <Movie3D key={p} duration={3} camera={[0, 0, 10.6]} caption={() => 'Half the effect = about 4× the raters'}
       controls={<Pills label="Effect" opts={P1S} value={p} set={setP} name={(v) => `${v} vs 0.50`} />}>
       <PowerScene p={p} />
     </Movie3D>
@@ -94,7 +94,7 @@ function EloScene({ k }: { k: number }) {
 export function MiscEloMovie() {
   const [k, setK] = useState<number>(16);
   return (
-    <Movie3D key={k} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Win/loss pairs become a ranking; only gaps matter, not absolute values'}
+    <Movie3D key={k} duration={5} camera={[0, 0, 10.6]} caption={() => 'Win/loss pairs become a ranking'}
       controls={<Pills label="K factor" opts={[16, 48] as number[]} value={k} set={setK} name={(v) => `K = ${v}`} />}>
       <EloScene k={k} />
     </Movie3D>
