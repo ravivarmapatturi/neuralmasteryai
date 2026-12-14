@@ -44,7 +44,7 @@ export function MiscAgentGraphMovie() {
   const [thr, setThr] = useState<number>(0.8);
   const [risky, setRisky] = useState(true);
   return (
-    <Movie3D key={`${thr}${risky}`} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'An explicit graph: the cycle and the branch are visible, not buried in a while loop'}
+    <Movie3D key={`${thr}${risky}`} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'The cycle and the branch are visible in the graph'}
       controls={<>
         <Pills label="Threshold" opts={[0.6, 0.8, 0.95] as number[]} value={thr} set={setThr} name={(v) => String(v)} />
         <Pills label="Action" opts={['risky', 'safe']} value={risky ? 'risky' : 'safe'} set={(v) => setRisky(v === 'risky')} name={(v) => (v === 'risky' ? 'risky: human review' : 'safe: skip review')} />
@@ -72,7 +72,7 @@ function TripScene() {
 }
 export function MiscTripsMovie() {
   return (
-    <Movie3D duration={3} camera={[0, 0.2, 9.6]} caption={() => 'smolagents writes actions as code: fewer round trips when tools compose'}>
+    <Movie3D duration={3} camera={[0, 0, 10.4]} caption={() => 'Code actions: fewer model round trips'}>
       <TripScene />
     </Movie3D>
   );

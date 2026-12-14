@@ -23,7 +23,8 @@ export function MsrArrow({ from, to, color = '#0f766e', width = 2.6, head = 0.14
 export function MsrBars({ b, vals, colors, labels, tops, title, xl, width = 0.7 }: { b: Box; vals: number[]; colors: string | string[]; labels?: string[]; tops?: string[]; title?: string; xl?: string; width?: number }) {
   const n = vals.length, step = (b.xr[1] - b.xr[0]) / n;
   return (
-    <Frame b={b} title={title} xl={xl}>
+    <Frame b={b} title={title} xl={labels ? undefined : xl}>
+      {labels && xl && <Label position={[b.x0 + b.w / 2, b.y0 - 0.48, 0]} size={0.12} color="#475569">{xl}</Label>}
       {vals.map((v, i) => {
         const x = b.xr[0] + step * (i + 0.5);
         const [px, py0] = at(b, x, Math.max(b.yr[0], 0));

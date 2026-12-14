@@ -110,3 +110,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: dynamic tool discovery: rail + plain words; 39.1%/0.8%/$2.25/−60.3% checked; matched words moved under each tool, in-context line no longer collides, caption shortened.
 - misc: autonomous loops: rail + plain words; legend overlap fixed (hashes vs amber key), axis meaning labelled; evaluator sim (39.9% / 1.62 attempts) checked against p=0.6.
 - misc: core ML/DL frameworks: rail + plain words; autograd gradients hand-checked (−7.60/−1.90/−3.80); sweep shows '< 1e-30' instead of 0.0e+0 underflow; caption shortened.
+- misc: LLM agent frameworks: rail + plain words. Root fix in MsrDraw MsrBars: the x-axis title sat on the bar tick labels (both at y0−0.2) in every MsrBars chart with labels + xl; the title now goes below the ticks. Captions shortened.

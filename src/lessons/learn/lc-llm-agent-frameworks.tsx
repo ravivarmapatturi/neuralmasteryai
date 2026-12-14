@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { miscConf, miscRoundTrips, miscRunGraph } from '../three/learn/MiscAgentFwMath';
@@ -7,12 +7,23 @@ import { MiscAgentGraphMovie, MiscTripsMovie } from '../three/learn/MiscAgentFwS
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const R6 = miscRunGraph(0.6, true), R8 = miscRunGraph(0.8, true), R95 = miscRunGraph(0.95, true);
 
+const FLOW = ['Need one?', 'Explicit graph', 'Cap the cycles', 'Five frameworks', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="llm agent frameworks flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Do you need a framework at all?',
     body: (
       <>
         <p className="lsn-definition"><b>LLM and agent frameworks</b> (LangChain, LangGraph, LlamaIndex, the OpenAI and Claude Agent SDKs and others) provide building blocks for model calls, tools, retrieval, memory and orchestration, so applications don't re-implement the agent loop from scratch.</p>
+        <p><b>In plain words:</b> an agent framework mostly gives you a loop: call the model, run the tool it asks for, feed the result back; the good ones make that loop an explicit graph with a limit on how many times it may go round.</p>
         <p>An agent is an LLM engine, tools, an output parser, a system prompt, memory and error handling. If the flow is a short chain of prompts, plain code with the provider SDK gives full control and nothing to learn. Frameworks earn their place when retrieval, tools and multi-step control flow have to be coordinated.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>LangChain</b>Composable chains, retrievers over any vector store, agents.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscTripsMovie />,
+    stage: at(0, <MiscTripsMovie />),
     takeaway: 'Plain code first; adopt a framework when coordination is the hard part.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`In this toy each Act pass closes 28% of the remaining gap. At threshold 0.6 the graph exits after ${R6.acts} passes (${R6.final.toFixed(3)}); at 0.8 after ${R8.acts} (${R8.final.toFixed(3)}).`}</p>
       </>
     ),
-    stage: <MiscAgentGraphMovie />,
+    stage: at(1, <MiscAgentGraphMovie />),
     takeaway: 'Nodes, edges, state; cycles and branches are first-class.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>The conditional branch matters as much: a human-in-the-loop checkpoint only on risky actions keeps review cheap. CrewAI sits higher: role-based agents (researcher, writer) collaborating, faster to set up, less control over the graph.</p>
       </>
     ),
-    stage: <MiscAgentGraphMovie />,
+    stage: at(2, <MiscAgentGraphMovie />),
     takeaway: 'Thresholds can be unreachable; recursion limits are mandatory.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>{`Code-as-action pays off when tools compose: a task needing 5 tool uses costs ${miscRoundTrips(5).json} model calls with JSON tool calls and ${miscRoundTrips(5).code} when one snippet calls them all (assuming the code runs first time).`}</p>
       </>
     ),
-    stage: <MiscTripsMovie />,
+    stage: at(3, <MiscTripsMovie />),
     takeaway: 'Pick by axis: code actions, orchestration, workflow, or prompt compilation.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Code-as-action trade-off?</dt><dd>Fewer round trips and natural composition, but it needs a sandbox for execution.</dd></dl>
       </>
     ),
-    stage: <MiscAgentGraphMovie />,
+    stage: at(4, <MiscAgentGraphMovie />),
     takeaway: 'Framework only when needed; graphs, caps, axes.',
   },
 ];
