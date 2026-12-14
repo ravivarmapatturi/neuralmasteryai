@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MISC_PROMPTS, miscRoute, miscStatic, miscToolScores } from '../three/learn/MiscToolsMath';
@@ -10,18 +10,29 @@ const R0 = miscRoute(MISC_PROMPTS[0], 2, ['git_diff']), R1 = miscRoute(MISC_PROM
 const SC1 = miscToolScores(MISC_PROMPTS[1]);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Tool bloat', 'Saturation', 'Routing', 'Hybrid retrieval', 'Schema pruning', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="dynamic tool discovery flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The cost of tool bloat',
     body: (
       <>
         <p className="lsn-definition"><b>Dynamic tool discovery</b> lets an agent find and load tools at run time, by searching a tool registry or an MCP server's tool list, instead of having every tool definition in its prompt from the start.</p>
+        <p><b>In plain words:</b> instead of showing an agent every tool it could ever use, pick the few tools that fit the request and show only those, so the prompt stays small and the model chooses better.</p>
         <p>Every registered tool ships a JSON schema into the prompt on every turn. At about 250 tokens each:</p>
         <Tex block>{String.raw`200 \times 250 = 50{,}000 \text{ tokens/turn}, \qquad 15 \text{ turns} \Rightarrow 750{,}000`}</Tex>
         <p>{`That is $${S200.usd.toFixed(2)} per run at $3 per million input tokens and ${(S200.ctxFrac * 100).toFixed(0)}% of a 128K window spent on static overhead. Ten tools cost only ${S10.perTurn.toLocaleString('en-US')} tokens: below about 8 tools, static injection is the right call.`}</p>
       </>
     ),
-    stage: <MiscBloatMovie />,
+    stage: at(0, <MiscBloatMovie />),
     takeaway: 'Schema tokens scale with catalog size × turns.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>Keep active schemas under about 15% of the usable input budget so the agent keeps room to read code and reason.</p>
       </>
     ),
-    stage: <MiscBloatMovie />,
+    stage: at(1, <MiscBloatMovie />),
     takeaway: 'Past ~20-30 schemas, the model picks worse; cap schemas at ~15% of input.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`For "run unit test suite ... git diff", run_pytest scores ${f3(miscToolScores(MISC_PROMPTS[0])[1].score)} and is injected next to pinned git_diff: ${R0.cost} of ${R0.total} catalog tokens, a ${((1 - R0.cost / R0.total) * 100).toFixed(1)}% cut.`}</p>
       </>
     ),
-    stage: <MiscRouteMovie />,
+    stage: at(2, <MiscRouteMovie />),
     takeaway: 'Top-k plus pinned tools; the rest stay dormant.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>A gateway such as a dynamic MCP discovery layer runs hybrid BM25 + vector search with a relevance threshold and keeps whole servers (115 AWS tools) dormant until needed.</p>
       </>
     ),
-    stage: <MiscRouteMovie />,
+    stage: at(3, <MiscRouteMovie />),
     takeaway: 'Lexical overlap is a baseline; BM25 + embeddings + a search meta-tool is the production shape.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Do not prune or route for voice agents where 40 to 100 ms retrieval latency matters: precompute a static subset instead.</p>
       </>
     ),
-    stage: <MiscRouteMovie />,
+    stage: at(4, <MiscRouteMovie />),
     takeaway: 'Required params only by default; expand on demand.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>200 tools × 250 tokens × 15 turns costs?</dt><dd>750,000 input tokens, about $2.25 at $3 per million.</dd></dl>
       </>
     ),
-    stage: <MiscBloatMovie />,
+    stage: at(5, <MiscBloatMovie />),
     takeaway: 'Bloat math, top-k routing, hybrid retrieval, pruning.',
   },
 ];

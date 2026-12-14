@@ -25,18 +25,18 @@ function RouteScene({ pi }: { pi: number }) {
             <Label position={[x, y0 + h + 0.2, 0.2]} size={0.13} color="#0f172a">{s.toFixed(3)}</Label>
             <Label position={[x, -1.85, 0]} size={0.12} color="#334155">{tool.name}</Label>
             <Label position={[x, -2.15, 0]} size={0.11} color="#64748b">{`${tool.cost} tok`}</Label>
-            {sc[i].hits.length > 0 && <Label position={[x, 1.45, 0]} size={0.11} color="#64748b">{sc[i].hits.slice(0, 3).join(', ')}</Label>}
+            {sc[i].hits.length > 0 && <Label position={[x, -2.42, 0]} size={0.11} color="#64748b">{sc[i].hits.slice(0, 3).join(', ')}</Label>}
           </group>
         );
       })}
-      {lift > 0.9 && <Label position={[0, 1.1, 0]} size={0.14} color="#0f172a">{`in context: ${r.names.join(' + ')} = ${r.cost} of ${r.total} tokens (−${((1 - r.cost / r.total) * 100).toFixed(1)}%)`}</Label>}
+      {lift > 0.9 && <Label position={[0, 1.45, 0]} size={0.14} color="#0f172a">{`in context: ${r.names.join(' + ')} = ${r.cost} of ${r.total} tokens (−${((1 - r.cost / r.total) * 100).toFixed(1)}%)`}</Label>}
     </group>
   );
 }
 export function MiscRouteMovie() {
   const [pi, setPi] = useState<number>(0);
   return (
-    <Movie3D key={pi} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Score every tool against the task, inject only the top k (plus pinned)'}
+    <Movie3D key={pi} duration={4} camera={[0, -0.1, 10.8]} caption={() => 'Score every tool, inject only the top k'}
       controls={<Pills label="Task" opts={[0, 1] as number[]} value={pi} set={setPi} name={(v) => (v === 0 ? 'tests + diff (git_diff pinned)' : 'upload + alert')} />}>
       <RouteScene pi={pi} />
     </Movie3D>
@@ -66,7 +66,7 @@ function BloatScene({ n }: { n: number }) {
 export function MiscBloatMovie() {
   const [n, setN] = useState<number>(200);
   return (
-    <Movie3D key={n} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Static injection pays for every schema on every turn'}
+    <Movie3D key={n} duration={3} camera={[0, -0.1, 10.8]} caption={() => 'Static injection pays for every schema on every turn'}
       controls={<Pills label="Catalog" opts={NS} value={n} set={setN} name={(v) => `${v} tools`} />}>
       <BloatScene n={n} />
     </Movie3D>
