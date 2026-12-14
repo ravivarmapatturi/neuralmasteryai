@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { miscGreedy, miscNerScore, miscViterbi, MISC_NER_PRED, MISC_TAGS } from '../three/learn/MiscNlpMath';
@@ -9,12 +9,23 @@ const V = miscViterbi(), G = miscGreedy(), V2 = miscViterbi(0.05);
 const NER = miscNerScore(MISC_NER_PRED);
 const e3 = (v: number) => v.toFixed(5);
 
+const FLOW = ['Structure', 'HMM tagging', 'Viterbi', 'NER (BIO)', 'Parsing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="classical nlp flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Structure before meaning',
     body: (
       <>
         <p className="lsn-definition"><b>Classical NLP</b> is language processing before neural networks: tokenization, stemming and lemmatization, n-grams, bag-of-words and TF-IDF features, part-of-speech tagging and statistical models such as naive Bayes and HMMs.</p>
+        <p><b>In plain words:</b> before neural networks, NLP labelled each word with its role (noun, verb, person, place) using counts and probabilities, choosing the most likely labels for the whole sentence at once.</p>
         <p>Classical NLP answers questions about structure: where units begin and end, which grammatical role each word plays, which spans name things, and which word depends on which. None of it needs the meaning of the sentence.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Tokenization</b>Splitting into words and sentences; "Dr." and "don't" make it harder than splitting on spaces.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>The rest of this lesson is the one algorithm worth knowing by heart, Viterbi, and the one metric people get wrong, span F1.</p>
       </>
     ),
-    stage: <MiscViterbiMovie start="greedy" />,
+    stage: at(0, <MiscViterbiMovie start="greedy" />),
     takeaway: 'Tokenize, normalise, then label structure; no meaning required.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`"They" starts as PRON with 0.6 × 0.3 = ${V.p[0][0].toFixed(2)}. At "can", the VERB reading scores ${e3(V.p[1][2])} and the MODAL reading ${e3(V.p[1][1])}. A greedy tagger takes VERB and is then forced into NOUN "fish": ${e3(G.prob)}.`}</p>
       </>
     ),
-    stage: <MiscViterbiMovie start="greedy" />,
+    stage: at(1, <MiscViterbiMovie start="greedy" />),
     takeaway: 'Transitions × emissions; greedy commits to VERB at "can" and pays later.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>Real code adds log probabilities: products of many 0.1s underflow to exactly zero on long sentences.</p>
       </>
     ),
-    stage: <MiscViterbiMovie start="viterbi" />,
+    stage: at(2, <MiscViterbiMovie start="viterbi" />),
     takeaway: 'Best path per tag per word; O(nT²) instead of Tⁿ; sum logs.',
   },
   {
@@ -61,7 +72,7 @@ const STEPS: LessonStep[] = [
         <p>CRFs and BiLSTM-CRF or transformer-CRF taggers decode with the same Viterbi recursion over richer features.</p>
       </>
     ),
-    stage: <MiscNerMovie />,
+    stage: at(3, <MiscNerMovie />),
     takeaway: 'Score NER by exact spans; token accuracy hides broken entities.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Keep a small NER model when you extract names, IDs and dates from millions of messages: it is cheaper and more consistent than an LLM call. Do not pre-stem text you feed to a transformer, and use dense embeddings for semantic search.</p>
       </>
     ),
-    stage: <MiscNerMovie />,
+    stage: at(4, <MiscNerMovie />),
     takeaway: 'Dependency trees for extraction; small taggers for volume; LLMs for open schemas.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Stemming vs lemmatization?</dt><dd>Rule-based suffix stripping versus dictionary base form that usually needs the POS tag.</dd></dl>
       </>
     ),
-    stage: <MiscViterbiMovie start="viterbi" />,
+    stage: at(5, <MiscViterbiMovie start="viterbi" />),
     takeaway: 'HMM, Viterbi, BIO, span F1, dependency trees.',
   },
 ];

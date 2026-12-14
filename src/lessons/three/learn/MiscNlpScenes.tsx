@@ -56,8 +56,8 @@ export function MiscViterbiMovie({ start = 'viterbi' as Mode }) {
   const [m, setM] = useState<Mode>(start);
   const [fv, setFv] = useState<number>(0.2);
   return (
-    <Movie3D key={`${m}${fv}`} duration={5} camera={[0, 0.2, 9.6]}
-      caption={() => (m === 'viterbi' ? 'Viterbi keeps the best path into every tag; grey lines are back-pointers' : 'Greedy commits to one tag per word and never looks back')}
+    <Movie3D key={`${m}${fv}`} duration={5} camera={[0, 0, 10.4]}
+      caption={() => (m === 'viterbi' ? 'Viterbi keeps the best path into every tag' : 'Greedy picks one tag per word, never looks back')}
       controls={<>
         <Pills label="Decoder" opts={['viterbi', 'greedy'] as Mode[]} value={m} set={setM} />
         <Pills label="P(fish | VERB)" opts={[0.2, 0.05] as number[]} value={fv} set={setFv} name={(x) => String(x)} />
@@ -107,7 +107,7 @@ function NerScene({ fixed }: { fixed: boolean }) {
 export function MiscNerMovie() {
   const [fixed, setFixed] = useState(false);
   return (
-    <Movie3D key={String(fixed)} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'One wrong token, one wrong entity: span F1 punishes the half-name'}
+    <Movie3D key={String(fixed)} duration={3.5} camera={[0, 0, 10.4]} caption={() => 'One wrong token breaks a whole entity'}
       controls={<Pills label="Babbage" opts={['O', 'I-PER']} value={fixed ? 'I-PER' : 'O'} set={(v) => setFixed(v === 'I-PER')} name={(v) => `tagged ${v}`} />}>
       <NerScene fixed={fixed} />
     </Movie3D>

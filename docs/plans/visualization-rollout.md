@@ -102,3 +102,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - DL continual learning: rail + plain words; caption shortened so the θ₂ axis label shows.
 - DL recurrent/looped transformers: rail + plain words; RNN gradient labels moved off the curve, captions shortened (y-axis label visible).
 - DL nn-layers reference: rail + plain words; layer-name labels in 3 staggered rows (no collisions), captions shortened. All DL companions now have rails.
+- misc: classical NLP: rail + plain words; Viterbi (0.00259) and NER span F1 0.75 / token acc 0.889 verified; captions shortened.
