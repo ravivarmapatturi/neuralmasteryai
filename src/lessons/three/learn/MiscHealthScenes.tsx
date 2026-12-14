@@ -35,7 +35,7 @@ function CostScene({ c }: { c: number }) {
 export function MiscCostMovie() {
   const [c, setC] = useState<number>(20);
   return (
-    <Movie3D key={c} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'Pick the threshold from the cost of each error, not from 0.5 or accuracy'}
+    <Movie3D key={c} duration={3.5} camera={[0, 0, 10.4]} caption={() => 'Pick the threshold from error costs'}
       controls={<Pills label="Miss cost" opts={COSTS} value={c} set={setC} name={(v) => `${v}×`} />}>
       <CostScene c={c} />
     </Movie3D>
@@ -63,7 +63,7 @@ function PpvScene({ p }: { p: number }) {
 export function MiscPpvMovie() {
   const [p, setP] = useState<number>(0.02);
   return (
-    <Movie3D key={p} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'The same test means very different things in different populations'}
+    <Movie3D key={p} duration={3} camera={[0, 0, 10.4]} caption={() => 'Same test, different meaning per population'}
       controls={<Pills label="Prevalence" opts={PREVS} value={p} set={setP} name={(v) => `${v * 100}%`} />}>
       <PpvScene p={p} />
     </Movie3D>

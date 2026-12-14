@@ -113,3 +113,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: LLM agent frameworks: rail + plain words. Root fix in MsrDraw MsrBars: the x-axis title sat on the bar tick labels (both at y0−0.2) in every MsrBars chart with labels + xl; the title now goes below the ticks. Captions shortened.
 - misc: serving & MLOps: rail + plain words; static batching (step 18, latency 11.5, util 61%) hand-checked; ambiguous 'lengths … 5 steps' label reworded; caption shortened.
 - misc: AI for science: rail + plain words; 30 hits / 100 vs 1 expected = 30× enrichment checked; caption shortened. Also fixed live-site smoke: it still expected the old homepage headline 'Learn AI by' (home now says 'Learn AI from first principles').
+- misc: healthcare AI: rail + plain words; cost 1236 (40 misses×20 + 436 FA) / 1359 / 2040 and PPV 26.9% (18 TP, 49 FP) hand-checked; captions shortened.
