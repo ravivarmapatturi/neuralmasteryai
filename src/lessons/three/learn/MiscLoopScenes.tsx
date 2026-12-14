@@ -29,9 +29,9 @@ function LoopScene({ g }: { g: MiscGuard }) {
       })}
       <Label position={[-4.35, 1.5, 0]} size={0.12} color="#2563eb" anchorX="left">router.py</Label>
       <Label position={[-2.8, 1.5, 0]} size={0.12} color="#a855f7" anchorX="left">handler.py</Label>
-      <Label position={[-1.2, 1.5, 0]} size={0.12} color="#b45309" anchorX="left">amber = state already seen</Label>
-      <Label position={[2.4, 1.5, 0]} size={0.12} color="#334155">{`hashes: ${r.log[0].hash}, ${r.log[1].hash}`}</Label>
-      <Label position={[-4.35, -0.75, 0]} size={0.11} color="#475569" anchorX="left">cumulative $ (0.21 per turn, assumed)</Label>
+      <Label position={[-1.2, 1.5, 0]} size={0.12} color="#b45309" anchorX="left">amber = repeat</Label>
+      <Label position={[0.9, 1.5, 0]} size={0.12} color="#334155" anchorX="left">{`hashes: ${r.log[0].hash}, ${r.log[1].hash}`}</Label>
+      <Label position={[-4.35, -0.75, 0]} size={0.11} color="#475569" anchorX="left">numbers = turn; red = total $ (0.21 per turn, assumed)</Label>
       {k >= r.log.length && <>
         <Label position={[0, -2.25, 0]} size={0.14} color={g === 'cycle' ? '#16a34a' : '#dc2626'}>{`${r.log.length} turns, $${r.usd.toFixed(2)}: ${r.reason}`}</Label>
       </>}

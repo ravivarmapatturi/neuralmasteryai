@@ -108,3 +108,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: human & adversarial eval: rail + plain words; kappa 0.85/0.50/0.70 and power n=783 checked; kappa cells flattened (tall boxes leaned into each other in perspective), 'rater A' label, captions shortened.
 - misc: scalable oversight: rail + plain words; P(seen) 2.5%/63.2% checked; bar y-range raised so 100% tops clear the title, side text moved off the GA bar, captions shortened.
 - misc: dynamic tool discovery: rail + plain words; 39.1%/0.8%/$2.25/−60.3% checked; matched words moved under each tool, in-context line no longer collides, caption shortened.
+- misc: autonomous loops: rail + plain words; legend overlap fixed (hashes vs amber key), axis meaning labelled; evaluator sim (39.9% / 1.62 attempts) checked against p=0.6.

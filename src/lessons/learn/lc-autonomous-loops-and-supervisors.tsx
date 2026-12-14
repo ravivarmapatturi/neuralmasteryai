@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MISC_TURN_USD, miscGrading, miscRunLoop } from '../three/learn/MiscLoopMath';
@@ -9,12 +9,23 @@ const CAP = miscRunLoop('cap'), CYC = miscRunLoop('cycle'), BUD = miscRunLoop('b
 const G6 = miscGrading(0.6), G3 = miscGrading(0.3);
 const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+const FLOW = ['Loops fail', 'Circuit breaker', 'Budget governor', 'Plan-generate-evaluate', 'Deadlocks & GC', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="autonomous loops and supervisors flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why unsupervised loops fail',
     body: (
       <>
         <p className="lsn-definition">An <b>autonomous loop</b> runs an agent repeatedly without a human approving each step. A <b>supervisor</b> monitors it and intervenes with budgets, step limits, circuit breakers and escalation to a human when the agent stalls, loops or exceeds its permissions.</p>
+        <p><b>In plain words:</b> an agent left running alone can repeat itself forever or burn money, so a supervisor watches each turn and stops it when it cycles, overspends or stalls.</p>
         <p>An agent that runs until it thinks it is done fails in three repeatable ways:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Ping-pong</b>Fixing router.py breaks handler.py, fixing handler.py breaks router.py, forever.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>{`With only a step cap, the stage's worker oscillates for all ${CAP.log.length} turns, spends $${CAP.usd.toFixed(2)} at an assumed $${MISC_TURN_USD.toFixed(2)} per turn, and ends still broken.`}</p>
       </>
     ),
-    stage: <MiscLoopMovie start="cap" />,
+    stage: at(0, <MiscLoopMovie start="cap" />),
     takeaway: 'A step cap bounds the damage but does not detect the loop.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <p>Include the diff in the hash: two legitimate edits to the same file with the same unrelated error would otherwise look like a cycle.</p>
       </>
     ),
-    stage: <MiscLoopMovie start="cycle" />,
+    stage: at(1, <MiscLoopMovie start="cycle" />),
     takeaway: 'Same state twice means a loop; stop and escalate.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Production policies combine them: max 15 iterations per task, a 30-minute timeout, a $2.50 budget, token-per-hour limits (500K in, 40K out) with a cooldown, and a sandbox capped at 2 GB and 64 subprocesses. Halt on a repeat hash, an exhausted budget, or a full verification pass.</p>
       </>
     ),
-    stage: <MiscLoopMovie start="budget" />,
+    stage: at(2, <MiscLoopMovie start="budget" />),
     takeaway: 'Cap iterations, time, dollars and tokens; each catches a different runaway.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>{`In a toy of 1,000 tasks where each attempt is right with probability 0.6 and the author always claims success, self-grading ships ${pc(G6.selfBugRate)} buggy patches. The fresh evaluator ships none, at ${G6.evalMeanAttempts.toFixed(2)} attempts per task, and escalates ${pc(G6.escalated)} after 5 rejections. A weaker worker (0.3) makes the gap ${pc(G3.selfBugRate)} vs 0%, with ${pc(G3.escalated)} escalated.`}</p>
       </>
     ),
-    stage: <MiscGradeMovie />,
+    stage: at(3, <MiscGradeMovie />),
     takeaway: 'Fresh-context evaluator: retries instead of shipped bugs.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Background garbage-collection agents remove dead code, stale docs and drift between runs. Do not use any of this for requests that must answer in under 3 seconds.</p>
       </>
     ),
-    stage: <MiscGradeMovie />,
+    stage: at(4, <MiscGradeMovie />),
     takeaway: 'Escalate disagreements; keep the supervisor lean.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you break evaluator deadlock?</dt><dd>An arbiter: auto-format, then escalate to a human after N rejections.</dd></dl>
       </>
     ),
-    stage: <MiscLoopMovie start="cycle" />,
+    stage: at(5, <MiscLoopMovie start="cycle" />),
     takeaway: 'Fingerprints, budgets, triad roles, escalation.',
   },
 ];
