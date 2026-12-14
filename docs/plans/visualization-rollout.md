@@ -100,3 +100,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - DL advanced architectures: rail + plain words; GCN labels moved clear of the graph, captions shortened.
 - DL linear attention/SSM: rail + plain words; matrices rounded so cells don't collide, bottom labels moved below the output matrix, bar heights capped under the subtitle, captions shortened.
 - DL continual learning: rail + plain words; caption shortened so the θ₂ axis label shows.
+- DL recurrent/looped transformers: rail + plain words; RNN gradient labels moved off the curve, captions shortened (y-axis label visible).

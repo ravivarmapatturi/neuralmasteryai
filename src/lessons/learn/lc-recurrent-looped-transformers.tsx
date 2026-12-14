@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DepthMovie, LOOPS, LoopMovie, REACHED, RNN, RnnMovie, depthAt } from '../three/learn/LoopedScenes';
@@ -6,12 +6,23 @@ import { DepthMovie, LOOPS, LoopMovie, REACHED, RNN, RnnMovie, depthAt } from '.
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 
+const FLOW = ['The arc', 'RNNs', 'Transformers', 'Looped', 'RLT', 'Evidence', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="recurrent looped transformers flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The arc in one picture',
     body: (
       <>
         <p className="lsn-definition">A <b>recurrent neural network (RNN)</b> processes a sequence one step at a time, carrying a hidden state forward. A <b>looped transformer</b> reuses the same transformer block repeatedly, like recurrence in depth, so the model can spend more computation per input without adding parameters.</p>
+        <p><b>In plain words:</b> a looped transformer runs the same block again and again on its own output, so it can think for more steps without adding more weights.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>RNN</b>one running summary: sequential, and gradients fade over distance.</li>
           <li style={def('#64748b')}><b>Transformer</b>no chain: every token attends to every other in parallel, but depth per token is fixed by the layer count.</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(0, <DepthMovie />),
     takeaway: 'Each step trades parallelism, memory and depth differently.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>LSTM, GRU and attention-augmented seq2seq patched this without removing the chain.</p>
       </>
     ),
-    stage: <RnnMovie />,
+    stage: at(1, <RnnMovie />),
     takeaway: 'Sequential and fading: the two costs of the RNN chain.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>Reasoning models work around it from outside, by generating chain-of-thought tokens: more tokens, more forward passes.</p>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(2, <DepthMovie />),
     takeaway: 'Parallel and direct, but compute depth per token is capped.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Looping saves parameters, not compute: N passes still cost N passes.</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(3, <LoopMovie />),
     takeaway: 'Same weights, more passes: depth can match the problem.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Carrying state through the prompt also removes a train/sample mismatch in RL fine-tuning, which is the paper's stated motivation.</p>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(4, <DepthMovie />),
     takeaway: 'RLT: structural depth grows with context at fixed per-token cost.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>The decoder's sequential state also brings back part of the RNN's training cost: it cannot be parallelised across tokens.</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(5, <LoopMovie />),
     takeaway: 'A mechanism with real structural properties, not yet a measured win.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What has RLT not shown?</dt><dd>Measured efficiency, or that the extra depth turns into better reasoning.</dd></dl>
       </>
     ),
-    stage: <RnnMovie />,
+    stage: at(6, <RnnMovie />),
     takeaway: 'Chain → parallel → looped → looped across tokens.',
   },
 ];

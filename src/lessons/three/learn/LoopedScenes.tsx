@@ -29,15 +29,15 @@ function RnnScene({ wi }: { wi: number }) {
     <group>
       <Plot2D f={FR} grow={seg(t, 0, 0.4)} xTicks={[0, 10, 20, 30, 40, 50]} yTicks={[-20, -10, 0]} grid={false} xLabel="time step t" yLabel="log10 |∂h₅₀/∂h_t|" />
       <Curve f={FR} fn={(x) => Math.log10(Math.max(1e-30, g[Math.round(x)]))} samples={50} color="#dc2626" width={4} draw={seg(t, 0.4, 2.4)} />
-      <Label position={[2.4, 2.15, 0]} size={0.15} color="#334155">{`w = ${w}: signal from step 0 is ${g[0].toExponential(1)}`}</Label>
-      <Label position={[2.4, 1.82, 0]} size={0.13} color="#475569">{`from step 40: ${g[40].toExponential(1)}`}</Label>
+      <Label position={[2.4, -0.9, 0]} size={0.15} color="#334155">{`w = ${w}: signal from step 0 is ${g[0].toExponential(1)}`}</Label>
+      <Label position={[2.4, -1.22, 0]} size={0.13} color="#475569">{`from step 40: ${g[40].toExponential(1)}`}</Label>
     </group>
   );
 }
 export function RnnMovie() {
   const [i, setI] = useState(1);
   return (
-    <Movie3D key={i} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Backpropagating through a 50-step tanh RNN multiplies by w·(1 − h²) at every step'}
+    <Movie3D key={i} duration={2.6} camera={[0, 0, 10.6]} caption={() => 'Each step back multiplies the signal by w·(1 − h²)'}
       controls={<div className="lsn-pills" role="group" aria-label="Recurrent weight">{RNN.map((r, k) => <button key={`w${r.w}`} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`w = ${r.w}`}</button>)}</div>}>
       <RnnScene wi={i} />
     </Movie3D>
@@ -80,7 +80,7 @@ function LoopScene({ loops }: { loops: number }) {
 export function LoopMovie() {
   const [l, setL] = useState(4);
   return (
-    <Movie3D key={l} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => 'Looped Transformer idea: depth from reusing one block, not from storing more blocks'}
+    <Movie3D key={l} duration={4.4} camera={[0, 0, 10.6]} caption={() => 'Depth from reusing one block'}
       controls={<div className="lsn-pills" role="group" aria-label="Loops">{LOOPS.map((v) => <button key={v} type="button" aria-pressed={l === v} onClick={() => setL(v)}>{`${v} loops`}</button>)}</div>}>
       <LoopScene loops={l} />
     </Movie3D>
@@ -106,7 +106,7 @@ function DepthScene({ design }: { design: 'transformer' | 'looped' | 'rlt' }) {
 export function DepthMovie() {
   const [d, setD] = useState<'transformer' | 'looped' | 'rlt'>('transformer');
   return (
-    <Movie3D key={d} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Structural depth by construction (counted, not measured quality)'}
+    <Movie3D key={d} duration={2} camera={[0, 0, 10.6]} caption={() => 'Sequential steps behind each token (counted)'}
       controls={<div className="lsn-pills" role="group" aria-label="Design">{(['transformer', 'looped', 'rlt'] as const).map((v) => <button key={v} type="button" aria-pressed={d === v} onClick={() => setD(v)}>{v === 'rlt' ? 'RLT' : v === 'looped' ? 'looped ×4' : 'Transformer'}</button>)}</div>}>
       <DepthScene design={d} />
     </Movie3D>
