@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // Runs against the deployed site (playwright.live.config.ts), weekly and on demand.
 // Checks that the main pages render real content with no console errors.
 const PAGES: Array<[string, RegExp]> = [
-  ['', /Learn AI by/],
+  ['', /Learn AI from first principles/],
   ['learn', /All topics/i],
   ['labs', /./],
   ['interview/questions', /Explain the choices/],
