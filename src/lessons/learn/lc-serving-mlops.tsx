@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { miscBatch, miscCacheLookup } from '../three/learn/MiscOpsMath';
 import { MiscBatchMovie, MiscCacheMovie } from '../three/learn/MiscOpsScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const ST = miscBatch('static'), CO = miscBatch('continuous');
 const C9 = miscCacheLookup(0.9), C993 = miscCacheLookup(0.993);
 
+const FLOW = ['Pick a server', 'Continuous batching', 'Containers & CI/CD', 'Observe & cache', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="serving mlops flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Serving: pick the server by workload',
     body: (
       <>
         <p className="lsn-definition"><b>Model serving</b> exposes a trained model as a production API; <b>MLOps</b> is the practice of reliably building, deploying, monitoring and retraining ML models, with versioned data and models, CI/CD pipelines, and drift monitoring.</p>
+        <p><b>In plain words:</b> serving a model well means keeping the GPU busy (batch requests as they arrive), shipping it like any software (containers, tests, staged rollout) and watching it in production.</p>
         <p>A model in a notebook is not a production system. The serving layer handles batching, versions and scale:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>vLLM</b>PagedAttention and continuous batching; the default for self-hosting open LLMs.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscBatchMovie />,
+    stage: at(0, <MiscBatchMovie />),
     takeaway: 'LLMs → vLLM; mixed model zoo → Triton; plain PyTorch → TorchServe.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`Continuous batching admits a waiting request the step a slot frees: done at step ${CO.total}, mean latency ${CO.meanLatency.toFixed(1)}, utilisation ${(CO.util * 100).toFixed(0)}%. Same GPU, same requests; only the scheduler changed.`}</p>
       </>
     ),
-    stage: <MiscBatchMovie />,
+    stage: at(1, <MiscBatchMovie />),
     takeaway: 'Schedule per decode step; short requests stop waiting for long ones.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <MiscBatchMovie />,
+    stage: at(2, <MiscBatchMovie />),
     takeaway: 'Containerise, gate on evals, version everything, keep rollback.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>{`Raising the threshold to 0.993 drops the good hit and keeps the bad one (${C993.filter((r) => r.hit).length} hit left). Hit rates run 40-70% on templated agent loops and 10-25% on long-tail chat.`}</p>
       </>
     ),
-    stage: <MiscCacheMovie />,
+    stage: at(3, <MiscCacheMovie />),
     takeaway: 'Trace, cost and quality monitoring; semantic caches need intent checks, not just a threshold.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Main risk of semantic caching?</dt><dd>False hits on near-identical text with different meaning (negation, different user, stale policy); scope keys and verify.</dd></dl>
       </>
     ),
-    stage: <MiscCacheMovie />,
+    stage: at(4, <MiscCacheMovie />),
     takeaway: 'Batching, gates, traces, careful caching.',
   },
 ];

@@ -33,7 +33,7 @@ function GanttScene({ mode }: { mode: Mode }) {
       })}
       <Line points={[[X(Math.min(now, r.total)), 1.65, 0.1], [X(Math.min(now, r.total)), -1.5, 0.1]]} color="#0f172a" lineWidth={1.2} />
       <Label position={[X(9), -1.85, 0]} size={0.12} color="#475569">decode steps →</Label>
-      <Label position={[0, 2.0, 0]} size={0.13} color="#0f172a">{`lengths: ${MISC_REQS.join(', ')} steps, 4 slots`}</Label>
+      <Label position={[0, 2.0, 0]} size={0.13} color="#0f172a">{`8 requests needing ${MISC_REQS.join(', ')} decode steps; 4 slots`}</Label>
       {now >= r.total && <Label position={[0, -2.25, 0]} size={0.14} color="#0f172a">{`done at step ${r.total}, mean latency ${r.meanLatency.toFixed(1)}, slot utilisation ${(r.util * 100).toFixed(0)}%`}</Label>}
     </group>
   );
@@ -41,7 +41,7 @@ function GanttScene({ mode }: { mode: Mode }) {
 export function MiscBatchMovie() {
   const [m, setM] = useState<Mode>('static');
   return (
-    <Movie3D key={m} duration={5} camera={[0, 0.2, 9.6]} caption={() => (m === 'static' ? 'Static: the batch waits for its longest request' : 'Continuous: a freed slot takes the next request at once')}
+    <Movie3D key={m} duration={5} camera={[0, 0, 10.4]} caption={() => (m === 'static' ? 'Static: the batch waits for its longest request' : 'Continuous: a freed slot takes the next request at once')}
       controls={<Pills label="Batching" opts={['static', 'continuous'] as Mode[]} value={m} set={setM} />}>
       <GanttScene mode={m} />
     </Movie3D>
@@ -84,7 +84,7 @@ function CacheScene({ thr }: { thr: number }) {
 export function MiscCacheMovie() {
   const [thr, setThr] = useState<number>(0.9);
   return (
-    <Movie3D key={thr} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'Similar wording, opposite intent: no threshold separates the negation'}
+    <Movie3D key={thr} duration={3.5} camera={[0, 0, 10.4]} caption={() => 'Similar words, opposite intent'}
       controls={<Pills label="Threshold" opts={THR} value={thr} set={setThr} name={(v) => String(v)} />}>
       <CacheScene thr={thr} />
     </Movie3D>
