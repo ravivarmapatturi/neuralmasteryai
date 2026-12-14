@@ -39,7 +39,7 @@ function GraphScene({ phase }: { phase: Phase }) {
 export function MiscAutogradMovie({ start = 'forward' as Phase }) {
   const [p, setP] = useState<Phase>(start);
   return (
-    <Movie3D key={p} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => (p === 'forward' ? 'Forward pass: each op stores its inputs' : 'Backward pass: the chain rule runs the graph in reverse')}
+    <Movie3D key={p} duration={4.2} camera={[0, 0, 10.4]} caption={() => (p === 'forward' ? 'Forward pass: each op stores its inputs' : 'Backward pass: the chain rule runs the graph in reverse')}
       controls={<Pills label="Pass" opts={['forward', 'backward'] as Phase[]} value={p} set={setP} />}>
       <GraphScene phase={p} />
     </Movie3D>
@@ -60,7 +60,7 @@ function SweepScene({ sort }: { sort: boolean }) {
       {runs.map((r) => <Poly key={`sw${r.i}`} b={SB} xy={r.curve.slice(0, k + 1).map((v, j) => [j, lg(v)] as [number, number])} color={RCOL[r.i]} width={2.4} />)}
       <Label position={[2.9, 1.8, 0]} size={0.13} color="#0f172a">{sort ? 'sorted by final loss' : 'launch order'}</Label>
       {rows.map((r, j) => (
-        <Label key={`sr${r.i}`} position={[2.9, 1.35 - j * 0.38, 0]} size={0.13} color={RCOL[r.i]}>{`run-${r.i + 1}  lr ${r.lr}: ${r.curve[k].toExponential(1)}`}</Label>
+        <Label key={`sr${r.i}`} position={[2.9, 1.35 - j * 0.38, 0]} size={0.13} color={RCOL[r.i]}>{`run-${r.i + 1}  lr ${r.lr}: ${r.curve[k] < 1e-30 ? '< 1e-30' : r.curve[k].toExponential(1)}`}</Label>
       ))}
       <Label position={[2.9, -0.85, 0]} size={0.11} color="#475569">step factor on the error: 1 − 10·lr</Label>
       <Label position={[2.9, -1.15, 0]} size={0.11} color="#475569">diverges once lr &gt; 0.2</Label>
@@ -70,7 +70,7 @@ function SweepScene({ sort }: { sort: boolean }) {
 export function MiscSweepMovie() {
   const [s, setS] = useState(false);
   return (
-    <Movie3D key={String(s)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Five runs, one config change each: the tracker ranks them, not your memory'}
+    <Movie3D key={String(s)} duration={4} camera={[0, 0, 10.4]} caption={() => 'Five runs, one change each: the tracker ranks them'}
       controls={<Pills label="Table" opts={['launch', 'sorted']} value={s ? 'sorted' : 'launch'} set={(v) => setS(v === 'sorted')} />}>
       <SweepScene sort={s} />
     </Movie3D>
