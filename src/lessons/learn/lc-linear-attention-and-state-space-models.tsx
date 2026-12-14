@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ASSOC_DIFF, AssocMovie, DM, NS_, OVERWRITE, RECALL, RecallMovie, SSM, SsmMovie, ops } from '../three/learn/LinearAttentionScenes';
@@ -5,19 +6,30 @@ import { ASSOC_DIFF, AssocMovie, DM, NS_, OVERWRITE, RECALL, RecallMovie, SSM, S
 const f2 = (v: number) => v.toFixed(2);
 const at = (arr: number[], n: number) => f2(arr[NS_.indexOf(n)]);
 
+const FLOW = ['Reorder', 'Recurrence', 'SSMs', 'Exact recall', 'Delta rule', 'Hybrids', 'Check'];
+const railAt = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="linear attention and state space models flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Linear attention: reorder the multiplication',
     body: (
       <>
         <p className="lsn-definition"><b>Linear attention</b> and <b>state-space models (SSMs)</b>, such as Mamba, replace quadratic softmax attention with operations whose cost grows linearly with sequence length, typically by carrying a fixed-size recurrent state through the sequence.</p>
+        <p><b>In plain words:</b> instead of comparing every word with every other word, these models keep a fixed-size running summary and update it once per word, so cost grows linearly with length — at the price of forgetting exact details.</p>
         <p>Softmax attention must build the full n×n score matrix before touching V: O(n²d). Replace softmax with a feature map φ (e.g. elu + 1) and the product becomes associative:</p>
         <Tex block>{String.raw`\big(\varphi(Q)\varphi(K)^\top\big)V = \varphi(Q)\big(\varphi(K)^\top V\big)`}</Tex>
         <p>{`φ(K)ᵀV is d×d, independent of sequence length, so the cost is O(nd²). The stage computes both orders on a toy: they agree to ${ASSOC_DIFF.toExponential(0)}. At n = 32,768 and d = 128 that is ${(ops(32768, 128).quad / 1e9).toFixed(0)} G vs ${(ops(32768, 128).lin / 1e9).toFixed(1)} G multiply-adds.`}</p>
         <p>The price: softmax's sharp "pick the best key" behaviour is gone.</p>
       </>
     ),
-    stage: <AssocMovie />,
+    stage: railAt(0, <AssocMovie />),
     takeaway: 'No softmax → associativity → O(n d²) instead of O(n² d).',
   },
   {
@@ -29,7 +41,7 @@ const STEPS: LessonStep[] = [
         <p>Token 10,000 costs the same as token 10, with no growing KV cache. But S is all of history compressed into one fixed-size matrix: nothing about an earlier token is stored separately.</p>
       </>
     ),
-    stage: <RecallMovie />,
+    stage: railAt(1, <RecallMovie />),
     takeaway: 'Constant memory per step, because history is compressed into S.',
   },
   {
@@ -41,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>Selectivity breaks the convolution trick, so Mamba uses a hardware-aware parallel scan instead.</p>
       </>
     ),
-    stage: <SsmMovie />,
+    stage: railAt(2, <SsmMovie />),
     takeaway: 'Selective SSM: the input decides what enters and what is forgotten.',
   },
   {
@@ -52,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>Attention keeps an uncompressed KV cache, so it can copy and retrieve exactly; "Repeat After Me" (2024) proves a state of size N cannot. That is the reason hybrids exist.</p>
       </>
     ),
-    stage: <RecallMovie />,
+    stage: railAt(3, <RecallMovie />),
     takeaway: 'Compressed state = fast but lossy; a KV cache = exact but grows with n.',
   },
   {
@@ -65,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>Gated DeltaNet and Kimi Delta Attention build on this.</p>
       </>
     ),
-    stage: <RecallMovie />,
+    stage: railAt(4, <RecallMovie />),
     takeaway: 'Delta rule makes the state editable, not bigger.',
   },
   {
@@ -75,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>Jamba interleaves Transformer and Mamba layers (with MoE); other recent models keep a few full-attention layers among many linear or SSM layers. Cheap layers do long-range mixing; the few attention layers do exact retrieval. Which layers, and in what ratio, is now a design choice.</p>
       </>
     ),
-    stage: <AssocMovie />,
+    stage: railAt(5, <AssocMovie />),
     takeaway: 'Mostly linear/SSM layers for speed, a few attention layers for recall.',
   },
   {
@@ -89,7 +101,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why build hybrids?</dt><dd>SSMs are cheap but cannot copy or retrieve exactly from long context; a few attention layers restore that.</dd></dl>
       </>
     ),
-    stage: <SsmMovie />,
+    stage: railAt(6, <SsmMovie />),
     takeaway: 'Speed by compression; recall by attention.',
   },
 ];

@@ -28,18 +28,18 @@ function AssocScene({ order }: { order: 'left' | 'right' }) {
   return (
     <group>
       {order === 'left'
-        ? <Matrix data={A} x={-2.2} y={0.1} cell={0.36} heat title={`φ(Q)φ(K)ᵀ: ${NQ}×${NQ}, grows as n²`} fmt={(v) => v.toFixed(1)} />
+        ? <Matrix data={A} x={-2.2} y={0.1} cell={0.42} heat title={`φ(Q)φ(K)ᵀ: ${NQ}×${NQ}, grows as n² (rounded)`} fmt={(v) => v.toFixed(0)} />
         : <Matrix data={STATE} x={-2.2} y={0.1} cell={0.55} heat title={`φ(K)ᵀV: ${DQ}×${DQ}, fixed size`} fmt={(v) => v.toFixed(2)} />}
-      {show > 0.5 && <Matrix data={order === 'left' ? LEFT : RIGHT} x={2.6} y={0.1} cell={0.36} title="output (n × d)" fmt={(v) => v.toFixed(2)} />}
-      <Label position={[0, -2.0, 0]} size={0.15} color="#334155">{`both orders give the same output: largest difference ${ASSOC_DIFF.toExponential(1)}`}</Label>
-      <Label position={[0, -2.35, 0]} size={0.13} color="#475569">{`at n = 32,768, d = 128: ${(ops(32768, 128).quad / 1e9).toFixed(0)} G vs ${(ops(32768, 128).lin / 1e9).toFixed(1)} G multiply-adds`}</Label>
+      {show > 0.5 && <Matrix data={order === 'left' ? LEFT : RIGHT} x={2.7} y={0.1} cell={0.45} title="output (n × d), rounded" fmt={(v) => v.toFixed(0)} />}
+      <Label position={[0, -2.25, 0]} size={0.15} color="#334155">{`both orders give the same output: largest difference ${ASSOC_DIFF.toExponential(1)}`}</Label>
+      <Label position={[0, -2.58, 0]} size={0.13} color="#475569">{`at n = 32,768, d = 128: ${(ops(32768, 128).quad / 1e9).toFixed(0)} G vs ${(ops(32768, 128).lin / 1e9).toFixed(1)} G multiply-adds`}</Label>
     </group>
   );
 }
 export function AssocMovie() {
   const [o, setO] = useState<'left' | 'right'>('left');
   return (
-    <Movie3D key={o} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Drop the softmax and the product is associative: multiply K and V first, and the n×n matrix never exists'}
+    <Movie3D key={o} duration={1.6} camera={[0, 0, 10.6]} caption={() => 'No softmax: multiply K and V first, skip the n×n matrix'}
       controls={<div className="lsn-pills" role="group" aria-label="Order">{(['left', 'right'] as const).map((v) => <button key={v} type="button" aria-pressed={o === v} onClick={() => setO(v)}>{v === 'left' ? '(QKᵀ)V' : 'Q(KᵀV)'}</button>)}</div>}>
       <AssocScene order={o} />
     </Movie3D>
@@ -78,7 +78,7 @@ function RecallScene({ rule }: { rule: 'add' | 'delta' }) {
   const vals = RECALL[rule];
   return (
     <group>
-      <Bars values={vals} labels={NS_.map((n) => `${n} pairs`)} x={0} y={-1.6} width={0.8} gap={0.5} maxH={3} scaleMax={Math.max(...RECALL.add, ...RECALL.delta)} colors={vals.map((_, i) => (NS_[i] <= DM ? '#2563eb' : '#dc2626'))} grow={seg(t, 0.2, 1.6)} fmt={(v) => v.toFixed(2)} />
+      <Bars values={vals} labels={NS_.map((n) => `${n} pairs`)} x={0} y={-1.6} width={0.8} gap={0.5} maxH={2.6} scaleMax={Math.max(...RECALL.add, ...RECALL.delta)} colors={vals.map((_, i) => (NS_[i] <= DM ? '#2563eb' : '#dc2626'))} grow={seg(t, 0.2, 1.6)} fmt={(v) => v.toFixed(2)} />
       <Label position={[0, 2.1, 0]} size={0.16} color="#334155">{rule === 'add' ? 'additive update S += k vᵀ: interference from the start' : 'delta rule S += k (v − Sᵀk)ᵀ: erase along k, then write'}</Label>
       <Label position={[0, 1.75, 0]} size={0.14} color="#475569">{`mean relative error reading back every stored value from one ${DM}×${DM} state (red: more pairs than d = ${DM})`}</Label>
       <Label position={[0, -2.25, 0]} size={0.13} color="#475569">softmax attention with a KV cache stores every pair separately: no such limit, but memory grows with n</Label>
@@ -88,7 +88,7 @@ function RecallScene({ rule }: { rule: 'add' | 'delta' }) {
 export function RecallMovie() {
   const [r, setR] = useState<'add' | 'delta'>('add');
   return (
-    <Movie3D key={r} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'A fixed-size state is a compressed memory: write n random key-value pairs, then try to read them back'}
+    <Movie3D key={r} duration={2} camera={[0, 0, 10.6]} caption={() => 'Write n key-value pairs into one fixed state, read them back'}
       controls={<div className="lsn-pills" role="group" aria-label="Update rule">{(['add', 'delta'] as const).map((v) => <button key={v} type="button" aria-pressed={r === v} onClick={() => setR(v)}>{v === 'add' ? 'linear attention (add)' : 'delta rule'}</button>)}</div>}>
       <RecallScene rule={r} />
     </Movie3D>
@@ -111,7 +111,7 @@ export function runSSM(selective: boolean, a = 0.9) {
   });
 }
 export const SSM = { fixed: runSSM(false), slow: runSSM(false, 0.99), selective: runSSM(true) };
-const FS: Frame = { ox: -4.2, oy: -1.0, sx: 0.215, sy: 2.4, xMin: 0, xMax: 39, yMin: -0.3, yMax: 1.1 };
+const FS: Frame = { ox: -4.2, oy: -1.2, sx: 0.215, sy: 2.1, xMin: 0, xMax: 39, yMin: -0.3, yMax: 1.1 };
 function SsmScene({ kind }: { kind: 'fixed' | 'slow' | 'selective' }) {
   const t = useSceneTime();
   const h = SSM[kind];
@@ -129,7 +129,7 @@ function SsmScene({ kind }: { kind: 'fixed' | 'slow' | 'selective' }) {
 export function SsmMovie() {
   const [k, setK] = useState<'fixed' | 'slow' | 'selective'>('fixed');
   return (
-    <Movie3D key={k} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'Remember the orange token through 34 noise tokens with one scalar state h = a·h + (1 − a)·x'}
+    <Movie3D key={k} duration={3.2} camera={[0, 0, 10.6]} caption={() => 'Keep the orange token through 34 noise tokens'}
       controls={<div className="lsn-pills" role="group" aria-label="SSM">{(['fixed', 'slow', 'selective'] as const).map((v) => <button key={v} type="button" aria-pressed={k === v} onClick={() => setK(v)}>{v === 'fixed' ? 'S4-like a = 0.9' : v === 'slow' ? 'S4-like a = 0.99' : 'selective (Mamba)'}</button>)}</div>}>
       <SsmScene kind={k} />
     </Movie3D>

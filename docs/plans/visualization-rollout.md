@@ -98,3 +98,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - DL autoencoders: rail + plain words; recon labels moved off the data, anomaly bar labels no longer collide, captions shortened, camera pulled back.
 - DL generative models: rail + plain words; captions shortened (no longer cover the DDPM/step labels), camera pulled back.
 - DL advanced architectures: rail + plain words; GCN labels moved clear of the graph, captions shortened.
+- DL linear attention/SSM: rail + plain words; matrices rounded so cells don't collide, bottom labels moved below the output matrix, bar heights capped under the subtitle, captions shortened.
