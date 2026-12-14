@@ -37,7 +37,7 @@ function CiScene({ n }: { n: number }) {
 export function MiscCiMovie() {
   const [n, setN] = useState<number>(50);
   return (
-    <Movie3D key={n} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'The interval shrinks as 1/√n: a third of the width costs nine times the questions'}
+    <Movie3D key={n} duration={3} camera={[0, 0, 10.6]} caption={() => 'Error bar shrinks as 1/√n'}
       controls={<Pills label="Eval size" opts={NS} value={n} set={setN} name={(v) => `n = ${v}`} />}>
       <CiScene n={n} />
     </Movie3D>
@@ -59,14 +59,14 @@ function KvScene({ ctx }: { ctx: number }) {
       ))}
       <Label position={[2.7, -1.0, 0]} size={0.15} color="#0f172a">{`${fit} sequences of ${ctx.toLocaleString('en-US')} tokens fit`}</Label>
       {fit > 40 && <Label position={[2.7, -1.4, 0]} size={0.12} color="#475569">(first 40 drawn)</Label>}
-      <Label position={[2.7, -1.8, 0]} size={0.12} color="#475569">2 × 32 layers × 8 KV heads × 128 × 2 B = 128 KiB/token</Label>
+      <Label position={[0.4, -2.45, 0]} size={0.12} color="#475569">2 × 32 layers × 8 KV heads × 128 × 2 B = 128 KiB/token</Label>
     </group>
   );
 }
 export function MiscKvMovie() {
   const [c, setC] = useState<number>(4096);
   return (
-    <Movie3D key={c} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Batch size, and so cost per token, is set by how much KV cache fits'}
+    <Movie3D key={c} duration={4} camera={[0, 0, 10.6]} caption={() => 'Batch size = how much KV cache fits'}
       controls={<Pills label="Context" opts={CTX} value={c} set={setC} name={(v) => `${v / 1024}K tokens`} />}>
       <KvScene ctx={c} />
     </Movie3D>
@@ -112,7 +112,7 @@ function SpecScene({ a }: { a: number }) {
 export function MiscSpecMovie() {
   const [a, setA] = useState<number>(0.8);
   return (
-    <Movie3D key={a} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Each pass yields 1 to k+1 tokens; output distribution equals the target model'}
+    <Movie3D key={a} duration={4.5} camera={[0, 0, 10.6]} caption={() => 'Each pass yields 1 to k+1 tokens'}
       controls={<Pills label="Acceptance" opts={ALPHAS} value={a} set={setA} name={(v) => `α = ${v}`} />}>
       <SpecScene a={a} />
     </Movie3D>

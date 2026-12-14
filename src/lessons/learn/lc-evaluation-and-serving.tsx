@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MISC_GIB, miscCi, miscFit, miscKvBytes, miscSpecFormula, miscSpecSim } from '../three/learn/MiscServeMath';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pts = (v: number) => (v * 100).toFixed(1);
 const gib = (c: number) => (miscKvBytes(c) / MISC_GIB).toFixed(1);
 
+const FLOW = ['Hard to evaluate', 'Trust the number', 'KV cache', 'Batching', 'Speculative & quant', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="evaluation and serving flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why evaluating an LLM is hard',
     body: (
       <>
         <p className="lsn-definition"><b>LLM evaluation</b> measures an LLM application's quality on fixed test cases with automatic metrics, human raters or LLM judges; <b>LLM serving</b> runs the model in production with batching, caching and autoscaling to meet latency and cost targets.</p>
+        <p><b>In plain words:</b> an eval score is a noisy estimate, so report how uncertain it is; and serving speed is mostly decided by how much GPU memory each request's KV cache uses.</p>
         <p>A language model scores continuations by how often text like them appeared, not by whether they are true: the probability of an answer is a product of next-token choices,</p>
         <Tex block>{String.raw`P(x_{1:T}) = \prod_{t=1}^{T} P(x_t \mid x_{<t})`}</Tex>
         <p>So evaluation has to check outputs against something outside the model. Start with a task-specific set (50 well-chosen examples catch regressions), then grade it three ways:</p>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscCiMovie />,
+    stage: at(0, <MiscCiMovie />),
     takeaway: 'Likelihood is not truth; grade with code, judges and people.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`At p = 0.7 the 95% half-width is ±${pts(miscCi(0.7, 50))} points at n = 50, ±${pts(miscCi(0.7, 100))} at 100 and ±${pts(miscCi(0.7, 900))} at 900. A 2-point gap on 50 questions is invisible. Paired comparison (same questions, both systems) narrows the interval further: the Learn page's bootstrap goes from (−4, +10) at 50 questions to (+2, +7) at 1,000.`}</p>
       </>
     ),
-    stage: <MiscCiMovie />,
+    stage: at(1, <MiscCiMovie />),
     takeaway: 'Width ∝ 1/√n; use paired tests before believing small gains.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>{`For Llama 3.1 8B that is 128 KiB per token: ${gib(4096)} GiB at 4K context, ${gib(32768)} GiB at 32K, ${gib(131072)} GiB at 128K. In the 64 GB left on an 80 GB GPU, ${miscFit(4096)} sequences of 4K fit, but only ${miscFit(131072)} of 128K.`}</p>
       </>
     ),
-    stage: <MiscKvMovie />,
+    stage: at(2, <MiscKvMovie />),
     takeaway: 'KV memory, not FLOPs, caps concurrent sequences.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>PagedAttention (vLLM) stores the KV cache in fixed blocks, 16 tokens say, allocated on demand through a block table, so memory is not reserved for the maximum length and shared prefixes can share blocks. Chunked prefill and prefix caching are the standard refinements.</p>
       </>
     ),
-    stage: <MiscKvMovie />,
+    stage: at(3, <MiscKvMovie />),
     takeaway: 'Schedule per step; allocate KV in pages, not max-length slabs.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Quantization cuts bytes instead: FP8 is near-lossless on supporting hardware; 4-bit weight-only (GPTQ, AWQ) halves memory again, measure on your task, small models lose more. Guardrails around the model are classifiers too and need their own eval sets.</p>
       </>
     ),
-    stage: <MiscSpecMovie />,
+    stage: at(4, <MiscSpecMovie />),
     takeaway: 'Speculation cuts latency without changing output; quantization cuts memory.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does PagedAttention fix?</dt><dd>Fragmentation and over-reservation of KV memory; blocks are allocated on demand and can be shared.</dd></dl>
       </>
     ),
-    stage: <MiscSpecMovie />,
+    stage: at(5, <MiscSpecMovie />),
     takeaway: 'Confidence intervals, KV math, batching, speculation.',
   },
 ];
