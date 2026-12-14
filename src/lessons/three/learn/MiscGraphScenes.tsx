@@ -50,7 +50,7 @@ function AggScene({ agg }: { agg: Agg }) {
 export function MiscAggMovie({ start = 'mean' as Agg }) {
   const [agg, setAgg] = useState<Agg>(start);
   return (
-    <Movie3D key={agg} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'One aggregation layer on two different graphs with identical features'}
+    <Movie3D key={agg} duration={3.5} camera={[0, 0, 10.6]} caption={() => 'Two different graphs, one aggregation layer'}
       controls={<Pills label="Aggregation" opts={['mean', 'sum'] as Agg[]} value={agg} set={setAgg} />}>
       <AggScene agg={agg} />
     </Movie3D>
@@ -74,7 +74,7 @@ function WalkScene({ q }: { q: number }) {
           <Label position={[P(i)[0], P(i)[1] + 0.38, 0.1]} size={0.12} color="#334155">{String(i)}</Label>
         </group>
       ))}
-      <Label position={[0, 1.95, 0]} size={0.14} color="#0f172a">{`walk (p = 1, q = ${q}): ${w.slice(0, k + 1).join(' → ')}`}</Label>
+      <Label position={[0, 2.3, 0]} size={0.14} color="#0f172a">{`walk (p = 1, q = ${q}): ${w.slice(0, k + 1).join(' → ')}`}</Label>
       <Label position={[0, -1.75, 0]} size={0.14} color="#0f172a">{`over 2,000 walks of 12 steps from node 0:`}</Label>
       <Label position={[0, -2.1, 0]} size={0.14} color="#334155">{`${(st.cross * 100).toFixed(1)}% of steps in the other community, ${st.distinct.toFixed(2)} distinct nodes`}</Label>
     </group>
@@ -83,7 +83,7 @@ function WalkScene({ q }: { q: number }) {
 export function MiscWalkMovie() {
   const [q, setQ] = useState<number>(0.5);
   return (
-    <Movie3D key={q} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => (q < 1 ? 'Low q: the walk keeps moving outward, DFS-like, and crosses the bridge' : q > 1 ? 'High q: the walk circles its own community, BFS-like' : 'q = 1: an unbiased DeepWalk-style walk')}
+    <Movie3D key={q} duration={5.5} camera={[0, 0, 10.6]} caption={() => (q < 1 ? 'Low q: walks outward (DFS-like)' : q > 1 ? 'High q: circles its own community (BFS-like)' : 'q = 1: unbiased (DeepWalk)')}
       controls={<Pills label="q" opts={QS} value={q} set={setQ} name={(v) => `q = ${v}`} />}>
       <WalkScene q={q} />
     </Movie3D>
