@@ -92,17 +92,17 @@ function GcnScene({ edges }: { edges: boolean }) {
           {(p[i] > 0.5 ? 1 : 0) !== LABELS[i] && k === run.snaps.length - 1 && <mesh position={[at(i)[0], at(i)[1], -0.05]}><ringGeometry args={[0.15, 0.2, 24]} /><meshBasicMaterial color="#f59e0b" /></mesh>}
         </group>
       ))}
-      <Label position={[3.0, 2.1, 0]} size={0.15} color="#334155">{`training step ${k === 0 ? 1 : k * 10}`}</Label>
-      <Label position={[3.0, 1.75, 0]} size={0.14} color="#475569">2 of 34 nodes labelled (big)</Label>
-      {k === run.snaps.length - 1 && <Label position={[3.0, 1.3, 0]} size={0.16} color="#b45309">{`accuracy on the other 32: ${(run.acc * 100).toFixed(0)}%`}</Label>}
-      <Label position={[3.0, 0.85, 0]} size={0.13} color="#475569">orange ring = wrong side</Label>
+      <Label anchorX="left" position={[3.3, 2.1, 0]} size={0.15} color="#334155">{`training step ${k === 0 ? 1 : k * 10}`}</Label>
+      <Label anchorX="left" position={[3.3, 1.75, 0]} size={0.14} color="#475569">2 of 34 nodes labelled (big)</Label>
+      {k === run.snaps.length - 1 && <Label anchorX="left" position={[3.3, 1.3, 0]} size={0.16} color="#b45309">{`accuracy on the other 32: ${(run.acc * 100).toFixed(0)}%`}</Label>}
+      <Label anchorX="left" position={[3.3, 0.85, 0]} size={0.13} color="#475569">orange ring = wrong side</Label>
     </group>
   );
 }
 export function GcnMovie() {
   const [e, setE] = useState(true);
   return (
-    <Movie3D key={String(e)} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Karate club: blue = Mr. Hi\'s side, red = the officer\'s; colour is the GCN\'s current prediction'}
+    <Movie3D key={String(e)} duration={5} camera={[0, 0, 10.4]} caption={() => 'Colour = which side the GCN predicts'}
       controls={<div className="lsn-pills" role="group" aria-label="Graph">{[true, false].map((v) => <button key={String(v)} type="button" aria-pressed={e === v} onClick={() => setE(v)}>{v ? 'with edges' : 'edges removed (Â = I)'}</button>)}</div>}>
       <GcnScene edges={e} />
     </Movie3D>
@@ -132,7 +132,7 @@ function SmoothScene() {
 }
 export function SmoothMovie() {
   return (
-    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Over-smoothing: each layer averages neighbours, so deep stacks make every node look the same'}>
+    <Movie3D duration={2} camera={[0, 0, 10.4]} caption={() => 'More layers: every node looks the same'}>
       <SmoothScene />
     </Movie3D>
   );

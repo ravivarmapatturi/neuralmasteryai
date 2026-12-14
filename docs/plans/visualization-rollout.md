@@ -97,3 +97,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - DL cnns: rail + plain words; receptive-field labels moved off the dots, caption shortened (no longer hides the formula). Attention/BERT/vision: already paired with on-topic LLM lessons — upgrade in the LLM phase.
 - DL autoencoders: rail + plain words; recon labels moved off the data, anomaly bar labels no longer collide, captions shortened, camera pulled back.
 - DL generative models: rail + plain words; captions shortened (no longer cover the DDPM/step labels), camera pulled back.
+- DL advanced architectures: rail + plain words; GCN labels moved clear of the graph, captions shortened.

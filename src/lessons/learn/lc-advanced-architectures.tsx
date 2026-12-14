@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { EDGES, GCN, GcnMovie, SMOOTH, SmoothMovie } from '../three/learn/GnnScenes';
@@ -6,12 +6,23 @@ import { EDGES, GCN, GcnMovie, SMOOTH, SmoothMovie } from '../three/learn/GnnSce
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 
+const FLOW = ['Message passing', 'Karate GCN', 'Oversmoothing', 'Similarity', 'Rewards & multimodal', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="advanced architectures flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Message passing on graphs',
     body: (
       <>
         <p className="lsn-definition"><b>Graph neural networks (GNNs)</b> learn from graph-structured data by <b>message passing</b>: each node repeatedly updates its representation from its neighbours' representations, so predictions use both node features and the connections between nodes.</p>
+        <p><b>In plain words:</b> a graph network lets every node repeatedly average in what its neighbours know, so nodes that are connected end up with similar descriptions.</p>
         <p>Molecules, social networks, road maps and purchase histories are graphs: no grid, no fixed order, any number of neighbours. Graph neural networks use <b>message passing</b>: each layer, every node aggregates its neighbours with an order-independent function and updates itself:</p>
         <Tex block>{String.raw`\mathbf h_v^{(k+1)} = \phi\Big(\mathbf h_v^{(k)},\; \bigoplus_{u\in\mathcal N(v)} \psi(\mathbf h_u^{(k)})\Big)`}</Tex>
         <ul className="lsn-defs">
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <GcnMovie />,
+    stage: at(0, <GcnMovie />),
     takeaway: 'After k layers a node knows its k-hop neighbourhood.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`After 200 Adam steps it puts ${pc(GCN.graph.acc)} of the other 32 members on the right side. Remove the edges (Â = I) and the same model gets ${pc(GCN.none.acc)}: chance. Every bit of signal came from the graph.`}</p>
       </>
     ),
-    stage: <GcnMovie />,
+    stage: at(1, <GcnMovie />),
     takeaway: `Two labels + the graph structure: ${(GCN.graph.acc * 100).toFixed(0)}% vs ${(GCN.none.acc * 100).toFixed(0)}% without edges.`,
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>So GNNs typically use 2 to 4 layers, plus residual connections or normalisation. Long-range information also gets squeezed through narrow bottlenecks (over-squashing); graph transformers attend globally to get around it.</p>
       </>
     ),
-    stage: <SmoothMovie />,
+    stage: at(2, <SmoothMovie />),
     takeaway: 'Deep message passing makes all nodes look alike; 2–4 layers is normal.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>The same idea powers RAG retrieval, image search and speaker verification.</p>
       </>
     ),
-    stage: <GcnMovie />,
+    stage: at(3, <GcnMovie />),
     takeaway: 'Learn distances, not labels, when the classes keep changing.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p><b>Multimodal</b>: CLIP's dual encoders are trained with a softmax over in-batch captions, so bigger batches mean harder negatives; vision-language models project image patches into an LLM's token space.</p>
       </>
     ),
-    stage: <SmoothMovie />,
+    stage: at(4, <SmoothMovie />),
     takeaway: 'Different data, same tools: message passing, contrastive losses, policy gradients.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How is CLIP trained?</dt><dd>Image and text encoders with a symmetric InfoNCE loss over a batch of image-caption pairs.</dd></dl>
       </>
     ),
-    stage: <GcnMovie />,
+    stage: at(5, <GcnMovie />),
     takeaway: 'Graphs: message passing. Open sets: metric learning. No labels: self-supervision.',
   },
 ];
