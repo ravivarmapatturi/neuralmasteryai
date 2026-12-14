@@ -106,3 +106,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: graph ML fundamentals: rail + plain words; mean-vs-sum and node2vec scenes checked, walk text lifted off node labels, captions shortened.
 - misc: evaluation & serving: rail + plain words; numbers hand-checked (±12.7 at n=50, 128 KiB/token, 119 seqs, 3.36 tok/pass); KV formula moved below the bars, captions shortened.
 - misc: human & adversarial eval: rail + plain words; kappa 0.85/0.50/0.70 and power n=783 checked; kappa cells flattened (tall boxes leaned into each other in perspective), 'rater A' label, captions shortened.
+- misc: scalable oversight: rail + plain words; P(seen) 2.5%/63.2% checked; bar y-range raised so 100% tops clear the title, side text moved off the GA bar, captions shortened.

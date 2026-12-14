@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MISC_STAGES, miscDetect, miscJudgeAcc } from '../three/learn/MiscOversightMath';
@@ -7,12 +7,23 @@ import { MiscDebateMovie, MiscStageMovie } from '../three/learn/MiscOversightSce
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+const FLOW = ['Weak evaluator', 'Debate', 'Weak point', 'Process & W2S', 'Staged deployment', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="scalable oversight and frontier safety flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'When the evaluator is not the expert',
     body: (
       <>
         <p className="lsn-definition"><b>Scalable oversight</b> is the problem of supervising AI systems on tasks too hard for humans to check directly, using methods such as debate, recursive decomposition and AI-assisted review. <b>Frontier safety</b> covers evaluating and controlling the most capable models.</p>
+        <p><b>In plain words:</b> when a model knows more than the person checking it, we need tricks (debate, checking each step, careful staged release) so a weaker judge can still catch mistakes.</p>
         <p>RLHF assumes someone can judge whether an output is good. Scalable oversight asks what is left when checking an answer needs exactly the expertise the evaluator lacks. Each method moves the trust somewhere:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Debate</b>Trusts that truth is easier to argue for.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscDebateMovie />,
+    stage: at(0, <MiscDebateMovie />),
     takeaway: 'Know where the trust went; that is what to test.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`With the honest side ahead by +0.5 the judge is right ${pc(miscJudgeAcc(0.5, 1))} after one round and ${pc(miscJudgeAcc(0.5, 6))} after six. With +0.2 it creeps from ${pc(miscJudgeAcc(0.2, 1))} to ${pc(miscJudgeAcc(0.2, 6))}.`}</p>
       </>
     ),
-    stage: <MiscDebateMovie startEdge={0.5} />,
+    stage: at(1, <MiscDebateMovie startEdge={0.5} />),
     takeaway: 'More rounds help only as fast as √k × edge.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Khan et al. (2024) found debate with more persuasive models did lead judges to more truthful answers, which is the empirical case that the edge is usually positive.</p>
       </>
     ),
-    stage: <MiscDebateMovie startEdge={-0.2} />,
+    stage: at(2, <MiscDebateMovie startEdge={-0.2} />),
     takeaway: 'Debate works only if truth argues better.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Recursive reward modelling lets AI assistants help humans grade; sandwiching tests it (non-experts plus AI vs experts). Burns et al. (2023) fine-tuned GPT-4 on GPT-2-level labels: it beat its supervisor and recovered part, not all, of the gap. Interpretability is the one tool that does not rely on the model's own words.</p>
       </>
     ),
-    stage: <MiscDebateMovie startEdge={0.2} />,
+    stage: at(3, <MiscDebateMovie startEdge={0.2} />),
     takeaway: 'Grade steps, assist the grader, and measure how much of the gap is recovered.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Dangerous-capability evals tie thresholds to required safeguards in Anthropic's RSP, OpenAI's Preparedness Framework and DeepMind's Frontier Safety Framework; external red teams keep a lab from grading its own homework. Elicit with the best scaffolding before declaring a capability absent.</p>
       </>
     ),
-    stage: <MiscStageMovie />,
+    stage: at(4, <MiscStageMovie />),
     takeaway: 'Detection needs about 3/p interactions; rare issues reach release, so monitor after it.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why can staged deployment miss issues?</dt><dd>An issue at 1 in 200,000 has about a 22% chance to appear in 50,000 interactions.</dd></dl>
       </>
     ),
-    stage: <MiscStageMovie />,
+    stage: at(5, <MiscStageMovie />),
     takeaway: 'Debate, process, weak-to-strong, staged release, frameworks.',
   },
 ];
