@@ -61,7 +61,7 @@ function PathScene({ m }: { m: Method }) {
 export function PathMovie() {
   const [m, setM] = useState<Method>('naive');
   return (
-    <Movie3D key={m} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'Two parameters, two tasks: orange ellipses are task A\'s loss contours, teal are task B\'s'}
+    <Movie3D key={m} duration={5.5} camera={[0, 0, 10.6]} caption={() => 'Orange = task A loss contours, teal = task B'}
       controls={<div className="lsn-pills" role="group" aria-label="Method">{METHODS.map((v) => <button key={v} type="button" aria-pressed={m === v} onClick={() => setM(v)}>{MLABEL[v]}</button>)}</div>}>
       <PathScene m={m} />
     </Movie3D>

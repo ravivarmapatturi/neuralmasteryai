@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CL, PathMovie, ScoreMovie } from '../three/learn/ContinualScenes';
@@ -6,12 +6,23 @@ import { CL, PathMovie, ScoreMovie } from '../three/learn/ContinualScenes';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Forgetting', 'Stability vs plasticity', 'EWC', 'Replay', 'Isolation & LLMs', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="continual learning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Catastrophic forgetting',
     body: (
       <>
         <p className="lsn-definition"><b>Continual learning</b> trains a model on a sequence of tasks or a changing data stream without forgetting earlier knowledge. Its central problem is <b>catastrophic forgetting</b>, countered by replay, regularization (such as EWC) or separate parameters per task.</p>
+        <p><b>In plain words:</b> when a network keeps training on new tasks, the same weights get rewritten and old skills disappear; continual learning is the set of tricks that protect what was already learned.</p>
         <p>Train on task A, then on task B with only B's data. Gradient descent minimises B's loss and nothing else:</p>
         <Tex block>{String.raw`\theta \leftarrow \theta - \alpha\,\nabla_\theta L_B(\theta)`}</Tex>
         <p>{`The stage shrinks this to two parameters. Task A cares a lot about θ₁ and little about θ₂. After phase 1, A's loss is ${f3(CL.naive.laBefore)}. Naive training on B walks straight to B's minimum: A's loss jumps to ${f3(CL.naive.la)}. Nothing about A changed; its weights were simply reused.`}</p>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <PathMovie />,
+    stage: at(0, <PathMovie />),
     takeaway: 'Nothing in L_B mentions task A, so A gets overwritten.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>The reference is <b>joint training</b> on all data at once, which is what continual learning tries to avoid needing. On the stage, joint training ends with A loss {f3(CL.joint.la)} and B loss {f3(CL.joint.lb)}: neither zero, because one θ must serve both tasks.</p>
       </>
     ),
-    stage: <ScoreMovie />,
+    stage: at(1, <ScoreMovie />),
     takeaway: 'Judge methods on old-task loss and new-task loss together.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>In real networks it is only an approximation (diagonal, local), which is why the Learn page's digits run recovers task A to 0.76, not 0.91.</p>
       </>
     ),
-    stage: <PathMovie />,
+    stage: at(2, <PathMovie />),
     takeaway: 'EWC: penalise moving weights in proportion to their Fisher importance.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ScoreMovie />,
+    stage: at(3, <ScoreMovie />),
     takeaway: 'Replay is blunt and usually the strongest; it needs memory and permission to keep data.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>For language models the practical toolkit is the same: mix some pretraining data into fine-tuning (replay), use LoRA (isolation; it learns less and forgets less), and add retrieval so new facts live outside the weights.</p>
       </>
     ),
-    stage: <PathMovie />,
+    stage: at(4, <PathMovie />),
     takeaway: 'Isolation: no forgetting, at the cost of growth and task identity.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which setting is hardest?</dt><dd>Class-incremental: no task label at test time and choices among all classes seen so far.</dd></dl>
       </>
     ),
-    stage: <ScoreMovie />,
+    stage: at(5, <ScoreMovie />),
     takeaway: 'Regularise, replay, or isolate.',
   },
 ];
