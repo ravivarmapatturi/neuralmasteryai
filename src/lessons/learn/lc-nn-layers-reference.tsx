@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AttnMovie, LAYER_ROWS, NormMovie, ParamMovie, P } from '../three/learn/LayersScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 const row = (s: string) => n(LAYER_ROWS.find((r) => r.name.startsWith(s))!.v);
 
+const FLOW = ['Read a layer', 'Linear & Embedding', 'Conv & RNN', 'Attention', 'Normalization', 'Regularization', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="nn layers reference flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'How to read a layer',
     body: (
       <>
         <p className="lsn-definition">A <b>neural-network layer</b> is a building block that transforms its input tensor with learned parameters: dense (fully connected), convolution, recurrent, attention, normalization, dropout and embedding layers, stacked to form a model.</p>
+        <p><b>In plain words:</b> every layer is a small function with a shape in, a shape out and some learned numbers; knowing those three facts per layer lets you read any architecture.</p>
         <p>Three questions describe any layer well enough to use it:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>What does it compute?</b>The formula from input to output.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>One distinction runs through everything: some layers share weights across positions (convolutions, recurrent cells, attention projections), so their size does not depend on input length or resolution.</p>
       </>
     ),
-    stage: <ParamMovie />,
+    stage: at(0, <ParamMovie />),
     takeaway: 'Formula, shapes, parameter count.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>The stage computes every count from its formula; all ten match the PyTorch numbers printed on the Learn page.</p>
       </>
     ),
-    stage: <ParamMovie />,
+    stage: at(1, <ParamMovie />),
     takeaway: 'Linear: d_in·d_out + d_out. Embedding: V·d.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`n_\text{out} = \lfloor (n + 2p - k)/s \rfloor + 1`}</Tex>
       </>
     ),
-    stage: <ParamMovie />,
+    stage: at(2, <ParamMovie />),
     takeaway: 'LSTM = 4 gate sets, GRU = 3; conv size is independent of image size.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Cross-attention takes Q from one sequence and K, V from another. Position is injected separately (sinusoidal, learned, or RoPE). A transformer block = attention + feed-forward (4d or SwiGLU), each with a residual and a norm.</p>
       </>
     ),
-    stage: <AttnMovie />,
+    stage: at(3, <AttnMovie />),
     takeaway: 'Attention weights are rows of a softmax; masks zero the future.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>{`LayerNorm(512) has ${row('LayerNorm')} parameters: γ and β.`}</p>
       </>
     ),
-    stage: <NormMovie />,
+    stage: at(4, <NormMovie />),
     takeaway: 'Same formula, different axis: batch (BN) or features (LN).',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <AttnMovie />,
+    stage: at(5, <AttnMovie />),
     takeaway: 'Most utility layers have no parameters but change training behaviour.',
   },
   {
@@ -104,7 +115,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Parameters of MultiheadAttention(512, 8)?</dt><dd>4·(512² + 512) = 1,050,624; the head count does not change it.</dd></dl>
       </>
     ),
-    stage: <NormMovie />,
+    stage: at(6, <NormMovie />),
     takeaway: 'Know the formula, the shapes and the count for every layer you use.',
   },
 ];

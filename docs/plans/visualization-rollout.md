@@ -101,3 +101,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - DL linear attention/SSM: rail + plain words; matrices rounded so cells don't collide, bottom labels moved below the output matrix, bar heights capped under the subtitle, captions shortened.
 - DL continual learning: rail + plain words; caption shortened so the θ₂ axis label shows.
 - DL recurrent/looped transformers: rail + plain words; RNN gradient labels moved off the curve, captions shortened (y-axis label visible).
+- DL nn-layers reference: rail + plain words; layer-name labels in 3 staggered rows (no collisions), captions shortened. All DL companions now have rails.

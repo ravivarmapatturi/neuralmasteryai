@@ -37,14 +37,14 @@ function ParamScene() {
     <group>
       <Bars values={LAYER_ROWS.map((r) => Math.log10(r.v))} x={0} y={-1.9} width={0.5} gap={0.32} maxH={3.4} scaleMax={7.3}
         colors={['#2563eb', '#7c3aed', '#16a34a', '#16a34a', '#16a34a', '#16a34a', '#dc2626', '#dc2626', '#f59e0b', '#64748b']} grow={seg(t, 0.2, 2)} fmt={(_, i) => LAYER_ROWS[i].v.toLocaleString('en-US')} />
-      {LAYER_ROWS.map((r, i) => <Label key={r.name} position={[-3.69 + i * 0.82, -2.15 - (i % 2) * 0.28, 0]} size={0.11} color="#475569">{r.name}</Label>)}
+      {LAYER_ROWS.map((r, i) => <Label key={r.name} position={[-3.69 + i * 0.82, -2.12 - (i % 3) * 0.24, 0]} size={0.11} color="#475569">{r.name}</Label>)}
       <Label position={[0, 2.15, 0]} size={0.15} color="#334155">{`parameters from the formulas (bar height log10); ${ALL_MATCH ? 'all 10 match' : 'mismatch with'} PyTorch's counts on the Learn page`}</Label>
     </group>
   );
 }
 export function ParamMovie() {
   return (
-    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Parameter count = memory; shared-across-positions layers are tiny for the work they do'}>
+    <Movie3D duration={2.4} camera={[0, 0, 10.6]} caption={() => 'Learned numbers per layer type'}>
       <ParamScene />
     </Movie3D>
   );
@@ -72,7 +72,7 @@ function NormScene({ kind }: { kind: 'bn' | 'ln' }) {
 export function NormMovie() {
   const [k, setK] = useState<'bn' | 'ln'>('bn');
   return (
-    <Movie3D key={k} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Same tensor, same formula (x − mean)/std, different axis'}
+    <Movie3D key={k} duration={3.4} camera={[0, 0, 10.6]} caption={() => 'Same tensor, same formula (x − mean)/std, different axis'}
       controls={<div className="lsn-pills" role="group" aria-label="Norm">{(['bn', 'ln'] as const).map((v) => <button key={v} type="button" aria-pressed={k === v} onClick={() => setK(v)}>{v === 'bn' ? 'BatchNorm' : 'LayerNorm'}</button>)}</div>}>
       <NormScene kind={k} />
     </Movie3D>
@@ -106,7 +106,7 @@ function AttnScene({ causal }: { causal: boolean }) {
 export function AttnMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'One attention head on 5 tokens with seeded Q and K (d_k = 4): each row is a probability distribution over what to read'}
+    <Movie3D key={String(c)} duration={3} camera={[0, 0, 10.6]} caption={() => 'Each row: how much a token reads from each other token'}
       controls={<div className="lsn-pills" role="group" aria-label="Mask">{[false, true].map((v) => <button key={String(v)} type="button" aria-pressed={c === v} onClick={() => setC(v)}>{v ? 'causal (decoder)' : 'bidirectional (encoder)'}</button>)}</div>}>
       <AttnScene causal={c} />
     </Movie3D>
