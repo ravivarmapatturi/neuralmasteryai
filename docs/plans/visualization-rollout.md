@@ -121,3 +121,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: intro: added definition, rail + plain words; 316 pages / 79–132 h and review days 1,4,11,25,55 checked; day labels moved to the axis (were on the title), stair title lifted off the 111 bar, captions shortened.
 - misc: learning path: added definition, rail + plain words; skip-ahead 186 pages / 47–78 h checked. Misc section complete (18/18). Next: csx (computer science).
 - csx: OS & concurrency: rail + plain words; race (3 of 6 lost) and cache (48×1 + 16×100 = 1,648 ns) checked; race op labels staggered and thread rows spread (labels were jammed), caption shortened.
+- csx: networking & distributed: rail + plain words; cold 150 ms / warm 90 ms phases, straggler mean 100.6 / idle 4.2% hand-checked; screenshots clean, no layout fixes needed.

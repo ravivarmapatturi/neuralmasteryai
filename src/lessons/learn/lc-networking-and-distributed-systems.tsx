@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BalanceMovie, PhaseMovie, QuorumMovie, StragglerMovie } from '../three/learn/CsxNetScenes';
@@ -11,17 +11,28 @@ const rr = balance('round-robin'), lc = balance('least-connections');
 const ok = syncStep(false), bad = syncStep(true);
 const ms = (v: number) => `${Math.round(v)} ms`;
 
+const FLOW = ['HTTP', 'TCP & latency', 'DNS', 'Load balancing', 'CAP & quorum', 'Stragglers', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="networking and distributed systems flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'HTTP is a request and a response',
     body: (
       <>
         <p className="lsn-definition">A <b>distributed system</b> is a set of computers that coordinate over a network to act as one service. Its core problems are network latency (round trips), partial failure, and agreeing on shared state, often by <b>majority quorums</b>.</p>
+        <p><b>In plain words:</b> every request crosses a network that is slow and can fail, so systems spread work across machines, agree by majority vote, and wait only as long as the slowest machine they depend on.</p>
         <p>A client sends a method, URL, headers and an optional body; the server answers with a status code, headers and a body. Every LLM API call is a POST like this. 2xx is success, 4xx is the client's fault (429 means rate limited, which every LLM integration must handle), 5xx is the server's.</p>
         <p>{`Before that exchange can start, the client resolves the name (DNS), opens a TCP connection and negotiates TLS. On a 20 ms round trip, a cold request takes ${ms(fc.total)} and a warm one on a kept-alive connection ${ms(fw.total)}.`}</p>
       </>
     ),
-    stage: <PhaseMovie />,
+    stage: at(0, <PhaseMovie />),
     takeaway: 'A cold request pays for lookups and handshakes before any data moves.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>The same split explains TTFT (latency-bound) versus tokens per second (throughput-bound) in LLM serving.</p>
       </>
     ),
-    stage: <PhaseMovie />,
+    stage: at(1, <PhaseMovie />),
     takeaway: 'Many small requests are latency-bound; more bandwidth does not help them.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <PhaseMovie />,
+    stage: at(2, <PhaseMovie />),
     takeaway: 'Reuse connections so lookups and handshakes are paid once.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Consistent hashing is the third option: the same key (a user, a prompt prefix) goes to the same backend so its warm cache keeps being reused.</p>
       </>
     ),
-    stage: <BalanceMovie />,
+    stage: at(3, <BalanceMovie />),
     takeaway: 'Variable request cost favours least-connections; cache affinity favours hashing.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`q = \left\lfloor n/2 \right\rfloor + 1 = 3 \quad (n = 5)`}</Tex>
       </>
     ),
-    stage: <QuorumMovie />,
+    stage: at(4, <QuorumMovie />),
     takeaway: 'Majority commit: safe on the big side, unavailable on the small side.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <p>Add partial failure (one of a thousand workers dies) and partitions (both sides think the other crashed) and "did the job succeed" stops being yes or no.</p>
       </>
     ),
-    stage: <StragglerMovie />,
+    stage: at(5, <StragglerMovie />),
     takeaway: 'Synchronous systems run at the speed of their slowest member.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why bound retries?</dt><dd>Unbounded retries amplify load on a struggling service; use attempts limits, backoff and jitter.</dd></dl>
       </>
     ),
-    stage: <QuorumMovie />,
+    stage: at(6, <QuorumMovie />),
     takeaway: 'Count round trips, route by load, commit by majority, plan for partial failure.',
   },
 ];
