@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { miscAblation, miscClaim } from '../three/learn/MiscPaperMath';
 import { MiscAblationMovie, MiscClaimMovie } from '../three/learn/MiscPaperScenes';
@@ -7,11 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const C = miscClaim(), A = miscAblation();
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Read with intent', 'Table first', 'Ablations', 'Limitations', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="how to read ai papers flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Read with intent, not front to back',
     body: (
       <>
+        <p className="lsn-definition"><b>Reading a research paper</b> means extracting its <b>claim</b>, the <b>evidence</b> for it (the main results table) and the <b>ablations</b> that show which parts of the method cause the gain, then judging how far the result generalises.</p>
+        <p><b>In plain words:</b> read a paper to answer one question: what is claimed, what number backs it, and which part of the method actually causes the gain.</p>
         <p>A paper is an argument backed by evidence. Each section has a job, and attention should follow the jobs:</p>
         <ol className="lsn-steps">
           <li><b>Abstract</b>, first and last: the claim, then a check of whether the body supports it.</li>
@@ -22,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <MiscClaimMovie />,
+    stage: at(0, <MiscClaimMovie />),
     takeaway: 'Know what each section is for; spend attention there.',
   },
   {
@@ -37,7 +49,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscClaimMovie />,
+    stage: at(1, <MiscClaimMovie />),
     takeaway: 'Form your own read of the numbers before the authors frame them.',
   },
   {
@@ -48,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>Skipping the ablation is how readers come away crediting the wrong component, and how reimplementations carry dead weight forward.</p>
       </>
     ),
-    stage: <MiscAblationMovie />,
+    stage: at(2, <MiscAblationMovie />),
     takeaway: 'Credit only the components whose removal hurts beyond noise.',
   },
   {
@@ -59,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Finish with the most useful question: what did the field do differently after this paper? Adoption, not impressiveness, is what places a paper in the lineage.</p>
       </>
     ),
-    stage: <MiscAblationMovie />,
+    stage: at(3, <MiscAblationMovie />),
     takeaway: 'Reproduce from the text; judge a paper by what it changed.',
   },
   {
@@ -72,7 +84,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What makes a paper reproducible?</dt><dd>All hyperparameters, preprocessing, data versions and code needed to rebuild it from the text.</dd></dl>
       </>
     ),
-    stage: <MiscClaimMovie />,
+    stage: at(4, <MiscClaimMovie />),
     takeaway: 'Structure, table first, ablations, reproduction.',
   },
 ];

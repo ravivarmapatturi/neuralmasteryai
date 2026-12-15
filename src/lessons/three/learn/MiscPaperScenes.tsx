@@ -42,7 +42,7 @@ function ClaimScene({ v }: { v: View }) {
 export function MiscClaimMovie() {
   const [v, setV] = useState<View>('headline');
   return (
-    <Movie3D key={v} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Read the table before the prose: what is the baseline, and how many seeds?'}
+    <Movie3D key={v} duration={3} camera={[0, 0, 10.4]} caption={() => 'Table first: which baseline, how many seeds?'}
       controls={<Pills label="Report" opts={['headline', 'fair'] as View[]} value={v} set={setV} name={(x) => (x === 'headline' ? 'as in the abstract' : 'fair comparison')} />}>
       <ClaimScene v={v} />
     </Movie3D>
@@ -70,12 +70,13 @@ function AblationScene() {
         );
       })}
       <Label position={[1.1, -2.2, 0]} size={0.12} color="#475569">accuracy axis from 68% to 76%</Label>
+      <Label position={[1.1, -2.5, 0]} size={0.12} color="#334155">red = drop beyond the noise (load-bearing) · amber = within noise</Label>
     </group>
   );
 }
 export function MiscAblationMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'Remove one piece at a time: red is load-bearing, amber is within noise'}>
+    <Movie3D duration={3.5} camera={[0, 0, 10.4]} caption={() => 'Remove one piece at a time'}>
       <AblationScene />
     </Movie3D>
   );
