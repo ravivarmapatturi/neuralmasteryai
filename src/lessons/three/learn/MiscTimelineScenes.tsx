@@ -27,14 +27,14 @@ function LineageScene({ k }: { k: number }) {
       <Label position={[0, -0.9, 0]} size={0.16} color="#0f172a">{`${L.y} ${L.p}`}</Label>
       <Label position={[0, -1.35, 0]} size={0.13} color="#16a34a">{`answered: ${L.a}`}</Label>
       <Label position={[0, -1.75, 0]} size={0.13} color="#dc2626">{`left open: ${L.o}`}</Label>
-      {k > 0 && <Label position={[0, -2.15, 0]} size={0.12} color="#475569">{`responding to ${MISC_LINEAGE[k - 1].p}: "${MISC_LINEAGE[k - 1].o}"`}</Label>}
+      {(() => { const src = MISC_LINEAGE.find((e) => e.p === MISC_LINEAGE[k].r); return src ? <Label position={[0, -2.15, 0]} size={0.12} color="#475569">{`responding to ${src.p}: "${src.o}"`}</Label> : null; })()}
     </group>
   );
 }
 export function MiscLineageMovie() {
   const [k, setK] = useState<number>(2);
   return (
-    <Movie3D key={k} duration={2} loop camera={[0, 0.2, 9.6]} caption={() => 'Each paper answers a limitation of an earlier one and leaves a new one open'}
+    <Movie3D key={k} duration={2} loop camera={[0, 0, 10.4]} caption={() => 'Each paper answers an earlier limitation'}
       controls={<Pills label="Paper" opts={MISC_LINEAGE.map((_, i) => i)} value={k} set={setK} name={(i) => MISC_LINEAGE[i].p} />}>
       <LineageScene k={k} />
     </Movie3D>
@@ -61,7 +61,7 @@ function DepthScene() {
 }
 export function MiscDepthMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'AlexNet → ResNet: the identity path keeps the gradient alive at depth'}>
+    <Movie3D duration={4.5} camera={[0, 0, 10.4]} caption={() => 'AlexNet → ResNet: the identity path keeps the gradient'}>
       <DepthScene />
     </Movie3D>
   );
@@ -96,7 +96,7 @@ export function MiscPathMovie() {
   const [arch, setArch] = useState<Arch>('rnn');
   const [n, setN] = useState<number>(8);
   return (
-    <Movie3D key={`${arch}${n}`} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Seq2Seq → Transformer: constant path length, quadratic cost'}
+    <Movie3D key={`${arch}${n}`} duration={4} camera={[0, 0, 10.4]} caption={() => 'Seq2Seq → Transformer: constant path length, quadratic cost'}
       controls={<>
         <Pills label="Model" opts={['rnn', 'attn'] as Arch[]} value={arch} set={setArch} name={(v) => (v === 'rnn' ? 'RNN' : 'attention')} />
         <Pills label="Tokens" opts={NS} value={n} set={setN} name={(v) => String(v)} />

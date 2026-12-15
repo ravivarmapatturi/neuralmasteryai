@@ -20,14 +20,15 @@ export const miscPathLen = (n: number) => ({ rnn: n - 1, attn: 1 });
 /** per-layer FLOPs: recurrent n·d², self-attention n²·d (+ projections n·d²) */
 export const miscLayerCost = (n: number, d = 512) => ({ rnn: n * d * d, attn: n * n * d + 4 * n * d * d });
 
-export const MISC_LINEAGE = [
-  { y: 2012, p: 'AlexNet', a: 'deep CNNs work at scale on GPUs', o: 'much deeper nets got worse' },
-  { y: 2014, p: 'Seq2Seq', a: 'encoder-decoder for sequences', o: 'one fixed context vector' },
-  { y: 2015, p: 'ResNet', a: 'residuals make 100+ layers trainable', o: 'still image-specific' },
-  { y: 2017, p: 'Transformer', a: 'attention replaces recurrence', o: 'encoder-decoder, task-specific' },
-  { y: 2018, p: 'BERT', a: 'encoder-only bidirectional pretraining', o: 'cannot generate' },
-  { y: 2020, p: 'GPT-3', a: 'scale gives few-shot learning', o: 'not reliably instructable' },
-  { y: 2020, p: 'DDPM', a: 'diffusion generates images well', o: 'slow, pixel space' },
-  { y: 2022, p: 'ChatGPT', a: 'SFT + RLHF make it follow instructions', o: 'frozen knowledge, no actions' },
-  { y: 2024, p: 'GRPO / reasoning', a: 'RL on verifiable multi-step reasoning', o: 'open' },
+/** r = the earlier paper whose open limitation this one answered (null = not in this chain) */
+export const MISC_LINEAGE: { y: number; p: string; r: string | null; a: string; o: string }[] = [
+  { y: 2012, p: 'AlexNet', r: null, a: 'deep CNNs work at scale on GPUs', o: 'much deeper nets got worse' },
+  { y: 2014, p: 'Seq2Seq', r: null, a: 'encoder-decoder for sequences', o: 'one fixed context vector' },
+  { y: 2015, p: 'ResNet', r: 'AlexNet', a: 'residuals make 100+ layers trainable', o: 'still image-specific' },
+  { y: 2017, p: 'Transformer', r: 'Seq2Seq', a: 'attention replaces recurrence', o: 'encoder-decoder, task-specific' },
+  { y: 2018, p: 'BERT', r: 'Transformer', a: 'encoder-only bidirectional pretraining', o: 'cannot generate' },
+  { y: 2020, p: 'GPT-3', r: 'BERT', a: 'scale gives few-shot learning', o: 'not reliably instructable' },
+  { y: 2020, p: 'DDPM', r: null, a: 'diffusion generates images well', o: 'slow, pixel space' },
+  { y: 2022, p: 'ChatGPT', r: 'GPT-3', a: 'SFT + RLHF make it follow instructions', o: 'frozen knowledge, no actions' },
+  { y: 2024, p: 'GRPO / reasoning', r: 'ChatGPT', a: 'RL on verifiable multi-step reasoning', o: 'open' },
 ];

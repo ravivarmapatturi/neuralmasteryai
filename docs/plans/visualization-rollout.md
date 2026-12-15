@@ -116,3 +116,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: healthcare AI: rail + plain words; cost 1236 (40 misses×20 + 436 FA) / 1359 / 2040 and PPV 26.9% (18 TP, 49 FP) hand-checked; captions shortened.
 - misc: other domain applications: rail + plain words; sim-to-real labels moved off the moving robot block, captions shortened. Live smoke re-run passed after the headline fix.
 - misc: how to read AI papers: added the missing definition paragraph, rail + plain words; ablation colour legend moved from caption onto the stage; captions shortened.
+- misc: paper timeline: added definition, rail + plain words. Fixed a factual error: 'responding to' used the previous paper in date order (ResNet 'responding to Seq2Seq'); MISC_LINEAGE now has an explicit r field (ResNet→AlexNet, Transformer→Seq2Seq, BERT→Transformer, GPT-3→BERT, ChatGPT→GPT-3, GRPO→ChatGPT). 8× attention cost checked (n/d + 4).
