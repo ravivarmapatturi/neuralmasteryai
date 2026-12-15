@@ -18,6 +18,8 @@ function SatScene({ k }: { k: number }) {
   return (
     <group>
       <Frame b={SB} xl="term count tf in the document" yl="TF part" />
+      {[10, 20].map((x) => <Label key={`bx${x}`} position={[SB.x0 + (SB.w * x) / 20, SB.y0 + 0.14, 0]} size={0.11} color="#64748b">{String(x)}</Label>)}
+      {[1, 2, 3].map((y) => <Label key={`by${y}`} position={[SB.x0 - 0.1, SB.y0 + (SB.h * y) / 3.2, 0]} size={0.11} color="#64748b" anchorX="right">{String(y)}</Label>)}
       <Curve b={SB} f={(x) => x / 5} color="#cbd5e1" width={1.4} />
       {LENS.map((L) => <Curve key={`l${L.len}`} b={SB} f={(x) => msrBmTf(x, L.len, k1)} to={Math.max(0.01, tf)} color={L.c} width={2.6} z={0.06} />)}
       <Dots b={SB} pts={LENS.map((L) => ({ x: tf, y: msrBmTf(tf, L.len, k1) }))} r={0.06} colorOf={(i) => LENS[i].c} />
@@ -42,7 +44,7 @@ export function MsrSatMovie() {
 
 type Sc = 'tfidf' | 'bm25' | 'bm25b0';
 const NAME: Record<Sc, string> = { tfidf: 'raw-count TF-IDF', bm25: 'BM25 (k₁ 1.2, b 0.75)', bm25b0: 'BM25, b = 0' };
-const RB: Box = { x0: -4.4, y0: -1.5, w: 5.4, h: 3.2, xr: [0, 4], yr: [0, 1] };
+const RB: Box = { x0: -4.4, y0: -1.5, w: 4.6, h: 3.2, xr: [0, 4], yr: [0, 1.18] };
 function RankScene({ s }: { s: Sc }) {
   const t = useSceneTime();
   const g = seg(t, 0.3, 2.5), v = MSR_BM_TABLE.map((r) => r[s]), mx = Math.max(...v);
@@ -51,11 +53,11 @@ function RankScene({ s }: { s: Sc }) {
     <group>
       <MsrBars b={RB} vals={v.map((x) => (x / mx) * g)} colors={['#2563eb', '#ef4444', '#16a34a', '#a855f7']} labels={MSR_BM_DOCS.map((d) => d.id)} tops={v.map((x) => x.toFixed(2))} title={`${NAME[s]} for "neural ranking"`} />
       {MSR_BM_DOCS.map((d, i) => (
-        <Label key={`bd${i}`} position={[3.0, 1.5 - i * 0.36, 0]} size={0.12} color="#334155">{`${d.id}: ${d.note}, ${d.len} words, tf ${d.tf.join('/')}`}</Label>
+        <Label key={`bd${i}`} position={[3.2, 1.5 - i * 0.36, 0]} size={0.12} color="#334155">{`${d.id}: ${d.note}, ${d.len} words, tf ${d.tf.join('/')}`}</Label>
       ))}
-      <Label position={[3.0, -0.3, 0]} size={0.14} color="#0f172a">{`ranking: ${order.map((i) => MSR_BM_DOCS[i].id).join(' > ')}`}</Label>
-      <Label position={[3.0, -0.75, 0]} size={0.12} color="#475569">idf: neural (df 50), ranking (df 200)</Label>
-      <Label position={[3.0, -1.05, 0]} size={0.12} color="#475569">N = 1000 documents</Label>
+      <Label position={[3.2, -0.3, 0]} size={0.14} color="#0f172a">{`ranking: ${order.map((i) => MSR_BM_DOCS[i].id).join(' > ')}`}</Label>
+      <Label position={[3.2, -0.75, 0]} size={0.12} color="#475569">idf: neural (df 50), ranking (df 200)</Label>
+      <Label position={[3.2, -1.05, 0]} size={0.12} color="#475569">N = 1000 documents</Label>
     </group>
   );
 }

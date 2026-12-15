@@ -89,7 +89,7 @@ const STEPS: LessonStep[] = [
     title: 'Interview check',
     body: (
       <>
-        <dl className="lsn-qa"><dt>Model A 120 tok/s at conc 1, model B 95 at conc 32. Which is faster?</dt><dd>Unknown; the workloads differ. Rerun both on the same length and load matrix.</dd></dl>
+        <dl className="lsn-qa"><dt>{`small-int8 ${u.a.perUserTokS.toFixed(0)} tok/s at conc 1, large-fp16 ${u.b.perUserTokS.toFixed(0)} at conc 32. Which is faster?`}</dt><dd>Unknown; the workloads differ. Rerun both on the same length and load matrix.</dd></dl>
         <dl className="lsn-qa"><dt>Why report p99 and not the mean?</dt><dd>{`The mean (${ms(drop.mean)}) sits near the median and hides the tail (${ms(drop.p99)}) that users actually notice.`}</dd></dl>
         <dl className="lsn-qa"><dt>Why discard warm-up?</dt><dd>{`Compilation and cache fills inflate the tail: p95 ${ms(keep.p95)} with warm-up vs ${ms(drop.p95)} without.`}</dd></dl>
         <dl className="lsn-qa"><dt>MoE model with 47B total, 13B active parameters: what drives per-token compute?</dt><dd>The 13B active; memory still has to hold all 47B.</dd></dl>

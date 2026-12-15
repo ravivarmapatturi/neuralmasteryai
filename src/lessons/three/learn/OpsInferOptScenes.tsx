@@ -71,7 +71,7 @@ function SpecScene({ alpha }: { alpha: number }) {
         </group>
       ))}
       <Label position={[0, -2.05, 0]} size={0.13} color="#475569">each column = one target-model pass; green = accepted draft tokens, amber = the token the target adds</Label>
-      <Label position={[0, 1.95, 0]} size={0.16} color="#334155">{`α = ${alpha}, γ = ${g}: formula ${expectedTokens(alpha, g).toFixed(2)} tokens/pass, simulated ${(k ? sim.perPass.slice(0, k).reduce((s, v) => s + v, 0) / k : 0).toFixed(2)}`}</Label>
+      <Label position={[0, 1.95, 0]} size={0.16} color="#334155">{`α = ${alpha}, γ = ${g}: expected ${expectedTokens(alpha, g).toFixed(2)} tokens/pass; these ${k} passes average ${(k ? sim.perPass.slice(0, k).reduce((s, v) => s + v, 0) / k : 0).toFixed(2)}`}</Label>
     </group>
   );
 }

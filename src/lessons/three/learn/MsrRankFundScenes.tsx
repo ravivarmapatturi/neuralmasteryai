@@ -20,7 +20,7 @@ function PrScene() {
     <group>
       {MSR_PR_EDGES.map(([a, b], i) => {
         const A = POS[a], B = POS[b], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
-        const ra = rad(p[a]) + 0.05, rb = rad(p[b]) + 0.08, side = a === 2 && b === 0 ? 0.12 : a === 0 && b === 2 ? -0.12 : 0;
+        const ra = rad(p[a]) + 0.05, rb = rad(p[b]) + 0.08, side = a === 2 && b === 0 ? -0.15 : a === 0 && b === 2 ? 0.42 : 0; // both A-C arrows shifted toward B so they clear the A label
         const nx = (-dy / L) * side, ny = (dx / L) * side;
         return <MsrArrow key={`e${i}`} from={[A[0] + (dx / L) * ra + nx, A[1] + (dy / L) * ra + ny, -0.1]} to={[B[0] - (dx / L) * rb + nx, B[1] - (dy / L) * rb + ny, -0.1]} color="#64748b" width={1.8} />;
       })}

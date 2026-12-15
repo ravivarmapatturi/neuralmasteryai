@@ -32,7 +32,7 @@ function CanvasScene({ v }: { v: Variant }) {
       {edges.map(([x, y, lab]) => (
         <group key={`${x}-${y}`}>
           <Arrow from={[POS[x][0] + 0.35, POS[x][1], 0]} to={[POS[y][0] - 0.35, POS[y][1], 0]} color="#94a3b8" width={2} head={0.15} />
-          {lab && <Label position={[(POS[x][0] + POS[y][0]) / 2 + 0.1, (POS[x][1] + POS[y][1]) / 2 + 0.2, 0]} size={0.12} color="#b45309">{lab}</Label>}
+          {lab && <Label position={[(POS[x][0] + POS[y][0]) / 2 - 0.25, (POS[x][1] + POS[y][1]) / 2 + 0.25, 0]} size={0.12} color="#b45309">{lab}</Label>}
         </group>
       ))}
       {wf.nodes.map((n) => (
@@ -65,7 +65,7 @@ function OutcomeScene() {
       {EMAILS.map((e, j) => <Label key={e} position={[-1.2, 1.2 - j * 0.8, 0]} size={0.12} color="#334155" anchorX="right">{e}</Label>)}
       {vs.map((v, i) => (
         <group key={v}>
-          <Label position={[0.0 + i * 1.7, 1.85, 0]} size={0.12} color="#334155">{v}</Label>
+          <Label position={[0.0 + i * 1.7, 1.85 + (i % 2 ? 0.3 : 0), 0]} size={0.12} color="#334155">{v}</Label>
           {OUTCOMES[v].map((o, j) => <Ball key={o.email} position={[0.0 + i * 1.7, 1.2 - j * 0.8, 0]} r={0.2} scale={g} color={o.handled ? '#16a34a' : '#dc2626'} />)}
           <Label position={[0.0 + i * 1.7, -2.1, 0]} size={0.13} color={DROPPED[v] ? '#b91c1c' : '#15803d'}>{`${DROPPED[v]} dropped`}</Label>
         </group>

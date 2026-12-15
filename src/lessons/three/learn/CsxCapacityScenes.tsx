@@ -20,20 +20,21 @@ function MemoryScene({ c }: { c: CaseName }) {
       {Array.from({ length: r.n }, (_, g) => (
         <group key={`g${g}`}>
           <Tile x={x0 + (g + 0.5) * 72 * sx} y={y} w={72 * sx - 0.04} h={0.9} color="#f1f5f9" z={-0.06} />
-          <Label position={[x0 + (g + 0.5) * 72 * sx, y + 0.72, 0]} size={0.12} color="#64748b">{`GPU ${g + 1}: 72 GB usable`}</Label>
+          <Label position={[x0 + (g + 0.5) * 72 * sx, y + 0.72, 0]} size={0.12} color="#64748b">{`GPU ${g + 1} (72 GB)`}</Label>
         </group>
       ))}
-      {wW > 0.01 && <Tile x={x0 + wW / 2} y={y} w={wW} h={0.6} color={p.fits ? '#3b82f6' : '#dc2626'} text={wW > 1 ? `weights ${p.weightsGb.toFixed(1)} GB` : undefined} textColor="#ffffff" size={0.13} />}
-      {kW > 0.01 && <Tile x={x0 + p.weightsGb * sx + kW / 2} y={y} w={kW} h={0.6} color="#f59e0b" text={kW > 1.4 ? `KV cache: ${slots} conversations` : undefined} size={0.13} />}
+      {wW > 0.01 && <Tile x={x0 + wW / 2} y={y} w={wW} h={0.6} color={p.fits ? '#3b82f6' : '#dc2626'} text={wW > 1 ? `${p.weightsGb.toFixed(1)} GB` : undefined} textColor="#ffffff" size={0.12} />}
+      {kW > 0.01 && <Tile x={x0 + p.weightsGb * sx + kW / 2} y={y} w={kW} h={0.6} color="#f59e0b" text={kW > 1.0 ? `${slots} slots` : undefined} size={0.12} />}
       {p.fits && Array.from({ length: Math.floor(slots / 10) }, (_, k) => (
         <Rule key={`s${k}`} a={[x0 + (p.weightsGb + (k + 1) * 10 * p.kvPerSeqGb) * sx, y - 0.3]} b={[x0 + (p.weightsGb + (k + 1) * 10 * p.kvPerSeqGb) * sx, y - 0.42]} color="#92400e" />
       ))}
       <Rule a={[x0 + p.memoryGb * sx, y + 0.6]} b={[x0 + p.memoryGb * sx, y - 0.6]} color="#1e293b" width={3} />
-      <Label position={[0, -0.6, 0]} size={0.15} color="#1e293b">{`one 2,300-token conversation holds ${p.kvPerSeqGb.toFixed(2)} GB of KV cache (ticks every 10)`}</Label>
-      <Label position={[0, -1.15, 0]} size={0.17} color={p.fits ? '#15803d' : '#dc2626'}>
+      <Label position={[x0, -0.28, 0]} size={0.12} color="#475569" anchorX="left">blue = weights, amber = KV cache slots, black bar = usable memory</Label>
+      <Label position={[0, -0.72, 0]} size={0.15} color="#1e293b">{`one 2,300-token conversation holds ${p.kvPerSeqGb.toFixed(2)} GB of KV cache (ticks every 10)`}</Label>
+      <Label position={[0, -1.2, 0]} size={0.17} color={p.fits ? '#15803d' : '#dc2626'}>
         {p.fits ? `${c}: batch ${p.batch}, ${p.perUser.toFixed(0)} tok/s per user, ${Math.round(p.total).toLocaleString('en-US')} tok/s total` : `${c}: weights ${p.weightsGb.toFixed(1)} GB > ${p.memoryGb} GB usable — does not fit`}
       </Label>
-      {p.fits && <Label position={[0, -1.6, 0]} size={0.14} color="#475569">{`peak demand ${Math.round(peakOutTokS).toLocaleString('en-US')} output tok/s → ${r.replicas} replica, $${r.dollarsPerM.toFixed(2)} per M output tokens at $2.50/GPU-h`}</Label>}
+      {p.fits && <Label position={[0, -1.65, 0]} size={0.14} color="#475569">{`peak demand ${Math.round(peakOutTokS).toLocaleString('en-US')} output tok/s → ${r.replicas} replica, $${r.dollarsPerM.toFixed(2)} per M output tokens at $2.50/GPU-h`}</Label>}
     </group>
   );
 }

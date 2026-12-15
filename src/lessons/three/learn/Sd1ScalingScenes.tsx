@@ -13,12 +13,12 @@ function BottleneckScene({ cap }: { cap: number }) {
   const done = throughputWithStore(n, 500, cap);
   return (
     <group>
-      <Plot2D f={F} xTicks={[2, 4, 6, 8, 10]} yTicks={[500, 1000, 1500, 2000, 2500]} xLabel="application replicas" yLabel="completions/s" />
+      <Plot2D f={F} xTicks={[2, 4, 6, 8, 10]} yTicks={[500, 1000, 1500, 2000]} xLabel="application replicas" yLabel="completions/s" />
       <Curve f={F} fn={(x) => x * 500} to={5} color="#94a3b8" dashed />
       <Curve f={F} fn={(x) => throughputWithStore(x, 500, cap)} color="#2563eb" />
       <Ball position={fp(F, n, done, 0.1)} r={0.11} color="#2563eb" />
-      <Label position={[1.5, 2.0, 0]} size={0.15} color="#334155">{`${n} replicas × 500/s = ${n * 500}/s offered → ${done}/s completed`}</Label>
-      <Label position={[1.5, 1.7, 0]} size={0.13} color="#475569">{`shared store caps the path at ${cap}/s; extra replicas only add waiting`}</Label>
+      <Label position={[0.6, 2.25, 0]} size={0.15} color="#334155">{`${n} replicas × 500/s = ${n * 500}/s offered → ${done}/s completed`}</Label>
+      <Label position={[0.6, 1.95, 0]} size={0.13} color="#475569">{`store caps the path at ${cap}/s; extra replicas just wait`}</Label>
     </group>
   );
 }

@@ -14,10 +14,11 @@ function ResolveScene({ scen }: { scen: string }) {
   const cx = (j: number) => -1.2 + j * 1.25;
   return (
     <group>
-      {NUMPY.map((v, j) => <Label key={`v${v}`} position={[cx(j), 1.9, 0]} size={0.14} color="#334155">{`numpy ${v}`}</Label>)}
+      <Label position={[-4.4, 1.9, 0]} size={0.13} color="#64748b" anchorX="left">numpy version</Label>
+      {NUMPY.map((v, j) => <Label key={`v${v}`} position={[cx(j), 1.9, 0]} size={0.14} color="#334155">{v}</Label>)}
       {reqs.slice(0, k).map((r, i) => (
         <group key={r.who}>
-          <Label position={[-4.4, 1.3 - i * 0.6, 0]} size={0.13} color="#334155" anchorX="left">{`${r.who}: numpy${r.spec}`}</Label>
+          <Label position={[-4.4, 1.3 - i * 0.6, 0]} size={0.12} color="#334155" anchorX="left">{`${r.who}: numpy${r.spec}`}</Label>
           {NUMPY.map((v, j) => (
             <mesh key={`c${i}-${j}`} position={[cx(j), 1.3 - i * 0.6, 0]}><boxGeometry args={[1.05, 0.42, 0.08]} /><meshStandardMaterial color={satisfies(v, r.spec) ? '#86efac' : '#e2e8f0'} /></mesh>
           ))}
@@ -57,7 +58,7 @@ function PytestScene({ scope }: { scope: Scope }) {
           <Label position={[-4.4, 0, 0]} size={0.12} color="#64748b" anchorX="left">{it.file}</Label>
           <Label position={[-2.3, 0, 0]} size={0.13} color="#334155" anchorX="left">{it.id}</Label>
           {it.setup && <mesh position={[1.5, 0, 0]}><boxGeometry args={[2.0, 0.28, 0.08]} /><meshStandardMaterial color="#f59e0b" /></mesh>}
-          {it.setup && <Label position={[1.5, 0, 0.06]} size={0.11} color="#7c2d12">load dataset (2 s)</Label>}
+          {it.setup && <Label position={[1.5, 0, 0.06]} size={0.11} color="#7c2d12">load 2 s</Label>}
           <mesh position={[it.setup ? 2.65 : 0.6, 0, 0]}><boxGeometry args={[0.25, 0.28, 0.08]} /><meshStandardMaterial color="#16a34a" /></mesh>
         </group>
       ))}

@@ -24,7 +24,7 @@ function TraceScene({ name }: { name: TraceName }) {
           <group key={`r${i}`}>
             <Label position={[-4.2, y, 0]} size={0.13} color={halted ? '#cbd5e1' : '#334155'}>{String(i + 1)}</Label>
             <Label position={[-1.9, y, 0]} size={0.12} color={halted ? '#cbd5e1' : '#1e293b'}>{`${c.tool}(${arg})`}</Label>
-            <Tile x={1.3} y={y} w={1.6} h={0.34} color={halted ? '#f1f5f9' : SIG_COL[uniq.indexOf(s.sigs[i]) % SIG_COL.length]} text={s.sigs[i]} textColor={halted ? '#94a3b8' : '#ffffff'} size={0.11} />
+            <Tile x={1.3} y={y} w={1.8} h={0.34} color={halted ? '#f1f5f9' : SIG_COL[uniq.indexOf(s.sigs[i]) % SIG_COL.length]} text={s.sigs[i]} textColor={halted ? '#94a3b8' : '#ffffff'} size={0.11} />
             <Ball position={[2.7, y, 0]} r={0.11} color={halted ? '#e2e8f0' : c.exit === 0 ? '#16a34a' : '#dc2626'} />
             <Label position={[3.05, y, 0]} size={0.12} color="#475569" anchorX="left">{halted ? 'halted' : String(c.exit)}</Label>
           </group>
@@ -61,7 +61,7 @@ function VictoryScene({ at }: { at: number }) {
         return (
           <group key={`c${i}`}>
             <Ball position={[x, 0.2, 0]} r={0.16} color={isTest ? (c.exit === 0 ? '#16a34a' : '#dc2626') : isEdit ? '#f59e0b' : '#94a3b8'} />
-            <Label position={[x, i % 2 ? -0.25 : 0.65, 0]} size={0.12} color="#334155">{isTest ? `test exit ${c.exit}` : isEdit ? 'edit' : 'read'}</Label>
+            <Label position={[x, i % 2 ? -0.25 : 0.65, 0]} size={0.12} color="#334155">{isTest ? (c.exit === 0 ? "test pass" : "test fail") : isEdit ? 'edit' : 'read'}</Label>
             <Label position={[x, -0.6, 0]} size={0.11} color="#94a3b8">{`${c.tMs / 1000}s`}</Label>
           </group>
         );

@@ -72,6 +72,7 @@ function CliffScene({ kind }: { kind: MsrTd }) {
       {pathN > 0 && <Line points={R.path.slice(0, pathN + 1).map(([x, y]) => P(x, y))} color="#ea580c" lineWidth={3.5} />}
       <Label position={[-1.9, 2.15, 0]} size={0.14} color="#0f172a">{`${kind === 'q' ? 'Q-learning' : 'SARSA'} greedy route: ${R.path.length - 1} steps`}</Label>
       <Frame b={RB} title={`return per episode (avg last 100: ${R.avgLast.toFixed(1)})`} xl="episode" />
+      {[-50, -100].map((v) => <Label key={`ry${v}`} position={[RB.x0 - 0.08, RB.y0 + (RB.h * (v + 120)) / 120, 0]} size={0.11} color="#64748b" anchorX="right">{String(v)}</Label>)}
       <Poly b={RB} xy={sm.slice(0, n).map((v, i) => [i, Math.max(-120, v)])} color={kind === 'q' ? '#2563eb' : '#16a34a'} />
     </group>
   );

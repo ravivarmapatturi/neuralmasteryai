@@ -51,8 +51,8 @@ function PacelcScene({ oneWay }: { oneWay: number }) {
       <Curve f={F} fn={(x) => remoteAckMs(x)} draw={draw} color="#dc2626" />
       <Curve f={F} fn={() => localAckMs()} draw={draw} color="#16a34a" />
       {draw >= 1 && <Ball position={fp(F, oneWay, remoteAckMs(oneWay), 0.1)} r={0.11} color="#dc2626" />}
-      <Label position={[1.4, 2.0, 0]} size={0.15} color="#dc2626">{`wait for remote copy: ${oneWay} + 2 + ${oneWay} = ${remoteAckMs(oneWay)} ms`}</Label>
-      <Label position={[1.4, 1.68, 0]} size={0.15} color="#15803d">{`ack after local flush: ${localAckMs()} ms (remote copy lags)`}</Label>
+      <Label position={[1.4, 2.3, 0]} size={0.15} color="#dc2626">{`wait for remote copy: ${oneWay} + 2 + ${oneWay} = ${remoteAckMs(oneWay)} ms`}</Label>
+      <Label position={[1.4, 1.98, 0]} size={0.15} color="#15803d">{`ack after local flush: ${localAckMs()} ms (remote copy lags)`}</Label>
     </group>
   );
 }

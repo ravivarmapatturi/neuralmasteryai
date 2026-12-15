@@ -14,8 +14,8 @@ export const crossoverBatch = (bytesPerParam = 2) => (PARAMS * bytesPerParam / B
 /* 2. KV cache per token: 2 (K and V) x layers x kv_heads x head_dim x bytes */
 export const LAYERS = 32, QHEADS = 32, HEAD_DIM = 128;
 export const VARIANTS = [
-  { name: 'MHA', kv: 32, bytes: 2 }, { name: 'GQA (8 KV heads)', kv: 8, bytes: 2 },
-  { name: 'GQA + FP8 cache', kv: 8, bytes: 1 }, { name: 'MQA', kv: 1, bytes: 2 },
+  { name: 'MHA', kv: 32, bytes: 2 }, { name: 'GQA (8 KV)', kv: 8, bytes: 2 },
+  { name: 'GQA + FP8', kv: 8, bytes: 1 }, { name: 'MQA', kv: 1, bytes: 2 },
 ];
 export const kvBytesPerToken = (kv: number, bytes: number) => 2 * LAYERS * kv * HEAD_DIM * bytes;
 export const kvGiB = (kv: number, bytes: number, tokens: number) => (kvBytesPerToken(kv, bytes) * tokens) / 2 ** 30;

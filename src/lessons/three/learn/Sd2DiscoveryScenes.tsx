@@ -33,6 +33,7 @@ function CacheScene({ ttl }: { ttl: number }) {
       ))}
       {seen.map((r) => <Sd2Dot key={`q${r.t}`} p={[X(r.t), LANE[r.to], 0]} r={r.failed ? 0.09 : 0.06} color={r.failed ? '#ef4444' : '#3b82f6'} />)}
       <Label position={[0, -1.6, 0]} size={0.15} color="#0f172a">{`client time ${now.toFixed(0)} s — requests still sent to A after removal: ${fails}`}</Label>
+      <Label position={[0, -2.35, 0]} size={0.12} color="#475569">dot = one request; red = sent to A after it was removed</Label>
       <Label position={[0, -2.0, 0]} size={0.13} color="#475569">{ttl >= HORIZON_S ? 'this cache never refreshes inside the 40 s window' : 'round-robin over the cached list; a refresh drops A'}</Label>
     </group>
   );
@@ -72,6 +73,7 @@ function DrainScene({ grace }: { grace: number }) {
           </mesh>
         );
       })}
+      <Label position={[0, -2.75, 0]} size={0.12} color="#475569">one bar per in-flight request: green finishes before the kill, red is cut off</Label>
       <Label position={[-2.2, -2.4, 0]} size={0.15} color={d.dropped ? '#b91c1c' : '#15803d'}>{`cut off: ${d.dropped}`}</Label>
     </group>
   );

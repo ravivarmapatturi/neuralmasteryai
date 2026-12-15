@@ -17,7 +17,7 @@ function LoopScene() {
       <Label position={[-3.9, 2.0, 0]} size={0.14} color="#1e40af">planner (1 big call)</Label>
       <Label position={[-3.9, 0.95, 0]} size={0.12} color="#475569">{`plan: ${PLAN.length} steps`}</Label>
       {TRACE.results.map((r, k) => {
-        const x = -2.4 + k * 1.75, y = k === 3 ? -1.0 : 0;
+        const x = -2.4 + k * 1.75, y = k === 3 ? -1.3 : 0;
         const vis = k < shown || (k === 3 && spliced);
         if (!vis) return null;
         const ran = k < shown;
@@ -25,8 +25,10 @@ function LoopScene() {
         return (
           <group key={r.step}>
             <Ball position={[x, y, 0]} r={0.26} color={col} glow={k === shown - 1 ? 0.7 : 0} />
-            <Label position={[x, y + 0.48, 0]} size={0.12} color="#334155">{r.step}</Label>
-            {ran && <Label position={[x, y - 0.45, 0]} size={0.12} color={col}>{r.ok ? 'OK' : `FAILED: ${r.reason}`}</Label>}
+            <Label position={[x, k === 3 ? y - 0.45 : y + (k % 2 ? 0.8 : 0.48), 0]} size={0.12} color="#334155">{r.step}</Label>
+            {ran && (k === 3
+              ? <Label position={[x + 0.4, y, 0]} size={0.12} color={col} anchorX="left">OK</Label>
+              : <Label position={[r.ok ? x : x - 0.3, y - 0.45, 0]} size={0.12} color={col}>{r.ok ? 'OK' : `FAILED: ${r.reason}`}</Label>)}
             {k > 0 && k < 3 && <Arrow from={[x - 1.45, 0, 0]} to={[x - 0.32, 0, 0]} color="#94a3b8" width={2} head={0.14} />}
           </group>
         );
@@ -35,7 +37,7 @@ function LoopScene() {
         <group>
           <Ball position={[1.1, -2.1, 0]} r={0.22} color="#f59e0b" />
           <Label position={[1.1, -2.45, 0]} size={0.12} color="#b45309">replanner: splice archive fetch after the failed step</Label>
-          <Arrow from={[1.1, -0.4, 0]} to={[2.75, -0.95, 0]} color="#f59e0b" width={2.5} head={0.16} />
+          <Arrow from={[1.38, -0.1, 0]} to={[2.6, -1.15, 0]} color="#f59e0b" width={2.5} head={0.16} />
         </group>
       )}
       <Label position={[2.8, 1.9, 0]} size={0.14} color="#0f172a">{`executed ${shown} of ${TRACE.results.length} · replanner calls ${shown >= 3 ? TRACE.replans : 0}`}</Label>

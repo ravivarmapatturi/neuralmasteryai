@@ -65,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>Flip it: an item is similar to the items rated the same way by the same people (adjusted cosine). Predict a user's rating from their own ratings of the most similar items:</p>
         <Tex block>{String.raw`\hat r_{ui} = \frac{\sum_{j \in N(i)} \text{sim}(i,j)\, r_{uj}}{\sum_{j \in N(i)} \text{sim}(i,j)}`}</Tex>
         <p>{`Graph RAG's only positive neighbour among Alice's items is Two-Tower Nets (similarity ${f2(MSR_ISIM[3][2])}); Alice gave that 1 star, so the prediction is ${f2(MSR_ALICE4.item)}. Both methods agree: do not recommend it.`}</p>
-        <p>Item-item is what production systems run (Amazon's "people who bought this"): item similarities are stabler than user tastes, can be precomputed offline, and explain themselves.</p>
+        <p>Item-item is what many production systems run ("people who bought this also bought"): item similarities are stabler than user tastes, can be precomputed offline, and explain themselves.</p>
       </>
     ),
     stage: at(3, <MsrCfMovie start="item" />),

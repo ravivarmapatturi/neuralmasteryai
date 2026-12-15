@@ -19,7 +19,7 @@ function PermScene({ feat }: { feat: Feat | 'none' }) {
       <Rule a={[fp(PF, 58, 18)[0], fp(PF, 58, 18)[1]]} b={[fp(PF, 58, 68)[0], fp(PF, 58, 68)[1]]} color="#7c3aed" dashed />
       <Scatter f={PF} pts={pts} colors={rows.map((r) => (r.y ? '#16a34a' : '#dc2626'))} size={0.08} />
       {pts.map((q, i) => wrong[i] && <Ball key={`w${i}`} position={fp(PF, q[0], q[1], 0.1)} r={0.05} color="#0f172a" />)}
-      <Label position={[-1.8, -2.3, 0]} size={0.12} color="#475569">green approved, red declined; black dot = model wrong</Label>
+      <Label position={[-1.8, -2.4, 0]} size={0.12} color="#475569">green approved, red declined; dark dot = model wrong; dashed = income 58k split</Label>
       {p ? (
         <group>
           <Bars values={p.accs.map((a) => a * 100)} labels={['shuffle 1', 'shuffle 2', 'shuffle 3']} x={2.8} y={-1.3} width={0.6} gap={0.3} maxH={2.6} scaleMax={100} colors="#60a5fa" grow={seg(t, 0.8, 1.6)} fmt={(v) => `${v.toFixed(1)}%`} />

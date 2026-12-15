@@ -55,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>Values satisfy a one-step recursion. The optimality version:</p>
         <Tex block>{String.raw`V^*(s) = \max_a \sum_{s'} P(s' \mid s, a)\,\big[R + \gamma\, V^*(s')\big]`}</Tex>
         <p>Value iteration turns it into an update applied to every state per sweep. {`The start cell's value goes ${V[1][0][0].toFixed(3)}, ${V[2][0][0].toFixed(3)}, ${V[5][0][0].toFixed(3)} (still only step costs) and turns positive once the goal's value has propagated back: ${V[10][0][0].toFixed(3)} at sweep 10, ${MSR_VI.V[0][0].toFixed(3)} at sweep 30.`}</p>
-        <p>The greedy policy at the end routes around the pit: in the cell next to it, the best action is to walk away (W), accepting a longer path over a 10% slip into −1.</p>
+        <p>The greedy policy at the end routes around the pit: in the cell just below it, the best action is to walk away (W) and take the long way round, since heading north would land in −1 80% of the time.</p>
       </>
     ),
     stage: at(2, <MsrGridMovie />),

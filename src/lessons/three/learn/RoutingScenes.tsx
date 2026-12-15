@@ -25,7 +25,7 @@ function RouterScene({ i }: { i: number }) {
       <group position={[3.2, 0.2, 0]}>
         <Label position={[0, 0.4, 0]} size={0.14} color="#334155">{`routed to: ${r.got}`}</Label>
         <Label position={[0, 0.0, 0]} size={0.13} color="#475569">{`expected: ${r.expected}`}</Label>
-        <Label position={[0, -0.4, 0]} size={0.14} color={ok ? '#15803d' : '#b91c1c'}>{r.got === 'fallback' ? 'below threshold → fallback' : ok ? (r.expected.includes('+') ? 'only half handled' : 'correct') : 'wrong specialist'}</Label>
+        <Label position={[0, -0.4, 0]} size={0.14} color={ok && !r.expected.includes('+') ? '#15803d' : '#b91c1c'}>{r.got === 'fallback' ? 'below threshold → fallback' : ok ? (r.expected.includes('+') ? 'only half handled' : 'correct') : 'wrong specialist'}</Label>
       </group>
     </group>
   );
@@ -60,7 +60,7 @@ function SupervisorScene() {
       <Ball position={NP.supervisor} r={0.36} color="#7c3aed" glow={cur === 'supervisor' ? 0.9 : 0} />
       <Label position={[0, 1.2, 0]} size={0.14} color="#5b21b6">supervisor: re-decides after every result</Label>
       <Label position={[0, 1.85, 0]} size={0.14} color="#0f172a">"I was charged, and now the export button crashes"</Label>
-      <Label position={[0, -2.45, 0]} size={0.14} color="#0f172a">{`supervisor calls ${SUP.log.slice(0, k).filter((x) => x === 'supervisor').length} · specialist calls ${found.length}${k === SUP.log.length ? ' · both halves answered' : ''}`}</Label>
+      <Label position={[0, -2.75, 0]} size={0.14} color="#0f172a">{`supervisor calls ${SUP.log.slice(0, k).filter((x) => x === 'supervisor').length} · specialist calls ${found.length}${k === SUP.log.length ? ' · both halves answered' : ''}`}</Label>
     </group>
   );
 }

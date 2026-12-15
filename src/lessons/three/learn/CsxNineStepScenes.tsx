@@ -20,8 +20,8 @@ function SplitScene({ split }: { split: Split }) {
         <Tile key={`d${d}`} x={fp(SF, d + 0.5, 0)[0]} y={-1.35} w={0.1} h={0.25} color={d >= 30 ? '#cbd5e1' : e.train.includes(d) ? '#93c5fd' : '#fca5a5'} />
       ))}
       <Label position={[-4.0, -1.75, 0]} size={0.12} color="#475569" anchorX="left">blue train, red test, grey = future traffic</Label>
-      <Bars values={[e.offline, e.online]} labels={['offline test', 'live days 30-39']} x={3.0} y={-1.1} width={0.75} gap={0.5} maxH={2.4} scaleMax={2} colors={['#3b82f6', '#dc2626']} grow={seg(t, 1.2, 2)} fmt={(v) => v.toFixed(2)} />
-      <Label position={[3.0, -1.75, 0]} size={0.12} color="#475569">mean abs error, CTR points</Label>
+      <Bars values={[e.offline, e.online]} labels={['offline', 'live']} x={3.0} y={-1.1} width={0.75} gap={0.5} maxH={2.4} scaleMax={2} colors={['#3b82f6', '#dc2626']} grow={seg(t, 1.2, 2)} fmt={(v) => v.toFixed(2)} />
+      <Label position={[3.0, -1.75, 0]} size={0.12} color="#475569">mean abs error (live = days 30-39)</Label>
       <Label position={[0, -2.25, 0]} size={0.14} color="#1e293b">{`${split}: offline says ${e.offline.toFixed(2)}, production gives ${e.online.toFixed(2)}`}</Label>
     </group>
   );
@@ -49,8 +49,8 @@ function LatencyScene({ model, cands }: { model: RankModel; cands: number }) {
         return w > 0.01 ? (
           <group key={p.name}>
             <Tile x={cx} y={0.4} w={w} h={0.7} color={PCOL[k]} />
-            <Ball position={[-4.0 + k * 1.75, -0.45, 0]} r={0.08} color={PCOL[k]} />
-            <Label position={[-3.85 + k * 1.75, -0.45, 0]} size={0.12} color="#334155" anchorX="left">{`${p.name} ${p.ms.toFixed(0)} ms`}</Label>
+            <Ball position={[-3.9 + (k % 3) * 2.7, k < 3 ? -0.45 : -0.8, 0]} r={0.08} color={PCOL[k]} />
+            <Label position={[-3.75 + (k % 3) * 2.7, k < 3 ? -0.45 : -0.8, 0]} size={0.12} color="#334155" anchorX="left">{`${p.name} ${p.ms.toFixed(0)} ms`}</Label>
           </group>
         ) : null;
       })}
@@ -80,7 +80,7 @@ function AbScene({ n }: { n: number }) {
   return (
     <group>
       <Rule a={[cx - 0.006 * sx, 0.4]} b={[cx + 0.012 * sx, 0.4]} color="#cbd5e1" />
-      <Rule a={[cx, 1.1]} b={[cx, -0.3]} color="#64748b" width={2} dashed />
+      <Rule a={[cx, 1.1]} b={[cx, 0.15]} color="#64748b" width={2} dashed />
       <Label position={[cx, 1.35, 0]} size={0.13} color="#475569">no effect (0)</Label>
       <Tile x={cx + ((a.ciLow + a.ciHigh) / 2) * sx} y={0.4} w={(a.ciHigh - a.ciLow) * sx * g} h={0.22} color={a.significant ? '#86efac' : '#fca5a5'} />
       <Ball position={[cx + a.lift * sx, 0.4, 0.05]} r={0.13} color="#1e293b" />

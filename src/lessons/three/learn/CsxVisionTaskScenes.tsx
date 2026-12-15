@@ -27,16 +27,16 @@ function TrackScene({ f }: { f: Frame }) {
       {dets.map((d, i) => (
         <group key={`d${i}`}>
           {bx(d, '#2563eb', false, `d${i}`)}
-          <Label position={[OX + d[2] * S - 0.15, OY - d[3] * S - 0.17, 0]} size={0.12} color="#2563eb">{`det ${i}`}</Label>
+          <Label position={[OX + d[2] * S + 0.08, OY - d[3] * S + 0.12, 0]} size={0.12} color="#2563eb" anchorX="left">{`det ${i}`}</Label>
         </group>
       ))}
       {show && a.matches.map((m) => (
-        <Label key={m.track} position={[0.4, -1.25 - (m.track === 'car_7' ? 0 : 0.36), 0]} size={0.15} color={m.ok ? '#15803d' : '#dc2626'}>
+        <Label key={m.track} position={[0.4, -1.42 - (m.track === 'car_7' ? 0 : 0.36), 0]} size={0.15} color={m.ok ? '#15803d' : '#dc2626'}>
           {`${m.track} ↔ det ${m.det}: IoU ${m.iou.toFixed(3)} ${m.ok ? '≥ 0.3, matched' : '< 0.3, rejected → ID switch'}`}
         </Label>
       ))}
-      {show && <Label position={[0.4, -1.97, 0]} size={0.13} color="#475569">{`unmatched detections start new tracks: det ${a.newTracks.join(', det ')}`}</Label>}
-      <Label position={[0.4, -2.32, 0]} size={0.12} color="#475569">dashed = last frame's tracks, solid = this frame's detections</Label>
+      {show && <Label position={[0.4, -2.12, 0]} size={0.13} color="#475569">{`unmatched detections start new tracks: det ${a.newTracks.join(', det ')}`}</Label>}
+      <Label position={[0.4, -2.45, 0]} size={0.12} color="#475569">dashed = last frame's tracks, solid = this frame's detections</Label>
     </group>
   );
 }
@@ -92,7 +92,7 @@ function DepthScene({ B }: { B: number }) {
       {B !== 0.12 && <Curve f={DF} fn={(z) => depthErr(z, B)} draw={seg(t, 0, 1.2)} color="#16a34a" />}
       {[1, 5, 10].map((z) => <Ball key={`z${z}`} position={fp(DF, z, depthErr(z, B), 0.05)} r={0.08} color={B === 0.12 ? '#dc2626' : '#16a34a'} />)}
       <Label position={[0.3, 1.85, 0]} size={0.14} color="#1e293b">{`f = 700 px, B = ${B} m: ${(depthErr(1, B) * 100).toFixed(1)} cm at 1 m, ${depthErr(10, B).toFixed(2)} m at 10 m`}</Label>
-      <Label position={[0, -2.55, 0]} size={0.12} color="#475569">Z = fB / d, so δZ ≈ Z² / (fB) per pixel of disparity error</Label>
+      <Label position={[0, -2.75, 0]} size={0.12} color="#475569">Z = fB / d, so δZ ≈ Z² / (fB) per pixel of disparity error</Label>
     </group>
   );
 }

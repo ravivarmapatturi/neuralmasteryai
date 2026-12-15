@@ -47,7 +47,7 @@ function RetentionScene() {
   return (
     <group>
       <Bars values={vals} labels={RET_LABEL} x={0} y={-1.4} width={1.0} gap={1.0} maxH={2.6} scaleMax={Math.max(...vals, 1)} colors={vals.map((v) => (v > 0 ? '#ef4444' : '#22c55e'))} grow={Math.min(1, t)} fmt={(v) => `${v} of ${retryDelays().length}`} />
-      <Label position={[0, 1.75, 0]} size={0.15} color="#334155">retries arriving after the key record expired, so they look new and charge again</Label>
+      <Label position={[0, 2.05, 0]} size={0.15} color="#334155">retries arriving after the key record expired, so they look new and charge again</Label>
       <Label position={[0, -2.05, 0]} size={0.14} color="#475569">idempotency record retention</Label>
     </group>
   );

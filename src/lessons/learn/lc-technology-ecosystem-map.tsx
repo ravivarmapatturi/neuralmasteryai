@@ -102,7 +102,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Where does a RAG request spend its time?</dt><dd>{`Mostly generation (${ml?.ms} of ${full.total} ms here), then retrieval; a cache hit skips both (${hit.total} ms).`}</dd></dl>
         <dl className="lsn-qa"><dt>Authentication vs authorization?</dt><dd>Who you are vs what you are allowed to do.</dd></dl>
         <dl className="lsn-qa"><dt>Why put a queue in front of a slow worker?</dt><dd>{`Bursts become backlog instead of timeouts: ${q.done}/60 vs ${sync.done}/60 completed here.`}</dd></dl>
-        <dl className="lsn-qa"><dt>Eight serial dependencies at about 99.9%: system availability?</dt><dd>{`Roughly their product, ${(one.total * 100).toFixed(2)}% here; add replicas or remove dependencies from the hot path.`}</dd></dl>
+        <dl className="lsn-qa"><dt>Eight serial dependencies at 99.5% to 99.99% each: system availability?</dt><dd>{`Roughly their product, ${(one.total * 100).toFixed(2)}% here; add replicas or remove dependencies from the hot path.`}</dd></dl>
         <dl className="lsn-qa"><dt>Which layer owns streaming tokens to the browser?</dt><dd>The API layer, with SSE or WebSockets.</dd></dl>
       </>
     ),

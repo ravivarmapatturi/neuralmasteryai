@@ -57,7 +57,7 @@ function TrafficScene() {
       <Curve f={HF} fn={(x) => hbmUs(flashBytes(x * 1024))} draw={draw} color="#16a34a" />
       {draw > 0.95 && <Label position={fp(HF, 13.5, 560)} size={0.13} color="#dc2626">standard: writes N×N scores</Label>}
       {draw > 0.95 && <Label position={fp(HF, 13.5, 90)} size={0.13} color="#15803d">tiled in SRAM (FlashAttention)</Label>}
-      {draw > 0.95 && <Label position={[0.8, 1.95, 0]} size={0.14} color="#334155">{`N = 16K: ${hbmUs(stdBytes(16384)).toFixed(0)} µs vs ${hbmUs(flashBytes(16384)).toFixed(1)} µs (${(stdBytes(16384) / flashBytes(16384)).toFixed(1)}× less traffic)`}</Label>}
+      {draw > 0.95 && <Label position={[0.8, 2.35, 0]} size={0.14} color="#334155">{`N = 16K: ${hbmUs(stdBytes(16384)).toFixed(0)} µs vs ${hbmUs(flashBytes(16384)).toFixed(1)} µs (${(stdBytes(16384) / flashBytes(16384)).toFixed(1)}× less traffic)`}</Label>}
     </group>
   );
 }

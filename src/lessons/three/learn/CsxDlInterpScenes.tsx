@@ -18,10 +18,11 @@ function IgScene({ m }: { m: Method }) {
       <Plot2D f={AF} xTicks={[0.5, 1]} yTicks={[0.5, 1]} xLabel="α along baseline → input" yLabel="F" />
       <Curve f={AF} fn={pathF} draw={sweep} color="#7c3aed" />
       <Ball position={fp(AF, 1, a.fx, 0.05)} r={0.1} color="#dc2626" />
-      <Label position={fp(AF, 0.72, 0.8, 0.05)} size={0.12} color="#dc2626">flat: gradient ≈ 0 here</Label>
-      <Bars values={vals} labels={['x1 (w=3)', 'x2 (w=2)', 'x3 (w=0.5)']} x={2.3} y={-1.3} width={0.6} gap={0.35} maxH={2.6} scaleMax={0.6} colors={['#2563eb', '#16a34a', '#f59e0b']} grow={seg(t, 0.4, 1.4)} fmt={(v) => v.toFixed(3)} />
+      <Label position={fp(AF, 0.74, 0.45, 0.05)} size={0.12} color="#dc2626">flat near α = 1: gradient ≈ 0</Label>
+      <Bars values={vals} labels={['x1', 'x2', 'x3']} x={2.3} y={-1.3} width={0.6} gap={0.35} maxH={2.6} scaleMax={0.6} colors={['#2563eb', '#16a34a', '#f59e0b']} grow={seg(t, 0.4, 1.4)} fmt={(v) => v.toFixed(3)} />
       <Label position={[2.3, 1.75, 0]} size={0.14} color="#1e293b">{`${m}: sum ${(m === 'gradient × input' ? a.salSum : a.igSum).toFixed(3)}`}</Label>
       <Label position={[2.3, 1.42, 0]} size={0.13} color="#475569">{`F(x) − F(0) = ${a.gap.toFixed(3)}`}</Label>
+      <Label position={[2.3, -1.95, 0]} size={0.12} color="#475569">weights 3, 2, 0.5 on x1, x2, x3</Label>
       <Label position={[0, -2.3, 0]} size={0.13} color="#475569">{m === 'integrated gradients' ? '40-step midpoint sum of gradients along the whole path' : 'one gradient, taken where the sigmoid is already flat'}</Label>
     </group>
   );

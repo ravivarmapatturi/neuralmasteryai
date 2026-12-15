@@ -49,8 +49,8 @@ function PropertyScene({ fix }: { fix: Fix }) {
   return (
     <group>
       <Label position={[0, 2.05, 0]} size={0.13} color="#334155">{FIXES[fix]}</Label>
-      <Label position={[-2.8, 1.4, 0]} size={0.14} color={c.example ? '#15803d' : '#b91c1c'}>{`example test 200, 10 → 180: ${c.example ? 'pass' : 'fail'}`}</Label>
-      <Label position={[1.9, 1.4, 0]} size={0.14} color="#334155">{`property: f(p, q) = p·(1 − q/100), ${c.cases.length} random inputs`}</Label>
+      <Label position={[-0.6, 1.4, 0]} anchorX="right" size={0.14} color={c.example ? '#15803d' : '#b91c1c'}>{`example test 200, 10 → 180: ${c.example ? 'pass' : 'fail'}`}</Label>
+      <Label position={[-0.2, 1.4, 0]} anchorX="left" size={0.14} color="#334155">{`property: f(p, q) = p·(1 − q/100), ${c.cases.length} random inputs`}</Label>
       {c.cases.slice(0, shown).map((k, i) => (
         <Ball key={i} position={[-3.6 + (i % 10) * 0.8, 0.6 - Math.floor(i / 10) * 0.7, 0]} r={0.16} color={k.ok ? '#16a34a' : '#dc2626'} />
       ))}

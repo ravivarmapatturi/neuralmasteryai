@@ -92,7 +92,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <dl className="lsn-qa"><dt>What is reward hacking?</dt><dd>The policy maximises the measured reward through a behaviour the designer did not intend, such as hard-coding test answers.</dd></dl>
-        <dl className="lsn-qa"><dt>Why did the exit-code verifier learn nothing?</dt><dd>Every sample got reward 1, so advantages were zero; a reward needs variance across samples to give a gradient.</dd></dl>
+        <dl className="lsn-qa"><dt>Why did the exit-code verifier learn nothing?</dt><dd>Every sample got reward 1, so once the baseline caught up the advantages were zero; a reward needs variance across samples to give a gradient.</dd></dl>
         <dl className="lsn-qa"><dt>Verifiable rewards vs a reward model?</dt><dd>Verifiers are exact and cheap but only exist for checkable tasks; reward models cover open-ended tasks but are gameable proxies.</dd></dl>
         <dl className="lsn-qa"><dt>How do you harden a verifier?</dt><dd>Hidden and edge-case tests, red-team with known-bad solutions, sandbox so the grader and tests are unreachable.</dd></dl>
         <dl className="lsn-qa"><dt>What task difficulty is best for GRPO?</dt><dd>Tasks the model sometimes solves; all-pass or all-fail groups give zero group-relative advantage.</dd></dl>

@@ -40,7 +40,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>TensorFlow Lite Micro takes one statically declared byte array (<code>alignas(16) uint8_t tensor_arena[N]</code>) and plans every activation into it before inference starts. A tensor only needs memory while it is alive, from the layer that writes it to the last layer that reads it.</p>
-        <p>{`The page’s 5-layer classifier: weights total ${flashKB()} KB in Flash. Giving each activation its own space needs ${naiveKB()} KB of SRAM. Placing tensors greedily by size at the lowest offset free during their lifetime needs ${P.peak} KB, the classic ping-pong of two 24 KB buffers, a ${(((naiveKB() - P.peak) / naiveKB()) * 100).toFixed(1)}% saving that leaves 80 KB for the RTOS and networking.`}</p>
+        <p>{`The page’s 5-layer classifier: weights total ${flashKB()} KB in Flash. Giving each activation its own space needs ${naiveKB()} KB of SRAM. Placing tensors greedily by size at the lowest offset free during their lifetime needs ${P.peak} KB, the classic ping-pong of two 24 KB buffers, a ${(((naiveKB() - P.peak) / naiveKB()) * 100).toFixed(1)}% saving that leaves ${128 - P.peak} KB of a 128 KB MCU for the RTOS and networking.`}</p>
       </>
     ),
     stage: at(1, <ArenaMovie />),

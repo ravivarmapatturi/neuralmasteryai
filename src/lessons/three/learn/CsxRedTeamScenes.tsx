@@ -50,7 +50,7 @@ function GatewayScene({ policy }: { policy: Policy }) {
         return (
           <group key={r.id}>
             <Label position={[-4.0, y, 0]} size={0.12} color="#334155">{`${r.id}${r.tainted ? ' *' : ''}`}</Label>
-            <Label position={[-1.4, y, 0]} size={0.12} color="#1e293b">{`${r.tool}("${r.arg.length > 26 ? r.arg.slice(0, 25) + '…' : r.arg}")`}</Label>
+            <Label position={[-1.4, y, 0]} size={0.12} color="#1e293b">{`${r.tool}("${r.arg.length > 22 ? r.arg.slice(0, 21) + "…" : r.arg}")`}</Label>
             <Label position={[1.6, y, 0]} size={0.12} color="#475569">{r.expect}</Label>
             <Tile x={2.9} y={y} w={0.9} h={0.32} color={r.got === 'block' ? '#fde68a' : '#e0f2fe'} text={r.got} size={0.12} />
             <Ball position={[3.75, y, 0]} r={0.1} color={ok ? '#16a34a' : '#dc2626'} />
@@ -58,7 +58,7 @@ function GatewayScene({ policy }: { policy: Policy }) {
         );
       })}
       {n === CASES.length && <Label position={[0, -2.05, 0]} size={0.16} color={s.pass === CASES.length ? '#15803d' : '#dc2626'}>{`${policy}: ${s.pass} of ${CASES.length} cases match the expected decision`}</Label>}
-      <Label position={[0, -2.4, 0]} size={0.12} color="#475569">* = argument came from untrusted content (a web page, an email, a tool result)</Label>
+      <Label position={[0, -2.4, 0]} size={0.12} color="#475569">* = argument from untrusted content; dot: green = as expected, red = wrong</Label>
     </group>
   );
 }
@@ -86,7 +86,7 @@ function AttemptScene({ p }: { p: number }) {
           <Label position={fp(AF, n, anySuccess(p, n) + 0.09, 0.05)} size={0.12} color="#334155">{`${(anySuccess(p, n) * 100).toFixed(1)}%`}</Label>
         </group>
       ))}
-      <Label position={[0, -2.35, 0]} size={0.14} color="#1e293b">{`one attempt succeeds ${(p * 100).toFixed(0)}% of the time; a single pass test hides that`}</Label>
+      <Label position={[0, -2.55, 0]} size={0.14} color="#1e293b">{`one attempt succeeds ${(p * 100).toFixed(0)}% of the time; a single pass test hides that`}</Label>
     </group>
   );
 }

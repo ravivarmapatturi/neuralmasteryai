@@ -50,7 +50,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Record each dataset’s source and licence, how it was collected, which personal data it holds and on what legal basis, and which opt-outs were honoured. Copyright on training and outputs is still being decided by courts in 2026, so provenance is your defence.</p>
-        <p>{`GDPR gives a right to erasure. Deleting a database row is easy; removing its influence from weights is not. Retrain without it, or design for removal: SISA trains one model per shard. With 1,000,000 records, one request retrains ${k(deletionCost(1).perRequest)} records with 1 shard and ${k(deletionCost(64).perRequest)} with 64. Batch 30 requests a month and they touch ${deletionCost(64).touched} of 64 shards (${k(deletionCost(64).retrained)} records), but all 4 of 4.`}</p>
+        <p>{`GDPR gives a right to erasure. Deleting a database row is easy; removing its influence from weights is not. Retrain without it, or design for removal: SISA trains one model per shard. With 1,000,000 records, one request retrains ${k(deletionCost(1).perRequest)} records with 1 shard and ${k(deletionCost(64).perRequest)} with 64. Batch 30 requests a month and they touch ${deletionCost(64).touched} of 64 shards (${k(deletionCost(64).retrained)} records); with 4 shards they touch all ${deletionCost(4).touched} and retrain everything.`}</p>
         <p>Retrieval is far easier: delete the document from the index. Keep personal and changing facts in retrieval rather than in fine-tuned weights.</p>
       </>
     ),

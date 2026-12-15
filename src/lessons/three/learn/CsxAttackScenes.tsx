@@ -51,7 +51,8 @@ function FgsmScene({ eps }: { eps: number }) {
   return (
     <group>
       <Field f={FF} fn={(x, y) => prob(x, y)} lo="#fecaca" hi="#bfdbfe" res={40} opacity={0.65} />
-      <Plot2D f={FF} xTicks={[0, 1]} yTicks={[0, 0.8]} grid={false} xLabel="x1" />
+      <Plot2D f={FF} xTicks={[0, 1]} yTicks={[0, 0.8]} grid={false} xLabel="x1" yLabel="x2" />
+      <Rule a={[fp(FF, -0.375, 0.8)[0], fp(FF, -0.375, 0.8)[1]]} b={[fp(FF, 0.625, -0.8)[0], fp(FF, 0.625, -0.8)[1]]} color="#475569" dashed />
       <Ball position={fp(FF, POINT[0], POINT[1], 0.1)} r={0.1} color="#2563eb" />
       {k > 0 && <Arrow from={fp(FF, POINT[0], POINT[1], 0.12)} to={fp(FF, cur[0], cur[1], 0.12)} color="#0f172a" width={2.5} head={0.12} />}
       <Ball position={fp(FF, cur[0], cur[1], 0.14)} r={0.1} color={pc > 0.5 ? '#2563eb' : '#dc2626'} glow={k >= 1 ? 1 : 0} />
@@ -60,6 +61,7 @@ function FgsmScene({ eps }: { eps: number }) {
         <Label position={[0, -0.4, 0]} size={0.15} color={pc > 0.5 ? '#2563eb' : '#dc2626'}>{`after step: ${pc.toFixed(3)}`}</Label>
         <Label position={[0, -0.85, 0]} size={0.13} color="#475569">{`ε = ${eps} per coordinate (L∞)`}</Label>
         <Label position={[0, -1.25, 0]} size={0.13} color="#475569">x' = x − ε · sign(∇ₓ logit)</Label>
+        <Label position={[0, -2.25, 0]} size={0.12} color="#475569">blue = class A, red = B, dashed = boundary</Label>
         {k >= 1 && <Label position={[0, -1.75, 0]} size={0.15} color={f.flipped ? '#dc2626' : '#15803d'}>{f.flipped ? 'label flipped' : 'still class A'}</Label>}
       </group>
     </group>

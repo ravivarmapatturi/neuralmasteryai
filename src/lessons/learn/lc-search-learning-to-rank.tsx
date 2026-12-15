@@ -57,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>RankNet treats every misordered pair equally, but swapping positions 1 and 2 matters far more than 7 and 8. LambdaRank scales each pair's RankNet gradient by the NDCG change the swap would cause:</p>
         <Tex block>{String.raw`\lambda_{ij} = \sigma(-(s_i - s_j))\cdot\big|\Delta\text{NDCG}_{ij}\big|`}</Tex>
         <p>{`In one ranked test list (grades ${MSR_DEMO.grades.join(', ')}), swapping equal-grade neighbours changes nothing, swapping positions 2 and 3 (grades 3 and 2) costs ${f3(MSR_DEMO.swaps[1])}, swapping 5 and 6 costs ${f3(MSR_DEMO.swaps[4])} because it moves a doc across the @5 cutoff, and swaps below the cutoff cost 0.`}</p>
-        <p>{`Honest result: on this toy a linear model can rank perfectly with x₁ alone, so LambdaRank (${f3(L.test)}) ends level with RankNet. Its advantage shows when the model cannot get every pair right and must choose which errors to fix: the top ones.`}</p>
+        <p>{`Honest result: on this toy the best a linear model can do is lean on x₁ alone, which RankNet already finds, so LambdaRank (${f3(L.test)}) ends level with RankNet (${f3(R.test)}). Its advantage shows when the model cannot get every pair right and must choose which errors to fix: the top ones.`}</p>
       </>
     ),
     stage: at(2, <MsrSwapMovie />),

@@ -78,7 +78,7 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>{`Networks pack more features than neurons by using non-orthogonal directions, which works when features are rarely active together. In the toy, three sparse features live in two neurons, so neuron 1 responds to features ${nr[0].map((f) => f + 1).join(' and ')} and neuron 2 to ${nr[1].map((f) => f + 1).join(', ')}: polysemantic.`}</p>
-        <p>{`A sparse autoencoder maps activations into a wider, sparsely active code and back. Our tied 3-unit SAE starts with reconstruction error ${f3(s0.mse)}; after 600 gradient steps on MSE plus an L1 penalty it reaches ${f3(s1.mse)} with each unit firing for exactly one feature (${(s1.recovered * 100).toFixed(0)}% match). Honest caveat: with a random start one unit died and only two features were recovered, so we initialise the three units at spread-out angles.`}</p>
+        <p>{`A sparse autoencoder maps activations into a wider, sparsely active code and back. Our tied 3-unit SAE starts with reconstruction error ${f3(s0.mse)}; after 600 gradient steps on MSE plus an L1 penalty it reaches ${f3(s1.mse)}, with each unit firing for exactly one feature (${(s1.recovered * 100).toFixed(0)}% match). Honest caveat: that match holds from the start (${(s0.recovered * 100).toFixed(0)}%) because we initialise the three units at spread-out angles; with a random start one unit died and only two features were recovered. Training here fixes the scale, not the assignment.`}</p>
         <Tex block>{String.raw`\mathcal{L} = \lVert h - D\,\mathrm{ReLU}(E h + c) \rVert^2 + \lambda \lVert \mathrm{ReLU}(E h + c) \rVert_1`}</Tex>
       </>
     ),

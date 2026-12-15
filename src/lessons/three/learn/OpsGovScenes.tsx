@@ -22,10 +22,11 @@ function LicScene({ inherit }: { inherit: boolean }) {
       {MODELS.map((m) => {
         const v = verdict(m.id, inherit);
         const on = shown.includes(m);
+        const top = POS[m.id][1] > 0;
         return (
           <group key={m.id}>
-            <Label position={[POS[m.id][0], POS[m.id][1] + 0.48, 0]} size={0.13} color="#334155">{m.id}</Label>
-            {on && <Label position={[POS[m.id][0], POS[m.id][1] - 0.5, 0]} size={0.12} color={v.ok ? '#15803d' : '#dc2626'}>{`${v.licence} → ${v.ok ? 'approved' : 'legal review'}`}</Label>}
+            <Label position={[POS[m.id][0], POS[m.id][1] + (top ? 0.48 : -0.48), 0]} size={0.13} color="#334155">{m.id}</Label>
+            {on && <Label position={[POS[m.id][0], POS[m.id][1] + (top ? 0.8 : -0.8), 0]} size={0.12} color={v.ok ? '#15803d' : '#dc2626'}>{`${v.licence} → ${v.ok ? 'approved' : 'legal review'}`}</Label>}
           </group>
         );
       })}

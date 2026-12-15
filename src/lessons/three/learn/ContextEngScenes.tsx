@@ -19,7 +19,7 @@ function SessionScene({ s }: { s: Strategy }) {
         <mesh key={c} position={[x0 + c * dx, y0 + (v * H) / 2, 0]}><boxGeometry args={[0.2, v * H, 0.2]} /><meshStandardMaterial color={SC[s]} /></mesh>
       ))}
       <mesh position={[x0 + (CALLS * dx) / 2 - 0.1, y0 + LIMIT * H, 0.15]}><boxGeometry args={[CALLS * dx, 0.02, 0.02]} /><meshStandardMaterial color="#f59e0b" /></mesh>
-      <Label position={[x0 + CALLS * dx, y0 + LIMIT * H + 0.18, 0]} size={0.12} color="#b45309" anchorX="right">60K: compaction trigger</Label>
+      <Label position={[x0 - 0.1, y0 + LIMIT * H + 0.16, 0]} size={0.12} color="#b45309" anchorX="left">60K: compaction trigger</Label>
       <Label position={[x0, y0 - 0.25, 0]} size={0.12} color="#64748b" anchorX="left">call 1</Label>
       <Label position={[x0 + (CALLS - 1) * dx, y0 - 0.25, 0]} size={0.12} color="#64748b">call 30</Label>
       <group position={[-1.6, 1.9, 0]}>

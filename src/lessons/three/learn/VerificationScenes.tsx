@@ -20,7 +20,7 @@ function FunnelScene({ cheap }: { cheap: boolean }) {
       <Label position={[-3.4, 1.95, 0]} size={0.12} color="#334155">100 candidate patches</Label>
       {order.map((li, k) => (
         <group key={li} position={[-0.6 + k * 1.9, 0, 0]}>
-          <mesh position={[0, 0.9, 0]}><boxGeometry args={[1.4, 0.45, 0.25]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
+          <mesh position={[0, 0.9, 0]}><boxGeometry args={[1.78, 0.45, 0.25]} /><meshStandardMaterial color="#e2e8f0" /></mesh>
           <Label position={[0, 0.9, 0.2]} size={0.12} color="#0f172a">{`${LAYERS[li].name} (${LAYERS[li].secs}s)`}</Label>
           <Label position={[0, 0.35, 0]} size={0.12} color="#b91c1c">{`stops ${Math.round(r.stoppedAt[li] * g)}`}</Label>
         </group>
@@ -81,7 +81,7 @@ function EnvelopeScene() {
         <Label position={[0, 0.5, 0]} size={0.13} color="#334155">kept by three regexes:</Label>
         <Label position={[0, 0.1, 0]} size={0.12} color="#1e40af">{`test: ${ENV.test}`}</Label>
         <Label position={[0, -0.25, 0]} size={0.12} color="#5b21b6">{`at: ${ENV.location}`}</Label>
-        <Label position={[0, -0.6, 0]} size={0.12} color="#b91c1c" maxWidth={3.6}>{ENV.error}</Label>
+        <Label position={[0, -0.75, 0]} size={0.12} color="#b91c1c" maxWidth={3.6}>{ENV.error}</Label>
       </group>
     </group>
   );

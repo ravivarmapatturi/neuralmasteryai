@@ -35,7 +35,8 @@ function TreeScene({ s, distinct }: { s: Strategy; distinct: boolean }) {
       <Sd2Tile p={db} w={1.8} h={0.8} color="#fef3c7" text="owner service / DB" size={0.13} />
       {k < calls.length && <Sd2Dot p={[db[0] - 2.2 + phase * 1.4, db[1] + 1.6 - phase * 1.3, 0.2]} r={0.1} color="#c2410c" />}
       {k < calls.length && <Label position={[2.9, 0.9, 0]} size={0.13} color="#9a3412">{inFlight.what}</Label>}
-      <Label position={[2.9, 1.45, 0]} size={0.16} color="#0f172a">{`backend calls: ${Math.min(k, calls.length)}${k >= calls.length ? ` (total ${calls.length})` : ''}`}</Label>
+      <Label position={[2.9, 1.45, 0]} size={0.16} color="#0f172a">{`backend calls: ${Math.min(k, calls.length)}${k >= calls.length ? ' (done)' : ''}`}</Label>
+      <Label position={[2.9, -2.5, 0]} size={0.11} color="#475569">one square = one backend call</Label>
       {calls.slice(0, k).map((c, i) => <mesh key={`c${i}`} position={[1.6 + (i % 11) * per * 0.55, -2.15, 0]}><boxGeometry args={[0.18, 0.18, 0.1]} /><meshStandardMaterial color={c.keys.length > 1 ? '#16a34a' : '#c2410c'} /></mesh>)}
     </group>
   );

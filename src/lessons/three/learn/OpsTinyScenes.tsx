@@ -72,23 +72,23 @@ export function MacMovie() {
 }
 
 /* ---------- 3. INT8 ---------- */
-const QF: Frame = { ox: -3.8, oy: 0.2, sx: 7.4 / 30, sy: 1.6 / 0.12, xMax: 30, yMin: -0.12, yMax: 0.12 };
+const QF: Frame = { ox: -3.8, oy: -0.1, sx: 7.4 / 30, sy: 1.3 / 0.12, xMax: 30, yMin: -0.12, yMax: 0.12 };
 function QuantScene() {
   const t = useSceneTime();
   const q = useMemo(() => quantize(), []);
   const k = Math.floor(seg(t, 0.2, 3.5) * 30);
   return (
     <group>
-      <Plot2D f={QF} xTicks={[10, 20, 30]} yTicks={[-0.1, 0, 0.1]} xLabel="first 30 weights" grid={false} />
+      <Plot2D f={QF} yTicks={[-0.1, 0, 0.1]} xLabel="first 30 weights" grid={false} />
       {q.w.slice(0, k).map((v, i) => (
         <group key={`w${i}`}>
           <Ball position={fp(QF, i + 1, v)} r={0.05} color="#2563eb" />
           <Stick f={QF} x={i + 1} y1={v} y2={q.deq[i]} color="#dc2626" />
-          <Label position={fp(QF, i + 1, -0.135)} size={0.11} color="#7c3aed">{String(q.q[i])}</Label>
+          {i % 3 === 0 && <Label position={fp(QF, i + 1, -0.145)} size={0.11} color="#7c3aed">{String(q.q[i])}</Label>}
         </group>
       ))}
-      <Label position={[0, 2.25, 0]} size={0.14} color="#334155">{`scale = max|w| / 127 = ${q.scale.toExponential(3)}; int8 value shown under each weight`}</Label>
-      <Label position={[0, -2.2, 0]} size={0.14} color="#475569">{`1,000 weights: max error ${q.maxErr.toExponential(2)} (= scale/2), RMS error ${((q.rmsErr / q.rms) * 100).toFixed(2)}% of RMS weight, 4× less Flash`}</Label>
+      <Label position={[0, 1.75, 0]} size={0.14} color="#334155">{`scale = max|w| / 127 = ${q.scale.toExponential(3)}; int8 value under every 3rd weight`}</Label>
+      <Label position={[0, -2.5, 0]} size={0.14} color="#475569">{`1,000 weights: max error ${q.maxErr.toExponential(2)} (= scale/2), RMS error ${((q.rmsErr / q.rms) * 100).toFixed(2)}% of RMS weight, 4× less Flash`}</Label>
     </group>
   );
 }

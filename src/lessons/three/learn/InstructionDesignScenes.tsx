@@ -23,7 +23,7 @@ function TurnsScene({ compacted }: { compacted: boolean }) {
         );
       })}
       <mesh position={[-0.4, y0 + 0.6 * WINDOW_SIZE * H, 0.15]}><boxGeometry args={[7.4, 0.02, 0.02]} /><meshStandardMaterial color="#dc2626" /></mesh>
-      <Label position={[3.3, y0 + 0.6 * WINDOW_SIZE * H + 0.18, 0]} size={0.12} color="#b91c1c">60% of a 128K window</Label>
+      <Label position={[-4.0, y0 + 0.6 * WINDOW_SIZE * H + 0.16, 0]} anchorX="left" size={0.12} color="#b91c1c">60% of a 128K window</Label>
       <Label position={[-1.2, 2.05, 0]} size={0.14} color="#0f172a">{n ? `turn ${n}: ${contextAt(n, compacted).toLocaleString('en-US')} tokens (${((contextAt(n, compacted) / WINDOW_SIZE) * 100).toFixed(0)}% of window)` : 'turn 0'}</Label>
     </group>
   );

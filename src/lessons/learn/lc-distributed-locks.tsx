@@ -38,7 +38,7 @@ const STEPS: LessonStep[] = [
     title: 'Lease expiry and worker lifetime are different clocks',
     body: (
       <>
-        <p>Worker A holds a 30 s lease with epoch 7, then stalls for 40 s (GC pause, VM freeze, slow disk). At 30 s the lease expires and B gets epoch 8. B writes at 35 s. A wakes at 40 s, still believing it owns the lock, and writes.</p>
+        <p>Worker A holds a 30 s lease with epoch 7; at 5 s it stalls for 35 s (GC pause, VM freeze, slow disk). At 30 s the lease expires and B gets epoch 8. B writes at 35 s. A wakes at 40 s, still believing it owns the lock, and writes.</p>
         <p>{`Without a fence the storage ends with "${noFence.stored}": A's stale write overwrote B's. A cannot detect this itself; checking "do I still hold the lease?" right before writing has the same gap.`}</p>
       </>
     ),

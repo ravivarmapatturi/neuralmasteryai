@@ -11,7 +11,7 @@ function IdemScene({ mode }: { mode: 'append' | 'overwrite' }) {
   const t = useSceneTime();
   const rows = rowsAfterRuns(3, mode);
   const k = Math.min(3, Math.floor(seg(t, 0.3, 3.3) * 3) + 1);
-  const why = ['first run', 'retry after a timeout', 'manual rerun after a fix'];
+  const why = ['first run', 'retry (timeout)', 'rerun (after a fix)'];
   return (
     <group>
       <Bars values={rows.slice(0, k)} labels={why.slice(0, k)} x={-0.8} y={-1.6} width={1.1} gap={1.0} maxH={3.0} scaleMax={1800}
@@ -41,11 +41,11 @@ function StormScene({ jitter }: { jitter: boolean }) {
     <group>
       <Plot2D f={SF} xTicks={[30, 90, 210, 450]} yTicks={[50, 100, 150, 200]} xLabel="seconds after the database restart" yLabel="retries arriving in that second" />
       <Curve f={SF} fn={() => 15} color="#16a34a" dashed />
-      <Label position={fp(SF, 470, 28)} size={0.12} color="#15803d" anchorX="right">database admits 15/s</Label>
+      <Label position={fp(SF, 430, 28)} size={0.12} color="#15803d" anchorX="right">database admits 15/s</Label>
       {s.load.slice(0, Math.floor(now) + 1).map((v, i) => (v > 0 ? (
         <mesh key={`l${i}`} position={fp(SF, i, v / 2)}><boxGeometry args={[Math.max(0.03, SF.sx), v * SF.sy, 0.05]} /><meshBasicMaterial color={v > 15 ? '#dc2626' : '#2563eb'} /></mesh>
       ) : null))}
-      <Label position={[1.4, 1.9, 0]} size={0.15} color={s.dead ? '#dc2626' : '#15803d'}>{`200 tasks: ${s.ok} succeed, ${s.dead} give up after 4 retries`}</Label>
+      <Label position={[1.4, 2.3, 0]} size={0.15} color={s.dead ? '#dc2626' : '#15803d'}>{`200 tasks: ${s.ok} succeed, ${s.dead} give up after 4 retries`}</Label>
     </group>
   );
 }

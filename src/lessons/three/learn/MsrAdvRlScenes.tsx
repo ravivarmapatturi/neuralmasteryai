@@ -32,6 +32,7 @@ function OverScene({ e }: { e: Est }) {
       <Poly b={QB} xy={[[0, 0], [10, 0]]} color="#475569" width={1} z={0.1} />
       <MsrBars b={HB} vals={hist} colors={e === 'single' ? '#fdba74' : '#86efac'} width={0.95} xl="target value estimate" />
       <Poly b={HB} xy={[[0, 0], [0, 1]]} color="#475569" width={1.2} z={0.12} />
+      <Label position={[HB.x0 + (HB.w * 3) / 7, HB.y0 + HB.h + 0.13, 0]} size={0.11} color="#475569">true value 0</Label>
       <Label position={[2.7, 1.6, 0]} size={0.14} color="#0f172a">{e === 'single' ? 'target = max of critic 1' : 'target = min(Q₁, Q₂) at argmax Q₁'}</Label>
       <Label position={[2.7, 1.15, 0]} size={0.13} color="#334155">{`this trial: Q₁ = ${S.q1[a].toFixed(2)}, Q₂ = ${S.q2[a].toFixed(2)}`}</Label>
       <Label position={[2.7, 0.5, 0]} size={0.13} color="#334155">{`${n} trials, mean estimate ${mean.toFixed(3)}`}</Label>
@@ -62,6 +63,7 @@ function PpoScene({ s }: { s: Sign }) {
       <Poly b={PB} xy={[[0, 0], [2, 0]]} color="#cbd5e1" width={1} />
       <Poly b={PB} xy={[[1 - MSR_EPS, -2.2], [1 - MSR_EPS, 2.2]]} color="#e2e8f0" width={1} />
       <Poly b={PB} xy={[[1 + MSR_EPS, -2.2], [1 + MSR_EPS, 2.2]]} color="#e2e8f0" width={1} />
+      {[0.8, 1.2, 2].map((r) => <Label key={`px${r}`} position={[PB.x0 + (PB.w * r) / 2 + 0.06, PB.y0 + 0.15, 0]} size={0.11} color="#64748b" anchorX="left">{`r = ${r}`}</Label>)}
       <Curve b={PB} f={(r) => r * A} to={end} color="#94a3b8" width={1.4} />
       <Curve b={PB} f={(r) => msrPpo(r, A)} to={end} color="#ea580c" width={3} z={0.08} />
       <Label position={[3.0, 1.6, 0]} size={0.15} color="#0f172a">{`advantage A = ${A > 0 ? '+1' : '−1'}`}</Label>

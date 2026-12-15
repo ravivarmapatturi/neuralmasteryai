@@ -75,8 +75,8 @@ function ReplyScene({ check }: { check: boolean }) {
   const shown = res.log.filter((l) => l.at <= now && l.action === 'show').at(-1)?.prefix ?? null;
   return (
     <group>
-      <Label position={[-4.4, 1.5, 0]} size={0.14} color="#1d4ed8" anchorX="left">browser</Label>
-      <Label position={[-4.4, -0.3, 0]} size={0.14} color="#7c3aed" anchorX="left">server</Label>
+      <Label position={[-3.75, 1.2, 0]} size={0.14} color="#1d4ed8" anchorX="right">browser</Label>
+      <Label position={[-3.75, -0.6, 0]} size={0.14} color="#7c3aed" anchorX="right">server</Label>
       <Sd2Wire a={[RX(0), 1.2, 0]} b={[RX(460), 1.2, 0]} />
       <Sd2Wire a={[RX(0), -0.6, 0]} b={[RX(460), -0.6, 0]} />
       {TYPED.map((p, g) => {

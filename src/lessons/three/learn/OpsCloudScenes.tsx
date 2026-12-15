@@ -53,9 +53,9 @@ function CostScene() {
       <Curve f={CF} fn={(x) => lambdaMonthly(10 ** x)} draw={draw} color="#7c3aed" />
       <Curve f={CF} fn={() => instanceMonthly()} draw={draw} color="#0891b2" />
       <Label position={fp(CF, 3.1, instanceMonthly() + 18)} size={0.13} color="#0e7490" anchorX="left">{`always-on instance $${instanceMonthly().toFixed(0)}`}</Label>
-      <Label position={fp(CF, 6.3, 270)} size={0.13} color="#6d28d9">Lambda (1 GB, 200 ms)</Label>
+      <Label position={fp(CF, 6.0, 260)} size={0.13} anchorX="right" color="#6d28d9">Lambda (1 GB, 200 ms)</Label>
       {draw > 0.95 && <Ball position={fp(CF, be, instanceMonthly())} r={0.11} color="#f59e0b" />}
-      {draw > 0.95 && <Label position={fp(CF, be, instanceMonthly() - 40)} size={0.13} color="#b45309">{`break-even ≈ ${(breakEvenPerDay() / 1e6).toFixed(2)} M requests/day`}</Label>}
+      {draw > 0.95 && <Label position={fp(CF, be + 0.06, instanceMonthly() - 30)} size={0.13} anchorX="left" color="#b45309">{`break-even ≈ ${(breakEvenPerDay() / 1e6).toFixed(2)} M req/day`}</Label>}
     </group>
   );
 }

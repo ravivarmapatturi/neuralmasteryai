@@ -81,7 +81,7 @@ function RetryScene({ attempts }: { attempts: number }) {
 export function RetryMovie() {
   const [a, setA] = useState(3);
   return (
-    <Movie3D key={a} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Retries at every layer multiply: attempts^depth'}
+    <Movie3D key={a} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Retries multiply: attempts per layer ^ depth'}
       controls={<Pills label="Attempts per layer" options={[2, 3]} value={a} onChange={setA} fmt={(v) => `${v} attempts`} />}>
       <RetryScene attempts={a} />
     </Movie3D>

@@ -16,6 +16,7 @@ const run = (r: Rule) => {
 export const RULE_RESULT = Object.fromEntries(RULES.map((r) => [r, run(r).onCall])) as Record<Rule, number>;
 
 /* ---------- 1. one schedule ---------- */
+const short = (line: string) => line.replace(/^(Alice|Bob) /, '').replace('serialization failure (40001)', 'error 40001').replace(/retries whole txn: (\w+) is (on call|off) -> (\w+)/, 'retries all: $1 $2 → $3').replace('re-sends only the UPDATE: stale decision -> leaves', 're-sends UPDATE only → leaves');
 function ScheduleScene({ rule }: { rule: Rule }) {
   const t = useSceneTime();
   const res = useMemo(() => run(rule), [rule]);
@@ -31,7 +32,7 @@ function ScheduleScene({ rule }: { rule: Rule }) {
         return (
           <group key={`l${i}`} position={[-3.75 + i * 1.27, alice ? 1.25 : -0.15, 0]}>
             <Sd2Tile p={[0, 0, 0]} w={1.2} h={0.9} color={bad ? '#fecaca' : alice ? '#dbeafe' : '#fef3c7'} />
-            <Label position={[0, 0, 0.1]} size={0.11} color="#0f172a" maxWidth={1.1}>{line.replace(/^(Alice|Bob) /, '')}</Label>
+            <Label position={[0, 0, 0.1]} size={0.11} color="#0f172a" maxWidth={1.1}>{short(line)}</Label>
           </group>
         );
       })}
@@ -39,7 +40,7 @@ function ScheduleScene({ rule }: { rule: Rule }) {
         {(['A', 'B'] as const).map((w, i) => (
           <group key={w} position={[-1.2 + i * 2.4, 0, 0]}>
             <Sd2Dot p={[-0.55, 0, 0]} r={0.16} color={!done ? '#94a3b8' : res.final[w] ? '#22c55e' : '#ef4444'} />
-            <Label position={[0.25, 0, 0]} size={0.14} color="#334155">{`${w === 'A' ? 'Alice' : 'Bob'}: ${!done ? '…' : res.final[w] ? 'on call' : 'off'}`}</Label>
+            <Label position={[-0.3, 0, 0]} size={0.14} color="#334155" anchorX="left">{`${w === 'A' ? 'Alice' : 'Bob'}: ${!done ? '…' : res.final[w] ? 'on call' : 'off'}`}</Label>
           </group>
         ))}
       </group>

@@ -98,9 +98,9 @@ function QueueScene({ mode }: { mode: Mode }) {
           </group>
         );
       })}
-      <Label position={[3.0, 1.6, 0]} size={0.13} color="#15803d" anchorX="left">done</Label>
-      <Label position={[3.0, 1.3, 0]} size={0.13} color="#b45309" anchorX="left">waiting</Label>
-      <Label position={[3.0, 1.0, 0]} size={0.13} color="#dc2626" anchorX="left">timed out</Label>
+      <Label position={[3.6, 1.6, 0]} size={0.13} color="#15803d" anchorX="left">done</Label>
+      <Label position={[3.6, 1.3, 0]} size={0.13} color="#b45309" anchorX="left">waiting</Label>
+      <Label position={[3.6, 1.0, 0]} size={0.13} color="#dc2626" anchorX="left">timed out</Label>
       <Label position={[0, -2.05, 0]} size={0.15} color="#1e293b">{n === b.timeline.length ? `${mode}: ${b.done} of 60 done, ${b.failed} timed out` : '60 jobs arrive in 3 s; the worker finishes 10 per second'}</Label>
       <Label position={[0, -2.4, 0]} size={0.13} color="#475569">{mode === 'synchronous' ? 'callers hold the connection and give up after 2 s' : 'the queue acknowledges at once; workers drain it at their own pace'}</Label>
     </group>

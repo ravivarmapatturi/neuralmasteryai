@@ -75,7 +75,7 @@ function ResumeScene() {
           <group key={c.id} position={[-2.6, 1.1 - i * 0.8, 0]}>
             <Ball position={[0, 0, 0]} r={0.2} color={SC[c.status]} glow={isNext ? 0.9 : 0} />
             <Label position={[0.4, 0, 0]} size={0.13} color="#0f172a" anchorX="left">{`${c.id}: ${c.status}`}</Label>
-            {scan > i && <Label position={[4.4, 0, 0]} size={0.12} color={isNext ? '#b45309' : '#15803d'} anchorX="right">{c.status === 'passed' ? 'skip, already passed' : isNext ? '← resume here' : ''}</Label>}
+            {scan > i && <Label position={[4.6, 0, 0]} size={0.12} color={isNext ? '#b45309' : '#15803d'} anchorX="left">{c.status === 'passed' ? 'skip, already passed' : isNext ? '← resume here' : ''}</Label>}
           </group>
         );
       })}

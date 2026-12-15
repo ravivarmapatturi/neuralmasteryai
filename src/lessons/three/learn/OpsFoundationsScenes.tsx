@@ -55,10 +55,10 @@ function LockScene({ locked }: { locked: boolean }) {
     <group>
       <Line points={[[-4.2, 0.6, 0], [4.2, 0.6, 0]]} color="#334155" lineWidth={2} />
       {Array.from({ length: 12 }, (_, i) => <Label key={`m${i}`} position={[mx(i + 1), 0.3, 0]} size={0.12} color="#64748b">{`m${i + 1}`}</Label>)}
-      {RELEASES.map((r) => (
+      {RELEASES.map((r, k) => (
         <group key={r.v}>
           <Ball position={[mx(r.month), 0.6, 0]} r={0.13} color="#7c3aed" />
-          <Label position={[mx(r.month), 1.05, 0]} size={0.14} color="#6d28d9">{`scikit-learn ${r.v}`}</Label>
+          <Label position={[mx(r.month), k % 2 ? 1.4 : 1.05, 0]} size={0.14} color="#6d28d9">{`scikit-learn ${r.v}`}</Label>
         </group>
       ))}
       <Label position={[0, 1.85, 0]} size={0.15} color="#334155">{locked ? 'uv.lock written in month 3 pins 1.7.2 (with its hash)' : 'pyproject.toml says only: scikit-learn>=1.7'}</Label>

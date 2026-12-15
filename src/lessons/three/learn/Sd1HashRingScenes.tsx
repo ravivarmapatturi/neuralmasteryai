@@ -25,7 +25,7 @@ function RingScene({ withD }: { withD: boolean }) {
       {tokens.map((tk) => (
         <group key={`t${tk.owner}`}>
           <Ball position={at(tk.at)} r={0.24} color={COL[tk.owner]} label={tk.owner} />
-          <Label position={at(tk.at, R + 0.5)} size={0.13} color={COL[tk.owner]}>{`${tk.owner} @ ${tk.at}`}</Label>
+          <Label position={at(tk.at, R + 0.8)} size={0.13} color={COL[tk.owner]}>{`${tk.owner} @ ${tk.at}`}</Label>
         </group>
       ))}
       {RING_KEYS.map((k) => {

@@ -22,7 +22,7 @@ function MemScene({ ctx }: { ctx: number }) {
           {draw > 0.95 && <Label position={fp(MF, 64, g + 4)} size={0.12} color="#475569" anchorX="right">{`${g} GB GPU: ${maxSeqs(g, ctx)} sequences`}</Label>}
         </group>
       ))}
-      <Label position={[-1.2, 1.95, 0]} size={0.14} color="#334155">{`15 GiB of weights + ${((ctx * 131072) / 2 ** 30).toFixed(2)} GiB KV per sequence`}</Label>
+      <Label position={[0.4, 2.3, 0]} size={0.14} color="#334155">{`15 GiB of weights + ${((ctx * 131072) / 2 ** 30).toFixed(2)} GiB KV per sequence`}</Label>
     </group>
   );
 }

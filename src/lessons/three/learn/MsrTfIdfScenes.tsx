@@ -31,7 +31,7 @@ function ArrowScene() {
           return d === 3 ? null : (
             <group key={`ar${d}`}>
               <MsrArrow from={[off, off, 0]} to={[p[0] + off, p[1] + off, p[2]]} color={DCOL[d]} />
-              <Label position={[p[0] + 0.25 + off, p[1] + 0.15 + off * 3, p[2]]} size={0.13} color={DCOL[d]}>{MSR_DOCS[d].id}</Label>
+              <Label position={[p[0] + 0.25 + off, p[1] + (d === 0 ? -0.22 : 0.18), p[2]]} size={0.13} color={DCOL[d]}>{MSR_DOCS[d].id}</Label>
             </group>
           );
         })}
@@ -39,9 +39,9 @@ function ArrowScene() {
       {MSR_DOCS.map((d, i) => (
         <Label key={`dt${i}`} position={[3.0, 1.7 - i * 0.38, 0]} size={0.12} color={DCOL[i]}>{`${d.id}: ${d.text}`}</Label>
       ))}
-      <Label position={[3.0, -0.2, 0]} size={0.12} color="#475569">{`idf: machine/learning ${msrIdf('machine').toFixed(3)}, deep ${msrIdf('deep').toFixed(3)}`}</Label>
-      <Label position={[3.0, -0.55, 0]} size={0.12} color="#475569">D1 and D3 overlap (drawn offset);</Label>
-      <Label position={[3.0, -0.85, 0]} size={0.12} color="#475569">D4 has none of these words</Label>
+      <Label position={[3.0, 0.15, 0]} size={0.12} color="#475569">{`idf: machine/learning ${msrIdf('machine').toFixed(3)}, deep ${msrIdf('deep').toFixed(3)}`}</Label>
+      <Label position={[3.0, -0.15, 0]} size={0.12} color="#475569">D1 and D3 overlap (drawn offset);</Label>
+      <Label position={[3.0, -0.45, 0]} size={0.12} color="#475569">D4 has none of these words</Label>
     </group>
   );
 }
@@ -53,8 +53,8 @@ export function MsrTfArrowMovie() {
   );
 }
 
-const SB: Box = { x0: -4.4, y0: -1.6, w: 4.0, h: 3.0, xr: [0, 4], yr: [0, 0.3] };
-const CB: Box = { x0: 0.6, y0: -1.6, w: 3.8, h: 3.0, xr: [0, 4], yr: [0, 0.65] };
+const SB: Box = { x0: -4.4, y0: -1.6, w: 4.0, h: 3.0, xr: [0, 4], yr: [0, 0.36] };
+const CB: Box = { x0: 0.6, y0: -1.6, w: 3.8, h: 3.0, xr: [0, 4], yr: [0, 0.75] };
 function ScoreScene({ qi }: { qi: number }) {
   const t = useSceneTime();
   const g = seg(t, 0.3, 2.5), R = MSR_TABLE[qi];

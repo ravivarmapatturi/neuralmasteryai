@@ -20,7 +20,7 @@ function FenceScene({ mode }: { mode: Mode }) {
   const stored = seen.reduce((s, e) => (e.accepted ? e.value : s), 'v0');
   return (
     <group>
-      <Label position={[X0, 1.85, 0]} size={0.14} color="#1d4ed8" anchorX="left">worker A: lease epoch 7 (0–30 s), then a 40 s GC pause</Label>
+      <Label position={[X0, 1.85, 0]} size={0.14} color="#1d4ed8" anchorX="left">worker A: lease epoch 7 (0–30 s), GC pause 5–40 s</Label>
       <Span from={0} to={30} y={1.45} color="#93c5fd" />
       <Span from={5} to={40} y={1.05} color="#fcd34d" />
       <Label position={[sx(22), 1.05, 0.1]} size={0.12} color="#92400e">A paused</Label>

@@ -29,14 +29,14 @@ function GraphRunScene() {
             <Ball position={[-1.6, WY[i], 0]} r={0.28} color={col} glow={(r1 > 0 && r1 < 1) || (s === 'pricing' && r2 > 0 && r2 < 1) ? 0.8 : 0} />
             <Label position={[-1.6, WY[i] + 0.45, 0]} size={0.13} color="#334155">{`worker: ${s}`}</Label>
             <Arrow from={[-1.25, WY[i], 0]} to={[0.75, 0, 0]} color={v ? col : '#cbd5e1'} width={2} head={0.16} />
-            {v && <Label position={[-0.3, WY[i] * 0.55 + 0.2, 0]} size={0.12} color={col}>{v === 'fail' ? 'no citation' : 'cited [1]'}</Label>}
+            {v && <Label position={[-0.3, WY[i] * 0.55 + (i === 0 ? 0.2 : i === 1 ? -0.2 : -0.25), 0]} size={0.12} color={col}>{v === 'fail' ? 'no citation' : 'cited [1]'}</Label>}
           </group>
         );
       })}
       <mesh position={[1.1, 0, 0]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.5, 0.5, 0.2]} /><meshStandardMaterial color="#f59e0b" /></mesh>
-      <Label position={[1.1, -0.6, 0]} size={0.14} color="#b45309">gate: every section cited?</Label>
-      {back > 0 && <Arrow from={[1.0, 0.4, 0]} to={[1.0 - 2.3 * back, 0.4 + 0.6 * back, 0]} color="#dc2626" width={3} head={0.18} />}
-      {back > 0.9 && <Label position={[0.0, 1.35, 0]} size={0.13} color="#dc2626">short correction edge: only pricing, with "add a citation"</Label>}
+      <Label position={[1.4, -0.75, 0]} size={0.14} color="#b45309">gate: every section cited?</Label>
+      {back > 0 && <Arrow from={[1.0, 0.4, 0]} to={[1.0 - 2.25 * back, 0.4 - 0.12 * back, 0]} color="#dc2626" width={3} head={0.18} />}
+      {back > 0.9 && <Label position={[0.0, 2.05, 0]} size={0.13} color="#dc2626">short correction edge: only pricing, with "add a citation"</Label>}
       <Arrow from={[1.5, 0, 0]} to={[2.9, 0, 0]} color={m > 0 ? '#16a34a' : '#cbd5e1'} width={2} head={0.16} />
       <mesh position={[3.4, 0, 0]}><boxGeometry args={[0.7, 0.5, 0.3]} /><meshStandardMaterial color={m > 0.5 ? '#16a34a' : '#94a3b8'} /></mesh>
       <Label position={[3.4, -0.55, 0]} size={0.14} color="#334155">code node: merge</Label>
@@ -99,7 +99,7 @@ function EdgesScene({ real }: { real: boolean }) {
         );
       })}
       {Array.from({ length: 10 }, (_, k) => <Label key={k} position={[x0 + k * U, -2.05, 0]} size={0.12} color="#64748b">{`${k}`}</Label>)}
-      <mesh position={[x0 + s.makespan * U, -0.2, 0]}><boxGeometry args={[0.03, 3.9, 0.03]} /><meshStandardMaterial color="#dc2626" /></mesh>
+      <mesh position={[x0 + s.makespan * U, -0.05, 0]}><boxGeometry args={[0.03, 3.5, 0.03]} /><meshStandardMaterial color="#dc2626" /></mesh>
       <Label position={[x0 + s.makespan * U, -2.4, 0]} size={0.14} color="#dc2626">{`finishes at t = ${s.makespan}`}</Label>
     </group>
   );

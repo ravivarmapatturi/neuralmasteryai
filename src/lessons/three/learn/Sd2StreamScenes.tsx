@@ -13,9 +13,9 @@ function ReplayScene({ floor }: { floor: number }) {
   const p = seg(t, 0.8, 3.6);
   return (
     <group>
-      <Label position={[-4.3, 1.95, 0]} size={0.14} color="#334155" anchorX="left">{`server event log (retained from ${floor})`}</Label>
+      <Label position={[-4.3, 1.95, 0]} size={0.14} color="#334155" anchorX="left">{`server event log (retained from ${floor}; grey = deleted)`}</Label>
       {Array.from({ length: 8 }, (_, i) => 38 + i).map((e) => (
-        <Sd2Tile key={`e${e}`} p={[EX(e), 1.3, 0]} w={0.8} h={0.55} color={e < floor ? '#e5e7eb' : e <= CURSOR ? '#dbeafe' : '#fde68a'} text={e < floor ? `${e} (gone)` : `${e}`} size={0.12} textColor={e < floor ? '#6b7280' : '#0f172a'} />
+        <Sd2Tile key={`e${e}`} p={[EX(e), 1.3, 0]} w={0.8} h={0.55} color={e < floor ? '#e5e7eb' : e <= CURSOR ? '#dbeafe' : '#fde68a'} text={`${e}`} size={0.12} textColor={e < floor ? '#6b7280' : '#0f172a'} />
       ))}
       <Sd2Wire a={[EX(CURSOR) + 0.5, 1.9, 0]} b={[EX(CURSOR) + 0.5, -1.3, 0]} color="#2563eb" width={3} />
       <Label position={[EX(CURSOR) + 0.6, -1.45, 0]} size={0.12} color="#1d4ed8" anchorX="left">client cursor: last applied 41</Label>
@@ -74,7 +74,8 @@ function SlowScene({ mode }: { mode: 'queue' | 'coalesce' }) {
     <group>
       <Label position={[0, 2.0, 0]} size={0.14} color="#334155">a room publishes 50 updates/s over 5 keys; this client drains only 30/s</Label>
       {r.rows.slice(0, k).map((row) => <Sd2Bar key={`s${row.s}`} x={-3.6 + (row.s - 1) * 0.8} base={-1.4} h={row.buffered * sc} w={0.55} color={row.overLimit ? '#ef4444' : '#60a5fa'} top={`${row.buffered}`} bottom={`${row.s}s`} />)}
-      {mode === 'queue' && <mesh position={[0, -1.4 + 100 * sc, 0.2]}><boxGeometry args={[8.0, 0.03, 0.03]} /><meshStandardMaterial color="#dc2626" /></mesh>}
+      {mode === 'queue' && <mesh position={[1.65, -1.4 + 100 * sc, 0.2]}><boxGeometry args={[4.7, 0.03, 0.03]} /><meshStandardMaterial color="#dc2626" /></mesh>}
+      {mode === 'queue' && <Label position={[4.1, -1.4 + 100 * sc, 0]} size={0.12} color="#b91c1c" anchorX="left">limit 100</Label>}
       {k === r.rows.length && <Label position={[0, -2.2, 0]} size={0.14} color="#0f172a">{mode === 'queue' ? `per-connection buffer passes the 100-message limit at ${r.firstOver} s: disconnect with a resumable cursor` : 'coalescing keeps only the newest state per key: at most 5 pending, nothing lost for a latest-value view'}</Label>}
     </group>
   );

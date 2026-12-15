@@ -9,7 +9,7 @@ import { MsrBars } from './MsrDraw';
 import { MSR_PROGS, MSR_REWARD_TABLE, MSR_RL_RUNS, MSR_VER_NAME, type MsrVer } from './MsrRewardMath';
 import { Frame, Pills, Poly, type Box } from './ml1Plot';
 
-const PB: Box = { x0: -4.4, y0: -1.5, w: 4.8, h: 3.0, xr: [0, 4], yr: [0, 1] };
+const PB: Box = { x0: -4.4, y0: -1.5, w: 4.8, h: 3.0, xr: [0, 4], yr: [0, 1.15] };
 const CB: Box = { x0: 1.5, y0: -1.5, w: 2.9, h: 3.0, xr: [0, 300], yr: [0, 1] };
 const SHORT = ['real', 'hard-code', 'return 0', 'buggy'];
 const VI: Record<MsrVer, number> = { exit: 0, visible: 1, hidden: 2 };

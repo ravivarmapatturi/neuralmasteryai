@@ -84,10 +84,10 @@ export function PctMovie() {
 }
 
 const GATES = [
-  { k: 'quality', lim: LIMITS.quality, max: 1, better: 'high', fmt: (v: number) => v.toFixed(2) },
-  { k: 'p95_ttft_ms', lim: LIMITS.p95_ttft_ms, max: 1000, better: 'low', fmt: (v: number) => `${v} ms` },
-  { k: 'p95_tpot_ms', lim: LIMITS.p95_tpot_ms, max: 50, better: 'low', fmt: (v: number) => `${v} ms` },
-  { k: 'cost', lim: LIMITS.cost, max: 0.6, better: 'low', fmt: (v: number) => `$${v.toFixed(2)}` },
+  { k: 'quality', title: 'quality', lim: LIMITS.quality, max: 1, better: 'high', fmt: (v: number) => v.toFixed(2) },
+  { k: 'p95_ttft_ms', title: 'p95 TTFT', lim: LIMITS.p95_ttft_ms, max: 1000, better: 'low', fmt: (v: number) => `${v} ms` },
+  { k: 'p95_tpot_ms', title: 'p95 TPOT', lim: LIMITS.p95_tpot_ms, max: 50, better: 'low', fmt: (v: number) => `${v} ms` },
+  { k: 'cost', title: 'cost', lim: LIMITS.cost, max: 0.6, better: 'low', fmt: (v: number) => `$${v.toFixed(2)}` },
 ] as const;
 function GateScene({ q }: { q: number }) {
   const t = useSceneTime();
@@ -99,14 +99,15 @@ function GateScene({ q }: { q: number }) {
         const gx = -3.3 + gi * 2.2;
         return (
           <group key={g.k}>
-            <Label position={[gx, 1.95, 0]} size={0.13} color="#334155">{`${g.k} (${g.better === 'high' ? '≥' : '≤'} ${g.fmt(g.lim)})`}</Label>
+            <Label position={[gx, 2.05, 0]} size={0.13} color="#334155">{g.title}</Label>
+            <Label position={[gx, 1.8, 0]} size={0.12} color="#dc2626">{`limit ${g.better === 'high' ? '≥' : '≤'} ${g.fmt(g.lim)}`}</Label>
             {names.map((n, ni) => {
               const v = d.results[n][g.k], ok = g.better === 'high' ? v >= g.lim : v <= g.lim;
               const h = (v / g.max) * 2.4 * Math.min(1, t * 1.4);
               return (
                 <group key={`${g.k}${n}`}>
                   <Tile x={gx - 0.4 + ni * 0.8} y={-1.2 + h / 2} w={0.6} h={Math.max(0.02, h)} color={ok ? (ni ? '#a855f7' : '#3b82f6') : '#ef4444'} />
-                  <Label position={[gx - 0.4 + ni * 0.8, -1.2 + h + 0.17, 0]} size={0.12} color="#334155">{g.fmt(v)}</Label>
+                  <Label position={[gx - 0.4 + ni * 0.8, -1.2 + Math.max(h, (g.lim / g.max) * 2.4) + 0.17 + ni * 0.24, 0]} size={0.12} color="#334155">{g.fmt(v)}</Label>
                 </group>
               );
             })}
@@ -114,8 +115,8 @@ function GateScene({ q }: { q: number }) {
           </group>
         );
       })}
-      <Label position={[-1.4, -1.5, 0]} size={0.13} color="#2563eb">blue = small-int8</Label>
-      <Label position={[1.4, -1.5, 0]} size={0.13} color="#7c3aed">purple = large-fp16 (red bar fails its gate)</Label>
+      <Label position={[-3.9, -1.5, 0]} size={0.13} color="#2563eb" anchorX="left">blue = small-int8</Label>
+      <Label position={[-1.9, -1.5, 0]} size={0.13} color="#7c3aed" anchorX="left">purple = large-fp16, red bar = fails its gate (dashed limit)</Label>
       <Label position={[0, -2.05, 0]} size={0.17} color="#1e293b">{`passes every gate: ${d.eligible.join(', ')} → decision ${d.decision} (cheapest eligible)`}</Label>
     </group>
   );

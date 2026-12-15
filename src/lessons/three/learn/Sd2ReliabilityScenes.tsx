@@ -81,7 +81,8 @@ function AuthScene({ authz }: { authz: boolean }) {
   const show = Math.floor(seg(t, 0.2, 3.2) * 16);
   return (
     <group>
-      {USERS.map((u, i) => <Label key={`d${u}`} position={[-1.2 + i * 0.9, 1.75, 0]} size={0.13} color="#334155">{`${u}'s doc`}</Label>)}
+      <Label position={[0.15, 2.1, 0]} size={0.13} color="#475569">document owned by</Label>
+      {USERS.map((u, i) => <Label key={`d${u}`} position={[-1.2 + i * 0.9, 1.75, 0]} size={0.13} color="#334155">{u}</Label>)}
       {USERS.map((u, i) => <Label key={`u${u}`} position={[-2.25, 1.1 - i * 0.7, 0]} size={0.14} color="#334155" anchorX="right">{`${u} (logged in)`}</Label>)}
       {a.grid.map((row, u) => row.map((ok, d) => {
         const k = u * 4 + d;

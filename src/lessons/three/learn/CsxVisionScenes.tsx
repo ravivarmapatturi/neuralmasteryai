@@ -11,15 +11,15 @@ function SobelScene({ kind }: { kind: EdgeImg }) {
   const s = sobel(kind);
   const k = Math.min(15, Math.floor(t * 4));
   const i = Math.floor(k / 4), j = k % 4;
-  const cell = 0.42;
+  const cell = 0.62;
   return (
     <group>
-      <Matrix data={s.img} x={-2.9} y={0.1} cell={cell} heat title="image (6×6)" fmt={(v) => String(v)} />
-      <Tile x={-2.9 + (j + 1 - 2.5) * cell} y={0.1 - (i + 1 - 2.5) * cell} w={cell * 3} h={cell * 3} color="#7c3aed" z={-0.1} />
-      <Matrix data={s.gx.map((r, a) => r.map((v, b) => (a * 4 + b <= k ? v : 0)))} x={0.7} y={0.1} cell={0.5} heat title="Gx (Sobel x)" fmt={(v) => String(v)} />
-      <Matrix data={s.gy.map((r, a) => r.map((v, b) => (a * 4 + b <= k ? v : 0)))} x={3.25} y={0.1} cell={0.5} heat title="Gy (Sobel y)" fmt={(v) => String(v)} />
-      <Label position={[0, -1.85, 0]} size={0.14} color="#1e293b">{`window at (${i}, ${j}): Gx = ${s.gx[i][j]}, Gy = ${s.gy[i][j]}, magnitude = ${s.mag[i][j]}`}</Label>
-      <Label position={[0, -2.25, 0]} size={0.12} color="#475569">kernel columns (−1, −2, −1), (0, 0, 0), (1, 2, 1): right minus left, centre row weighted twice</Label>
+      <Matrix data={s.img} x={-3.2} y={0.3} cell={cell} heat title="image (6×6)" fmt={(v) => String(v)} />
+      <Tile x={-3.2 + (j + 1 - 2.5) * cell} y={0.3 - (i + 1 - 2.5) * cell} w={cell * 3} h={cell * 3} color="#7c3aed" z={-0.1} />
+      <Matrix data={s.gx.map((r, a) => r.map((v, b) => (a * 4 + b <= k ? v : 0)))} x={1.1} y={0.3} cell={0.55} heat title="Gx (Sobel x)" fmt={(v) => String(v)} />
+      <Matrix data={s.gy.map((r, a) => r.map((v, b) => (a * 4 + b <= k ? v : 0)))} x={3.75} y={0.3} cell={0.55} heat title="Gy (Sobel y)" fmt={(v) => String(v)} />
+      <Label position={[0, -1.95, 0]} size={0.14} color="#1e293b">{`window at (${i}, ${j}): Gx = ${s.gx[i][j]}, Gy = ${s.gy[i][j]}, magnitude = ${s.mag[i][j]}`}</Label>
+      <Label position={[0, -2.35, 0]} size={0.12} color="#475569">kernel columns (−1, −2, −1), (0, 0, 0), (1, 2, 1): right minus left, centre row weighted twice</Label>
     </group>
   );
 }

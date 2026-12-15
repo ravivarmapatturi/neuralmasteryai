@@ -28,7 +28,7 @@ function CanaryScene({ share, cohort }: { share: number; cohort: boolean }) {
           <Sd2Bar x={1.3} base={-1.6} h={c.baseRate * sc + 0.03} color="#60a5fa" top={sd2Pct(c.baseRate, 2)} bottom="baseline" sub={`${c.baseBad}/${c.baseN}`} />
           <Sd2Bar x={2.6} base={-1.6} h={c.canRate * sc} color="#f59e0b" top={sd2Pct(c.canRate, 2)} bottom="canary" sub={`${c.canBad}/${c.canN}`} />
         </>
-      ) : <Sd2Bar x={2.0} base={-1.6} h={c.globalRate * sc + 0.03} color="#94a3b8" top={sd2Pct(c.globalRate, 2)} bottom="whole fleet" sub="alarm at 1%" />}
+      ) : <Sd2Bar x={2.0} base={-1.6} h={c.globalRate * sc + 0.03} color="#94a3b8" bottom={`whole fleet: ${sd2Pct(c.globalRate, 2)}`} sub="alarm fires at 1%" />}
       <mesh position={[2.0, -1.6 + 0.01 * sc, 0.2]}><boxGeometry args={[2.6, 0.03, 0.03]} /><meshStandardMaterial color="#dc2626" /></mesh>
       <Label position={[3.5, -1.6 + 0.01 * sc + 0.15, 0]} size={0.11} color="#b91c1c">1% alarm</Label>
     </group>
@@ -60,6 +60,7 @@ function RollingScene({ startup }: { startup: number }) {
   return (
     <group>
       <Label position={[0, 1.95, 0]} size={0.14} color="#334155">replicas 10, maxSurge 2, maxUnavailable 1</Label>
+      <Label position={[0, 1.55, 0]} size={0.11} color="#475569">v1 = old pod, v2 = new pod, boot = starting, faded = free surge slot</Label>
       {Array.from({ length: 12 }, (_, i) => {
         const kind = pods[i];
         return <Sd2Tile key={`pod${i}`} p={[-3.85 + i * 0.7, 0.8, 0]} w={0.6} h={0.9} color={!kind ? '#f8fafc' : kind === 'old' ? '#cbd5e1' : kind === 'new' ? '#86efac' : '#fde68a'}

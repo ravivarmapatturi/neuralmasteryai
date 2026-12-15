@@ -22,11 +22,11 @@ function FedScene({ local }: { local: number }) {
       {k > 0 && h.locals.map((l, c) => <Curve key={`l${c}`} f={FF} fn={(x) => l.w * x + l.b} color={CC[c]} width={1.2} dashed />)}
       <Curve f={FF} fn={(x) => P.w * x + P.b} color="#94a3b8" width={2} />
       <Curve f={FF} fn={(x) => h.w * x + h.b} color="#0f172a" width={3.5} />
-      <Label position={[3.3, 1.9, 0]} size={0.15} color="#334155">{`round ${k} of 30`}</Label>
-      <Label position={[3.3, 1.5, 0]} size={0.14} color="#0f172a">{`global MSE ${h.loss.toFixed(3)}`}</Label>
-      <Label position={[3.3, 1.15, 0]} size={0.13} color="#64748b">{`pooled data: ${P.w.toFixed(2)}x + ${P.b.toFixed(2)}`}</Label>
-      <Label position={[3.3, 0.8, 0]} size={0.12} color="#64748b">black = global, grey = centralised fit</Label>
-      <Label position={[3.3, 0.5, 0]} size={0.12} color="#64748b">dashed = each client after local training</Label>
+      <Label position={[3.75, 1.9, 0]} size={0.15} color="#334155">{`round ${k} of 30`}</Label>
+      <Label position={[3.75, 1.5, 0]} size={0.14} color="#0f172a">{`global MSE ${h.loss.toFixed(3)}`}</Label>
+      <Label position={[3.75, 1.15, 0]} size={0.13} color="#64748b">{`pooled data: ${P.w.toFixed(2)}x + ${P.b.toFixed(2)}`}</Label>
+      <Label position={[3.75, 0.8, 0]} size={0.12} color="#64748b">black = global, grey = centralised fit</Label>
+      <Label position={[3.75, 0.5, 0]} size={0.12} color="#64748b">dashed = each client after local training</Label>
     </group>
   );
 }
@@ -49,7 +49,7 @@ function SecScene() {
   return (
     <group>
       {UPDATES.map((u, i) => {
-        const add = SA.mask[i].map((m, j) => (j > i ? `+${m.toFixed(2)}` : '')).filter(Boolean);
+        const add = SA.mask[i].map((m, j) => (j > i ? m < 0 ? `+(${m.toFixed(2)})` : `+${m.toFixed(2)}` : '')).filter(Boolean);
         const sub = SA.mask.map((row, j) => (j < i ? `−(${row[i].toFixed(2)})` : '')).filter(Boolean);
         return (
           <group key={`c${i}`} position={[xs[i], 0.9, 0]}>

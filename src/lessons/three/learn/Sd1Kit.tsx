@@ -58,12 +58,12 @@ function BacklogScene({ delay }: { delay: number }) {
   const q = backlogAt(now, delay);
   return (
     <group>
-      <Plot2D f={BF} xTicks={[60, 120, 180, 240]} yTicks={[50000, 100000, 150000, 200000]} xLabel="seconds" yLabel="queued jobs" />
+      <Plot2D f={BF} xTicks={[60, 120, 180, 240]} yTicks={[50000, 100000, 150000]} xLabel="seconds" yLabel="queued jobs" />
       <Curve f={BF} fn={(x) => backlogAt(x, delay)} to={now} color="#dc2626" />
       <Ball position={fp(BF, now, q, 0.1)} r={0.1} color="#dc2626" />
-      <Label position={[1.6, 1.75, 0]} size={0.15} color="#334155">{`t = ${Math.round(now)} s, queue = ${Math.round(q).toLocaleString('en-US')}`}</Label>
-      <Label position={[1.6, 1.4, 0]} size={0.13} color="#475569">{`arrivals 6,000/s; capacity 4,000/s for ${delay} s, then 8,000/s`}</Label>
-      <Label position={[1.6, 1.08, 0]} size={0.13} color="#475569">{`peak ${backlogPeak(delay).toLocaleString('en-US')} jobs, drained ${drainSeconds(delay)} s later`}</Label>
+      <Label position={[1.6, 2.3, 0]} size={0.15} color="#334155">{`t = ${Math.round(now)} s, queue = ${Math.round(q).toLocaleString('en-US')}`}</Label>
+      <Label position={[1.6, 2.0, 0]} size={0.13} color="#475569">{`arrivals 6,000/s; capacity 4,000/s for ${delay} s, then 8,000/s`}</Label>
+      <Label position={[1.6, 1.74, 0]} size={0.13} color="#475569">{`peak ${backlogPeak(delay).toLocaleString('en-US')} jobs, drained ${drainSeconds(delay)} s later`}</Label>
     </group>
   );
 }

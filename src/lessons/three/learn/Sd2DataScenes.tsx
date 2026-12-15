@@ -85,7 +85,7 @@ function CacheScene({ fenced }: { fenced: boolean }) {
       <Label position={[-4.3, 1.7, 0]} size={0.14} color="#0f766e" anchorX="left">slow reader</Label>
       <Label position={[-4.3, 0.65, 0]} size={0.14} color="#b45309" anchorX="left">writer</Label>
       {ev.slice(0, k + 1).map((e, i) => (
-        <Sd2Tile key={`e${i}`} p={[-3.4 + i * 1.75, e.who === 'reader' ? 1.3 : 0.25, 0]} w={1.6} h={0.5} size={0.11}
+        <Sd2Tile key={`e${i}`} p={[-3.5 + i * 1.9, e.who === 'reader' ? 1.3 : 0.25, 0]} w={1.8} h={0.5} size={0.11}
           color={e.rejected ? '#bbf7d0' : e.who === 'reader' ? '#99f6e4' : '#fde68a'} text={e.text} />
       ))}
       <Sd2Tile p={[-1.3, -1.2, 0]} w={1.8} h={0.7} color="#e2e8f0" text={`database: v${cur.db}`} size={0.15} />

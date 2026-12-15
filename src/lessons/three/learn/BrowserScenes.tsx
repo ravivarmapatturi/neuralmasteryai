@@ -22,7 +22,7 @@ function Page({ query, out, hit, hidden }: { query: string; out: string; hit: nu
         const isIn = e.tag === 'input' || e.tag === 'button';
         return (
           <group key={e.tag + e.label}>
-            {isIn && <mesh position={[x + (e.tag === 'input' ? 0.6 : 0.4), y, 0]}><boxGeometry args={[e.tag === 'input' ? 1.6 : e.destructive ? 1.5 : 0.9, 0.38, 0.1]} /><meshStandardMaterial color={e.destructive ? '#dc2626' : e.tag === 'input' ? '#ffffff' : '#2563eb'} emissive={idx === hit ? '#f59e0b' : '#000000'} emissiveIntensity={idx === hit ? 0.6 : 0} /></mesh>}
+            {isIn && <mesh position={[x + (e.tag === 'input' ? 0.6 : 0.4), y, 0]}><boxGeometry args={[e.tag === 'input' ? 1.6 : e.destructive ? 1.85 : 0.9, 0.38, 0.1]} /><meshStandardMaterial color={e.destructive ? '#dc2626' : e.tag === 'input' ? '#ffffff' : '#2563eb'} emissive={idx === hit ? '#f59e0b' : '#000000'} emissiveIntensity={idx === hit ? 0.6 : 0} /></mesh>}
             {e.tag === 'p' ? (hidden && <Label position={[-2.6, y, 0.1]} size={0.11} color="#94a3b8">{e.label}</Label>)
               : e.tag === 'div' ? (out && <Label position={[-2.6, y, 0.1]} size={0.12} color="#15803d">{out}</Label>)
               : <Label position={[x + (isIn ? (e.tag === 'input' ? 0.6 : 0.4) : 0.8), y, 0.1]} size={e.tag === 'h1' ? 0.16 : 0.12} color={isIn && e.tag !== 'input' ? '#ffffff' : '#1f2937'}>{e.tag === 'input' && query ? query : e.label}</Label>}

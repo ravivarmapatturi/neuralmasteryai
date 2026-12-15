@@ -67,7 +67,7 @@ const STEPS: LessonStep[] = [
     title: 'Morphology cleans binary masks',
     body: (
       <>
-        <p>{`A mask has a 4×4 object and two one-pixel specks, ${o.on} pixels. Erosion with a 3×3 element keeps a pixel only if every neighbour is on: the object shrinks to 2×2 and the specks vanish (${e.on} pixels). Opening dilates back: ${op.on} pixels, the object restored, the noise gone. Closing (dilate, then erode) fills small holes instead; here it gives ${cl.on}, since the specks touch the border.`}</p>
+        <p>{`A mask has a 4×4 object and two one-pixel specks, ${o.on} pixels. Erosion with a 3×3 element keeps a pixel only if every neighbour is on: the object shrinks to 2×2 and the specks vanish (${e.on} pixels). Opening dilates back: ${op.on} pixels, the object restored, the noise gone. Closing (dilate, then erode) fills small holes instead; this mask has no holes, and it also gives ${cl.on}: the specks sit on the border, where the zero padding erodes them away.`}</p>
         <ul className="lsn-defs">
           <li style={def('#1e293b')}><b>Opening</b>Removes noise smaller than the element, and any real object that small.</li>
           <li style={def('#64748b')}><b>Closing</b>Fills gaps and holes, keeps the outline.</li>

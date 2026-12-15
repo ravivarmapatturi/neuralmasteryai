@@ -25,7 +25,7 @@ function RevocationScene({ life }: { life: number }) {
       <Bar from={0} to={Math.min(60, life)} y={0.3} color="#fbbf24" />
       <Bar from={60} to={life} y={0.3} color="#ef4444" />
       <Bar from={life} to={300} y={0.3} color="#e2e8f0" />
-      <mesh position={[sx(60), 0.8, 0.1]}><boxGeometry args={[0.03, 1.6, 0.02]} /><meshStandardMaterial color="#1d4ed8" /></mesh>
+      <mesh position={[sx(60), 0.3, 0.1]}><boxGeometry args={[0.03, 0.6, 0.02]} /><meshStandardMaterial color="#1d4ed8" /></mesh>
       <Label position={[sx(60), -0.25, 0]} size={0.13} color="#1d4ed8">60 s promise</Label>
       {[0, 100, 200, 300].map((s) => <Label key={`t${s}`} position={[sx(s), -0.6, 0]} size={0.12} color="#64748b">{`${s} s`}</Label>)}
       <Ball position={[sx(now), 0.3, 0.2]} r={0.12} color="#2563eb" />

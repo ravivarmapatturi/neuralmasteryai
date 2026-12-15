@@ -47,11 +47,11 @@ function CanaryScene({ err }: { err: number }) {
     <group>
       <Plot2D f={CF} xTicks={[5000, 10000, 15000, 20000]} yTicks={[1, 2, 3]} xLabel="requests seen" yLabel="z-score (canary worse)" />
       <Curve f={CF} fn={() => 2.33} color="#dc2626" dashed />
-      <Label position={fp(CF, 20000, 2.55)} size={0.12} color="#dc2626" anchorX="right">rollback line z = 2.33</Label>
+      <Label position={fp(CF, 20000, 2.12)} size={0.12} color="#dc2626" anchorX="right">rollback line z = 2.33</Label>
       {h.slice(0, k).map((p) => <Ball key={`c${p.req}`} position={fp(CF, p.req, Math.max(0, p.z))} r={0.09} color={p.decision === 'rollback' ? '#dc2626' : '#2563eb'} />)}
-      <Label position={[3.5, 1.55, 0]} size={0.14} color="#334155">{`canary ${(cur.cRate * 100).toFixed(2)}% errors`}</Label>
-      <Label position={[3.5, 1.2, 0]} size={0.14} color="#334155">{`baseline ${(cur.bRate * 100).toFixed(2)}%`}</Label>
-      <Label position={[3.5, 0.85, 0]} size={0.16} color={cur.decision === 'rollback' ? '#dc2626' : cur.decision === 'promote' ? '#15803d' : '#475569'}>{cur.decision}</Label>
+      <Label position={[4.0, 1.55, 0]} size={0.14} color="#334155">{`canary ${(cur.cRate * 100).toFixed(2)}% errors`}</Label>
+      <Label position={[4.0, 1.2, 0]} size={0.14} color="#334155">{`baseline ${(cur.bRate * 100).toFixed(2)}%`}</Label>
+      <Label position={[4.0, 0.85, 0]} size={0.16} color={cur.decision === 'rollback' ? '#dc2626' : cur.decision === 'promote' ? '#15803d' : '#475569'}>{cur.decision}</Label>
     </group>
   );
 }
@@ -81,7 +81,7 @@ function DriftScene() {
           {d.retrain && <Label position={fp(DF, d.week, d.psi + 0.035)} size={0.13} color="#dc2626">retrain</Label>}
         </group>
       ))}
-      <Label position={[0, 2.0, 0]} size={0.14} color="#475569">feature mean drifts 0.08σ per week; PSI over 0.2 retrains on the latest week and resets the reference</Label>
+      <Label position={[0, 2.35, 0]} size={0.14} color="#475569">feature mean drifts 0.08σ per week; PSI over 0.2 retrains on the latest week and resets the reference</Label>
     </group>
   );
 }

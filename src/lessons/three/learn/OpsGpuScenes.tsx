@@ -20,15 +20,15 @@ function RingScene() {
     <group>
       {GP.map((p, i) => (
         <group key={`g${i}`} position={p}>
-          <mesh position={[0, 0, -0.1]}><boxGeometry args={[2.3, 0.95, 0.1]} /><meshStandardMaterial color="#f1f5f9" /></mesh>
+          <mesh position={[0, 0, -0.1]}><boxGeometry args={[2.75, 0.95, 0.1]} /><meshStandardMaterial color="#f1f5f9" /></mesh>
           <Label position={[0, 0.3, 0]} size={0.14} color="#334155">{`GPU ${i}`}</Label>
-          {f.state[i].map((v, c) => <Label key={`v${i}-${c}`} position={[-0.8 + c * 0.53, -0.12, 0]} size={0.14} color={CH[c]}>{String(v)}</Label>)}
+          {f.state[i].map((v, c) => <Label key={`v${i}-${c}`} position={[-0.96 + c * 0.64, -0.12, 0]} size={0.13} color={CH[c]}>{String(v)}</Label>)}
         </group>
       ))}
       {f.sends.map(({ from, chunk }) => {
         const a = GP[from], b = GP[(from + 1) % N_GPU];
         const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
-        const ox = Math.abs(dx) > Math.abs(dy) ? 1.25 : 0, oy = Math.abs(dy) > Math.abs(dx) ? 0.55 : 0;
+        const ox = Math.abs(dx) > Math.abs(dy) ? 1.48 : 0, oy = Math.abs(dy) > Math.abs(dx) ? 0.55 : 0;
         const from3: Vec3 = [a[0] + (dx / L) * ox, a[1] + (dy / L) * oy, 0];
         const to3: Vec3 = [b[0] - (dx / L) * ox, b[1] - (dy / L) * oy, 0];
         return <Arrow key={`s${from}`} from={from3} to={to3} color={CH[chunk]} width={3} />;
@@ -75,7 +75,7 @@ function MemScene({ gpus }: { gpus: number }) {
 export function MemMovie() {
   const [g, setG] = useState(8);
   return (
-    <Movie3D key={g} duration={2} camera={[0, 0, 10.4]} caption={() => `7 B parameters, mixed-precision Adam (16 bytes/param), ${g} GPUs`}
+    <Movie3D key={g} duration={2} camera={[0, 0, 10.4]} caption={() => `7 B params, Adam at 16 bytes/param, ${g} GPUs`}
       controls={<Pills label="GPUs" options={[2, 8, 64]} value={g} onChange={setG} fmt={(v) => `${v} GPUs`} />}>
       <MemScene gpus={g} />
     </Movie3D>

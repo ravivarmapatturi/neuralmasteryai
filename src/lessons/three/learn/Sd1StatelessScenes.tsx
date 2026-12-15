@@ -77,7 +77,7 @@ function VersionScene({ mode }: { mode: Mode }) {
         <group>
           <Label position={[0, -0.8, 0]} size={0.18} color={r.final.theme === 'dark' ? '#15803d' : '#dc2626'}>{`stored: theme ${r.final.theme}, v${r.final.version}`}</Label>
           <Label position={[0, -1.25, 0]} size={0.14} color="#475569">{mode === 'blind write' ? "B's old snapshot silently overwrote A's accepted change" : 'B must re-read v8 and decide whether its change still applies'}</Label>
-          <Label position={[0, -1.7, 0]} size={0.12} color="#64748b">UPDATE sessions SET theme = ?, version = version + 1 WHERE id = ? AND version = 7</Label>
+          <Label position={[0, -1.7, 0]} size={0.12} color="#64748b">{mode === 'blind write' ? 'UPDATE sessions SET theme = ? WHERE id = ?' : 'UPDATE sessions SET theme = ?, version = version + 1 WHERE id = ? AND version = 7'}</Label>
         </group>
       )}
     </group>
