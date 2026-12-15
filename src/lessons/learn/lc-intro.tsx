@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { REVIEW_INTERVALS_DAYS } from '../../contexts/ProgressContext';
 import { miscHours, miscRetention, miscReviewDays } from '../three/learn/MiscStartMath';
@@ -9,11 +9,23 @@ const DAYS = miscReviewDays(REVIEW_INTERVALS_DAYS);
 const ON = miscRetention(DAYS), OFF = miscRetention([]);
 const ALL = miscHours([]);
 
+const FLOW = ['Page shape', 'Where to start', 'Spaced review', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="intro flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'How a page is built',
     body: (
       <>
+        <p className="lsn-definition"><b>Neural Mastery</b> teaches AI as a <b>staircase</b> of sections, each building on the last; every topic page pairs a written explanation with a <b>3D lesson</b>, runnable code and <b>spaced review</b> so you keep what you learn.</p>
+        <p><b>In plain words:</b> start at the step that matches what you already know, follow the pages in order, and come back to each topic a few days later so it sticks.</p>
         <p>Almost every page follows the same shape: <b>intuition</b>, then a live <b>visualization</b> you can manipulate, then the <b>math</b> once you have a mental picture, then <b>code</b> you can run in the browser. Skim the first two to decide whether you need the rest.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Sidebar</b>Every section in roughly the order people learn it; collapse it for a wider column.</li>
@@ -22,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscStairMovie start={0} />,
+    stage: at(0, <MiscStairMovie start={0} />),
     takeaway: 'Intuition → visualization → math → code, on every page.',
   },
   {
@@ -38,7 +50,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscStairMovie start={2} />,
+    stage: at(1, <MiscStairMovie start={2} />),
     takeaway: 'Pick the entry that matches what you already know.',
   },
   {
@@ -49,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>{`In a simple forgetting-curve model where each review makes memory 2.5× more durable, never reviewing leaves essentially nothing by day 60 (average recall ${(OFF.avg * 100).toFixed(1)}% over the period). Following the ladder keeps day-60 recall at ${(ON.end * 100).toFixed(1)}% and the average at ${(ON.avg * 100).toFixed(1)}%. The model is a toy; the shape is the point.`}</p>
       </>
     ),
-    stage: <MiscRetentionMovie />,
+    stage: at(2, <MiscRetentionMovie />),
     takeaway: 'Mark pages understood, then answer the Due for review nudges.',
   },
   {
@@ -62,7 +74,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Comfortable with fundamentals and want agents?</dt><dd>Start in LLMs &amp; GenAI or Agents directly.</dd></dl>
       </>
     ),
-    stage: <MiscRetentionMovie />,
+    stage: at(3, <MiscRetentionMovie />),
     takeaway: 'Know the page shape, pick a start, review on schedule.',
   },
 ];

@@ -23,7 +23,7 @@ function RetentionScene({ on }: { on: boolean }) {
       {on && days.map((d) => (
         <group key={`rv${d}`}>
           <Line points={[at(RB, d, 0), at(RB, d, 1)]} color="#94a3b8" lineWidth={1} dashed dashSize={0.08} gapSize={0.06} />
-          <Label position={[at(RB, d, 0)[0], 1.95, 0]} size={0.11} color="#475569">{`d${d}`}</Label>
+          <Label position={[at(RB, d, 0)[0] + 0.12, -1.52, 0]} size={0.11} color="#475569">{`d${d}`}</Label>
         </group>
       ))}
       <Label position={[3.1, 1.2, 0]} size={0.13} color="#0f172a">{on ? `reviews every ${REVIEW_INTERVALS_DAYS.join(', ')} days` : 'mark understood, never review'}</Label>
@@ -36,7 +36,7 @@ function RetentionScene({ on }: { on: boolean }) {
 export function MiscRetentionMovie() {
   const [on, setOn] = useState(true);
   return (
-    <Movie3D key={String(on)} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Each review comes later than the last, just before you would forget'}
+    <Movie3D key={String(on)} duration={4.5} camera={[0, 0, 10.6]} caption={() => 'Each review comes just before you would forget'}
       controls={<Pills label="Reviews" opts={['on', 'off']} value={on ? 'on' : 'off'} set={(v) => setOn(v === 'on')} name={(v) => (v === 'on' ? 'use Due for review' : 'never review')} />}>
       <RetentionScene on={on} />
     </Movie3D>
@@ -65,14 +65,14 @@ function StairScene({ p, from }: { p: number; from: boolean }) {
           </group>
         );
       })}
-      {from && <Label position={[0, 1.95, 0]} size={0.14} color="#0f172a">{`${h.pages} pages to read: about ${Math.round(h.lo)} to ${Math.round(h.hi)} hours at 15-25 min a page`}</Label>}
+      {from && <Label position={[0, 2.35, 0]} size={0.14} color="#0f172a">{`${h.pages} pages to read: about ${Math.round(h.lo)} to ${Math.round(h.hi)} hours at 15-25 min a page`}</Label>}
     </group>
   );
 }
 export function MiscStairMovie({ start = 0, showHours = true }: { start?: number; showHours?: boolean }) {
   const [p, setP] = useState<number>(start);
   return (
-    <Movie3D key={p} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Seven sections in reading order; bar height = pages in the section'}
+    <Movie3D key={p} duration={3} camera={[0, 0, 10.6]} caption={() => 'Bar height = pages in each section'}
       controls={<Pills label="Your start" opts={[0, 1, 2] as number[]} value={p} set={setP} name={(v) => PRESETS[v].name} />}>
       <StairScene p={p} from={showHours} />
     </Movie3D>
