@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import ComputerUse3D from '../three/llm/ComputerUse3D';
 import { BANNER_H, H, LoopMovie, PIX, SCALE, SCREENSHOT_TOK, ScaleMovie, TREE, TREE_TOK, W, scaleBug } from '../three/llm/ComputerUseScenes';
@@ -8,12 +8,23 @@ const miss = PIX.steps.find((s) => !s.ok)!;
 const unscaled = scaleBug(false);
 const misIdx = PIX.steps.indexOf(miss) + 1;
 
+const FLOW = ['Screen agent', 'The loop', 'Misclick', 'Scaling bug', 'Access tree', 'Safety', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="computer use flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'An agent that uses a screen',
     body: (
       <>
         <p className="lsn-definition"><b>Computer use</b> is an agent capability in which the model operates a graphical interface the way a person does: it sees screenshots, decides on mouse and keyboard actions (click, type, scroll), and repeats until the task in the application is done.</p>
+        <p><b>In plain words:</b> the model looks at a screenshot, decides where to click or what to type, and looks again to see what happened.</p>
         <p>Some software has no API, only a screen. A <b>computer-use agent</b> works the way a person does: it looks at a screenshot, decides on one mouse or keyboard action, and looks again. Our task: fill a sign-up form ({W} × {H} pixels) with a name and email, tick the terms box, and submit.</p>
         <ul className="lsn-defs">
           <li style={def('#6366f1')}><b>Screenshot</b>The model's only view of the screen: an image, costing about width × height / 750 ≈ {SCREENSHOT_TOK} tokens here.</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>Every click in this lesson is hit-tested against the real element boxes, so a misclick is a computed result. We assume the model points at element centres perfectly; the failures come from the page and the harness.</p>
       </>
     ),
-    stage: <ComputerUse3D />,
+    stage: at(0, <ComputerUse3D />),
     extra: { label: 'Step by step', node: <LoopMovie start="pixels" step={1} /> },
     takeaway: 'Computer use = the agent loop with screenshots as observations and mouse/keyboard as tools.',
   },
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>That makes vision agents slow and token-hungry: {PIX.steps.filter((s) => s.tokens > 0).length} looks × {SCREENSHOT_TOK} tokens = {PIX.tokens.toLocaleString()} tokens for one small form, and every look is a model call of a few seconds.</p>
       </>
     ),
-    stage: <LoopMovie start="pixels" step={4} />,
+    stage: at(1, <LoopMovie start="pixels" step={4} />),
     takeaway: 'Every action is followed by a new screenshot; that is how the agent verifies, and why it is slow.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>The next screenshot shows the menu open and the box unticked. The agent presses Escape, then clicks again with fresh coordinates. Cost of one layout shift: 2 extra actions. Without the look-after-every-action habit it would have submitted with the terms unticked, or picked a random plan.</p>
       </>
     ),
-    stage: <LoopMovie start="pixels" step={misIdx} />,
+    stage: at(2, <LoopMovie start="pixels" step={misIdx} />),
     takeaway: 'Pixels go stale; verify each action on the next screenshot and retry on mismatch.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Hit-testing the four clicks: only {unscaled.filter((r) => r.ok).length} of {unscaled.length} land (the name field is big enough to absorb the error). The email click hits {unscaled[1].landed}, the checkbox click hits the {unscaled[2].landed} menu. Rescaling by 1 / {SCALE} fixes all {scaleBug(true).filter((r) => r.ok).length}.</p>
       </>
     ),
-    stage: <ScaleMovie />,
+    stage: at(3, <ScaleMovie />),
     takeaway: 'Map model coordinates back to real screen pixels; small targets expose the error first.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>The catch: canvases, games, remote desktops and badly built pages have poor or missing trees. Real browser agents combine both: the tree when it exists, screenshots for everything else.</p>
       </>
     ),
-    stage: <LoopMovie start="tree" step={5} />,
+    stage: at(4, <LoopMovie start="tree" step={5} />),
     takeaway: 'Use structure when the app exposes it; fall back to pixels when it does not.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <LoopMovie start="tree" step={TREE.steps.length} />,
+    stage: at(5, <LoopMovie start="tree" step={TREE.steps.length} />),
     takeaway: 'Sandbox it, treat the screen as untrusted, and gate side effects behind a human.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dd>Sandboxed VM, allow-lists, human confirmation for side effects, defence against prompt injection from screen content, step and time limits, full action logs.</dd>
       </dl>
     ),
-    stage: <ScaleMovie />,
+    stage: at(6, <ScaleMovie />),
     takeaway: 'Loop, grounding, verification, structure vs pixels, sandbox: the five ideas to know.',
   },
 ];

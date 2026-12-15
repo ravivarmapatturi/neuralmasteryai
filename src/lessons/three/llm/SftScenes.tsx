@@ -38,7 +38,7 @@ function BaseScene({ tuned }: { tuned: boolean }) {
 export function BaseMovie() {
   const [tuned, setTuned] = useState(false);
   return (
-    <Movie3D key={String(tuned)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Same weights before and after SFT: only the training data changed what "continue the text" means'}
+    <Movie3D key={String(tuned)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Same model; SFT data teaches it to answer'}
       controls={<div className="lsn-pills" role="group" aria-label="Model"><button type="button" aria-pressed={!tuned} onClick={() => setTuned(false)}>Base model</button><button type="button" aria-pressed={tuned} onClick={() => setTuned(true)}>After SFT</button></div>}>
       <BaseScene tuned={tuned} />
     </Movie3D>
@@ -71,7 +71,7 @@ function TemplateScene() {
 }
 export function TemplateMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'A chat template turns a conversation into one token sequence with role markers'}>
+    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Chat template: one sequence with role tokens'}>
       <TemplateScene />
     </Movie3D>
   );
@@ -141,7 +141,7 @@ function MemScene({ bP }: { bP: number }) {
 export function MemMovie() {
   const [bP, setBP] = useState(7);
   return (
-    <Movie3D key={bP} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Full fine-tuning updates every weight, so it stores gradients and optimizer state for every weight too'}
+    <Movie3D key={bP} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Full fine-tuning: state for every weight'}
       controls={<div className="lsn-pills" role="group" aria-label="Model size">{[1, 7, 13, 70].map((v) => <button key={v} type="button" aria-pressed={bP === v} onClick={() => setBP(v)}>{`${v} B`}</button>)}</div>}>
       <MemScene bP={bP} />
     </Movie3D>

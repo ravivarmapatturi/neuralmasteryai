@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import {
   BagOfWordsMovie,
@@ -59,12 +60,23 @@ const m405 = scaleMetrics(405, 15.6);
 
 const Q_STYLE = { fontSize: '1.02rem', lineHeight: 1.35, margin: '0.75rem 0 0.2rem' } as const;
 
+const FLOW = ['Counting', 'Sparsity', 'Bag of words', 'Word2Vec', 'RNNs', 'Transformers', 'Generation', 'Scale', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="what is a language model flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Predict the next word by counting',
     body: (
       <>
         <p className="lsn-definition">A <b>language model</b> is a model that assigns probabilities to sequences of text; in practice it predicts the next token given the tokens before it. A <b>large language model (LLM)</b> is a language model with billions of parameters, trained on very large text corpora, that can generate text by predicting one token at a time.</p>
+        <p><b>In plain words:</b> a language model guesses the next word from the words before it, and each new idea in this lesson made that guess smarter.</p>
         <p>
           A <b>language model</b> scores how likely a piece of text is by predicting one next word (or sub-word <b>token</b>)
           from the words before it: <code>P(next | context)</code>. Keep our running sentence on screen:{' '}
@@ -85,7 +97,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <CountProbMovie />,
+    stage: at(0, <CountProbMovie />),
     takeaway: 'At its core, a language model turns context into a probability distribution over every token in its vocabulary.',
   },
   {
@@ -107,7 +119,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <SparsityMovie />,
+    stage: at(1, <SparsityMovie />),
     takeaway: 'N-gram tables explode as V^n and hit exact zeros whenever a new wording appears.',
   },
   {
@@ -128,7 +140,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <BagOfWordsMovie />,
+    stage: at(2, <BagOfWordsMovie />),
     takeaway: 'Bag-of-words throws away word order (cos = 1.00 for swapped sentences), and one-hot vectors treat synonyms as orthogonal.',
   },
   {
@@ -154,7 +166,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <Word2VecMovie />,
+    stage: at(3, <Word2VecMovie />),
     takeaway: 'Dense word vectors capture semantic similarity and analogies, but static vectors still miss sentence context and order.',
   },
   {
@@ -179,7 +191,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <RnnMovie />,
+    stage: at(4, <RnnMovie />),
     takeaway: 'RNNs preserve word order, but sequential left-to-right steps block GPU parallelism and decay distant signals as g^k.',
   },
   {
@@ -205,7 +217,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <TransformerMovie />,
+    stage: at(5, <TransformerMovie />),
     takeaway: 'Self-attention connects all tokens in 1 parallel hop using causal masks, trading O(n) sequential delay for O(n²) pair checks.',
   },
   {
@@ -230,7 +242,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <GenerationMovie />,
+    stage: at(6, <GenerationMovie />),
     takeaway: 'Full replies come from running next-token prediction in a loop, with temperature shaping each step.',
   },
   {
@@ -255,7 +267,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <ScaleAndAccessMovie />,
+    stage: at(7, <ScaleAndAccessMovie />),
     takeaway: 'Parameters decide GPU VRAM and 2N inference FLOPs; open weights trade hardware ops for control, while APIs trade control for simplicity.',
   },
   {
@@ -304,7 +316,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <InterviewCompareMovie />,
+    stage: at(8, <InterviewCompareMovie />),
     takeaway: 'Every modern LLM choice — tokens, attention, causal masks, perplexity, and VRAM sizing — traces back to fixing a prior bottleneck.',
   },
   {
@@ -328,7 +340,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <RecapMovie />,
+    stage: at(9, <RecapMovie />),
     takeaway: 'Next lesson: how raw text is split into the sub-word tokens that feed every step of this pipeline.',
   },
 ];

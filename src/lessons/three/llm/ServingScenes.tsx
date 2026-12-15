@@ -56,7 +56,7 @@ export function MemoryMovie() {
   const [g, setG] = useState(2);
   const [c, setC] = useState(4096);
   return (
-    <Movie3D key={`${g}-${c}`} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Weights are fixed; everything left over holds the KV cache, and that sets how many users fit'}
+    <Movie3D key={`${g}-${c}`} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Memory left after weights = KV cache = users'}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="GPU memory">{GPUS.map((v, i) => <button key={v} type="button" aria-pressed={g === i} onClick={() => setG(i)}>{`${v} GB GPU`}</button>)}</div>
@@ -126,7 +126,7 @@ function BatchScene({ mode }: { mode: 'static' | 'continuous' }) {
 export function BatchMovie() {
   const [m, setM] = useState<'static' | 'continuous'>('static');
   return (
-    <Movie3D key={m} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => (m === 'static' ? 'Static batching: the whole batch waits for its slowest member' : 'Continuous batching: finished requests leave, new ones join every step')}
+    <Movie3D key={m} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => (m === 'static' ? 'Static: the batch waits for its slowest' : 'Continuous: leave and join every step')}
       controls={<div className="lsn-pills" role="group" aria-label="Batching"><button type="button" aria-pressed={m === 'static'} onClick={() => setM('static')}>Static batching</button><button type="button" aria-pressed={m === 'continuous'} onClick={() => setM('continuous')}>Continuous batching</button></div>}>
       <BatchScene mode={m} />
     </Movie3D>
@@ -171,7 +171,7 @@ function PagedScene({ mode }: { mode: 'contiguous' | 'paged' }) {
 export function PagedMovie() {
   const [m, setM] = useState<'contiguous' | 'paged'>('contiguous');
   return (
-    <Movie3D key={m} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (m === 'contiguous' ? 'Reserving the maximum length per request leaves most memory empty (red)' : 'PagedAttention: small blocks on demand, waste only in the last block')}
+    <Movie3D key={m} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (m === 'contiguous' ? 'Reserving max length wastes memory (red)' : 'Paged: blocks on demand, waste only at the end')}
       controls={<div className="lsn-pills" role="group" aria-label="Allocation"><button type="button" aria-pressed={m === 'contiguous'} onClick={() => setM('contiguous')}>Contiguous</button><button type="button" aria-pressed={m === 'paged'} onClick={() => setM('paged')}>Paged blocks</button></div>}>
       <PagedScene mode={m} />
     </Movie3D>

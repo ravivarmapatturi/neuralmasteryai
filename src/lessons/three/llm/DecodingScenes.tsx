@@ -86,7 +86,7 @@ function LoopScene() {
 }
 export function LoopMovie() {
   return (
-    <Movie3D duration={9} camera={[0, 0.2, 9.6]} caption={() => 'Generate one token, append it, feed the longer text back in, repeat: autoregressive generation'}>
+    <Movie3D duration={9} camera={[0, 0.2, 9.6]} caption={() => 'Pick a token, append it, run again'}>
       <LoopScene />
     </Movie3D>
   );
@@ -110,7 +110,7 @@ function GreedyScene({ mode }: { mode: 'greedy' | 'sample' }) {
 export function GreedyMovie() {
   const [mode, setMode] = useState<'greedy' | 'sample'>('greedy');
   return (
-    <Movie3D key={mode} duration={1} camera={[0, 0.2, 9.6]} caption={() => (mode === 'greedy' ? 'Greedy decoding: pick the most likely token every time' : 'Sampling: pick randomly in proportion to the probabilities')}
+    <Movie3D key={mode} duration={1} camera={[0, 0.2, 9.6]} caption={() => (mode === 'greedy' ? 'Greedy: always take the top token' : 'Sampling: pick in proportion to probability')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Decoding">
           <button type="button" aria-pressed={mode === 'greedy'} onClick={() => setMode('greedy')}>Greedy</button>
@@ -135,7 +135,7 @@ function TempScene({ T }: { T: number }) {
 export function TempMovie() {
   const [T, setT] = useState(1);
   return (
-    <Movie3D key={T} duration={1} camera={[0, 0.2, 9.6]} caption={() => (T < 0.7 ? 'Low temperature: the top word takes almost everything (predictable, repetitive)' : T > 1.3 ? 'High temperature: probabilities flatten (creative, but rare nonsense words gain weight)' : 'Temperature 1: the model’s own distribution')}
+    <Movie3D key={T} duration={1} camera={[0, 0.2, 9.6]} caption={() => (T < 0.7 ? 'Low T: top word takes almost everything' : T > 1.3 ? 'High T: flatter; rare words gain weight' : 'Temperature 1: the model’s own distribution')}
       controls={
         <label className="m3d-range">temperature T <b>{T.toFixed(2)}</b>
           <input type="range" min={0.1} max={2.5} step={0.05} value={T} onChange={(e) => setT(Number(e.target.value))} />
@@ -234,7 +234,7 @@ function DartScene({ seed }: { seed: number }) {
 export function DartMovie() {
   const [seed, setSeed] = useState(11);
   return (
-    <Movie3D key={seed} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Sampling: draw a random number u in [0, 1) and take the word whose slice it lands in'}
+    <Movie3D key={seed} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Draw u in [0, 1): take the slice it hits'}
       controls={<button type="button" className="lsn-btn" onClick={() => setSeed((s) => s + 1)}>Draw again with a new random seed</button>}>
       <DartScene seed={seed} />
     </Movie3D>
@@ -285,7 +285,7 @@ function BeamScene({ width }: { width: number }) {
 export function BeamMovie() {
   const [width, setWidth] = useState(3);
   return (
-    <Movie3D key={width} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => `Beam search keeps the ${width} most likely partial sentences at every step (sum of log-probabilities)`}
+    <Movie3D key={width} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => `Beam search keeps the top ${width} partial sentences`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Beam width">
           {[1, 2, 3, 4].map((w) => <button key={w} type="button" aria-pressed={width === w} onClick={() => setWidth(w)}>{`beam width ${w}${w === 1 ? ' (= greedy)' : ''}`}</button>)}

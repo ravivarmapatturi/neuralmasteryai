@@ -100,9 +100,9 @@ function IngredientsScene({ stage }: { stage: number }) {
         const ok = r.pred === r.y;
         const col = !r.parsed ? '#fef3c7' : ok ? '#dcfce7' : '#fee2e2';
         return (
-          <group key={`t${i}`} position={[0.4 + (i % 4) * 1.05, 1.45 - Math.floor(i / 4) * 0.95, 0]} scale={0.3 + 0.7 * show}>
-            <RoundedBox args={[0.95, 0.78, 0.12]} radius={0.07}><meshStandardMaterial color={col} /></RoundedBox>
-            <Label position={[0, 0.17, 0.1]} size={0.13} color="#475569">{`T${i + 1} (${LABELS[r.y]})`}</Label>
+          <group key={`t${i}`} position={[0.15 + (i % 4) * 1.25, 1.45 - Math.floor(i / 4) * 0.95, 0]} scale={0.3 + 0.7 * show}>
+            <RoundedBox args={[1.15, 0.78, 0.12]} radius={0.07}><meshStandardMaterial color={col} /></RoundedBox>
+            <Label position={[0, 0.17, 0.1]} size={0.115} color="#475569">{`T${i + 1} (${LABELS[r.y]})`}</Label>
             <Label position={[0, -0.13, 0.1]} size={0.14} color={!r.parsed ? '#b45309' : ok ? '#15803d' : '#b91c1c'}>{r.parsed ? `→ ${LABELS[r.pred]}` : '→ unparseable'}</Label>
           </group>
         );
@@ -115,7 +115,7 @@ function IngredientsScene({ stage }: { stage: number }) {
 }
 export function IngredientsMovie({ initialStage = 0 }: { initialStage?: number }) {
   const [stage, setStage] = useState(initialStage);
-  const cap = ['Instruction only: the model has no evidence and falls back to the first label', 'A persona changes the voice, not the evidence: same 5/12', 'Definitions give evidence; answers improve but some replies name two labels', 'A strict format makes every reply one parseable word', 'Audience and tone add tokens but change no label here'];
+  const cap = ['Instruction only: no evidence, so billing', 'Persona changes voice, not evidence: 5/12', 'Definitions add evidence; T11 hedges', 'Strict format: every reply is one word', 'Tone adds tokens but changes no label'];
   return (
     <Movie3D key={stage} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => cap[stage]} controls={<StagePills stage={stage} set={setStage} />}>
       <IngredientsScene stage={stage} />
@@ -133,15 +133,16 @@ function DistScene({ ticket, stage }: { ticket: number; stage: number }) {
   const r = respond(tk.text, stage);
   return (
     <group>
-      <Label position={[0, 2.0, 0]} size={0.16} color="#0f172a">{`T${ticket + 1}: "${tk.text}"`}</Label>
+      <Label position={[0, 1.7, 0]} size={0.16} color="#0f172a">{`T${ticket + 1}: "${tk.text}"`}</Label>
       {p.map((v, j) => (
         <group key={LABELS[j]} position={[-2.2 + j * 2.2, -1.5, 0]}>
           <mesh position={[0, (v * 2.6 * g) / 2, 0]}><boxGeometry args={[1.1, Math.max(0.02, v * 2.6 * g), 0.3]} /><meshStandardMaterial color={j === tk.y ? '#bbf7d0' : '#e2e8f0'} /></mesh>
           <Label position={[0, v * 2.6 * g + 0.22, 0]} size={0.16} color="#0f172a">{`${(v * 100).toFixed(0)}%`}</Label>
-          <Label position={[0, -0.25, 0]} size={0.15} color={LAB_COL[j]}>{`${LABELS[j]} (evidence ${s[j]})`}</Label>
+          <Label position={[0, -0.25, 0]} size={0.15} color={LAB_COL[j]}>{LABELS[j]}</Label>
+          <Label position={[0, -0.52, 0]} size={0.13} color="#475569">{`evidence ${s[j]}`}</Label>
         </group>
       ))}
-      <Label position={[0, -2.35, 0]} size={0.15} color={r.parsed ? '#334155' : '#b45309'}>{`reply: "${r.out}"${r.parsed ? '' : ' → the parser rejects it'}`}</Label>
+      <Label position={[0, -2.45, 0]} size={0.15} color={r.parsed ? '#334155' : '#b45309'}>{`reply: "${r.out}"${r.parsed ? '' : ' → the parser rejects it'}`}</Label>
     </group>
   );
 }
@@ -149,7 +150,7 @@ export function DistMovie() {
   const [ticket, setTicket] = useState(10);
   const [stage, setStage] = useState(2);
   return (
-    <Movie3D key={`${ticket}-${stage}`} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'Label probabilities = softmax of the evidence the prompt lets the model see'}
+    <Movie3D key={`${ticket}-${stage}`} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'Probability = softmax of visible evidence'}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="Ticket">{PICK.map((i) => <button key={i} type="button" aria-pressed={ticket === i} onClick={() => setTicket(i)}>{`T${i + 1}`}</button>)}</div>
@@ -186,7 +187,7 @@ function CostScene() {
 }
 export function CostMovie() {
   return (
-    <Movie3D duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Every ingredient is paid for on every call: keep the ones that move accuracy'}>
+    <Movie3D duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Every token is paid for on every call'}>
       <CostScene />
     </Movie3D>
   );

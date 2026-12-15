@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BEST, CompareMovie, COMPILED, DEV, HAND, INSTRUCTIONS, OPT, OptMovie, ProgramMovie, score, TEST, TRAIN } from '../three/llm/DspyScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const noDemos = score(TEST, BEST.instr, []);
 
+const FLOW = ['Program', 'Data', 'Optimize', 'Compare', 'When to use', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="dspy flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Prompts as parameters',
     body: (
       <>
         <p className="lsn-definition"><b>DSPy</b> is a framework that treats prompts as programs: you declare what each step takes and returns (a signature) and a metric, and an optimizer searches over instructions and few-shot examples to maximize the metric on a development set.</p>
+        <p><b>In plain words:</b> instead of rewriting a prompt by hand, you give a computer a score to chase and let it try many prompts and keep the best one.</p>
         <p>Hand-tuning prompts is guesswork: change a word, eyeball a few outputs, repeat. When the model or the task changes, you start over.</p>
         <p><b>DSPy</b> (Khattab et al., Stanford) treats a prompt like the weights of a model. You write the program and a way to score it; an <b>optimizer</b> searches for the instruction and examples that score best on your data. This is called <b>compiling</b> the program.</p>
         <ul className="lsn-defs">
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ProgramMovie />,
+    stage: at(0, <ProgramMovie />),
     takeaway: 'Write program + metric; let the optimizer write the prompt.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>In real DSPy the program is a few lines: <code>{'dspy.Predict("message -> label")'}</code>, a metric function, and <code>{'optimizer.compile(program, trainset=train)'}</code>.</p>
       </>
     ),
-    stage: <ProgramMovie />,
+    stage: at(1, <ProgramMovie />),
     takeaway: 'Three splits: train for demos, dev for choosing, test for the honest score.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>{`The green line is best-so-far. It reaches ${pct(BEST.dev)} at candidate ${OPT.bestIdx + 1}, with instruction ${BEST.instr + 1} (the one that defines each label). Real optimizers are smarter: BootstrapFewShot keeps only demos the program itself got right (including its reasoning traces), and MIPROv2 also asks an LM to propose instructions and uses Bayesian search over the combinations.`}</p>
       </>
     ),
-    stage: <OptMovie />,
+    stage: at(2, <OptMovie />),
     takeaway: 'Candidates in, dev scores out, best one kept.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Lessons: use a dev set large enough to separate candidates (DSPy guides suggest hundreds when possible), always report a test score, and re-compile when the model changes instead of re-tuning by hand.</p>
       </>
     ),
-    stage: <CompareMovie />,
+    stage: at(3, <CompareMovie />),
     takeaway: 'Optimise on dev, report on test; small dev sets overfit.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>Costs: every candidate is a full dev-set run, so compiling uses many LM calls. Without a good metric, the optimizer will happily maximise the wrong thing.</p>
       </>
     ),
-    stage: <OptMovie />,
+    stage: at(4, <OptMovie />),
     takeaway: 'Metric + data + many calls = prompts you no longer hand-tune.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Prompt optimisation vs fine-tuning?</dt><dd>Prompt optimisation needs little data and no training infrastructure and works with API models; fine-tuning changes weights, can go further, but needs more data and compute.</dd></dl>
       </>
     ),
-    stage: <CompareMovie />,
+    stage: at(5, <CompareMovie />),
     takeaway: 'Signature, module, metric, optimizer, held-out test.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CotMovie, CURVES, fullCount, NS, PS, SCCurveMovie, TREE, TreeMovie, VoteMovie, WRONG_SPLIT } from '../three/llm/ReasoningScenes';
@@ -8,18 +8,29 @@ const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const last = NS.length - 1;
 const thoughts = TREE.levels.reduce((a, l) => a + l.generated, 0);
 
+const FLOW = ['Trick question', 'Chain of thought', 'Vote', 'When it helps', 'Tree search', 'Test-time', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="reasoning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A question that tricks a direct answer',
     body: (
       <>
         <p className="lsn-definition"><b>Reasoning prompting</b> techniques make a model produce intermediate steps before its final answer: <b>chain-of-thought</b> (step-by-step reasoning), <b>self-consistency</b> (sample several chains, take the majority answer) and reasoning models trained to think before answering.</p>
+        <p><b>In plain words:</b> a model gets things right more often when it is allowed to work the problem out on paper before it gives the final answer.</p>
         <p>"A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much is the ball?"</p>
         <p>The quick answer is $0.10. Check it: the bat would be $1.10, and together they cost $1.20. Wrong. People make this mistake, and so do language models asked to answer immediately.</p>
         <p>Why? A model produces one token at a time, and each token gets a fixed amount of computation. If the very next token must be the number, there is no room to work anything out. The most familiar-looking number wins.</p>
       </>
     ),
-    stage: <CotMovie />,
+    stage: at(0, <CotMovie />),
     takeaway: 'Answering in one token gives the model no room to compute.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>CoT helps most on multi-step maths and logic, and mainly in large models; small models often write plausible but wrong steps.</p>
       </>
     ),
-    stage: <CotMovie initialCot />,
+    stage: at(1, <CotMovie initialCot />),
     takeaway: 'Reasoning tokens = extra computation + a scratchpad.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\hat a = \arg\max_{a} \sum_{i=1}^{N} \mathbb{1}[\text{answer}_i = a]`}</Tex>
       </>
     ),
-    stage: <VoteMovie />,
+    stage: at(2, <VoteMovie />),
     takeaway: 'Sample N reasoning paths, majority-vote the final answers.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>The rule: self-consistency helps when the right answer is the model's most likely answer, even if it is under 50%. It costs N times the tokens, so it suits hard, high-value questions with short, comparable final answers.</p>
       </>
     ),
-    stage: <SCCurveMovie />,
+    stage: at(3, <SCCurveMovie />),
     takeaway: 'Voting amplifies the most common answer, right or wrong.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>The original paper reports GPT-4 solving 4% of Game-of-24 puzzles with CoT and 74% with tree of thought, at much higher cost per puzzle.</p>
       </>
     ),
-    stage: <TreeMovie />,
+    stage: at(4, <TreeMovie />),
     takeaway: 'Tree of thought = propose steps + evaluate + prune + backtrack.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <p>Practical rule: use direct answers for lookups and simple tasks, CoT or a reasoning model for multi-step problems, and self-consistency or search when correctness is worth N times the cost.</p>
       </>
     ),
-    stage: <SCCurveMovie />,
+    stage: at(5, <SCCurveMovie />),
     takeaway: 'More thinking at inference time buys accuracy, at a token price.',
   },
   {
@@ -100,7 +111,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is test-time compute scaling?</dt><dd>Improving accuracy by spending more inference compute (longer reasoning, more samples, search) rather than more parameters; reasoning models are trained to use it.</dd></dl>
       </>
     ),
-    stage: <TreeMovie />,
+    stage: at(6, <TreeMovie />),
     takeaway: 'CoT, voting and search all trade tokens for accuracy.',
   },
 ];

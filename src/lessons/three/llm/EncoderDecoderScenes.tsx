@@ -86,7 +86,7 @@ function FamiliesScene({ sel }: { sel: Arch }) {
 export function FamiliesMovie() {
   const [sel, setSel] = useState<Arch>('dec');
   return (
-    <Movie3D key={sel} duration={1.6} camera={[0, 0.3, 10]} caption={() => 'All three are built from the same transformer blocks; they differ in what each token may see and what they are trained to predict'}
+    <Movie3D key={sel} duration={1.6} camera={[0, 0.3, 10]} caption={() => 'Same blocks; different masks and goals'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Architecture">
           {(['enc', 'dec', 'encdec'] as Arch[]).map((a) => <button key={a} type="button" aria-pressed={sel === a} onClick={() => setSel(a)}>{ARCH[a].name}</button>)}
@@ -111,7 +111,7 @@ function MaskScene({ causal }: { causal: boolean }) {
 export function MaskMovie() {
   const [causal, setCausal] = useState(false);
   return (
-    <Movie3D key={String(causal)} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'Same sentence, same weights: the only architectural difference is the attention mask'}
+    <Movie3D key={String(causal)} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'The only difference is the attention mask'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Mask">
           <button type="button" aria-pressed={!causal} onClick={() => setCausal(false)}>Encoder (full)</button>
@@ -152,7 +152,7 @@ function MlmScene({ leftOnly }: { leftOnly: boolean }) {
 export function MlmMovie() {
   const [leftOnly, setLeftOnly] = useState(false);
   return (
-    <Movie3D key={String(leftOnly)} duration={2.6} camera={[0, 0.3, 10]} caption={() => 'BERT training: hide ~15% of words and predict them from the words on BOTH sides'}
+    <Movie3D key={String(leftOnly)} duration={2.6} camera={[0, 0.3, 10]} caption={() => 'BERT: hide ~15%, predict from both sides'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Context">
           <button type="button" aria-pressed={!leftOnly} onClick={() => setLeftOnly(false)}>Both sides (encoder)</button>
@@ -183,7 +183,7 @@ function NextScene() {
 }
 export function NextMovie() {
   return (
-    <Movie3D duration={7.4} camera={[0, 0.3, 10]} caption={() => 'GPT training: the target is the input shifted by one. Every position learns at the same time'}>
+    <Movie3D duration={7.4} camera={[0, 0.3, 10]} caption={() => 'GPT: target = input shifted by one'}>
       <NextScene />
     </Movie3D>
   );
@@ -211,7 +211,7 @@ function CrossScene() {
 }
 export function CrossMovie() {
   return (
-    <Movie3D duration={7.4} camera={[0, 0.3, 10]} caption={(t) => `Writing "${TGT[Math.min(3, Math.floor(seg(t, 0.8, 6.8) * 4))]}": cross-attention looks back at the source sentence to decide what to translate next`}>
+    <Movie3D duration={7.4} camera={[0, 0.3, 10]} caption={(t) => `Writing "${TGT[Math.min(3, Math.floor(seg(t, 0.8, 6.8) * 4))]}": looks back at the source`}>
       <CrossScene />
     </Movie3D>
   );
@@ -248,7 +248,7 @@ function TasksScene({ k }: { k: number }) {
 export function TasksMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={1} camera={[0, 0.3, 10]} caption={() => 'Pick a task to see which architecture fits it and why'}
+    <Movie3D key={k} duration={1} camera={[0, 0.3, 10]} caption={() => 'Pick a task to see which design fits'}
       controls={
         <label className="m3d-range">task <b>{k + 1}</b>
           <input type="range" min={0} max={TASKS.length - 1} step={1} value={k} onChange={(e) => setK(Number(e.target.value))} />

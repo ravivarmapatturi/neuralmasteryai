@@ -87,7 +87,7 @@ function MetricsScene({ k }: { k: number }) {
 export function MetricsMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D key={k} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Retrieval metrics need only labels: which chunk answers each question'}
+    <Movie3D key={k} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Retrieval metrics need only chunk labels'}
       controls={<div className="lsn-pills" role="group" aria-label="k">{[1, 2, 3].map((v) => <button key={v} type="button" aria-pressed={k === v} onClick={() => setK(v)}>{`k = ${v}`}</button>)}</div>}>
       <MetricsScene k={k} />
     </Movie3D>
@@ -126,7 +126,7 @@ function FaithScene({ qi }: { qi: number }) {
 export function FaithMovie() {
   const [qi, setQi] = useState(FAITH_QS[0]);
   return (
-    <Movie3D key={qi} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Faithfulness: is every claim in the answer backed by the retrieved context?'}
+    <Movie3D key={qi} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Faithful: every claim backed by context?'}
       controls={<div className="lsn-pills" role="group" aria-label="Question">{FAITH_QS.map((i) => <button key={i} type="button" aria-pressed={qi === i} onClick={() => setQi(i)}>{`Q${i + 1}`}</button>)}</div>}>
       <FaithScene qi={qi} />
     </Movie3D>
@@ -159,7 +159,7 @@ function DiagScene() {
 }
 export function DiagMovie() {
   return (
-    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Separate the two failure sources before fixing anything'}>
+    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Split the two failure sources first'}>
       <DiagScene />
     </Movie3D>
   );

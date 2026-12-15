@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import ChunkPlayground from '../rag/ChunkPlayground';
 import ChunkCompare from '../rag/ChunkCompare';
@@ -15,6 +15,16 @@ const sen = sentenceSplit(24, 0);
 const sec = structureSplit(400);
 const minSim = Math.min(...SENT_SIMS).toFixed(2), maxSim = Math.max(...SENT_SIMS).toFixed(2);
 
+const FLOW = ['Definition', 'Why chunk', 'Example', 'Strategies', 'Fixed size', 'Overlap', 'Recursive', 'Token', 'Sentence', 'Structure', 'Semantic', 'Parent-child', 'Choosing', 'Playground', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="chunking flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Chunking: definition',
@@ -25,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>The animation shows our leave policy being split into the 4 chunks that the rest of the RAG module uses.</p>
       </>
     ),
-    stage: <RagPipeline3D upTo="chunk" />,
+    stage: at(0, <RagPipeline3D upTo="chunk" />),
     takeaway: 'Chunking = splitting documents into self-contained pieces that are embedded, searched and retrieved individually.',
   },
   {
@@ -42,7 +52,7 @@ const STEPS: LessonStep[] = [
         <p>The picture shows our running example, a company leave policy, already cut into one chunk per section. Every colour is one chunk.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="structure" lock still />,
+    stage: at(1, <ChunkPlayground strategy="structure" lock still />),
     inMovie: false,
     takeaway: 'Chunks are the unit you embed, store and retrieve, so their boundaries decide what the model can see.',
   },
@@ -56,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Every following step changes one thing, the chunking strategy or its settings, and the panel on the right recomputes the chunks, checks the answer sentence and reruns retrieval.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="sentence" lock still />,
+    stage: at(2, <ChunkPlayground strategy="sentence" lock still />),
     inMovie: false,
     takeaway: 'Success = the answer sentence sits whole in one chunk, and retrieval ranks that chunk first.',
   },
@@ -68,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>The next steps show each strategy on our document, one at a time, with its real parameters. The last step is a playground where you can switch between all of them.</p>
       </>
     ),
-    stage: (
+    stage: at(3, (
       <div className="rag-stage">
         <div className="rag-head"><h3>Chunking strategies</h3></div>
         <div className="rag-defs">
@@ -79,7 +89,7 @@ const STEPS: LessonStep[] = [
           ))}
         </div>
       </div>
-    ),
+    )),
     inMovie: false,
     takeaway: 'Seven strategies: fixed-size, recursive, token, sentence, structure/layout, semantic, parent–child.',
   },
@@ -92,7 +102,7 @@ const STEPS: LessonStep[] = [
         <p>Drag <code>chunk_size</code>: some sizes happen to dodge the sentence and some cut it. Whether the answer survives is luck, which is the problem with this strategy.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="character" lock size={100} overlap={0} />,
+    stage: at(4, <ChunkPlayground strategy="character" lock size={100} overlap={0} />),
     inMovie: false,
     takeaway: 'Fixed-size splitting is cheap and predictable, but blind to meaning: it cuts sentences in half.',
   },
@@ -105,7 +115,7 @@ const STEPS: LessonStep[] = [
         <p>Typical overlap is 10–20% of the chunk size. Push the slider to zero and back to watch the answer break and recover.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="character" lock size={100} overlap={25} />,
+    stage: at(5, <ChunkPlayground strategy="character" lock size={100} overlap={25} />),
     inMovie: false,
     takeaway: 'Overlap is insurance against bad cuts. It costs duplicate storage, so keep it around 10–20%.',
   },
@@ -125,7 +135,7 @@ const STEPS: LessonStep[] = [
         <p>{`At chunk_size = 200 with 20 characters of overlap, the policy becomes ${rec.length} chunks. Each one ends at a paragraph or sentence boundary, and the answer sentence stays whole.`}</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="recursive" lock />,
+    stage: at(6, <ChunkPlayground strategy="recursive" lock />),
     inMovie: false,
     takeaway: 'Recursive splitting respects paragraphs and sentences while still controlling size. It is the sensible default.',
   },
@@ -137,7 +147,7 @@ const STEPS: LessonStep[] = [
         <p>{`Here a token is one word, to keep the arithmetic readable; real systems count with the embedding model's own tokenizer, where an English word is about 1.3 tokens. At 26 tokens per chunk the policy becomes ${tok.length} chunks, and like fixed-size splitting it can still cut the answer. Counting tokens fixes the limit problem, not the boundary problem.`}</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="token" lock />,
+    stage: at(7, <ChunkPlayground strategy="token" lock />),
     inMovie: false,
     takeaway: 'Count in tokens to respect model limits; combine with sentence or recursive boundaries to avoid bad cuts.',
   },
@@ -150,7 +160,7 @@ const STEPS: LessonStep[] = [
         <p>The optional overlap here is measured in whole sentences: each chunk can repeat the last sentence of the one before.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="sentence" lock />,
+    stage: at(8, <ChunkPlayground strategy="sentence" lock />),
     inMovie: false,
     takeaway: 'Sentence packing guarantees no sentence is cut. Good for short factual text such as FAQs and policies.',
   },
@@ -163,7 +173,7 @@ const STEPS: LessonStep[] = [
         <p>For PDFs and scans, <b>layout-aware</b> parsers (Unstructured, Docling, Azure Document Intelligence) first detect titles, paragraphs, tables, columns, headers and footers. Chunking then follows those blocks, so a table stays one chunk and a page footer is not glued into the middle of a paragraph.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="structure" lock />,
+    stage: at(9, <ChunkPlayground strategy="structure" lock />),
     inMovie: false,
     takeaway: 'When a document has structure, follow it: chunk by section and keep the heading as metadata.',
   },
@@ -176,7 +186,7 @@ const STEPS: LessonStep[] = [
         <p>It suits long text with no headings, such as transcripts and essays. It costs one embedding per sentence at indexing time, and the threshold has to be tuned on your own data.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="semantic" lock />,
+    stage: at(10, <ChunkPlayground strategy="semantic" lock />),
     inMovie: false,
     takeaway: 'Semantic chunking follows meaning, not size. Tune the threshold, and pay for embedding every sentence.',
   },
@@ -189,7 +199,7 @@ const STEPS: LessonStep[] = [
         <p>In LangChain this is the <code>ParentDocumentRetriever</code>; LlamaIndex calls the idea "small-to-big" or sentence-window retrieval.</p>
       </>
     ),
-    stage: <ChunkPlayground strategy="parent-child" lock />,
+    stage: at(11, <ChunkPlayground strategy="parent-child" lock />),
     inMovie: false,
     takeaway: 'Search small, read big: match on sentences, answer from their whole section.',
   },
@@ -208,7 +218,7 @@ const STEPS: LessonStep[] = [
         <p>The table compares all seven strategies on our document.</p>
       </>
     ),
-    stage: <ChunkCompare />,
+    stage: at(12, <ChunkCompare />),
     inMovie: false,
     takeaway: 'Start from your content type, then pick size and overlap by measuring recall@k on real questions.',
   },
@@ -225,7 +235,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ChunkPlayground strategy="recursive" />,
+    stage: at(13, <ChunkPlayground strategy="recursive" />),
     inMovie: false,
     takeaway: 'Boundaries first, size second, overlap as insurance, and measure on your own questions.',
   },
@@ -240,7 +250,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How would you choose a chunking strategy for a new corpus?</dt><dd>Look at the documents first: use structure when they have headings, sentences for short facts, language-aware splitting for code. Then compare 3–4 configurations on a labelled question set by recall@k and answer quality.</dd></dl>
       </>
     ),
-    stage: <ChunkCompare />,
+    stage: at(14, <ChunkCompare />),
     inMovie: false,
     takeaway: 'Know the seven strategies, what size and overlap trade off, and how to pick by measuring.',
   },

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import MultiAgent3D from '../three/llm/MultiAgent3D';
 import { A, D4, FanoutMovie, M4, N0, S4, TradeoffMovie, multi, single } from '../three/llm/MultiAgentScenes';
@@ -8,12 +8,23 @@ const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const k = (v: number) => `${(v / 1000).toFixed(0)}k`;
 const s1 = single(1), m1 = multi(1);
 
+const FLOW = ['Split or not', 'Single agent', 'Fan out', 'Dependent', 'Trade-off', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="multi agent flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One research task, split or not',
     body: (
       <>
         <p className="lsn-definition">A <b>multi-agent system</b> splits a task across several language-model agents with separate roles, prompts or tools, such as a planner, workers and a reviewer, that communicate through messages or a shared state, usually under an orchestrator.</p>
+        <p><b>In plain words:</b> one boss hands parts of a big job to several helpers who work at the same time, which helps only when the parts don't depend on each other.</p>
         <p>The task: "Compare {N0} vector databases on price, speed and licence." Each database is a <b>sub-question</b> that needs about {A.steps} tool steps: search, read two pages, write a note. Each tool result adds about {A.perStep.toLocaleString()} tokens to the context.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Single agent</b>One loop does all {N0 * A.steps} steps in one context that keeps growing.</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>All numbers in this lesson come from a small simulation with stated assumptions, not from a real model. The point is the shape of the trade-off.</p>
       </>
     ),
-    stage: <MultiAgent3D />,
+    stage: at(0, <MultiAgent3D />),
     extra: { label: 'Fan-out modes', node: <FanoutMovie start="single" /> },
     takeaway: 'Multi-agent = several LLM loops with separate contexts, coordinated by one of them.',
   },
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>We also assume each step is slightly more error-prone as the context gets longer and more cluttered ({pct(A.pStep0)} right in an empty context, {pct(A.pDrop)} worse per 10k tokens). Over {N0 * A.steps} steps that compounds to {pct(S4.success)} success.</p>
       </>
     ),
-    stage: <FanoutMovie start="single" />,
+    stage: at(1, <FanoutMovie start="single" />),
     takeaway: 'One long context means quadratic re-reading and more chances to lose the thread.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>It costs more LLM calls ({M4.calls} vs {S4.calls}): every worker re-reads the base prompt, plus a plan and a merge. At N = 1 that overhead makes it strictly worse: {k(m1.tokens)} tokens vs {k(s1.tokens)}.</p>
       </>
     ),
-    stage: <FanoutMovie start="parallel" />,
+    stage: at(2, <FanoutMovie start="parallel" />),
     takeaway: 'Parallel workers win on latency and keep each context small, at the price of coordination calls.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Rule of thumb: split work that is <b>broad and independent</b> (research, search over many sources); keep <b>deep, tightly coupled</b> work (most coding edits) in one agent.</p>
       </>
     ),
-    stage: <FanoutMovie start="dependent" />,
+    stage: at(3, <FanoutMovie start="dependent" />),
     takeaway: 'Multi-agent helps on parallel, separable work; hand-offs on coupled work lose information.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Be careful with the tokens chart: in this toy the single agent pays most because of quadratic re-reading. Real multi-agent systems often spend <i>more</i> tokens than one agent, because each worker explores more widely; Anthropic has reported its multi-agent research system using many times the tokens of a chat. Spend them only when the task is valuable enough.</p>
       </>
     ),
-    stage: <TradeoffMovie />,
+    stage: at(4, <TradeoffMovie />),
     takeaway: 'Measure latency, tokens and success together; multi-agent rarely wins all three.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dd>Duplicate work, contradictory worker results, the orchestrator mis-splitting the task, cost blow-ups from many parallel calls, and harder tracing. Cap workers and budget per worker.</dd>
       </dl>
     ),
-    stage: <FanoutMovie start="parallel" />,
+    stage: at(5, <FanoutMovie start="parallel" />),
     takeaway: 'Split independent breadth; keep coupled depth together; always budget and trace.',
   },
 ];

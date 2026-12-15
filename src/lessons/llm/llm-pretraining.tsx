@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DataMovie, PairsMovie, sample, ScaleMovie, TableMovie, trainBigram, TrainMovie } from '../three/llm/PretrainScenes';
@@ -7,17 +7,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const snaps = trainBigram(200);
 const show = (s: string) => s.replace(/ /g, '·');
 
+const FLOW = ['Objective', 'Blank model', 'Training', 'Scaling', 'Data', 'Base model', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="pretraining flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The pretraining objective: predict the next token',
     body: (
       <>
         <p className="lsn-definition"><b>Pretraining</b> is the first, largest training stage of an LLM: self-supervised next-token prediction on trillions of tokens of general text, which produces a base model with broad language ability and knowledge but no instruction-following behaviour.</p>
+        <p><b>In plain words:</b> the model reads a huge pile of text and keeps guessing the next word, and every wrong guess nudges it to guess better next time.</p>
         <p>A base model like GPT or Llama starts as a randomly initialised transformer and learns from one simple task over trillions of tokens of text: <b>predict the next token</b>. Every position in every text is a training example, so no human labels are needed. This is called <b>self-supervised</b> learning.</p>
         <p>To keep it visible, this lesson trains a tiny model on one line of text, predicting the next <i>character</i>. The training pairs come from sliding along the text: input "t" → target "h", input "h" → target "e", and so on.</p>
       </>
     ),
-    stage: <PairsMovie />,
+    stage: at(0, <PairsMovie />),
     takeaway: 'Pretraining = next-token prediction on huge amounts of raw text; the text is its own label.',
   },
   {
@@ -28,7 +39,7 @@ const STEPS: LessonStep[] = [
         <p>At random initialisation every row is nearly flat: after "t" the model thinks any character is about equally likely. Toggle to the trained table to see what it learns.</p>
       </>
     ),
-    stage: <TableMovie />,
+    stage: at(1, <TableMovie />),
     takeaway: 'At initialisation the model’s predictions are close to uniform.',
   },
   {
@@ -40,7 +51,7 @@ const STEPS: LessonStep[] = [
         <p>{`Loss goes from ${snaps[0].L.toFixed(2)} to ${snaps[200].L.toFixed(2)}. Samples change from noise ("${show(sample(snaps[0].W)).slice(0, 18)}…") to word-shaped text ("${show(sample(snaps[200].W)).slice(0, 18)}…"). A one-character model cannot go further: it never sees more than one character of context. Transformers with thousands of tokens of context, billions of parameters and trillions of tokens go on to learn grammar, facts and reasoning patterns from the same objective.`}</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(2, <TrainMovie />),
     takeaway: 'The same next-token loss, scaled up, is what teaches a base model language and knowledge.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Modern models train far beyond 20 tokens per parameter (Llama 3 8B used 15 T tokens) because a smaller, longer-trained model is cheaper to serve for the same quality. Move the slider to see the compute bill.</p>
       </>
     ),
-    stage: <ScaleMovie />,
+    stage: at(3, <ScaleMovie />),
     takeaway: 'C ≈ 6ND; compute-optimal D ≈ 20N; production models over-train small models on purpose.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <DataMovie />,
+    stage: at(4, <DataMovie />),
     takeaway: 'Quality filtering, deduplication and the data mixture largely decide model quality.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <p>Turning a base model into a helpful assistant is the job of the next stages: <b>instruction tuning (SFT)</b> and <b>preference alignment (RLHF / DPO)</b>.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(5, <TrainMovie />),
     takeaway: 'A base model continues text; post-training makes it follow instructions.',
   },
   {
@@ -96,7 +107,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How does a base model differ from a chat model?</dt><dd>A base model only continues text; a chat model has been further trained with instruction data (SFT) and preference optimisation (RLHF/DPO) to follow instructions and behave safely.</dd></dl>
       </>
     ),
-    stage: <ScaleMovie />,
+    stage: at(6, <ScaleMovie />),
     takeaway: 'Next-token loss, C ≈ 6ND, Chinchilla, data quality, base vs chat.',
   },
 ];

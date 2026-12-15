@@ -132,7 +132,7 @@ function RunsScene({ view }: { view: 'state' | 'message' }) {
 export function RunsMovie({ start = 'state' as 'state' | 'message' }) {
   const [v, setV] = useState(start);
   return (
-    <Movie3D key={v} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => (v === 'state' ? 'Score the outcome in the real state, and the path call by call' : 'Scoring only what the agent says it did')}
+    <Movie3D key={v} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => (v === 'state' ? 'Score real state and the path, call by call' : 'Scoring only what the agent says it did')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Success check">
           <button type="button" aria-pressed={v === 'state'} onClick={() => setV('state')}>check the database</button>
@@ -219,7 +219,7 @@ function PassScene({ k }: { k: number }) {
 export function PassMovie() {
   const [k, setK] = useState(4);
   return (
-    <Movie3D key={k} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'pass@k rewards lucky retries; pass^k measures reliability'}
+    <Movie3D key={k} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'pass@k: lucky retries; pass^k: reliability'}
       controls={<label className="m3d-range">k <b>{k}</b><input type="range" min={1} max={TRIALS} value={k} onChange={(e) => setK(Number(e.target.value))} /></label>}>
       <PassScene k={k} />
     </Movie3D>

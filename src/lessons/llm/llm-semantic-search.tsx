@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { bm25, dense, HybridMovie, KeywordMovie, PipelineMovie, QUERIES, rank, rrf, SpaceMovie } from '../three/llm/SemanticSearchScenes';
@@ -9,19 +9,30 @@ const denseRankCode = rank(dense(qCode.v)).indexOf(8) + 1;
 const bCode = bm25(qCode.text);
 const hybridRankCode = rank(rrf(rank(bCode).filter((i) => bCode[i] > 0), rank(dense(qCode.v)))).indexOf(8) + 1;
 
+const FLOW = ['Keywords', 'Dense', 'Hybrid', 'Pipeline', 'Interview'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="semantic search flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Keyword search and where it breaks',
     body: (
       <>
         <p className="lsn-definition"><b>Semantic search</b> retrieves documents by meaning rather than exact words: the query and every document are embedded into the same vector space, and results are ranked by vector similarity to the query.</p>
+        <p><b>In plain words:</b> search by meaning finds the right answer even when it uses different words than your question.</p>
         <p>A help centre has 12 answers. A user types "I paid but want my money returned". The right answer is A: "Refunds are issued to your card within 5 days".</p>
         <p>Classic search engines use <b>keyword scoring</b>. The standard formula, <b>BM25</b>, gives a document points for every query word it contains, more for rare words (inverse document frequency) and more for repeated ones (term frequency, with diminishing returns):</p>
         <Tex block>{String.raw`\text{BM25}(q, d) = \sum_{w \in q} \mathrm{IDF}(w)\cdot\frac{tf(w,d)\,(k_1+1)}{tf(w,d) + k_1\left(1 - b + b\,\frac{|d|}{\text{avgdl}}\right)}`}</Tex>
         <p>The query and answer A share no word ("money returned" vs "refunds issued"), so every score is 0. Keyword search cannot match meaning. Try the other queries: for "error E1042" it works perfectly.</p>
       </>
     ),
-    stage: <KeywordMovie />,
+    stage: at(0, <KeywordMovie />),
     takeaway: 'Keyword search matches words, not meaning; paraphrases score zero.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>"I paid but want my money returned" lands in the billing region, and A is its nearest neighbour. Switch queries and watch the red arrow move and the ranking change. Real embedding models use 384 to 4,096 dimensions, but the idea is the same.</p>
       </>
     ),
-    stage: <SpaceMovie />,
+    stage: at(1, <SpaceMovie />),
     takeaway: 'Dense retrieval: embed query and documents, return the nearest vectors.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>{`With RRF, answer I is ranked #${hybridRankCode} for "error E1042", and the paraphrased queries still work. Switch query and method to compare all three.`}</p>
       </>
     ),
-    stage: <HybridMovie />,
+    stage: at(2, <HybridMovie />),
     takeaway: 'Dense for meaning, keywords for exact terms; hybrid (RRF) gets both.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>With millions of chunks, comparing the query against every vector is too slow, so vector databases use approximate nearest-neighbour indexes (HNSW, IVF), covered in the vector-index lesson. A re-ranker can then reorder the top results more precisely (retrieval and re-ranking lesson).</p>
       </>
     ),
-    stage: <PipelineMovie />,
+    stage: at(3, <PipelineMovie />),
     takeaway: 'Embed documents once offline; embed each query online and search the index.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you evaluate a search system?</dt><dd>With labelled query–relevant-document pairs and ranking metrics such as recall@k, MRR and nDCG (retrieval-metrics lesson).</dd></dl>
       </>
     ),
-    stage: <HybridMovie />,
+    stage: at(4, <HybridMovie />),
     takeaway: 'Know when keywords beat embeddings, and fuse them.',
   },
 ];

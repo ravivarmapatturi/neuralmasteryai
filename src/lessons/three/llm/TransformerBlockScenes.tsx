@@ -294,7 +294,7 @@ function TowerScene() {
 }
 export function TowerMovie() {
   return (
-    <Movie3D duration={11} camera={[0, 0.2, 9.5]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 10) * 7) + 1)} of 7: the 4 numbers of "it" before and after this stage; the size never changes`}>
+    <Movie3D duration={11} camera={[0, 0.2, 9.5]} caption={(t) => `Stage ${Math.min(7, Math.floor(seg(t, 0.4, 10) * 7) + 1)} of 7: "it" keeps 4 numbers`}>
       <TowerScene />
     </Movie3D>
   );
@@ -326,7 +326,7 @@ function LnScene({ which }: { which: 0 | 1 }) {
 export function LnMovie() {
   const [which, setWhich] = useState<0 | 1>(0);
   return (
-    <Movie3D key={which} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'Start with the token vector' : t < 3.2 ? 'Subtract the mean of its 4 numbers' : 'Divide by their standard deviation: every token now has the same scale')}
+    <Movie3D key={which} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'Start with the token vector' : t < 3.2 ? 'Subtract the mean of its 4 numbers' : 'Divide by the std: same scale for all')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Which LayerNorm">
           <button type="button" aria-pressed={which === 0} onClick={() => setWhich(0)}>LayerNorm 1 (before attention)</button>
@@ -356,7 +356,7 @@ function ResidualScene() {
 }
 export function ResidualMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'The vector entering the block' : t < 3.4 ? 'Attention computes an update from the other tokens' : 'Add it to the input. This shortcut is the residual (skip) connection')}>
+    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'The vector entering the block' : t < 3.4 ? 'Attention computes an update' : 'Add it to the input: the residual')}>
       <ResidualScene />
     </Movie3D>
   );
@@ -425,7 +425,7 @@ function DepthScene({ sel }: { sel: Cfg }) {
 export function DepthMovie() {
   const [sel, setSel] = useState<Cfg>('both');
   return (
-    <Movie3D key={sel} duration={4.4} camera={[0, 0.3, 10]} caption={() => 'The same 24 random layers, three ways. Highlighted = your choice; faint lines = the other two'}
+    <Movie3D key={sel} duration={4.4} camera={[0, 0.3, 10]} caption={() => 'Same 24 layers, three set-ups'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Set-up">
           {CFG.map((c) => <button key={c.id} type="button" aria-pressed={sel === c.id} onClick={() => setSel(c.id)}>{c.name}</button>)}
@@ -487,7 +487,7 @@ function FfnScene({ act }: { act: 'gelu' | 'relu' }) {
 export function FfnMovie() {
   const [act, setAct] = useState<'gelu' | 'relu'>('gelu');
   return (
-    <Movie3D key={act} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 2.4 ? 'Multiply the 4 numbers by W1 (4×16): 16 hidden numbers' : t < 3.8 ? `${act.toUpperCase()} switches neurons on or (nearly) off: purple = active` : 'Multiply by W2 (16×4): back to 4 numbers')}
+    <Movie3D key={act} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 2.4 ? '× W1 (4×16): 16 hidden numbers' : t < 3.8 ? `${act.toUpperCase()}: purple = active neurons` : 'Multiply by W2 (16×4): back to 4 numbers')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Activation">
           <button type="button" aria-pressed={act === 'gelu'} onClick={() => setAct('gelu')}>GELU</button>
@@ -529,7 +529,7 @@ function MixVsLocalScene() {
 }
 export function MixVsLocalMovie() {
   return (
-    <Movie3D duration={6} loop camera={[0, 0.3, 10]} caption={(t) => (Math.floor(t / 3) % 2 === 0 ? 'Attention moves information BETWEEN positions' : 'The FFN transforms each position separately, in parallel')}>
+    <Movie3D duration={6} loop camera={[0, 0.3, 10]} caption={(t) => (Math.floor(t / 3) % 2 === 0 ? 'Attention moves information BETWEEN positions' : 'The FFN works on each token alone')}>
       <MixVsLocalScene />
     </Movie3D>
   );
@@ -569,7 +569,7 @@ function StackScene() {
 }
 export function StackMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.3, 10]} caption={() => 'The output of one block is the input of the next: the vector is refined layer after layer'}>
+    <Movie3D duration={6.5} camera={[0, 0.3, 10]} caption={() => 'Each block feeds the next'}>
       <StackScene />
     </Movie3D>
   );
@@ -602,7 +602,7 @@ export function ParamMovie() {
   const [preset, setPreset] = useState<'gpt2' | 'llama7b' | 'gpt3'>('llama7b');
   const cfg = { gpt2: { d: 768, n: 12, vocab: 50257 }, llama7b: { d: 4096, n: 32, vocab: 32000 }, gpt3: { d: 12288, n: 96, vocab: 50257 } }[preset];
   return (
-    <Movie3D key={preset} duration={1.5} camera={[0, 0.3, 10]} caption={() => 'Each block has about 12·d² weights: 4·d² in attention, 8·d² in the feed-forward network'}
+    <Movie3D key={preset} duration={1.5} camera={[0, 0.3, 10]} caption={() => '≈ 12·d² per block: 4·d² + 8·d²'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Model">
           <button type="button" aria-pressed={preset === 'gpt2'} onClick={() => setPreset('gpt2')}>GPT-2 small</button>
@@ -655,7 +655,7 @@ function EmbedScene() {
 }
 export function EmbedMovie() {
   return (
-    <Movie3D duration={8.4} camera={[0, 0.2, 9.6]} caption={(t) => { const k = Math.min(6, Math.floor(seg(t, 0.6, 7.6) * 7)); return `"${TOKENS[k]}" has id ${k + 1}: take row ${k + 1} of the embedding table`; }}>
+    <Movie3D duration={8.4} camera={[0, 0.2, 9.6]} caption={(t) => { const k = Math.min(6, Math.floor(seg(t, 0.6, 7.6) * 7)); return `"${TOKENS[k]}" (id ${k + 1}): row ${k + 1} of the table`; }}>
       <EmbedScene />
     </Movie3D>
   );
@@ -736,7 +736,7 @@ function PosScene({ view }: { view: 'waves' | 'add' | 'why' }) {
 export function PosMovie() {
   const [view, setView] = useState<'why' | 'waves' | 'add'>('why');
   return (
-    <Movie3D key={view} duration={3} camera={[0, 0.2, 9.6]} caption={() => (view === 'why' ? 'Attention by itself has no idea of word order' : view === 'waves' ? 'Sinusoidal encoding: position p, dimension i reads sin or cos of p at a different frequency' : 'The position vector is ADDED to each token embedding before the first block')}
+    <Movie3D key={view} duration={3} camera={[0, 0.2, 9.6]} caption={() => (view === 'why' ? 'Attention by itself has no idea of word order' : view === 'waves' ? 'Each dimension: sin or cos at its own speed' : 'The position vector is added to each token')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Positional encoding view">
           <button type="button" aria-pressed={view === 'why'} onClick={() => setView('why')}>1. Why it is needed</button>

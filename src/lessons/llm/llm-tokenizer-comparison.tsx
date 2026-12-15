@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import {
   ByteMovie, CharMovie, ColumnsMovie, cost, count, IntroMovie, LINES, RARE, RareMovie, SpecialMovie, SubwordMovie, total, BudgetMovie,
@@ -10,18 +10,29 @@ const tel = LINES[1].text;
 const telBytes = new TextEncoder().encode(tel).length;
 const telChars = [...tel].length;
 
+const FLOW = ['Same text', 'Words', 'Characters', 'Sub-words', 'Bytes', 'Side by side', 'Special tokens', 'Budget', 'Trade-offs', 'Workload', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="tokenizer comparison flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Same text, different tokens',
     body: (
       <>
         <p className="lsn-definition">A <b>tokenizer</b> is the algorithm and vocabulary that turn text into token IDs. Common families are <b>BPE</b> (byte-pair encoding, merges frequent pairs), <b>WordPiece</b> (merges by likelihood) and <b>SentencePiece/Unigram</b> (prunes a large vocabulary by probability); they differ in vocabulary size, how they split rare words, and how many tokens a text costs.</p>
+        <p><b>In plain words:</b> there are several ways to chop text into pieces, and each way changes how many pieces you pay for.</p>
         <p>A model never reads letters. A <b>tokenizer</b> first cuts the text into pieces called <b>tokens</b>, and each piece gets a number, its <b>token id</b>. The model only ever sees that list of ids.</p>
         <p>Different tokenizers cut the same text differently. To compare them fairly we keep one fixed world: an English line <code>{LINES[0].text}</code>, a Telugu word <code>{tel}</code> ("namaskāram", a greeting), and a line of Python <code>{LINES[2].text}</code>.</p>
         <p>Switch between the four tokenizers on the right. The text never changes, but the count goes from {total('word')} to {total('byte')} tokens. That count decides how much fits in the model and what each request costs.</p>
       </>
     ),
-    stage: <IntroMovie />,
+    stage: at(0, <IntroMovie />),
     takeaway: 'The tokenizer, not the text length, decides how many tokens a request uses.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>The bigger problem: the vocabulary must list every word. English alone has hundreds of thousands of word forms, plus names, typos and new words. Any word not on the list has no id at all.</p>
       </>
     ),
-    stage: <WordMovie />,
+    stage: at(1, <WordMovie />),
     takeaway: 'Word tokenizers give short sequences but need a huge vocabulary and fail on unseen words.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle the Telugu view. On screen it looks like 4 letters, but it is stored as {telChars} code points: vowel signs like ా and the virama ్ are separate code points that join visually. Tokenizers count what is stored, not what you see.</p>
       </>
     ),
-    stage: <CharMovie />,
+    stage: at(2, <CharMovie />),
     takeaway: 'Characters cover everything, but sequences get several times longer, so attention costs more.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Notice " world" keeps its leading space. Most sub-word tokenizers treat "world" and " world" as different tokens, which is why prompts that differ only in spaces can tokenize differently.</p>
       </>
     ),
-    stage: <SubwordMovie />,
+    stage: at(3, <SubwordMovie />),
     takeaway: 'Sub-words keep common text compact and can still spell anything rare.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Real byte-level BPE (used by GPT-2 onward) then merges frequent byte runs into bigger tokens, so common English is short, while rarer scripts often stay closer to the byte count.</p>
       </>
     ),
-    stage: <ByteMovie />,
+    stage: at(4, <ByteMovie />),
     takeaway: 'Byte-level vocabularies can encode anything; merges decide how short it gets.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <p>Look at the colours inside each column: Telugu (pink) grows the most as units get smaller, because its letters are multi-byte. There is no fixed "tokens per word": the language, the text type and the tokenizer all change it.</p>
       </>
     ),
-    stage: <ColumnsMovie />,
+    stage: at(5, <ColumnsMovie />),
     takeaway: 'Smaller units: fewer unknowns, longer sequences. Sub-words sit in the sweet spot.',
   },
   {
@@ -97,7 +108,7 @@ const STEPS: LessonStep[] = [
         <p>The exact markers differ per model family. Using the wrong template, or typing these markers as plain text, makes the model see something different from what it was trained on.</p>
       </>
     ),
-    stage: <SpecialMovie />,
+    stage: at(6, <SpecialMovie />),
     takeaway: 'Templates add special tokens; they count toward the window and the bill.',
   },
   {
@@ -110,7 +121,7 @@ const STEPS: LessonStep[] = [
         <p>Tiny numbers per request, but multiplied by millions of requests, a tokenizer that splits your language 3× finer means a 3× bigger bill and a 3× smaller effective window.</p>
       </>
     ),
-    stage: <BudgetMovie />,
+    stage: at(7, <BudgetMovie />),
     takeaway: 'Token count = context used = money spent. Measure it.',
   },
   {
@@ -125,7 +136,7 @@ const STEPS: LessonStep[] = [
         <p>Switch between the three strategies to watch each one.</p>
       </>
     ),
-    stage: <RareMovie />,
+    stage: at(8, <RareMovie />),
     takeaway: 'Sub-words fixed unknown words, but created uneven costs across languages and text types.',
   },
   {
@@ -141,7 +152,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <WorkloadMovie />,
+    stage: at(9, <WorkloadMovie />),
     takeaway: 'Never estimate tokens from words: count with the deployed tokenizer.',
   },
   {
@@ -160,7 +171,7 @@ const STEPS: LessonStep[] = [
         <dd>Run representative inputs through the exact tokenizer version and template of the deployed model, per language and content type, add expected output length, and re-measure after any model or template change.</dd>
       </dl>
     ),
-    stage: <ColumnsMovie />,
+    stage: at(10, <ColumnsMovie />),
     takeaway: 'Explain the word / character / sub-word / byte trade-off and how tokens drive cost.',
   },
   {
@@ -175,7 +186,7 @@ const STEPS: LessonStep[] = [
         <li>Count with the real tokenizer on real inputs, per language.</li>
       </ol>
     ),
-    stage: <IntroMovie />,
+    stage: at(11, <IntroMovie />),
     takeaway: 'Same text, different tokenizer, different length, cost and context.',
   },
 ];

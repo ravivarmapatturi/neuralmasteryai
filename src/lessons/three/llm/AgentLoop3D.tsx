@@ -106,9 +106,9 @@ export default function AgentLoop3D() {
   const caption = useMemo(() => (t: number) => {
     const turn = Math.min(TURNS.length - 1, Math.floor(t / PER));
     const T = TURNS[turn];
-    if (T.done) return 'The model decides the goal is met and stops the loop';
+    if (T.done) return 'Goal met: the model stops the loop';
     const local = t - turn * PER;
-    return local < 1 ? `Turn ${T.call} · Decide: the model chooses ${T.action}` : local < 2 ? `Turn ${T.call} · Act: the harness runs the tool` : `Turn ${T.call} · Observe: the result is added to the context`;
+    return local < 1 ? `Turn ${T.call} · Decide: ${T.action}` : local < 2 ? `Turn ${T.call} · Act: the harness runs it` : `Turn ${T.call} · Observe: result into context`;
   }, []);
   return (
     <Movie3D duration={LOOP_DURATION} camera={[0, 0.2, 10]} caption={caption} fit={5.3}>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -14,12 +14,23 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 const run = trainDog(20);
 const bankA = contextual(0), bankB = contextual(1);
 
+const FLOW = ['IDs', 'One-hot', 'Table', 'Lookup', 'Space', 'Cosine', 'Learning', 'Cost', 'Tied', 'Context', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="token embeddings flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Text becomes ids, and ids mean nothing',
     body: (
       <>
         <p className="lsn-definition">A <b>token embedding</b> is the learned vector a model looks up for each token ID: row <i>i</i> of an embedding matrix of size vocabulary × model dimension. It is the model's first numeric representation of the token, adjusted during training so related tokens get related vectors.</p>
+        <p><b>In plain words:</b> each token number picks out a row of learned numbers, and words used alike end up with similar rows.</p>
         <p>Our running example is the sentence "the cat sat on the mat". A tokenizer (previous lessons) has already cut it into six tokens. Our toy vocabulary has only 8 entries: the, cat, dog, sat, ran, on, mat, rug.</p>
         <ul className="lsn-defs">
           <li style={def('#475569')}><b>Vocabulary</b>The fixed list of every token the model knows, like the word list at the back of a dictionary. Its size is written <Tex>{'V'}</Tex>.</li>
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>Watch the number line. "dog" (2) is exactly 1 away from "cat" (1) and exactly 1 away from "sat" (3). Arithmetic on ids would treat a verb and an animal as equally related to "dog". We need a representation where closeness can actually mean something.</p>
       </>
     ),
-    stage: <IdMovie />,
+    stage: at(0, <IdMovie />),
     takeaway: 'A token id is an index into the vocabulary, not a quantity. Its size and its neighbours mean nothing.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>The second problem is size. GPT-2 has 50,257 tokens, so each one-hot vector has 50,257 numbers, all but one of them zero.</p>
       </>
     ),
-    stage: <OneHotMovie />,
+    stage: at(1, <OneHotMovie />),
     takeaway: 'One-hot vectors are huge, and every pair is equally far apart (cosine 0). They carry no similarity.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>Embedding a token is a plain lookup: id 1 means "copy row 1". The scene walks through all six tokens and stacks the copied rows into <Tex>{'X'}</Tex>, a 6 × 3 matrix. The second "the" copies exactly the same row as the first one: {vec(E[0])}. The table does not know where in the sentence a token is.</p>
       </>
     ),
-    stage: <TableMovie />,
+    stage: at(2, <TableMovie />),
     takeaway: 'Embedding = row lookup. The id picks a row of a learned V × d table.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>This is why the embedding layer is a normal linear layer with no bias, and gets gradients like one. It is also why nobody computes it this way: GPT-2 would do 38.6 million multiplications per token, almost all by zero, to copy 768 numbers. Frameworks such as <code>nn.Embedding</code> index the row directly.</p>
       </>
     ),
-    stage: <ProductMovie />,
+    stage: at(3, <ProductMovie />),
     takeaway: 'one-hot × E selects one row. Same maths, but indexing is the fast way to do it.',
   },
   {
@@ -93,7 +104,7 @@ const STEPS: LessonStep[] = [
         <p>Nobody wrote these directions in. No column is labelled "animal". Training pushed tokens that appear in similar places in text toward similar directions, because that made predicting the next token easier. Real models do this in hundreds or thousands of dimensions; a 3D picture of them is always a squashed projection.</p>
       </>
     ),
-    stage: <GeometryMovie />,
+    stage: at(4, <GeometryMovie />),
     takeaway: 'Rows start random. Training arranges them so tokens used alike point alike.',
   },
   {
@@ -111,7 +122,7 @@ const STEPS: LessonStep[] = [
         <p>Pick a token to see its nearest neighbours ranked. For "sat" the nearest is "ran" ({f2(cos(E[3], E[4]))}), and "mat" and "rug" come out slightly negative. Retrieval systems and "find similar words" tools rank by exactly this number.</p>
       </>
     ),
-    stage: <CosMovie />,
+    stage: at(5, <CosMovie />),
     takeaway: 'cos = dot product ÷ both lengths. It compares direction only.',
   },
   {
@@ -128,7 +139,7 @@ const STEPS: LessonStep[] = [
         <p>After 20 updates the dog row is {vec(run[20].e)} and cos(dog, cat) has gone from {f2(cos(E0[2], E[1]))} to {f2(cos(run[20].e, E[1]))}, because dog is followed by the same words as cat. A practical consequence: tokens that rarely appear in the training data get few updates and keep poor, almost random rows.</p>
       </>
     ),
-    stage: <LearnMovie />,
+    stage: at(6, <LearnMovie />),
     takeaway: 'The gradient of the embedding table is zero except in the rows used by the batch.',
   },
   {
@@ -144,7 +155,7 @@ const STEPS: LessonStep[] = [
         <p>So a bigger vocabulary is a real trade-off. It makes sequences shorter (fewer tokens per sentence, cheaper attention), but adds rows that cost memory and that each see fewer training examples. Small models feel this most: almost a third of GPT-2 small is its embedding table.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(7, <CostMovie />),
     takeaway: 'Embedding parameters = V × d (twice if the output head is separate). Big share for small models.',
   },
   {
@@ -160,7 +171,7 @@ const STEPS: LessonStep[] = [
         <p>Tying saves <Tex>{String.raw`V \times d`}</Tex> parameters (38.6 M in GPT-2) and makes sense: a token that is easy to recognise in the input should be easy to predict in the output. Large models such as Llama-3 untie them for extra flexibility, since the table is a small share of their size. Toggle the head to see a separate, independently learned <Tex>{String.raw`W_{\text{out}}`}</Tex> give different probabilities.</p>
       </>
     ),
-    stage: <TiedMovie />,
+    stage: at(8, <TiedMovie />),
     takeaway: 'Tied: logits = h · Eᵀ, one table for input and output. Untied: a second V × d matrix.',
   },
   {
@@ -176,7 +187,7 @@ const STEPS: LessonStep[] = [
         <p>Same row in, different vectors out: the two contextual "bank"s have cosine {f2(cos(bankA.out, bankB.out))}, while the static rows have cosine 1.00. This is why an LLM's token embedding is only the starting point. The meaning of a word in a sentence is built by the layers above it.</p>
       </>
     ),
-    stage: <BankMovie />,
+    stage: at(9, <BankMovie />),
     takeaway: 'The table is static (one row per id). Attention makes it contextual (one vector per occurrence).',
   },
   {
@@ -192,7 +203,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Static vs contextual embeddings?</dt><dd>Static: one vector per token type (the table row, word2vec, GloVe), so "bank" is the same everywhere. Contextual: the hidden state after attention layers, different for each occurrence because it mixes in the neighbours. Position information is added separately (next lesson).</dd></dl>
       </>
     ),
-    stage: <PipeMovie shapes />,
+    stage: at(10, <PipeMovie shapes />),
     takeaway: 'Ids (B,T) → rows of E (V,d) → vectors (B,T,d): sparse gradients, V × d cost, often tied to the output.',
   },
   {
@@ -210,7 +221,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our "cat" went from id 1 to the row ${vec(E[1])}, which sits next to "dog" and far from "${VOCAB[6]}". Next: adding the position of each token, and RoPE.`}</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(11, <PipeMovie />),
     takeaway: 'Token → id → row of a learned table → a point in space where similar tokens are close.',
   },
 ];

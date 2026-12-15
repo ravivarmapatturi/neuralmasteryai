@@ -85,7 +85,7 @@ function ArchScene() {
   );
 }
 export const ArchMovie = () => (
-  <Movie3D duration={5.4} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.5 ? 'Offline: ingest documents with their permissions and index them' : 'Online: retrieve, generate with citations, guard, and observe every step')}>
+  <Movie3D duration={5.4} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.5 ? 'Offline: ingest docs with permissions, index' : 'Online: retrieve, cite, guard, observe')}>
     <ArchScene />
   </Movie3D>
 );
@@ -117,7 +117,7 @@ function CapScene({ q }: { q: number }) {
 export function CapMovie() {
   const [q, setQ] = useState(8);
   return (
-    <Movie3D key={q} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Back-of-envelope capacity: users → QPS → tokens per second → GPUs'}
+    <Movie3D key={q} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Users → QPS → tokens/s → GPUs'}
       controls={<div className="lsn-pills" role="group" aria-label="Questions per user">{[4, 8, 16].map((v) => <button key={v} type="button" aria-pressed={q === v} onClick={() => setQ(v)}>{`${v} questions/user/day`}</button>)}</div>}>
       <CapScene q={q} />
     </Movie3D>
@@ -163,7 +163,7 @@ function TradeScene({ v }: { v: number }) {
 export function TradeMovie() {
   const [v, setV] = useState(0);
   return (
-    <Movie3D key={v} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Every design choice moves cost, latency and quality together'}
+    <Movie3D key={v} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Each choice moves cost, latency, quality'}
       controls={<div className="lsn-pills" role="group" aria-label="Variant">{VARIANTS.map((x, i) => <button key={x.name} type="button" aria-pressed={v === i} onClick={() => setV(i)}>{x.name}</button>)}</div>}>
       <TradeScene v={v} />
     </Movie3D>

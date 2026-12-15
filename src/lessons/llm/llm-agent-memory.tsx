@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Memory3D from '../three/llm/Memory3D';
 import Tex from '../Tex';
@@ -13,18 +13,29 @@ const sc = Object.fromEntries(SCORE.map((s) => [s.st, s])) as Record<string, (ty
 const vecTok = sc.vector.tokens;
 const para = vectorRecall(PARAPHRASE_Q);
 
+const FLOW = ['Returning user', 'Window', 'Summary', 'Vector', 'What to keep', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="agent memory flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A user who comes back',
     body: (
       <>
         <p className="lsn-definition"><b>Agent memory</b> is the information an agent keeps beyond the current prompt. <b>Short-term memory</b> is the conversation and working state in the context window; <b>long-term memory</b> is stored outside the model, such as summaries, user facts or past episodes, and retrieved when relevant.</p>
-        <p>The agent loop re-sends history on every call, so "memory" inside one task is just the context. Across days it is different. Priya talks to a food assistant over 3 sessions, {TURNS.length} messages in all ({ALL_TOK} tokens, counted as ≈ characters / 4).</p>
-        <p>In session 1 she says she lives in Pune and is allergic to peanuts. In session 2 she says she is a nurse on night shifts with a 3000-rupee weekly budget. Session 3 is about smoothies and running.</p>
-        <p>Then she asks {PROBES.length} questions that each need one old fact. We give every strategy the same memory budget of {BUDGET} tokens and check which questions it can still answer.</p>
+        <p><b>In plain words:</b> the model forgets everything between calls, so we decide what to keep, shrink old chat into notes, and look old facts up when needed.</p>
+        <p>The agent loop re-sends history on every call, so "memory" inside one task is just the context. Across days it is different. A user talks to a food assistant over 3 sessions, {TURNS.length} messages in all ({ALL_TOK} tokens, counted as ≈ characters / 4).</p>
+        <p>In session 1 they say they live in Pune and are allergic to peanuts. In session 2 they say they are a nurse on night shifts with a 3000-rupee weekly budget. Session 3 is about smoothies and running.</p>
+        <p>Then they ask {PROBES.length} questions that each need one old fact. We give every strategy the same memory budget of {BUDGET} tokens and check which questions it can still answer.</p>
       </>
     ),
-    stage: <Memory3D />,
+    stage: at(0, <Memory3D />),
     extra: { label: 'Context window', node: <WindowMovie /> },
     takeaway: 'Long-term memory is about what you choose to carry into a call you have not made yet.',
   },
@@ -37,19 +48,19 @@ const STEPS: LessonStep[] = [
         <p>Windows are fine for "what did I just say", and they are what every chat app does by default. They fail exactly on returning users.</p>
       </>
     ),
-    stage: <StrategyMovie start="window" />,
+    stage: at(1, <StrategyMovie start="window" />),
     takeaway: 'A window remembers the recent, not the important.',
   },
   {
     title: 'Summary memory: compress as you go',
     body: (
       <>
-        <p>At the end of each session a <b>summariser</b> (normally an LLM call) writes short notes about the user. Here it keeps statements about herself and drops filler words: "{sum.stages[0]}".</p>
-        <p>After 3 sessions the notes are {sum.used} tokens and answer {sc.summary.hits} of {PROBES.length} questions. The miss is the oats question: "Thanks, the oats idea was great" was not a statement about herself, so the summariser threw it away. Nothing can recover it later.</p>
+        <p>At the end of each session a <b>summariser</b> (normally an LLM call) writes short notes about the user. Here it keeps statements about the user and drops filler words: "{sum.stages[0]}".</p>
+        <p>After 3 sessions the notes are {sum.used} tokens and answer {sc.summary.hits} of {PROBES.length} questions. The miss is the oats question: "Thanks, the oats idea was great" was not a statement about the user, so the summariser threw it away. Nothing can recover it later.</p>
         <p>That is the general risk: a summary decides at write time what will matter, and when notes overflow the oldest ones are cut first.</p>
       </>
     ),
-    stage: <StrategyMovie start="summary" />,
+    stage: at(2, <StrategyMovie start="summary" />),
     takeaway: 'Summaries are cheap and compact, but they forget whatever the summariser did not think mattered.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>Honest weakness: word overlap is fragile. "{PARAPHRASE_Q}" scores {PARAPHRASE_SCORE.toFixed(2)} against the allergy turn and retrieves "{TURNS[para.top[0]]}" instead. Real embedding models handle more paraphrases, but recall can still miss.</p>
       </>
     ),
-    stage: <RecallMovie />,
+    stage: at(3, <RecallMovie />),
     takeaway: 'Vector recall finds old details on demand, as long as the question resembles how the fact was said.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>Production agents combine them: a short always-on profile for safety-critical facts like the allergy, plus retrieval for everything else. They also need rules for updating and deleting memories, because stale or wrong memories are worse than none.</p>
       </>
     ),
-    stage: <StrategyMovie start="vector" />,
+    stage: at(4, <StrategyMovie start="vector" />),
     takeaway: 'Pin critical facts in a profile; retrieve the long tail; let users correct and delete.',
   },
   {
@@ -94,7 +105,7 @@ const STEPS: LessonStep[] = [
         <dd>Stale facts, wrong facts written by the model, privacy (users must be able to see and delete), and memory poisoning from untrusted content.</dd>
       </dl>
     ),
-    stage: <StrategyMovie start="vector" />,
+    stage: at(5, <StrategyMovie start="vector" />),
     takeaway: 'Window, summary, vector: know what each forgets.',
   },
 ];

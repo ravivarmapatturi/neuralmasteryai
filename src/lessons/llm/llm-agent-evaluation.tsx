@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import AgentEval3D from '../three/llm/AgentEval3D';
 import Tex from '../Tex';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const s8 = SCORES[7], s1 = SCORES[0];
 
+const FLOW = ['Ten runs', 'Outcome', 'Path', 'Efficiency', 'Reliability', 'LLM judge', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="agent evaluation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Ten recorded runs',
     body: (
       <>
         <p className="lsn-definition"><b>Agent evaluation</b> measures whether an agent completes tasks correctly, safely and efficiently, by scoring the final outcome (task success) and the trajectory (the sequence of tool calls), plus cost, latency and failure modes, over a set of recorded or simulated runs.</p>
+        <p><b>In plain words:</b> we test an agent by checking what it actually changed, how it got there, what it cost, and whether it works every time, not just once.</p>
         <p>A booking agent has three tools: search_flights, book_flight and send_confirmation. We run it on 10 test tasks ("book BLR→DEL on 10 December, confirm to user1@mail.test") and record everything: each tool call with its arguments, the final database, and the final message.</p>
         <p>An agent can fail in ways a chatbot cannot: wrong arguments, missing steps, extra steps, unknown tools, or claiming work it did not do. So we score both the <b>outcome</b> and the <b>path</b>.</p>
         <ul className="lsn-defs">
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <AgentEval3D />,
+    stage: at(0, <AgentEval3D />),
     extra: { label: 'Runs', node: <RunsMovie start="state" /> },
     takeaway: 'Record every run: calls, arguments, final state, final message. Then score them.',
   },
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>Whenever the agent changes something real, success must be checked in that system: the database row, the file on disk, the test suite.</p>
       </>
     ),
-    stage: <RunsMovie start="message" />,
+    stage: at(1, <RunsMovie start="message" />),
     takeaway: 'Agents can say they succeeded without doing it; grade the final state.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>Exact match is too strict on its own: run 8 retried a failed search twice and still succeeded. Use it to spot waste, not to fail a run.</p>
       </>
     ),
-    stage: <DetailMovie start={3} />,
+    stage: at(2, <DetailMovie start={3} />),
     takeaway: 'Argument errors are the common failure; name matching alone hides them.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>Across the suite: {AGG.meanCalls.toFixed(1)} calls and {Math.round(AGG.meanTokens).toLocaleString()} tokens per task on average, ${AGG.totalUsd.toFixed(2)} for all 10 at an example ${USD_PER_M} per million input tokens. Track these per release: a prompt change that keeps success flat but doubles calls is a regression.</p>
       </>
     ),
-    stage: <DetailMovie start={8} />,
+    stage: at(3, <DetailMovie start={8} />),
     takeaway: 'Report cost and steps next to success; efficiency regressions are real regressions.',
   },
   {
@@ -75,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p><b>pass@k</b> asks "does at least one of k tries work?" and rises with k: {passAt(1).toFixed(2)} → {passAt(4).toFixed(2)}. <b>pass^k</b> asks "do all k tries work?" and falls: {passHat(1).toFixed(2)} → {passHat(4).toFixed(2)}. A customer-facing agent runs the same kind of task again and again, so pass^k is the honest number.</p>
       </>
     ),
-    stage: <PassMovie />,
+    stage: at(4, <PassMovie />),
     takeaway: 'pass@k flatters agents with retries; pass^k shows how often they work every time.',
   },
   {
@@ -91,7 +102,7 @@ const STEPS: LessonStep[] = [
         <p>A judge that reads only the final message would make the same mistake as the message check above, so give it the trajectory and the final state too.</p>
       </>
     ),
-    stage: <RunsMovie start="state" />,
+    stage: at(5, <RunsMovie start="state" />),
     takeaway: 'Deterministic checks first; a calibrated judge for the rest.',
   },
   {
@@ -108,7 +119,7 @@ const STEPS: LessonStep[] = [
         <dd>No. Valid paths vary (a retry after an error is fine). Use in-order matching of required calls, flag invalid or wasteful calls, and keep exact match as a diagnostic.</dd>
       </dl>
     ),
-    stage: <PassMovie />,
+    stage: at(6, <PassMovie />),
     takeaway: 'State, path, cost, consistency: four numbers for every agent release.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Mcp3D from '../three/llm/Mcp3D';
 import {
@@ -8,18 +8,29 @@ import {
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
+const FLOW = ['Every × every', 'Plain API', 'N + M', 'Roles', 'Handshake', 'Discovery', 'One call', 'Primitives', 'Agent as tool', 'A2A', 'Which one', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="mcp a2a flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The problem: every app × every tool',
     body: (
       <>
         <p className="lsn-definition">The <b>Model Context Protocol (MCP)</b> is an open standard for connecting AI applications to tools and data: a server exposes tools, resources and prompts in one format any MCP client can use. <b>Agent-to-Agent (A2A)</b> is a protocol for agents to discover each other and delegate tasks between them.</p>
+        <p><b>In plain words:</b> MCP is one shared plug so any AI app can use any tool, and A2A is a shared way for whole agents to hand work to each other.</p>
         <p>An AI app is only useful if it can reach the outside world: the weather, your calendar, flights, email. Each of those is a separate service with its own way of being called.</p>
         <p>If every AI app writes its own connection to every service, the work multiplies. With 3 apps and 4 tools that is {integrations(3, 4, 'custom')} separate pieces of glue code, each one written, tested and kept up to date when the service changes.</p>
         <p>Move the sliders and watch the lines. Five apps and six tools already means {integrations(5, 6, 'custom')} integrations. This is called the <b>N × M problem</b>, and it is the reason MCP exists.</p>
       </>
     ),
-    stage: <Mcp3D />,
+    stage: at(0, <Mcp3D />),
     extra: { label: 'Integrations', node: <IntegrationMovie start="custom" /> },
     takeaway: 'Custom integrations grow as N × M: every new app or tool multiplies the work.',
   },
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>An API was built for programmers, not models. It does not describe itself to an AI, and every API has a different URL scheme, auth method and JSON shape. To let a model use it, you hand-write {GLUE.length} kinds of glue, shown on the right, for each API.</p>
       </>
     ),
-    stage: <ApiMovie />,
+    stage: at(1, <ApiMovie />),
     takeaway: 'An API is a fixed door for programs. Using it from an LLM needs custom glue, once per API.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>The same idea made USB useful: one plug shape, so a new device works with every computer. MCP does not replace APIs. An MCP server usually calls a plain API inside; MCP standardises the side that faces the model.</p>
       </>
     ),
-    stage: <IntegrationMovie start="mcp" allowToggle />,
+    stage: at(2, <IntegrationMovie start="mcp" allowToggle />),
     takeaway: 'MCP standardises the model-facing side, so integrations add up (N + M) instead of multiplying.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>Switch the transport. A <b>local</b> server runs as a child process and talks over stdin/stdout (stdio). A <b>remote</b> server lives at a URL and talks over <b>Streamable HTTP</b>: HTTPS POST requests, with an optional server-sent-events stream for messages the server pushes back.</p>
       </>
     ),
-    stage: <RolesMovie />,
+    stage: at(3, <RolesMovie />),
     takeaway: 'Host owns the model; one client per server; servers wrap tools. Messages are JSON-RPC over stdio or HTTP.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>This is the big difference from a plain API: the tool <b>describes itself at runtime</b>. Nobody has to read docs and write a prompt by hand.</p>
       </>
     ),
-    stage: <HandshakeMovie />,
+    stage: at(4, <HandshakeMovie />),
     takeaway: 'initialize → result → initialized, then tools/list: the server tells the client what it can do.',
   },
   {
@@ -93,7 +104,7 @@ const STEPS: LessonStep[] = [
         <p>That is why real systems connect only the servers a task needs, keep descriptions short, and sometimes search for tools first and load only the matches.</p>
       </>
     ),
-    stage: <DiscoveryMovie />,
+    stage: at(5, <DiscoveryMovie />),
     takeaway: 'Every connected tool costs prompt tokens on every turn. Connect less, describe tightly.',
   },
   {
@@ -110,7 +121,7 @@ const STEPS: LessonStep[] = [
         <p>Because the host sits in the middle, it can ask the user to approve a call, log it, or block it. That is where safety rules live.</p>
       </>
     ),
-    stage: <CallMovie />,
+    stage: at(6, <CallMovie />),
     takeaway: 'Model writes the call → client → server → real API → result back into the context.',
   },
   {
@@ -126,7 +137,7 @@ const STEPS: LessonStep[] = [
         <p>Clients can offer features back to servers too, for example <b>sampling</b> (the server asks the host's model to write something) and <b>elicitation</b> (the server asks the user a question through the host).</p>
       </>
     ),
-    stage: <PrimMovie />,
+    stage: at(7, <PrimMovie />),
     takeaway: 'Tools = model-controlled, resources = app-controlled, prompts = user-controlled.',
   },
   {
@@ -144,7 +155,7 @@ const STEPS: LessonStep[] = [
         <p>Tools are functions. Agents are <b>peers</b>: they reason, take time and talk back. That needs a different protocol.</p>
       </>
     ),
-    stage: <AgentAsToolMovie />,
+    stage: at(8, <AgentAsToolMovie />),
     takeaway: 'MCP connects a model to tools. Agent-to-agent work needs long tasks, questions back and progress.',
   },
   {
@@ -160,7 +171,7 @@ const STEPS: LessonStep[] = [
         <p>Watch the task pause in <b>input-required</b> to ask for a price limit, then continue. Updates can stream back, and the remote agent never has to reveal how it works inside: it stays <b>opaque</b>.</p>
       </>
     ),
-    stage: <A2aMovie />,
+    stage: at(9, <A2aMovie />),
     takeaway: 'A2A = agent card for discovery + tasks with states, messages and artifacts for long, two-way work.',
   },
   {
@@ -176,7 +187,7 @@ const STEPS: LessonStep[] = [
         <p>One trip can use all three: the planner talks A2A to the hotel agent, uses MCP servers for weather and calendar, and each MCP server calls a plain HTTP API inside.</p>
       </>
     ),
-    stage: <CompareMovie />,
+    stage: at(10, <CompareMovie />),
     takeaway: 'API = call an endpoint. MCP = model ↔ tools. A2A = agent ↔ agent. They stack.',
   },
   {
@@ -195,7 +206,7 @@ const STEPS: LessonStep[] = [
         <dd>When the other side is an autonomous agent: work takes minutes, it needs to ask questions back (input-required), report progress and return artifacts, and it should stay opaque. Discovery is through its agent card.</dd>
       </dl>
     ),
-    stage: <CompareMovie withCases={false} />,
+    stage: at(11, <CompareMovie withCases={false} />),
     takeaway: 'If you can explain N × M vs N + M, the MCP roles, and when an agent is not a tool, you are ready.',
   },
   {
@@ -210,7 +221,7 @@ const STEPS: LessonStep[] = [
         <li>Agents are not tools: A2A adds agent cards, long tasks with states, questions back and artifacts.</li>
       </ol>
     ),
-    stage: <IntegrationMovie start="mcp" allowToggle />,
+    stage: at(12, <IntegrationMovie start="mcp" allowToggle />),
     takeaway: 'APIs do the work, MCP plugs tools into models, A2A lets agents work together.',
   },
 ];

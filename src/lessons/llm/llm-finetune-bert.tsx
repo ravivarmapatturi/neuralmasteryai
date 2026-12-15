@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { HEAD, HeadMovie, LAYER, PipeMovie, SchedMovie, STEPS_TOTAL, TOTAL, TrainMovie, WARM } from '../three/llm/FinetuneBertScenes';
@@ -6,18 +6,29 @@ import { HEAD, HeadMovie, LAYER, PipeMovie, SchedMovie, STEPS_TOTAL, TOTAL, Trai
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const fmt = (n: number) => n.toLocaleString('en-US');
 
+const FLOW = ['Pipeline', 'Heads', 'Freeze?', 'Recipe', 'Measure', 'vs prompting', 'Interview'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="finetune bert flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'From a pretrained encoder to a classifier',
     body: (
       <>
         <p className="lsn-definition"><b>Fine-tuning BERT</b> for classification adds a small classification layer on top of the pretrained encoder (usually on the [CLS] token's output) and trains the whole network, or its top layers, on labelled examples for the task.</p>
+        <p><b>In plain words:</b> we take a model that already reads well and train it a little more to do one job.</p>
         <p>BERT was pretrained to fill in masked words, so its token vectors already encode grammar and meaning. To classify a review we add one tiny layer on top: take the output vector of the special <code>[CLS]</code> token (768 numbers in BERT-base), multiply by a weight matrix, and apply softmax.</p>
         <Tex block>{String.raw`p(y \mid x) = \operatorname{softmax}\!\left(W\,h_{[\text{CLS}]} + b\right), \qquad W \in \mathbb{R}^{2 \times 768}`}</Tex>
         <p>{`That head has only ${fmt(HEAD)} parameters. Training minimises −ln p(true label), and the gradient flows back into the encoder too, so the whole network adapts to the task.`}</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(0, <PipeMovie />),
     takeaway: 'Classification = pretrained encoder + a linear head on [CLS], trained with cross-entropy.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>The encoder is shared; only the tiny head and which outputs you read change.</p>
       </>
     ),
-    stage: <HeadMovie />,
+    stage: at(1, <HeadMovie />),
     takeaway: 'Read [CLS] for sentences, every token for tagging, start/end scores for QA.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle to see exactly how many parameters each choice trains.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(2, <TrainMovie />),
     takeaway: 'Head-only trains 0.0014% of BERT; full fine-tuning trains all 110 M.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>Warm-up matters because the new head starts random: large early updates would push garbage gradients into the pretrained layers.</p>
       </>
     ),
-    stage: <SchedMovie />,
+    stage: at(3, <SchedMovie />),
     takeaway: 'AdamW, lr 2e-5, 10% warm-up, linear decay, 2–4 epochs.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>Macro-F1 averages F1 over classes so rare classes count equally. With little labelled data, a useful extra step is <b>continued pretraining</b>: run masked-language-model training on unlabelled in-domain text (legal, medical) before fine-tuning on labels.</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(4, <PipeMovie />),
     takeaway: 'Use macro-F1 for imbalanced classes; continue MLM pretraining on domain text when labels are scarce.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <p>The same idea scales up: fine-tuning a decoder LLM is SFT (previous lesson), and doing it cheaply is LoRA (next lesson).</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(5, <TrainMovie />),
     takeaway: 'For high-volume, fixed-label classification, a fine-tuned encoder is cheap and strong.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which metric for an imbalanced classifier?</dt><dd>Per-class precision/recall and macro-F1 (or PR-AUC), not accuracy.</dd></dl>
       </>
     ),
-    stage: <HeadMovie />,
+    stage: at(6, <HeadMovie />),
     takeaway: '[CLS] head, task heads, freezing choices, lr 2e-5 with warm-up, macro-F1.',
   },
 ];

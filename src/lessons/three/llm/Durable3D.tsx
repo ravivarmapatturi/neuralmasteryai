@@ -70,7 +70,7 @@ export default function Durable3D() {
   const caption = useMemo(() => (t: number) => {
     const n = Math.floor(t / SLOT);
     const crashAt = OUT.key.trace.findIndex((e) => e.how === 'crashed');
-    return n < crashAt ? 'Run 1: both workers execute the steps in order' : n < crashAt + 1.5 ? 'The worker crashes right after sending the refund, before recording it' : 'Run 2: restart repeats everything; the durable workflow replays its log and resumes';
+    return n < crashAt ? 'Run 1: both workers run the steps in order' : n < crashAt + 1.5 ? 'Crash after the refund, before recording it' : 'Run 2: restart repeats all; durable resumes';
   }, []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0, 10]} caption={caption} fit={5.4}>

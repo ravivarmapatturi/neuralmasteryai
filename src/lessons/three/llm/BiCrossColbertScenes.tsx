@@ -75,7 +75,7 @@ function TaskScene() {
 }
 export function TaskMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Three ways to score a (query, passage) pair, from fastest to most accurate'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Three scorers: fastest to most accurate'}>
       <TaskScene />
     </Movie3D>
   );
@@ -107,7 +107,7 @@ function BiScene({ pi }: { pi: number }) {
 export function BiMovie() {
   const [pi, setPi] = useState(1);
   return (
-    <Movie3D key={pi} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Bi-encoder: encode query and passage independently, compare the two vectors'}
+    <Movie3D key={pi} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Bi-encoder: encode apart, compare vectors'}
       controls={<div className="lsn-pills" role="group" aria-label="Passage">{PASS.map((p, i) => <button key={p.id} type="button" aria-pressed={pi === i} onClick={() => setPi(i)}>{p.id}</button>)}</div>}>
       <BiScene pi={pi} />
     </Movie3D>
@@ -131,7 +131,7 @@ function ColbertScene({ pi }: { pi: number }) {
 export function ColbertMovie() {
   const [pi, setPi] = useState(1);
   return (
-    <Movie3D key={pi} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'ColBERT: compare every query token with every passage token, keep the best match per query token'}
+    <Movie3D key={pi} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'ColBERT: best passage match per query token'}
       controls={<div className="lsn-pills" role="group" aria-label="Passage">{PASS.map((p, i) => <button key={p.id} type="button" aria-pressed={pi === i} onClick={() => setPi(i)}>{p.id}</button>)}</div>}>
       <ColbertScene pi={pi} />
     </Movie3D>
@@ -157,7 +157,7 @@ function CrossScene({ pi }: { pi: number }) {
 export function CrossMovie() {
   const [pi, setPi] = useState(1);
   return (
-    <Movie3D key={pi} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Cross-encoder: one transformer reads query + passage together and outputs a relevance score'}
+    <Movie3D key={pi} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Cross-encoder: read both together, score'}
       controls={<div className="lsn-pills" role="group" aria-label="Passage">{PASS.map((p, i) => <button key={p.id} type="button" aria-pressed={pi === i} onClick={() => setPi(i)}>{p.id}</button>)}</div>}>
       <CrossScene pi={pi} />
     </Movie3D>
@@ -188,7 +188,7 @@ function CostScene() {
 }
 export function CostMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'The trade-off: the most accurate scorer is far too slow to run over a whole collection'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Most accurate scorer is too slow for all'}>
       <CostScene />
     </Movie3D>
   );
@@ -221,7 +221,7 @@ function PipeScene() {
 }
 export function PipeMovie() {
   return (
-    <Movie3D duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'Retrieve with a bi-encoder, then re-rank the shortlist with a cross-encoder'}>
+    <Movie3D duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'Retrieve fast, then re-rank the shortlist'}>
       <PipeScene />
     </Movie3D>
   );

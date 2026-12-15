@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BetaMovie, CompareMovie, trainDpo, TrainMovie } from '../three/llm/DpoScenes';
@@ -7,17 +7,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const h1 = trainDpo(1);
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Idea', 'DPO loss', 'Beta', 'vs RLHF', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="dpo flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'RLHF without the RL',
     body: (
       <>
         <p className="lsn-definition"><b>Direct preference optimization (DPO)</b> aligns a model with preference data without a separate reward model or RL loop: it trains directly on pairs of preferred and rejected responses with a loss that raises the likelihood of the preferred one relative to a frozen reference model.</p>
+        <p><b>In plain words:</b> we skip the separate scoring model and train directly on pairs of better and worse answers, making the better one more likely.</p>
         <p>PPO-based RLHF needs a reward model, a value model, sampling during training and careful tuning. <b>Direct Preference Optimization (DPO)</b> (Rafailov et al. 2023) gets the same kind of result with a single supervised-style loss on the preference pairs.</p>
         <p>The trick is maths from the RLHF lesson: the KL-regularised optimal policy is <Tex>{String.raw`\pi^*(y) \propto \pi_{\text{ref}}(y)\,e^{r(y)/\beta}`}</Tex>. Solve that for the reward and you get <Tex>{String.raw`r(y) = \beta \log \frac{\pi(y)}{\pi_{\text{ref}}(y)} + \text{const}`}</Tex>. The policy itself defines a reward, so no separate reward model is needed.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(0, <TrainMovie />),
     takeaway: 'The optimal policy implies a reward, β·log(π/π_ref); DPO trains on that directly.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>{`It raises the probability of the preferred answer and lowers the rejected one, measured relative to the frozen SFT model. On the stage, the same prompt, answers and 8 comparisons as the RLHF lesson are trained directly: the loss falls from ${f2(h1[0].L)} to ${f2(h1[h1.length - 1].L)}.`}</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(1, <TrainMovie />),
     takeaway: 'DPO = Bradley–Terry loss on log-probability ratios of winner vs loser.',
   },
   {
@@ -40,7 +51,7 @@ const STEPS: LessonStep[] = [
         <p>The stage exposes a real weakness: with few pairs and no other regulariser, DPO keeps pushing winners up until every margin is huge, and the policy collapses onto one answer. In practice you train for one or two epochs, watch the reward margins, and use variants such as IPO or conservative DPO that cap the margin.</p>
       </>
     ),
-    stage: <BetaMovie />,
+    stage: at(2, <BetaMovie />),
     takeaway: 'β ties the policy to the reference; DPO can over-fit preference data, so train briefly.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Many open models (Zephyr, Tulu, Llama 3 post-training) use DPO or variants; frontier labs often combine offline and online methods.</p>
       </>
     ),
-    stage: <CompareMovie />,
+    stage: at(3, <CompareMovie />),
     takeaway: 'DPO: simple, stable, offline. PPO: complex, online, can go further.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When might PPO beat DPO?</dt><dd>When online exploration matters: the policy generates new outputs, gets them scored, and improves beyond what the static dataset covers.</dd></dl>
       </>
     ),
-    stage: <BetaMovie />,
+    stage: at(4, <BetaMovie />),
     takeaway: 'Implicit reward, DPO loss, reference model, offline vs online.',
   },
 ];

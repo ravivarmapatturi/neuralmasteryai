@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -13,12 +13,23 @@ const st = schedule('static'), ct = schedule('continuous');
 const wc = waste('contiguous'), wp = waste('paged');
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 
+const FLOW = ['50 users', 'KV sizing', 'Batching', 'PagedAttention', 'Trade-off', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="serving flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Fifty users, one GPU',
     body: (
       <>
         <p className="lsn-definition"><b>LLM serving</b> is running models in production behind an API: an inference engine (such as vLLM or TensorRT-LLM) handles batching, KV-cache memory, scheduling and streaming to deliver tokens with low latency and high throughput.</p>
+        <p><b>In plain words:</b> one graphics card answers many people at once by sharing its memory carefully and mixing everyone's requests into the same work.</p>
         <p>We want to serve {MODEL.name} to 50 people chatting at once. A <b>serving engine</b> (vLLM, SGLang, Hugging Face TGI) is the program that loads the model on the GPU, accepts requests, and decides which ones run on each step.</p>
         <p>Generation has two phases (see the prefill/decode lesson): <b>prefill</b> reads the whole prompt in one pass, then <b>decode</b> produces one token per step. To avoid recomputing the past at every step, the engine stores each earlier token's keys and values: the <b>KV cache</b>. That cache, not the model, is what runs out of memory first.</p>
         <ul className="lsn-defs">
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(0, <MemoryMovie />),
     takeaway: 'Weights are fixed; the KV cache grows with users × tokens and is the real limit.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>So 50 users fit on one 80 GB card only if their conversations average under about {Math.floor(s80.tokens / 50).toLocaleString()} tokens. Newer models shrink this with <b>grouped-query attention</b> (fewer KV heads; Llama-3-8B uses 8 instead of 32, a 4× smaller cache) and with 8-bit KV caches.</p>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(1, <MemoryMovie />),
     takeaway: '2 × layers × KV heads × head dim × bytes per token. For Llama-2-7B: 512 KB.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Same work, {Math.round((1 - ct.steps / st.steps) * 100)}% fewer steps, and the average request finishes at step {ct.meanFinish.toFixed(1)} instead of {st.meanFinish}. This idea (from the Orca paper, 2022) is in every modern engine.</p>
       </>
     ),
-    stage: <BatchMovie />,
+    stage: at(2, <BatchMovie />),
     takeaway: 'Schedule per step, not per batch: refill slots the moment a request finishes.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Blocks also allow <b>prefix sharing</b>: if all {USERS} users share the same {SHARED_PREFIX.toLocaleString()}-token system prompt, its blocks are stored once and referenced by all, saving {prefixSavedGB().toFixed(1)} GB. SGLang's RadixAttention goes further and keeps a tree of shared prefixes across requests.</p>
       </>
     ),
-    stage: <PagedMovie />,
+    stage: at(3, <PagedMovie />),
     takeaway: 'Paged blocks cut KV waste from most of memory to almost nothing, and let prefixes be shared.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>The cost and latency lesson works through these numbers for a real request mix.</p>
       </>
     ),
-    stage: <BatchMovie />,
+    stage: at(4, <BatchMovie />),
     takeaway: 'Batch size trades per-user speed for total throughput; set it by your latency target.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dd>Grouped-query-attention models, KV cache quantisation, prefix caching for shared prompts, shorter contexts, and weight quantisation to free memory for cache.</dd>
       </dl>
     ),
-    stage: <PagedMovie />,
+    stage: at(5, <PagedMovie />),
     takeaway: 'Size the cache, batch continuously, page the memory, share prefixes.',
   },
 ];

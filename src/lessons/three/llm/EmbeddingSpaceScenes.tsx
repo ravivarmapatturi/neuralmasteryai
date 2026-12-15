@@ -530,8 +530,8 @@ export function BagOfWordsFailMovie() {
       camera={CAM}
       caption={(t) =>
         t < 4.2
-          ? 'Scan every word slot: "Feed the puppy" and "Care for a hungry hound" never share a 1'
-          : 'Zero overlap puts synonyms 90° apart: cos = 0.00, identical to unrelated finance text'
+          ? 'The two pet sentences share no word'
+          : 'No shared words: cos = 0.00, like finance'
       }
     >
       <BagOfWordsScene />
@@ -616,8 +616,8 @@ export function LookupAndPoolMovie() {
       camera={CAM}
       caption={(t) =>
         t < 2.9
-          ? `Look up each token in matrix E for "${s.text}"`
-          : `Average the ${toks.length} token vectors into one 3D sentence point: ${fmtVec(pooled)}`
+          ? `Look up each token of "${s.text}"`
+          : `Average ${toks.length} token vectors into one point`
       }
       controls={
         <div className="lsn-calc">
@@ -704,8 +704,8 @@ export function ClusterSpaceMovie() {
       camera={CAM}
       caption={(t) =>
         t < 4.5
-          ? 'All 12 sentences embed into the same 3D space: similar meanings land in the same region'
-          : 'Same-topic sentences share direction even with zero overlapping words. Drag to orbit'
+          ? '12 sentences: similar meanings cluster'
+          : 'Same topic, same direction, no shared words'
       }
       controls={
         <div className="lsn-calc">
@@ -837,8 +837,8 @@ export function LengthVsDirectionMovie() {
       camera={CAM}
       caption={() =>
         metric === 'l2'
-          ? `Length = ${lenMult.toFixed(1)}×: Euclidean distance measures tip-to-tip gaps (${l2P2 > l2F4 ? 'wrong cluster wins!' : 'pets wins'})`
-          : `Cosine ignores length (${lenMult.toFixed(1)}×) and locks onto angle (${Math.round(angleDeg(p1, p2))}° vs ${Math.round(angleDeg(p1, f4))}°)`
+          ? `L2 at ${lenMult.toFixed(1)}× length: ${l2P2 > l2F4 ? 'wrong cluster wins' : 'pets wins'}`
+          : `Cosine reads angle: ${Math.round(angleDeg(p1, p2))}° vs ${Math.round(angleDeg(p1, f4))}°`
       }
       controls={
         <div className="lsn-calc">
@@ -944,8 +944,8 @@ export function CosineAndNormalizeMovie() {
       camera={CAM}
       caption={(t) =>
         normalized || t > 2.4
-          ? 'L2 normalization scales every vector to length 1: dot product and cosine become identical'
-          : 'Measure dot product and lengths, then divide to isolate the pure cosine angle'
+          ? 'Length 1 for all: dot product = cosine'
+          : 'Cosine = dot product ÷ both lengths'
       }
       controls={
         <div className="lsn-calc">
@@ -1065,8 +1065,8 @@ export function QueryNeighborsMovie() {
       camera={CAM}
       caption={() =>
         q.topic === 'mixed'
-          ? `"${q.text}" averages two topics and lands in the middle valley between Pets and Finance`
-          : `Embed "${q.text}" and rank all 12 sentences by cosine similarity (top-${topK} highlighted)`
+          ? `A two-topic query lands between clusters`
+          : `Rank all 12 by cosine (top ${topK} lit)`
       }
       controls={
         <div className="lsn-calc">
@@ -1142,8 +1142,8 @@ export function AnisotropyTrapMovie() {
       camera={CAM}
       caption={() =>
         drift > 0.5
-          ? 'Raw pretrained encoders pack vectors into a narrow cone: unrelated sentences still score ~0.9'
-          : 'Contrastive training spreads topics across the sphere so unrelated pairs drop near 0'
+          ? 'Raw vectors share a cone: all score ~0.9'
+          : 'Contrastive training spreads the topics'
       }
       controls={
         <div className="lsn-calc">
@@ -1254,10 +1254,10 @@ export function DimensionsAndMismatchMovie() {
       camera={CAM}
       caption={() =>
         mixed
-          ? 'Model B rotates the coordinate system: the Pets query lands in the wrong topic (0/3 hits!)'
+          ? 'Mixed models: the query lands wrong (0/3)'
           : dims === 3
-            ? 'All 3 dimensions keep Pets, Finance and Sport orthogonal (12/12 accurate)'
-            : `Drop to ${dims}D: red sticks show lost info as unrelated topics collide (${acc}/12 accurate)`
+            ? '3 dimensions keep topics apart (12/12)'
+            : `${dims}D: topics collide (${acc}/12 correct)`
       }
       controls={
         <div className="lsn-calc">
@@ -1409,12 +1409,12 @@ export function EmbeddingRecapMovie() {
       camera={CAM}
       caption={(t) =>
         t < 2.2
-          ? '1. Mean-pool token embeddings into one vector per sentence'
+          ? '1. Mean-pool tokens into one vector'
           : t < 5.0
-            ? '2. Plot all 12 sentences: similar meanings land in the same cluster'
+            ? '2. Similar meanings cluster'
             : t < 7.4
-              ? '3. L2-normalize onto the unit sphere so dot product equals cosine'
-              : '4. Embed any query into the same space and return its nearest angles'
+              ? '3. Normalize: dot product = cosine'
+              : '4. Query: return the nearest vectors'
       }
     >
       <EmbeddingRecapScene />

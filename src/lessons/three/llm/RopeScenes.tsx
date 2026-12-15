@@ -118,7 +118,7 @@ function PermScene({ order }: { order: number }) {
 export function PermMovie() {
   const [order, setOrder] = useState(1);
   return (
-    <Movie3D key={order} duration={2.4} camera={[0, 0.3, 10]} caption={() => 'Shuffle the words: every score keeps its value and just moves to a new cell'}
+    <Movie3D key={order} duration={2.4} camera={[0, 0.3, 10]} caption={() => 'Shuffle: scores only move to new cells'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Order of sentence B">
           {[1, 2].map((o) => <button key={o} type="button" aria-pressed={order === o} onClick={() => setOrder(o)}>{`B = "${ORDERS[o].join(' ')}"`}</button>)}
@@ -189,7 +189,7 @@ export function AbsMovie() {
   const max = kind === 'learned' ? 10 : 40;
   const pp = Math.min(p, max);
   return (
-    <Movie3D key={kind} duration={2} camera={[0, 0.3, 10]} caption={() => (kind === 'learned' ? (pp < MAXLEN ? 'A learned table: one trained vector per position, added to the token embedding' : 'Past the last row the learned table has nothing to give') : 'Sinusoidal: position p reads sin(p·ω) and cos(p·ω) from waves of different speeds')}
+    <Movie3D key={kind} duration={2} camera={[0, 0.3, 10]} caption={() => (kind === 'learned' ? (pp < MAXLEN ? 'Learned table: one vector per position' : 'Past the last row: nothing to look up') : 'Sinusoidal: sin and cos at many speeds')}
       controls={
         <div>
           <div className="lsn-pills" role="group" aria-label="Kind of absolute position">
@@ -258,7 +258,7 @@ function ProblemScene({ c }: { c: number }) {
 export function ProblemMovie() {
   const [c, setC] = useState(0);
   return (
-    <Movie3D duration={1.8} camera={[0, 0.3, 10]} caption={() => 'Same two words, same distance 3: with added positions the score wanders; with RoPE it stays put'}
+    <Movie3D duration={1.8} camera={[0, 0.3, 10]} caption={() => 'Same gap 3: added drifts, RoPE stays put'}
       controls={
         <label className="m3d-range">shift both words by c = <b>{c}</b>
           <input type="range" min={0} max={20} step={1} value={c} onChange={(e) => setC(Number(e.target.value))} />
@@ -293,7 +293,7 @@ function RotateScene({ m }: { m: number }) {
 export function RotateMovie() {
   const [m, setM] = useState(2);
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => `Position ${m}: multiply the pair by the rotation matrix R(${m}·θ). Each step along the text turns it by θ`}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => `Position ${m}: rotate the pair by ${m}·θ`}
       controls={
         <label className="m3d-range">position p <b>{m}</b>
           <input type="range" min={0} max={12} step={1} value={m} onChange={(e) => setM(Number(e.target.value))} />
@@ -345,7 +345,7 @@ function RopeQKScene() {
 }
 export function RopeQKMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={(t) => (t < 3.3 ? `Rotate every pair: q by its position ${M0}·θ, k by its position ${N0}·θ` : 'Then the usual dot product: multiply matching numbers, add them up')}>
+    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={(t) => (t < 3.3 ? `Rotate q by ${M0}·θ and k by ${N0}·θ` : 'Then the usual dot product')}>
       <RopeQKScene />
     </Movie3D>
   );
@@ -370,7 +370,7 @@ export function RelMovie() {
   const [k, setK] = useState(0);
   const [m, n] = PAIRS[k];
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => (m - n === -3 ? 'Both arrows turned further, but the angle between them is the same, so the score is the same' : 'A different distance: a different angle between q and k, a different score')}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => (m - n === -3 ? 'Same angle between them: same score' : 'New distance: new angle, new score')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Positions of red and blue">
           {PAIRS.map(([a, b], i) => <button key={i} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{`m = ${a}, n = ${b}`}</button>)}
@@ -417,7 +417,7 @@ export function FreqMovie() {
   const [p, setP] = useState(5);
   const [base, setBase] = useState(BASE);
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => `d = 8 gives 4 pairs. At distance ${p} the fast pair has spun ${(p / TAU).toFixed(1)} turns; the slowest has barely moved`}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => `Distance ${p}: fast pair ${(p / TAU).toFixed(1)} turns, slow barely`}
       controls={
         <div>
           <div className="lsn-pills" role="group" aria-label="RoPE base">
@@ -470,7 +470,7 @@ function WhereScene() {
 }
 export function WhereMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0.3, 10]} caption={(t) => (t < 0.8 ? 'Inside attention: each token has made its q, k and v' : 'RoPE turns q and k by their own positions; v keeps its numbers')}>
+    <Movie3D duration={3.5} camera={[0, 0.3, 10]} caption={(t) => (t < 0.8 ? 'Each token has made its q, k and v' : 'RoPE turns q and k; v is untouched')}>
       <WhereScene />
     </Movie3D>
   );
@@ -526,7 +526,7 @@ export function ExtMovie() {
   const [s, setS] = useState(4);
   const [how, setHow] = useState<Ext>('none');
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => (how === 'none' ? 'Longer text means bigger angles, and the slow pairs reach angles never seen in training' : how === 'pi' ? 'Squeeze the positions: all angles back in range, but neighbours sit closer together' : 'Stretch the base instead: slow pairs squeezed, fast pairs keep their detail')}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => (how === 'none' ? 'Longer text: slow pairs reach unseen angles' : how === 'pi' ? 'Squeeze positions: back in range, blurrier' : 'Raise the base: fast pairs keep detail')}
       controls={
         <div>
           <div className="lsn-pills" role="group" aria-label="Extension method">
@@ -577,7 +577,7 @@ function AlibiScene({ slope }: { slope: number }) {
 export function AlibiMovie() {
   const [slope, setSlope] = useState(0.5);
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => 'ALiBi leaves q and k alone and subtracts a penalty that grows with distance; each head has its own slope'}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => 'ALiBi: subtract a distance penalty'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Head slope">
           {[0.0625, 0.25, 0.5, 1].map((v) => <button key={v} type="button" aria-pressed={slope === v} onClick={() => setSlope(v)}>{`slope ${v}`}</button>)}
@@ -606,7 +606,7 @@ function RecapScene() {
 }
 export function RecapMovie() {
   return (
-    <Movie3D duration={9} loop camera={[0, 0.3, 10]} caption={(t) => (t < 4 ? 'Each word turns its q or k by its own position' : 'Both move on together: the angle between them, and the score, never change')}>
+    <Movie3D duration={9} loop camera={[0, 0.3, 10]} caption={(t) => (t < 4 ? 'Each word turns q or k by its position' : 'Shift both: angle and score stay the same')}>
       <RecapScene />
     </Movie3D>
   );

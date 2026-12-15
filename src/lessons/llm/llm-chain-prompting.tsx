@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BAD_NAME, DecodeMovie, decode, FEATURES, PipelineMovie, runChain, totalTokens } from '../three/llm/ChainScenes';
@@ -10,12 +10,23 @@ const unc = decode(false);
 const con = decode(true);
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 
+const FLOW = ['Chain', 'Error spread', 'Validate', 'Constrain', 'When to use', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="chain prompting flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One big prompt vs a chain',
     body: (
       <>
         <p className="lsn-definition"><b>Prompt chaining</b> breaks a complex task into a sequence of smaller prompts, each with one job, where the output of one step becomes the input of the next, often with checks between steps.</p>
+        <p><b>In plain words:</b> instead of one huge request, ask for one small thing at a time and check each answer before using it in the next request.</p>
         <p>We want three things for a new product: a <b>name</b>, a <b>slogan</b> and a short <b>description</b>, as JSON our website can load. The product: <i>{FEATURES}</i>.</p>
         <p>We could ask for everything in one prompt. <b>Chain prompting</b> splits the job instead: each call does one small task, and its output is pasted into the next call's prompt.</p>
         <ul className="lsn-defs">
@@ -26,7 +37,7 @@ const STEPS: LessonStep[] = [
         <p>Why split? Each prompt is simpler, so the model makes fewer mistakes; each step can be checked and retried on its own; and you can use a cheaper model for easy steps.</p>
       </>
     ),
-    stage: <PipelineMovie />,
+    stage: at(0, <PipelineMovie />),
     takeaway: 'A chain = small prompts whose outputs feed the next prompt.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>The validators shown are ordinary code (word counts, a regex, <code>JSON.parse</code>). They run on the real text in the picture.</p>
       </>
     ),
-    stage: <PipelineMovie />,
+    stage: at(1, <PipelineMovie />),
     takeaway: 'Without checks, one bad output poisons every later step.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <PipelineMovie initialValidate />,
+    stage: at(2, <PipelineMovie initialValidate />),
     takeaway: 'Check every step with code; retry with the error message.',
   },
   {
@@ -65,10 +76,10 @@ const STEPS: LessonStep[] = [
         <p>Retries fix errors after they happen. <b>Constrained decoding</b> prevents them. At each step the model gives probabilities for every token. A grammar (here, the JSON schema <code>{'{"name": <letters-only string>}'}</code>) is turned into a state machine that knows which tokens may come next. All other tokens are masked out before picking:</p>
         <Tex block>{String.raw`p'(t) = \frac{p(t)\,\mathbb{1}[t \text{ allowed}]}{\sum_{u \text{ allowed}} p(u)}`}</Tex>
         <p>{`Our toy model, left alone, starts with "Sure" and produces ${unc.text}, which JSON.parse rejects. With the mask, the first step removes ${pct(con.steps[0].removed)} of the probability (including "Sure"), and the output is ${con.text}: valid by construction. At the name step the mask also removes "Hydra Glow 💧" because the schema allows letters only.`}</p>
-        <p>This is how OpenAI structured outputs, llama.cpp grammars (GBNF), Outlines and XGrammar work.</p>
+        <p>This is how hosted structured-output APIs, llama.cpp grammars (GBNF), Outlines and XGrammar work.</p>
       </>
     ),
-    stage: <DecodeMovie />,
+    stage: at(3, <DecodeMovie />),
     takeaway: 'A grammar mask makes invalid output impossible, not just unlikely.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>One caution: a very tight grammar can push the model into tokens it finds unlikely, which can lower answer quality. Keep schemas simple and let free-text fields stay free.</p>
       </>
     ),
-    stage: <DecodeMovie />,
+    stage: at(4, <DecodeMovie />),
     takeaway: 'Chain for structure of the task; constrain for structure of the output.',
   },
   {
@@ -97,7 +108,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you handle a step that keeps failing validation?</dt><dd>Retry with the error message a limited number of times, then fall back (a default, a stronger model) or flag for a human.</dd></dl>
       </>
     ),
-    stage: <PipelineMovie initialValidate />,
+    stage: at(5, <PipelineMovie initialValidate />),
     takeaway: 'Chain, validate, constrain.',
   },
 ];

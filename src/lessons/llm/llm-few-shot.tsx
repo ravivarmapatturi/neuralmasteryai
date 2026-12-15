@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { accuracy, BIAS_SETS, BiasMovie, CurveMovie, P, predict, SHOT_SETS, ShotsMovie, TEST } from '../three/llm/FewShotScenes';
@@ -8,12 +8,23 @@ const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
 const died = (k: number) => pct(predict(TEST[0].text, SHOT_SETS[k])[0]);
 const cf = (i: number) => pct(predict('N/A', BIAS_SETS[i].shots)[0]);
 
+const FLOW = ['In-context', 'Inside view', 'Shot count', 'Bias', 'Choosing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="few shot flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Learning from the prompt, not from training',
     body: (
       <>
         <p className="lsn-definition"><b>Few-shot prompting</b> includes a small number of worked input–output examples in the prompt so the model infers the task and format from them; <b>zero-shot</b> gives instructions only.</p>
+        <p><b>In plain words:</b> show the model a few solved examples right in the message, and it copies the pattern for the new one.</p>
         <p>So far, a model learned only during training, when its weights changed. <b>In-context learning</b> is different: we put a few solved examples in the prompt, and the model copies the pattern for the new input. No weight changes. Remove the examples and the skill is gone.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Shot</b>One solved example in the prompt: an input and its label.</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>Our task: label short product reviews as positive or negative. The prompt ends with the new review and "Sentiment:", and we read the model's next-token probability for the two label words.</p>
       </>
     ),
-    stage: <ShotsMovie />,
+    stage: at(0, <ShotsMovie />),
     takeaway: 'Few-shot examples steer the model at inference time; no weights change.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>This mimics what is seen in real LLMs: attention reads most from examples that look like the query, and the mere count and position of labels also matter. The lines in the picture show each example's push for the query "Battery died after a week".</p>
       </>
     ),
-    stage: <ShotsMovie initialK={3} />,
+    stage: at(1, <ShotsMovie initialK={3} />),
     takeaway: 'Each example pushes toward its label: by similarity, by count and by position.',
   },
   {
@@ -45,10 +56,10 @@ const STEPS: LessonStep[] = [
       <>
         <p>{`Zero-shot, our model gets ${accuracy(SHOT_SETS[0])}/8 test reviews: it only knows a few words, and three reviews end in an exact 50/50 tie. One shot does not help (${accuracy(SHOT_SETS[1])}/8). The single example "Battery lasts all day, very happy" is positive, so every review is pushed positive, and "Battery died after a week" flips from ${died(0)} to ${died(1)} positive just because it shares the word "battery".`}</p>
         <p>{`Three balanced shots reach ${accuracy(SHOT_SETS[3])}/8, five reach ${accuracy(SHOT_SETS[5])}/8. Gains flatten quickly; this matches real models, where most of the benefit comes from the first few well-chosen examples.`}</p>
-        <p>The remaining errors are honest ones: "It is fine I guess" is truly ambiguous, and "Delivery took a month" shares "delivery" with a positive example.</p>
+        <p>{`The one remaining error is an honest one: "Delivery took a month" shares "delivery" with a positive example. "It is fine I guess" is right, but only just (${pct(predict(TEST[6].text, SHOT_SETS[5])[0])} positive).`}</p>
       </>
     ),
-    stage: <CurveMovie />,
+    stage: at(2, <CurveMovie />),
     takeaway: 'A few varied examples help most; one example can bias everything.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>The fix from that paper is <b>contextual calibration</b>: measure the probabilities for "N/A", then divide every prediction by them and renormalise, so no content means exactly 50/50. Switch to Calibrated: it fixes the prior, though on our 8 reviews accuracy only moves by about one either way.</p>
       </>
     ),
-    stage: <BiasMovie />,
+    stage: at(3, <BiasMovie />),
     takeaway: 'Balance labels, shuffle order, and check the "N/A" prior.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>Examples cost tokens on every call, so stop adding them once dev-set accuracy stops rising.</p>
       </>
     ),
-    stage: <ShotsMovie initialK={5} />,
+    stage: at(4, <ShotsMovie initialK={5} />),
     takeaway: 'Balanced, similar, shuffled examples in the exact target format.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How would you pick examples for a production prompt?</dt><dd>Retrieve labelled examples nearest to each input, keep labels balanced, and choose the count and order by dev-set accuracy.</dd></dl>
       </>
     ),
-    stage: <BiasMovie />,
+    stage: at(5, <BiasMovie />),
     takeaway: 'Examples steer; count, balance and order all matter.',
   },
 ];

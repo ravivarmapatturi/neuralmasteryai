@@ -84,7 +84,7 @@ function Scene() {
 }
 
 export default function AgentEval3D() {
-  const caption = useMemo(() => (t: number) => (t < 5.2 ? 'Ten recorded runs: each bead is one tool call, coloured by the trajectory check' : t < 8.8 ? 'The outcome grader checks the real end state, not what the agent says' : 'The scorecard: success vs claimed success, trajectory and cost'), []);
+  const caption = useMemo(() => (t: number) => (t < 5.2 ? '10 runs: each bead is one tool call' : t < 8.8 ? 'Grade the real end state, not the claim' : 'Scorecard: real vs claimed success, cost'), []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0.1, 10]} caption={caption} fit={5.5}>
       <Scene />

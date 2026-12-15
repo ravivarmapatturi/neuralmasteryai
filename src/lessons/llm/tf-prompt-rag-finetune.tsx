@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import {
   APPROACHES,
@@ -30,12 +30,23 @@ const lRag = latencySummary('rag');
 const lFt = latencySummary('ft');
 const lPrompt32k = latencySummary('prompt', 32000);
 
+const FLOW = ['Three levers', 'Accuracy', 'Freshness', 'Cost', 'Latency', 'Failures', 'Combine', 'Decide', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="prompt rag finetune flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One assistant, three levers you can pull',
     body: (
       <>
         <p className="lsn-definition"><b>Prompting</b>, <b>RAG</b> and <b>fine-tuning</b> are the three ways to adapt an LLM to a task: change the instructions in the prompt, supply retrieved knowledge at query time, or change the model's weights with additional training.</p>
+        <p><b>In plain words:</b> to make a model better at your job you can write better instructions, hand it the right documents at question time, or train it further, and each fixes a different problem.</p>
         <p>Keep one production job on screen: a <b>Company Policy & Ticket Assistant</b> answering queries over 500 daily-updated internal documents and emitting strict JSON actions.</p>
         <p>When a base model falls short, you have three distinct levers. Toggle between them to see what actually moves:</p>
         <ul className="lsn-defs">
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ThreeLeversMovie />,
+    stage: at(0, <ThreeLeversMovie />),
     takeaway: 'Prompting edits instructions, RAG supplies external memory, and fine-tuning reshapes model weights.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>On <b>yesterday's policy update</b>, RAG hits {pct(TASK_ACCURACY.fresh.scores.rag)} while fine-tuning scores {pct(TASK_ACCURACY.fresh.scores.ft)} because old rules sit frozen in weights. On <b>strict custom JSON & tone</b>, fine-tuning jumps to {pct(TASK_ACCURACY.schema.scores.ft)} by baking formatting habits directly into a small model's weights. On <b>general reasoning</b>, frontier prompting wins immediately ({pct(TASK_ACCURACY.general.scores.prompt)}).</p>
       </>
     ),
-    stage: <TaskAccuracyMovie />,
+    stage: at(1, <TaskAccuracyMovie />),
     takeaway: 'RAG fixes missing or private knowledge; fine-tuning fixes format, behavior, and domain habits.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>Prompting cannot hold 500 full documents reliably in static instructions. <b>RAG</b> re-embeds the edited document in ~<b>{APPROACHES.rag.freshMin} minutes</b> and immediately cites 14 days. <b>Fine-tuning</b> keeps confidently outputting the stale 30-day rule until a new dataset is curated, trained, evaluated, and deployed (~<b>{APPROACHES.ft.freshMin / 60} hours</b>).</p>
       </>
     ),
-    stage: <FreshnessMovie />,
+    stage: at(2, <FreshnessMovie />),
     takeaway: 'Never fine-tune facts that change hourly or daily; retrieval indexes update in minutes with citations.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <CostBreakEvenMovie />,
+    stage: at(3, <CostBreakEvenMovie />),
     takeaway: 'Prompting wins at low volume ($0 upfront); fine-tuning an 8B model crushes per-query token costs at scale.',
   },
   {
@@ -92,7 +103,7 @@ const STEPS: LessonStep[] = [
         <p>At standard lengths, fine-tuned 8B is fastest at <b>{(lFt.total / 1000).toFixed(2)}s</b> (no retrieval hop, short 220-token prompt, fast 8 ms/token decode), compared with RAG at <b>{(lRag.total / 1000).toFixed(2)}s</b> and frontier prompting at <b>{(lPrompt.total / 1000).toFixed(2)}s</b>. Toggle <b>Stuff 32k docs in prompt</b>: long-context prompting jumps to <b>{(lPrompt32k.total / 1000).toFixed(2)}s</b> because prefill scales with context length.</p>
       </>
     ),
-    stage: <LatencyMovie />,
+    stage: at(4, <LatencyMovie />),
     takeaway: 'Long prompts slow down time-to-first-token; fine-tuned small models minimize both prefill and decode time.',
   },
   {
@@ -107,7 +118,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <FailureModesMovie />,
+    stage: at(5, <FailureModesMovie />),
     takeaway: 'Most RAG failures are retrieval failures; most fine-tuning failures are data quality or stale-fact misuse.',
   },
   {
@@ -118,7 +129,7 @@ const STEPS: LessonStep[] = [
         <p>Start with <b>Prompting</b> to prove demand and collect an eval set. Add <b>RAG</b> so answers stay grounded in current 500-doc policies ({pct(TASK_ACCURACY.fresh.scores.rag)} fresh accuracy, ${Math.round(cRag.totalMonth)}/mo). Finally, <b>fine-tune an 8B model with LoRA</b> on top of retrieved chunks: monthly cost drops to <b>${Math.round(cRagFt.totalMonth)}/mo</b> (${f2(cRagFt.per1k)}/1k), latency drops to <b>{(latencySummary('ragft').total / 1000).toFixed(2)}s</b>, and schema adherence reaches {pct(TASK_ACCURACY.schema.scores.ragft)}.</p>
       </>
     ),
-    stage: <HybridStackMovie />,
+    stage: at(6, <HybridStackMovie />),
     takeaway: 'RAG + Fine-tuning lets RAG handle dynamic facts while LoRA handles domain format, citations, and 8B efficiency.',
   },
   {
@@ -133,7 +144,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <DecisionMatrixMovie />,
+    stage: at(7, <DecisionMatrixMovie />),
     takeaway: 'Choose by freshness lag, knowledge vs behavior gap, latency budget and monthly request volume.',
   },
   {
@@ -154,7 +165,7 @@ const STEPS: LessonStep[] = [
         </dl>
       </>
     ),
-    stage: <DecisionInterviewMovie />,
+    stage: at(8, <DecisionInterviewMovie />),
     takeaway: 'Every interview answer anchors on knowledge vs behavior, freshness lag, break-even volume and latency.',
   },
   {
@@ -170,7 +181,7 @@ const STEPS: LessonStep[] = [
         <p>You now have the full map from raw data and loss curves to distributed clusters and adaptation strategy.</p>
       </>
     ),
-    stage: <DecisionRecapMovie />,
+    stage: at(9, <DecisionRecapMovie />),
     takeaway: 'Always start with prompting + evals, add RAG for knowledge, and fine-tune for behavior or unit cost.',
   },
 ];

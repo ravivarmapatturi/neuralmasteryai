@@ -159,7 +159,7 @@ function ProblemScene({ trained }: { trained: boolean }) {
 export function ProblemMovie() {
   const [trained, setTrained] = useState(false);
   return (
-    <Movie3D key={String(trained)} duration={3.2} camera={[0, 0.3, 10]} caption={() => (trained ? 'After training, the learned weights make "it" attend to "cat". This lesson shows exactly how' : 'With random weights, "it" looks at every word about equally. Arc thickness = attention')}
+    <Movie3D key={String(trained)} duration={3.2} camera={[0, 0.3, 10]} caption={() => (trained ? 'Trained: "it" attends to "cat"' : 'Random weights: "it" looks everywhere')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Model">
           <button type="button" aria-pressed={!trained} onClick={() => setTrained(false)}>Untrained model</button>
@@ -217,7 +217,7 @@ function LookupScene() {
 }
 export function LookupMovie() {
   return (
-    <Movie3D duration={5.2} camera={[0, 0.4, 10]} caption={(t) => (t < 1.6 ? 'Every token carries a key (blue label) and a value (green content)' : t < 3 ? '"it" brings its query (red) and compares it with every key' : 'The better a key matches the query, the more of that token\'s value is taken')}>
+    <Movie3D duration={5.2} camera={[0, 0.4, 10]} caption={(t) => (t < 1.6 ? 'Each token: a key (blue), a value (green)' : t < 3 ? '"it" compares its query with every key' : 'Better match, more of that value')}>
       <LookupScene />
     </Movie3D>
   );
@@ -251,7 +251,7 @@ function QkvScene({ which }: { which: 'Q' | 'K' | 'V' }) {
 export function QkvMovie() {
   const [which, setWhich] = useState<'Q' | 'K' | 'V'>('Q');
   return (
-    <Movie3D key={which} duration={5.4} camera={[0, 0.3, 10]} caption={() => `${which} = X × W${which.toLowerCase()}: the "it" row is computed one number at a time`}
+    <Movie3D key={which} duration={5.4} camera={[0, 0.3, 10]} caption={() => `${which} = X × W${which.toLowerCase()}, one number at a time`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Which projection">
           {(['Q', 'K', 'V'] as const).map((w) => <button key={w} type="button" aria-pressed={which === w} onClick={() => setWhich(w)}>{w === 'Q' ? 'Queries Q' : w === 'K' ? 'Keys K' : 'Values V'}</button>)}
@@ -308,7 +308,7 @@ function DotScene({ key2 }: { key2: number }) {
 export function DotMovie() {
   const [key2, setKey] = useState(1);
   return (
-    <Movie3D key={key2} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 2.2 ? 'A row can only multiply a column, so first turn the key on its side: the transpose' : 'Row × column: multiply each pair, then add them up')}
+    <Movie3D key={key2} duration={6} camera={[0, 0.3, 10]} caption={(t) => (t < 2.2 ? 'First transpose the key' : 'Row × column: multiply pairs, add up')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Which key">
           {TOKENS.map((tk, i) => <button key={i} type="button" aria-pressed={key2 === i} onClick={() => setKey(i)}>{`key of ${tk}`}</button>)}
@@ -356,7 +356,7 @@ function ScoreGridScene() {
 }
 export function ScoreGridMovie() {
   return (
-    <Movie3D duration={10} camera={[0, 0.3, 10]} caption={(t) => (t < 2 ? 'Transpose K: every row turns into a column' : 'Each cell = one query row times one key column. All 49 at once is one matrix multiplication')}>
+    <Movie3D duration={10} camera={[0, 0.3, 10]} caption={(t) => (t < 2 ? 'Transpose K: every row turns into a column' : 'All 49 scores: one matrix product')}>
       <ScoreGridScene />
     </Movie3D>
   );
@@ -401,7 +401,7 @@ function ScaleScene({ d }: { d: number }) {
 export function ScaleMovie() {
   const [d, setD] = useState(64);
   return (
-    <Movie3D key={d} duration={2.2} camera={[0, 0.3, 10]} caption={() => (d >= 64 ? 'Not scaled: one key grabs almost all the weight. Softmax is saturated, its gradient is ~0, and learning stalls' : 'With a small d_k the scores stay small and both sides look similar')}
+    <Movie3D key={d} duration={2.2} camera={[0, 0.3, 10]} caption={() => (d >= 64 ? 'Unscaled: one key takes nearly all weight' : 'Small d_k: both sides look alike')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Vector size d_k">
           {[3, 16, 64, 512].map((v) => <button key={v} type="button" aria-pressed={d === v} onClick={() => setD(v)}>{`d_k = ${v}`}</button>)}
@@ -440,7 +440,7 @@ function SoftmaxScene() {
 }
 export function SoftmaxMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.4, 10]} caption={(t) => (t < 6 ? 'Softmax: exponentiate, add up, divide. Any list of numbers becomes positive weights that add up to 1' : 'These weights decide how much of each token\'s VALUE flows into the new vector for "it"')}>
+    <Movie3D duration={8} camera={[0, 0.4, 10]} caption={(t) => (t < 6 ? 'Softmax: exp, add up, divide; sums to 1' : 'These weights decide how much of each token\'s VALUE flows into the new vector for "it"')}>
       <SoftmaxScene />
     </Movie3D>
   );
@@ -475,7 +475,7 @@ function MixScene() {
 }
 export function MixMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.3, 10]} caption={(t) => (t < 2.2 ? 'Left: the weights of "it". Middle: every token\'s value vector' : t < 4.8 ? 'Multiply each value row by its weight' : 'Add the scaled rows column by column: this is the new, context-aware vector for "it"')}>
+    <Movie3D duration={7} camera={[0, 0.3, 10]} caption={(t) => (t < 2.2 ? 'Weights of "it" and each value vector' : t < 4.8 ? 'Multiply each value row by its weight' : 'Add the scaled rows: the new "it"')}>
       <MixScene />
     </Movie3D>
   );
@@ -509,7 +509,7 @@ function PipelineScene() {
 }
 export function PipelineMovie() {
   return (
-    <Movie3D duration={12} loop camera={[0, 0.3, 10]} caption={(t) => ['1. Multiply the queries by the transposed keys: the score grid', '2. Divide every score by √d_k', '3. Softmax each row into weights', '4. Multiply the weights by the values'][Math.min(3, Math.floor(t / 3))]}>
+    <Movie3D duration={12} loop camera={[0, 0.3, 10]} caption={(t) => ['1. Q × Kᵀ: the score grid', '2. Divide every score by √d_k', '3. Softmax each row into weights', '4. Multiply the weights by the values'][Math.min(3, Math.floor(t / 3))]}>
       <PipelineScene />
     </Movie3D>
   );
@@ -541,7 +541,7 @@ function MaskScene() {
 }
 export function MaskMovie() {
   return (
-    <Movie3D duration={7.5} camera={[0, 0.3, 10]} caption={(t) => (t < 2.5 ? 'GPT-style models must not see future tokens while learning to predict them' : t < 5 ? 'Adding −∞ blocks every future score' : 'Softmax turns −∞ into exactly 0 and spreads the weight over the past only')}>
+    <Movie3D duration={7.5} camera={[0, 0.3, 10]} caption={(t) => (t < 2.5 ? 'Decoders must not see future tokens' : t < 5 ? 'Adding −∞ blocks every future score' : '−∞ becomes 0: weight only on the past')}>
       <MaskScene />
     </Movie3D>
   );
@@ -575,7 +575,7 @@ function CostScene({ n }: { n: number }) {
 export function CostMovie() {
   const [n, setN] = useState(7);
   return (
-    <Movie3D key={n} duration={2} camera={[0, 0.3, 10]} caption={() => 'Every token scores every token: the grid grows with the square of the length'}
+    <Movie3D key={n} duration={2} camera={[0, 0.3, 10]} caption={() => 'n tokens: n² scores'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Sequence length">
           {[7, 16, 48, 4096, 128000].map((v) => <button key={v} type="button" aria-pressed={n === v} onClick={() => setN(v)}>{v.toLocaleString()} tokens</button>)}

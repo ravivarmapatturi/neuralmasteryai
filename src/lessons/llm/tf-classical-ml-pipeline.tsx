@@ -1,9 +1,20 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import ClassicalPipeline3D from '../three/learn/ClassicalPipeline3D';
 import { BEST, LAMBDAS, ROWS, RUNS, SCALE, SPLIT, TEST_ACC } from '../three/learn/classicalPipeline';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const churned = ROWS.filter((r) => r.churn).length;
+
+const FLOW = ['The data', 'Split', 'Preprocess', 'Train', 'Validate', 'Tune', 'Test & save', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="classical ml pipeline flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -15,7 +26,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our table: ${ROWS.length} customers of a phone company. Two `}<b>features</b>{` (tenure in months, support calls last quarter) and one `}<b>label</b>{` (did they churn?). ${churned} churned and ${ROWS.length - churned} stayed. Every number in this lesson comes from this table.`}</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={0} />,
+    stage: at(0, <ClassicalPipeline3D at={0} />),
     takeaway: 'Rows = examples, feature columns = inputs, label column = what the model must predict.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>Splitting first is what makes the final score honest. If the model, or you, ever look at the test rows while making choices, the test score stops measuring how well the model works on new data. Real projects use about 70/15/15. With time-ordered data you split by date instead of at random, and with small data you use cross-validation.</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={1} />,
+    stage: at(1, <ClassicalPipeline3D at={1} />),
     takeaway: 'Split once, first; the test set stays untouched until the very end.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>The same rule applies to every preprocessing step that learns something, such as encoding categories or filling missing values. In scikit-learn, a <code>Pipeline</code> enforces it.</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={2} />,
+    stage: at(2, <ClassicalPipeline3D at={2} />),
     takeaway: 'Fit preprocessing on train only, then apply the same transformation to validation and test.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>{`Training starts with all weights at zero and runs gradient descent. Each epoch nudges the weights to reduce the `}<b>log loss</b>{` on the ${SPLIT.train.length} training rows, and the boundary turns until it separates churned from stayed customers as well as a straight line can. After ${BEST.hist.length} epochs, training accuracy is ${pct(BEST.trainAcc)}.`}</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={3} />,
+    stage: at(3, <ClassicalPipeline3D at={3} />),
     takeaway: 'Training = repeatedly adjusting weights to lower the loss on the training rows.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>A large gap, with high training accuracy and much lower validation accuracy, signals <b>overfitting</b>: the model memorized noise. Our model has only three numbers to learn, so it has little room to overfit.</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={4} />,
+    stage: at(4, <ClassicalPipeline3D at={4} />),
     takeaway: 'Validation accuracy, not training accuracy, tells you how the model generalizes.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>{`On a tie we keep the stronger regularization (simpler model), so λ = ${BEST.lambda} is chosen. Real searches cover many hyperparameters at once, with grid search, random search or Bayesian optimization, and the next lesson, Hyperparameter Optimization, goes deep on them.`}</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={5} />,
+    stage: at(5, <ClassicalPipeline3D at={5} />),
     takeaway: `Pick hyperparameters by validation score; search methods scale this to many settings (tried: λ ∈ {${LAMBDAS.join(', ')}}).`,
   },
   {
@@ -89,7 +100,7 @@ const STEPS: LessonStep[] = [
         <p>With only 4 test rows, each row is worth 25 percentage points. Real test sets need hundreds of rows for the score to be stable.</p>
       </>
     ),
-    stage: <ClassicalPipeline3D at={6} />,
+    stage: at(6, <ClassicalPipeline3D at={6} />),
     takeaway: 'Report the test score once; ship preprocessing and model together as one pipeline.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Train accuracy 99%, validation 70%. What is happening?</dt><dd>Overfitting: add regularization, simplify the model, add data, or check for leakage between rows.</dd></dl>
       </>
     ),
-    stage: <ClassicalPipeline3D at={6} />,
+    stage: at(7, <ClassicalPipeline3D at={6} />),
     takeaway: 'Split, preprocess on train, fit, validate, tune, test once, save the pipeline.',
   },
 ];

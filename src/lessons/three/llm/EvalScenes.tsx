@@ -81,7 +81,7 @@ function ScoreScene({ metric }: { metric: Metric }) {
 export function ScoreMovie() {
   const [m, setM] = useState<Metric>('human');
   return (
-    <Movie3D key={m} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => (m === 'human' ? 'Every test case gets a pass or fail: this is the scorecard' : m === 'exact' ? 'Exact match fails good answers that are worded differently' : 'An LLM judge scores each answer on a rubric')}
+    <Movie3D key={m} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => (m === 'human' ? 'Each case gets pass or fail: the scorecard' : m === 'exact' ? 'Exact match fails reworded good answers' : 'An LLM judge scores each answer on a rubric')}
       controls={<div className="lsn-pills" role="group" aria-label="Metric">{(['human', 'exact', 'judge'] as Metric[]).map((x) => <button key={x} type="button" aria-pressed={m === x} onClick={() => setM(x)}>{x === 'human' ? 'Human labels' : x === 'exact' ? 'Exact match' : 'LLM judge'}</button>)}</div>}>
       <ScoreScene metric={m} />
     </Movie3D>
@@ -122,7 +122,7 @@ function AgreeScene({ metric }: { metric: 'exact' | 'judge' }) {
 export function AgreeMovie() {
   const [m, setM] = useState<'exact' | 'judge'>('judge');
   return (
-    <Movie3D key={m} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => (m === 'judge' ? 'Before trusting a judge, check it agrees with humans' : 'Exact match disagrees with humans much more often')}
+    <Movie3D key={m} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => (m === 'judge' ? 'First check the judge agrees with humans' : 'Exact match disagrees with humans more')}
       controls={<div className="lsn-pills" role="group" aria-label="Metric"><button type="button" aria-pressed={m === 'judge'} onClick={() => setM('judge')}>LLM judge</button><button type="button" aria-pressed={m === 'exact'} onClick={() => setM('exact')}>Exact match</button></div>}>
       <AgreeScene metric={m} />
     </Movie3D>

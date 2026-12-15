@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { CANDS, CROSS, CrossMovie, FamiliesMovie, MaskMovie, MlmMovie, NextMovie, predictMask, SRC, TasksMovie, TGT } from '../three/llm/EncoderDecoderScenes';
 
@@ -6,12 +6,23 @@ const f2 = (v: number) => v.toFixed(2);
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const both = predictMask(false), left = predictMask(true);
 
+const FLOW = ['Families', 'Mask', 'BERT', 'GPT', 'Cross-attention', 'Tasks', 'Decoder-only', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="encoder decoder flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Three families from one block',
     body: (
       <>
         <p className="lsn-definition">The <b>encoder–decoder</b> transformer has two stacks: the <b>encoder</b> reads the whole input with bidirectional attention, and the <b>decoder</b> generates the output one token at a time with causal self-attention plus <b>cross-attention</b> to the encoder's outputs. Encoder-only (BERT) and decoder-only (GPT) models keep one of the two.</p>
+        <p><b>In plain words:</b> the same building block can read a whole sentence at once, write one word at a time, or do both.</p>
         <p>Every transformer is made of the same blocks you have seen (attention + feed-forward + residuals). Models differ in how those blocks are arranged:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Encoder-only</b>Reads the whole text at once and outputs one vector per token. Example: BERT. Used for understanding: classification, search embeddings, tagging.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>Switch between them. The two differences that matter are <b>what each token is allowed to see</b> and <b>what the model is trained to predict</b>.</p>
       </>
     ),
-    stage: <FamiliesMovie />,
+    stage: at(0, <FamiliesMovie />),
     takeaway: 'Encoder = read everything; decoder = read the past and write the next token; encoder-decoder = both, linked by cross-attention.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MaskMovie />,
+    stage: at(1, <MaskMovie />),
     takeaway: 'Full attention = bidirectional understanding; causal attention = left-to-right generation.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Seeing both sides is why encoders give rich vectors for understanding tasks. But because the model never learned to write left to right, BERT is not used to generate text.</p>
       </>
     ),
-    stage: <MlmMovie />,
+    stage: at(2, <MlmMovie />),
     takeaway: 'Encoders learn by predicting masked words from context on both sides.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Thanks to the causal mask, position 3 sees only "The cat ate" while predicting "because". So one sentence of 7 tokens gives 7 training examples in a single forward pass. This objective needs no labels at all, only raw text, which is why decoders can be trained on trillions of tokens.</p>
       </>
     ),
-    stage: <NextMovie />,
+    stage: at(3, <NextMovie />),
     takeaway: 'Decoders learn by predicting every next token at once; the causal mask keeps it honest.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>{`While writing "chat", the weights over the source are ${SRC.map((s, j) => `${s} ${f2(CROSS[1][j])}`).join(', ')}: it looks mostly at "cat". While writing "${TGT[3]}", it looks at "ate" (${f2(CROSS[3][2])}). Each decoder block has self-attention, then cross-attention, then the feed-forward network.`}</p>
       </>
     ),
-    stage: <CrossMovie />,
+    stage: at(4, <CrossMovie />),
     takeaway: 'Cross-attention: decoder queries attend over encoder keys and values.',
   },
   {
@@ -89,7 +100,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TasksMovie />,
+    stage: at(5, <TasksMovie />),
     takeaway: 'Encoders for representations, decoders for generation, encoder-decoders for input→output transformation.',
   },
   {
@@ -106,7 +117,7 @@ const STEPS: LessonStep[] = [
         <p>Encoders are still everywhere in production, mostly as embedding and re-ranking models for search and RAG, because they are small and fast.</p>
       </>
     ),
-    stage: <FamiliesMovie />,
+    stage: at(6, <FamiliesMovie />),
     takeaway: 'Decoder-only won on scale and generality; encoders remain the workhorse for embeddings and classification.',
   },
   {
@@ -121,7 +132,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does the [CLS] token do in BERT?</dt><dd>A special token at the start whose final vector is used as a summary of the whole input for classification (sentence-embedding models often average all token vectors instead).</dd></dl>
       </>
     ),
-    stage: <MaskMovie />,
+    stage: at(7, <MaskMovie />),
     takeaway: 'Mask + objective define the family: MLM/bidirectional vs next-token/causal.',
   },
   {
@@ -137,7 +148,7 @@ const STEPS: LessonStep[] = [
         <p>Next: how a decoder turns its final vector into probabilities for the next token (softmax), and how training measures its mistakes (cross-entropy).</p>
       </>
     ),
-    stage: <CrossMovie />,
+    stage: at(8, <CrossMovie />),
     takeaway: 'What a token may see and what it must predict define the architecture.',
   },
 ];

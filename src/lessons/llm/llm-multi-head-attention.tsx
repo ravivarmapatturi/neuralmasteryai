@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CONCAT, ConcatMovie, GridsMovie, H1, H2, HeadMovie, KvMovie, MHA, ONE, OneHeadMovie, SizesMovie, SplitMovie } from '../three/llm/MultiHeadScenes';
@@ -7,12 +7,23 @@ import { IT } from '../three/llm/SelfAttentionScenes';
 const f2 = (v: number) => v.toFixed(2);
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
+const FLOW = ['One head', 'Split', 'Head 1', 'Head 2', 'Concat', 'All heads', 'Cost', 'MQA/GQA', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="multi head attention flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One head has to compromise',
     body: (
       <>
         <p className="lsn-definition"><b>Multi-head attention</b> runs several self-attention operations (heads) in parallel, each with its own learned query, key and value projections into a smaller subspace, then concatenates their outputs and projects them back, so different heads can attend to different relationships.</p>
+        <p><b>In plain words:</b> instead of one reader, several small readers each look for a different kind of link and then share notes.</p>
         <p>In the self-attention lesson, "it" produced one set of weights. But "it" needs at least two different pieces of information:</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Which noun "it" refers to</b>Here, "cat".</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>{`One attention head has one softmax, so it must split a single budget of weight across both needs. With one head of width 4 the weights for "it" are cat ${f2(ONE[IT][1])}, ate ${f2(ONE[IT][2])}, was ${f2(ONE[IT][5])}: a blurred average where neither need is served well.`}</p>
       </>
     ),
-    stage: <OneHeadMovie />,
+    stage: at(0, <OneHeadMovie />),
     takeaway: 'A single attention head gives each token one weighting, so different needs compete.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <p>Every head reads the full token vectors, but projects them into its own small space, so each head can learn its own idea of what "relevant" means.</p>
       </>
     ),
-    stage: <SplitMovie />,
+    stage: at(1, <SplitMovie />),
     takeaway: 'Multi-head = h parallel attention heads, each of width d_model / h with its own projections.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>{`After training, its query for a pronoun matches keys of nouns. For "it" it gives cat ${f2(H1.A[IT][1])}. Nobody wrote a coreference rule: these weights are what training happened to find useful for predicting the next word.`}</p>
       </>
     ),
-    stage: <HeadMovie initial={0} />,
+    stage: at(2, <HeadMovie initial={0} />),
     takeaway: 'Each head is ordinary scaled dot-product attention with its own learned matrices.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Studies of trained models find heads that track the previous token, syntax (verb to subject), coreference, and copy patterns ("induction heads"). Many heads are redundant, and some can be removed with little loss.</p>
       </>
     ),
-    stage: <HeadMovie initial={1} />,
+    stage: at(3, <HeadMovie initial={1} />),
     takeaway: 'Different heads learn different relationships over the same tokens.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>The result has the same width as the input, so it can be added to the residual stream exactly as in the transformer block.</p>
       </>
     ),
-    stage: <ConcatMovie />,
+    stage: at(4, <ConcatMovie />),
     takeaway: 'Concatenate all head outputs, then project with Wo back to d_model.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <p>In practice all heads are computed as one batched matrix multiplication: the Q, K and V matrices are reshaped from (tokens × d_model) to (heads × tokens × d_head), attention runs on every head at once, then the result is reshaped back.</p>
       </>
     ),
-    stage: <GridsMovie />,
+    stage: at(5, <GridsMovie />),
     takeaway: 'All heads produce full attention patterns in parallel, as one batched operation.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <p>So why not 1,000 heads? Each head would be only a few dimensions wide, too narrow to compute useful similarities. d_head between 64 and 128 is typical (GPT-3: 96 heads of 128; Llama-2 7B: 32 heads of 128).</p>
       </>
     ),
-    stage: <SizesMovie />,
+    stage: at(6, <SizesMovie />),
     takeaway: 'Heads split the same width: same parameters and compute, more distinct attention patterns.',
   },
   {
@@ -118,7 +129,7 @@ const STEPS: LessonStep[] = [
         <p>Switch modes and compare the cache size for one 4,096-token conversation with 80 layers. GQA keeps most of MHA's quality at a fraction of the memory.</p>
       </>
     ),
-    stage: <KvMovie />,
+    stage: at(7, <KvMovie />),
     takeaway: 'GQA/MQA keep many query heads but share keys and values, shrinking the KV cache.',
   },
   {
@@ -133,7 +144,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Do heads have fixed jobs?</dt><dd>No job is assigned. Specialisations (previous-token, syntactic, induction heads) emerge in training, and many heads are redundant: pruning studies remove a large share with little loss.</dd></dl>
       </>
     ),
-    stage: <GridsMovie />,
+    stage: at(8, <GridsMovie />),
     takeaway: 'Split, attend per head, concatenate, project.',
   },
   {
@@ -149,7 +160,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ConcatMovie />,
+    stage: at(9, <ConcatMovie />),
     takeaway: 'MultiHead(X) = Concat(head₁…head_h)·Wo.',
   },
 ];

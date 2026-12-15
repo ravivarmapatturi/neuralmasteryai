@@ -47,7 +47,7 @@ function OneHeadScene() {
 }
 export function OneHeadMovie() {
   return (
-    <Movie3D duration={2.6} camera={[0, 0.4, 10]} caption={() => '"it" needs two different things: which noun it means, and what is said about it. One softmax must split its weight between them'}>
+    <Movie3D duration={2.6} camera={[0, 0.4, 10]} caption={() => 'One head must split "it" between two needs'}>
       <OneHeadScene />
     </Movie3D>
   );
@@ -79,7 +79,7 @@ function SplitScene() {
 }
 export function SplitMovie() {
   return (
-    <Movie3D duration={3.2} camera={[0, 0.4, 10]} caption={() => 'Split the model width into equal slices: one slice per head'}>
+    <Movie3D duration={3.2} camera={[0, 0.4, 10]} caption={() => 'Split the width: one slice per head'}>
       <SplitScene />
     </Movie3D>
   );
@@ -104,7 +104,7 @@ function HeadScene({ hi }: { hi: 0 | 1 }) {
 export function HeadMovie({ initial = 0 }: { initial?: 0 | 1 }) {
   const [hi, setHi] = useState<0 | 1>(initial);
   return (
-    <Movie3D key={hi} duration={2.6} camera={[0, 0.4, 10]} caption={() => (hi === 0 ? 'Head 1 has learned to link a pronoun to its noun' : 'Head 2, on the same sentence, links "it" to the verbs describing it')}
+    <Movie3D key={hi} duration={2.6} camera={[0, 0.4, 10]} caption={() => (hi === 0 ? 'Head 1 links the pronoun to its noun' : 'Head 2 links "it" to its verbs')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Head">
           <button type="button" aria-pressed={hi === 0} onClick={() => setHi(0)}>Head 1</button>
@@ -141,7 +141,7 @@ function ConcatScene() {
 }
 export function ConcatMovie() {
   return (
-    <Movie3D duration={5.4} camera={[0, 0.3, 10]} caption={(t) => (t < 1.8 ? 'Two heads, two small outputs for "it"' : t < 3.6 ? 'Concatenate them: width 2 + 2 = 4' : 'Multiply by the output matrix Wo: one combined vector, same width as the input')}>
+    <Movie3D duration={5.4} camera={[0, 0.3, 10]} caption={(t) => (t < 1.8 ? 'Two heads, two small outputs for "it"' : t < 3.6 ? 'Concatenate them: width 2 + 2 = 4' : 'Concatenate, then Wo mixes the heads')}>
       <ConcatScene />
     </Movie3D>
   );
@@ -160,7 +160,7 @@ function GridsScene({ focus }: { focus: number }) {
 export function GridsMovie() {
   const [focus, setFocus] = useState(IT);
   return (
-    <Movie3D key={focus} duration={1.5} camera={[0, 0.3, 10]} caption={() => 'Two complete attention patterns for the same sentence, computed in parallel'}
+    <Movie3D key={focus} duration={1.5} camera={[0, 0.3, 10]} caption={() => 'Two attention patterns, in parallel'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Token">
           {TOKENS.map((tk, i) => <button key={i} type="button" aria-pressed={focus === i} onClick={() => setFocus(i)}>{tk}</button>)}
@@ -198,7 +198,7 @@ function SizesScene({ h }: { h: number }) {
 export function SizesMovie() {
   const [h, setH] = useState(32);
   return (
-    <Movie3D key={h} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'Splitting into heads does not add parameters or compute: it divides the same width'}
+    <Movie3D key={h} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'More heads: same parameters, same compute'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Heads">
           {[1, 8, 32, 128].map((v) => <button key={v} type="button" aria-pressed={h === v} onClick={() => setH(v)}>{`${v} head${v > 1 ? 's' : ''}`}</button>)}
@@ -257,7 +257,7 @@ function KvScene({ groups }: { groups: number }) {
 export function KvMovie() {
   const [g, setG] = useState(8);
   return (
-    <Movie3D key={g} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'Queries stay per head; keys and values can be shared by a group of heads, shrinking the KV cache'}
+    <Movie3D key={g} duration={1.4} camera={[0, 0.3, 10]} caption={() => 'Shared K and V shrink the KV cache'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Key/value heads">
           {[32, 8, 1].map((v) => <button key={v} type="button" aria-pressed={g === v} onClick={() => setG(v)}>{v === 32 ? 'MHA: 32 K/V heads' : v === 8 ? 'GQA: 8 groups' : 'MQA: 1 K/V head'}</button>)}

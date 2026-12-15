@@ -238,8 +238,8 @@ export function InitVsTrainedMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         trained
-          ? `Trained weights at epoch ${BEST_EPOCH}: train accuracy reaches ${pct(BEST_SNAP.trainAcc)} and loss falls to ${f2(BEST_SNAP.trainLoss)}`
-          : 'At random initialization, the model knows nothing: wrong weights give wrong predictions and high loss'
+          ? `Epoch ${BEST_EPOCH}: ${pct(BEST_SNAP.trainAcc)} right, loss ${f2(BEST_SNAP.trainLoss)}`
+          : 'Random weights: wrong guesses, high loss'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Model state">
@@ -299,8 +299,8 @@ export function DataCleanMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         dirty
-          ? 'Unfiltered log: one corrupt outlier (x1 = 6.5, y = 0) drags the fitted boundary away from the real urgent tickets'
-          : 'After deduplicating, dropping nulls and removing the outlier, the boundary aligns with the true tickets'
+          ? 'One corrupt outlier drags the boundary'
+          : 'Cleaned: the boundary fits the real tickets'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Dataset quality">
@@ -358,8 +358,8 @@ export function SplitMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         leaky
-          ? 'Data leakage: fitting normalization or oversampling before splitting leaks test answers into training'
-          : 'Split first: Train updates weights, Val guides tuning, Test stays locked until the final check'
+          ? 'Scaling before the split leaks held-out data'
+          : 'Split first: train, tune on val, test once'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Split hygiene">
@@ -432,7 +432,7 @@ export function ForwardMovie() {
       key={idx}
       duration={3.2}
       camera={[0, 0.2, 9.8]}
-      caption={() => 'Forward pass: multiply features by weights, add bias to get logit z, then squash through sigmoid into [0, 1]'}
+      caption={() => 'Forward pass: z = w·x + b, then p = σ(z)'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Sample ticket">
           {SAMPLE_IDXS.map((i) => (
@@ -499,8 +499,8 @@ export function LossMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         bad
-          ? 'Cross-entropy punishes confident mistakes sharply: -ln(p) explodes as p approaches the wrong edge'
-          : 'Trained weights push every bar down because p agrees with the true ticket labels'
+          ? 'Confident mistakes get a huge -ln(p)'
+          : 'Trained: p agrees with labels, bars drop'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Model weights">
@@ -548,7 +548,7 @@ export function TrainStepMovie() {
       key={lr}
       duration={6.2}
       camera={[0, 0.2, 9.8]}
-      caption={() => `Live gradient descent at lr = ${lr}: each step moves the green boundary and drops the training loss`}
+      caption={() => `Gradient descent at lr = ${lr}`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Learning rate">
           {LR_CHOICES.map((v) => (
@@ -605,7 +605,7 @@ export function EvalCheckpointMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `Save checkpoints during training and pick lowest validation loss (epoch ${BEST_EPOCH}: ${f2(BEST_SNAP.valLoss)}), not the last epoch (${f2(FINAL_SNAP.valLoss)})`
+        'Ship the checkpoint with the lowest val loss'
       }
       controls={
         <div className="lsn-calc">
@@ -668,8 +668,8 @@ export function ShipMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         matched
-          ? 'Ship weights + preprocessing config + eval report together; test set is touched only once to verify generalization'
-          : 'Training-serving skew: shipping model weights without the exact train-time preprocessing breaks predictions in production'
+          ? 'Ship weights + preprocessing together'
+          : 'Missing scaler: training-serving skew'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Deployment bundle">
@@ -714,8 +714,8 @@ function LifecycleInterviewScene({ focus }: { focus: (typeof INTERVIEW_VIEWS)[nu
       : focus === 'ckpt'
       ? [
           [`Best val loss ${f2(BEST_SNAP.valLoss)} at epoch ${BEST_EPOCH}`, '#15803d'],
-          [`Final epoch 80 val loss rises to ${f2(FINAL_SNAP.valLoss)}`, '#b91c1c'],
-          ['Weights grow past best generalization without early stop', '#334155'],
+          [`Here val loss still falls at epoch 80: ${f2(FINAL_SNAP.valLoss)}`, '#b91c1c'],
+          ['On noisy data it turns up: stop at the minimum', '#334155'],
           ['Save optimizer + RNG + step state for safe resume', '#475569'],
         ]
       : [
@@ -745,7 +745,7 @@ export function LifecycleInterviewMovie() {
       key={focus}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => 'Interview check: pick a failure mode to inspect its exact numbers on the 16-ticket model'}
+      caption={() => 'Pick a failure mode to see its numbers'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Interview topic">
           {INTERVIEW_VIEWS.map((v) => (
@@ -819,7 +819,7 @@ export function LifecycleRecapMovie() {
       camera={[0, 0.2, 9.8]}
       caption={(t) => {
         const i = Math.min(7, Math.floor(seg(t, 0.1, 7.2) * 8));
-        return `Recap (${STAGES[i]}): one continuous loop from clean tickets to verified deployment`;
+        return `Recap: ${STAGES[i]}`;
       }}
     >
       <LifecycleRecapScene />

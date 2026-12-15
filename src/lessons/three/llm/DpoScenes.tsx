@@ -63,7 +63,7 @@ function TrainScene() {
 }
 export function TrainMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'DPO trains the policy directly on preference pairs (real gradient steps, β = 1)'}>
+    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'DPO trains directly on preference pairs'}>
       <TrainScene />
     </Movie3D>
   );
@@ -85,7 +85,7 @@ function BetaScene({ beta }: { beta: number }) {
 export function BetaMovie() {
   const [b, setB] = useState(1);
   return (
-    <Movie3D key={b} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'β plays the same role as the KL coefficient in RLHF'}
+    <Movie3D key={b} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'β acts like the KL coefficient in RLHF'}
       controls={<div className="lsn-pills" role="group" aria-label="beta">{[0.3, 1, 3].map((v) => <button key={v} type="button" aria-pressed={b === v} onClick={() => setB(v)}>{`β = ${v}`}</button>)}</div>}>
       <BetaScene beta={b} />
     </Movie3D>
@@ -109,7 +109,7 @@ function CompareScene() {
 }
 export function CompareMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Same data, same β: same ranking, very different confidence'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Same ranking, very different confidence'}>
       <CompareScene />
     </Movie3D>
   );

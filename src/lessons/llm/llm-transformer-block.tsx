@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { EncodeMovie } from '../three/llm/TokenizationScenes';
@@ -9,12 +9,23 @@ const f2 = (v: number) => v.toFixed(2);
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const ln = layerNorm(X[IT]);
 
+const FLOW = ['Overview', 'Tokens', 'Vectors', 'Position', 'Block', 'LayerNorm', 'Residual', 'Depth', 'FFN', 'Mix vs local', 'Stack', 'Parameters', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="transformer block flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The whole transformer, bottom to top',
     body: (
       <>
         <p className="lsn-definition">A <b>transformer block</b> is the repeating layer of a transformer: a multi-head self-attention sub-layer and a position-wise feed-forward network (MLP), each wrapped with a residual connection and layer normalization.</p>
+        <p><b>In plain words:</b> a transformer is the same small unit repeated many times, each one letting words talk and then thinking about each word alone.</p>
         <p>This is the architecture from the 2017 paper "Attention Is All You Need", built for translation. Data flows from the bottom to the top. Press <b>Follow the data</b>, or pick a part to highlight it.</p>
         <ul className="lsn-defs">
           <li style={def('#be185d')}><b>Embeddings + positional encoding</b>Each token becomes a vector, and a position vector is added so the model knows word order.</li>
@@ -26,7 +37,7 @@ const STEPS: LessonStep[] = [
         <p>Switch to <b>Decoder-only</b> to see the design used by GPT, Llama and Claude: drop the encoder and the cross-attention, keep one stack of masked blocks. The rest of this lesson opens up one block and follows real numbers through it.</p>
       </>
     ),
-    stage: <ArchMovie />,
+    stage: at(0, <ArchMovie />),
     takeaway: 'Embedding + position → N × [norm, attention, add, norm, feed-forward, add] → linear → softmax.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>The full story (how the merges are learned, vocabulary size, why tokenization causes odd model behaviour) is in the Tokenization lesson.</p>
       </>
     ),
-    stage: <EncodeMovie />,
+    stage: at(1, <EncodeMovie />),
     takeaway: 'BPE turns text into sub-word tokens by replaying learned merges.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>Embedding is just a lookup: id 5 ("it") means "take row 5". Stacking the rows for all 7 tokens gives the matrix <Tex>{'X'}</Tex> (7 × 4) that the transformer computes with. The numbers in <Tex>{'E'}</Tex> start random and are learned with everything else, so tokens used in similar ways end up with similar rows.</p>
       </>
     ),
-    stage: <EmbedMovie />,
+    stage: at(2, <EmbedMovie />),
     takeaway: 'Embedding = look up row id in a learned table E.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>GPT-2 learns its position vectors instead. Llama and most modern models use <b>RoPE</b>, which rotates the query and key vectors by an angle that depends on the position, so attention scores depend on the distance between tokens. RoPE has its own lesson.</p>
       </>
     ),
-    stage: <PosMovie />,
+    stage: at(3, <PosMovie />),
     takeaway: 'Input to block 1 = token embedding + position vector.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>The highlighted box is the current stage. The bars on the right show the 4 numbers of the token "it" just before and just after that stage. They change at every stage, but the vector always stays 4 numbers wide. That is what makes blocks stackable.</p>
       </>
     ),
-    stage: <TowerMovie />,
+    stage: at(4, <TowerMovie />),
     takeaway: 'A block = LayerNorm → attention → add, then LayerNorm → feed-forward → add. Same size in, same size out.',
   },
   {
@@ -100,7 +111,7 @@ const STEPS: LessonStep[] = [
         <p>"Layer" norm means it normalises across the numbers of <i>one token</i>, not across the batch. Every token is handled on its own, so it works the same in training and generation.</p>
       </>
     ),
-    stage: <LnMovie />,
+    stage: at(5, <LnMovie />),
     takeaway: 'LayerNorm subtracts the mean and divides by the standard deviation of each token vector.',
   },
   {
@@ -114,7 +125,7 @@ const STEPS: LessonStep[] = [
         <p>Think of the residual path as a highway running straight up through the model. Every sublayer reads from the highway and writes a correction back onto it. That is why this vector is often called the <b>residual stream</b>.</p>
       </>
     ),
-    stage: <ResidualMovie />,
+    stage: at(6, <ResidualMovie />),
     takeaway: 'Residual: output = input + sublayer(input), so each sublayer only adds a correction.',
   },
   {
@@ -130,7 +141,7 @@ const STEPS: LessonStep[] = [
         <p>This lesson uses the <b>pre-LN</b> layout (normalise before each sublayer), used by GPT-2 onwards and Llama. The original 2017 transformer normalised after the add (post-LN), which is harder to train deep.</p>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(7, <DepthMovie />),
     takeaway: 'Residuals keep information and gradients flowing; LayerNorm keeps the scale stable.',
   },
   {
@@ -148,7 +159,7 @@ const STEPS: LessonStep[] = [
         <p>The non-linear activation is essential. Without it, W1·W2 would collapse into a single matrix and the block could only do linear maths. Research suggests a lot of a model's stored knowledge (facts, patterns) lives in these FFN weights. Llama uses a gated variant, SwiGLU, with three matrices instead of two.</p>
       </>
     ),
-    stage: <FfnMovie />,
+    stage: at(8, <FfnMovie />),
     takeaway: 'FFN = expand ×4, non-linear activation, shrink back; applied to each token separately.',
   },
   {
@@ -163,7 +174,7 @@ const STEPS: LessonStep[] = [
         <p>A common way to say it: attention decides <i>what to read</i>, the FFN decides <i>what to do with it</i>. The FFN also holds about two thirds of the block's parameters.</p>
       </>
     ),
-    stage: <MixVsLocalMovie />,
+    stage: at(9, <MixVsLocalMovie />),
     takeaway: 'Attention communicates between positions; the FFN computes within each position.',
   },
   {
@@ -174,7 +185,7 @@ const STEPS: LessonStep[] = [
         <p>Studies of trained models find early blocks mostly handle local and grammatical patterns, while later blocks build more abstract meaning. After the last block, a final LayerNorm and the language-model head turn the vector into a probability for every word in the vocabulary (the next-token lesson).</p>
       </>
     ),
-    stage: <StackMovie />,
+    stage: at(10, <StackMovie />),
     takeaway: 'A transformer = embeddings + N identical blocks + an output head.',
   },
   {
@@ -191,7 +202,7 @@ const STEPS: LessonStep[] = [
         <p>Switch models and see how the counts and the attention/FFN split change. LayerNorm and bias parameters are tiny in comparison.</p>
       </>
     ),
-    stage: <ParamMovie />,
+    stage: at(11, <ParamMovie />),
     takeaway: 'Each block has ≈ 12·d² parameters: one third attention, two thirds feed-forward.',
   },
   {
@@ -206,7 +217,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Estimate the parameters of a model with d = 4096 and 32 layers.</dt><dd>12 · 4096² · 32 ≈ 6.4 B, plus vocab × d for embeddings (and the output head if untied): about 6.7 B.</dd></dl>
       </>
     ),
-    stage: <TowerMovie />,
+    stage: at(12, <TowerMovie />),
     takeaway: 'Block = norm, attend, add, norm, feed-forward, add.',
   },
   {
@@ -222,7 +233,7 @@ const STEPS: LessonStep[] = [
         <p>Next: running several attention heads in parallel (multi-head attention), and how encoders and decoders arrange these blocks.</p>
       </>
     ),
-    stage: <StackMovie />,
+    stage: at(13, <StackMovie />),
     takeaway: 'Transformer = embeddings + N × [norm → attention → add → norm → FFN → add] + output head.',
   },
 ];

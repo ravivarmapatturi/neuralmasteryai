@@ -97,7 +97,7 @@ function FlowScene() {
   );
 }
 export const FlowMovie = () => (
-  <Movie3D duration={4.6} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.2 ? 'The user asks a harmless question' : t < 3.6 ? 'A hidden instruction rides inside a retrieved email' : 'Indirect prompt injection: the attacker never talked to the model')}>
+  <Movie3D duration={4.6} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.2 ? 'The user asks a harmless question' : t < 3.6 ? 'A hidden order rides in a retrieved email' : 'Indirect injection: attacker never spoke to it')}>
     <FlowScene />
   </Movie3D>
 );
@@ -131,7 +131,7 @@ function DefenceScene({ layers }: { layers: number }) {
 export function DefenceMovie({ start = 0 }: { start?: number }) {
   const [l, setL] = useState(start);
   return (
-    <Movie3D key={l} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (l === 0 ? 'No defence: the toy model obeys every injected instruction' : l === 1 ? 'A pattern filter catches the obvious ones and misses rephrased attacks' : l === 2 ? 'Privilege separation: email text cannot trigger tools' : 'Output checks stop data leaving through links and prompt leaks')}
+    <Movie3D key={l} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (l === 0 ? 'No defence: the toy model obeys every order' : l === 1 ? 'A filter catches obvious, misses rephrased' : l === 2 ? 'Privilege split: email text cannot call tools' : 'Output checks block link and prompt leaks')}
       controls={<div className="lsn-pills" role="group" aria-label="Defences">{LAYERS.map((x, i) => <button key={x} type="button" aria-pressed={l === i} onClick={() => setL(i)}>{x}</button>)}</div>}>
       <DefenceScene layers={l} />
     </Movie3D>
@@ -172,7 +172,7 @@ function OwaspScene() {
   );
 }
 export const OwaspMovie = () => (
-  <Movie3D duration={3} camera={[0, 0.2, 9.6]} caption={() => 'OWASP Top 10 for LLM apps: our one email assistant already touches most of it'}>
+  <Movie3D duration={3} camera={[0, 0.2, 9.6]} caption={() => 'OWASP LLM Top 10: our assistant hits most'}>
     <OwaspScene />
   </Movie3D>
 );

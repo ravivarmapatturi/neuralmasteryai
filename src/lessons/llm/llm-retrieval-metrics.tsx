@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ap, ApMovie, BASE, ListMovie, MoveMovie, MrrMovie, ndcg, NdcgMovie, PRMovie, QUERIES3, rr } from '../three/llm/RetrievalMetricsScenes';
@@ -6,17 +6,28 @@ import { ap, ApMovie, BASE, ListMovie, MoveMovie, MrrMovie, ndcg, NdcgMovie, PRM
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Answer key', 'Precision/recall', 'MRR', 'AP & MAP', 'nDCG', 'Compare', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="retrieval metrics flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'To measure search, you need an answer key',
     body: (
       <>
         <p className="lsn-definition"><b>Retrieval metrics</b> score a ranked result list against known relevant documents: <b>recall@k</b> (share of relevant items in the top k), <b>precision@k</b> (share of the top k that are relevant), <b>MRR</b> (reciprocal rank of the first relevant item) and <b>nDCG</b> (graded relevance discounted by rank).</p>
+        <p><b>In plain words:</b> we check a search engine by comparing its ranked results with a list of answers people already marked as right.</p>
         <p>A retriever returns a ranked list. To say whether it is good, we need <b>relevance labels</b>: for a set of test queries, which documents are relevant, and sometimes how relevant (a grade). These come from human annotators, from click logs, or from a strong LLM acting as a judge.</p>
         <p>Our example: the query "how do I get a refund?" and 10 ranked results. Three are relevant: the exact answer (grade 3) at rank 2, a related how-to (grade 2) at rank 7, and the refund policy (grade 1) at rank 5. Every metric in this lesson is computed from this one list.</p>
       </>
     ),
-    stage: <ListMovie />,
+    stage: at(0, <ListMovie />),
     takeaway: 'Retrieval metrics compare a ranked list with human (or LLM) relevance labels.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>Both ignore the order <i>inside</i> the top k: rank 1 and rank k count the same.</p>
       </>
     ),
-    stage: <PRMovie />,
+    stage: at(1, <PRMovie />),
     takeaway: 'Precision@k: purity of the top k. Recall@k: coverage of all relevant items.',
   },
   {
@@ -41,7 +52,7 @@ const STEPS: LessonStep[] = [
         <p>{`For our three test queries: ${QUERIES3.map((q) => f3(rr(q.r))).join(', ')}, so MRR = ${f3(QUERIES3.reduce((s, q) => s + rr(q.r), 0) / 3)}. MRR ignores everything after the first hit.`}</p>
       </>
     ),
-    stage: <MrrMovie />,
+    stage: at(2, <MrrMovie />),
     takeaway: 'MRR rewards putting the first relevant result as high as possible.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>{`Here AP = ${f3(ap(BASE))}. Mean average precision (MAP) averages AP over many queries. AP is high only when all relevant items come early.`}</p>
       </>
     ),
-    stage: <ApMovie />,
+    stage: at(3, <ApMovie />),
     takeaway: 'AP averages precision at each relevant hit; MAP averages AP over queries.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>{`IDCG is the DCG of the ideal order (best documents first), so nDCG lies between 0 and 1. Our ranking scores ${f3(ndcg(BASE))}. Toggle the ideal ranking to see what a perfect order would earn. nDCG is the standard metric for search and recommendation quality, and the main metric of the MTEB/BEIR retrieval benchmarks (nDCG@10).`}</p>
       </>
     ),
-    stage: <NdcgMovie />,
+    stage: at(4, <NdcgMovie />),
     takeaway: 'nDCG rewards highly relevant documents near the top, normalised to the ideal ranking.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>Pick the metric that matches how the results are used: recall@k for RAG context, MRR for "first answer" tasks, nDCG for ranked lists people scroll.</p>
       </>
     ),
-    stage: <MoveMovie />,
+    stage: at(5, <MoveMovie />),
     takeaway: 'Choose the metric that matches how the ranking will be consumed.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Where do relevance labels come from?</dt><dd>Human annotation, implicit feedback (clicks, dwell time), or LLM-as-judge labels validated against a human-labelled sample.</dd></dl>
       </>
     ),
-    stage: <MoveMovie />,
+    stage: at(6, <MoveMovie />),
     takeaway: 'Recall@k, MRR, MAP, nDCG: know the formula and when each fits.',
   },
 ];

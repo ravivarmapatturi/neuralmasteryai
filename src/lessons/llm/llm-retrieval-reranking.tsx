@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import RagFlow from '../rag/RagFlow';
@@ -11,12 +11,23 @@ const R = [0, 1, 2].map((q) => twoStage(q));
 const [a, b, c] = R;
 const pos = (l: number[], i: number) => l.indexOf(i) + 1;
 
+const FLOW = ['Retrieval', 'Two stages', 'Keywords vs meaning', 'Fusion', 'Try it', 'Re-rank', 'Funnel', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="retrieval reranking flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What retrieval is, and why it decides answer quality',
     body: (
       <>
         <p className="lsn-definition"><b>Retrieval</b> is the step of a search or RAG system that finds the passages most relevant to a query. <b>Re-ranking</b> is a second step that re-scores a shortlist of retrieved passages with a more accurate but slower model, usually a cross-encoder, and reorders them.</p>
+        <p><b>In plain words:</b> a quick search first grabs a few dozen likely pieces, then a slower, more careful reader re-sorts them so the best few go to the model.</p>
         <p><b>Where we are in RAG:</b> the policy is chunked, embedded and stored in an index. A user asks a question, and <b>retrieval</b> must pick the handful of chunks that go into the prompt. Its whole job is to return the chunks that contain the answer, ranked near the top.</p>
         <p>Retrieval sets the ceiling for the whole system. If the right chunk is not retrieved, the best LLM in the world cannot answer correctly. The picture is stage 6 of the pipeline, a single vector search over our chunks.</p>
         <p>This lesson upgrades that single search into what production systems run:</p>
@@ -26,7 +37,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <RagFlow stage="search" />,
+    stage: at(0, <RagFlow stage="search" />),
     inMovie: false,
     takeaway: 'Retrieval quality is the ceiling of a RAG system: no retrieved chunk, no correct answer.',
   },
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>We keep the same 10 policy sentences (S1 to S10) as the chunking lesson, and three questions. Start with "Can I keep unused vacation days into next year?" The answer is S9: "A manager may approve carryover of up to 3 days."</p>
       </>
     ),
-    stage: <HybridMovie />,
+    stage: at(1, <HybridMovie />),
     takeaway: 'Stage 1 must not lose the answer; stage 2 must put it on top.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>{`For "How soon must a manager approve a leave request?" BM25 ranks S9 first because it shares "manager" and "approve", while the true answer S5 is only rank ${pos(a.fs.rb, 4)}. Dense search puts S5 first (cos ${f2(a.fs.d[4])}). For the vacation question both stages miss: BM25 and dense both prefer S8 "Unused leave expires on December 31", which shares "unused", and S9 sits at rank ${pos(b.fs.rb, 8)} (BM25) and ${pos(b.fs.rd, 8)} (dense).`}</p>
       </>
     ),
-    stage: <HybridMovie />,
+    stage: at(2, <HybridMovie />),
     takeaway: 'BM25 catches exact words, dense catches paraphrases; each fails where the other works.',
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>The large k = 60 (from Cormack et al. 2009) flattens the curve so that being in both lists matters more than being first in one.</p>
       </>
     ),
-    stage: <HybridMovie />,
+    stage: at(3, <HybridMovie />),
     takeaway: 'RRF fuses lists by rank; it needs no score calibration.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>Hybrid with reciprocal rank fusion (RRF) needs no score calibration, because it only uses ranks. A sentence near the top of <i>either</i> list rises. The constant <code>k</code> (60 by convention) controls how much the very top ranks dominate. Smaller k favours the top ranks, larger k flattens the fusion.</p>
       </>
     ),
-    stage: <HybridLab />,
+    stage: at(4, <HybridLab />),
     inMovie: false,
     takeaway: 'BM25 wins on exact terms, vectors on paraphrases; RRF hybrid keeps both strengths.',
   },
@@ -96,7 +107,7 @@ const STEPS: LessonStep[] = [
         <p>{`Vacation question: S9 moves from rank ${b.goldBefore} to rank ${b.goldAfter}, because it is the only shortlisted chunk that grants permission ("may approve"). Holiday question: S6 stays rank ${c.goldAfter}. Honest weak spot: on the manager question our toy re-ranker drops S5 from rank ${a.goldBefore} to ${a.goldAfter}, behind S4 "${SENTS[3].t}", which matches every question word. It still reaches the prompt in the top 3.`}</p>
       </>
     ),
-    stage: <RerankMovie />,
+    stage: at(5, <RerankMovie />),
     takeaway: 'Cross-encoders score pairs jointly; affordable only on a short list.',
   },
   {
@@ -112,7 +123,7 @@ const STEPS: LessonStep[] = [
         <p>Re-ranker cost is linear in the shortlist size, so the shortlist is the knob: bigger means better recall into stage 2, more latency. Measure both stages separately (last lesson of this module).</p>
       </>
     ),
-    stage: <RerankMovie />,
+    stage: at(6, <RerankMovie />),
     takeaway: 'Hybrid recall, fused by rank, then a re-ranker for the final few.',
   },
   {
@@ -126,7 +137,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How does ColBERT sit between the two?</dt><dd>It stores one vector per token and scores with MaxSim: more interaction than a single vector, still pre-computable, cheaper than a cross-encoder.</dd></dl>
       </>
     ),
-    stage: <RerankMovie />,
+    stage: at(7, <RerankMovie />),
     takeaway: 'Bi-encoder for recall, RRF for fusion, cross-encoder for precision.',
   },
 ];

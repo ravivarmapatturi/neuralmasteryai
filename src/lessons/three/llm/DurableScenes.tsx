@@ -128,7 +128,7 @@ function CrashScene({ mode }: { mode: Mode }) {
 }
 export function CrashMovie({ start = 'restart' as Mode }) {
   const [m, setM] = useState<Mode>(start);
-  const caps: Record<Mode, string> = { restart: 'Naive restart: run everything again from step 1', replay: 'Replay the event log, but re-run step 4 without a key', 'replay+key': 'Replay the log, retry step 4 with an idempotency key' };
+  const caps: Record<Mode, string> = { restart: 'Naive restart: everything again from step 1', replay: 'Replay the log; step 4 re-runs, no key', 'replay+key': 'Replay; retry step 4 with an idempotency key' };
   return (
     <Movie3D key={m} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => caps[m]}
       controls={
@@ -174,7 +174,7 @@ function BackoffScene({ failures }: { failures: number }) {
 export function BackoffMovie() {
   const [f, setF] = useState(2);
   return (
-    <Movie3D key={f} duration={2.5} camera={[0, 0.2, 9.6]} caption={() => 'Transient failures: retry, waiting longer each time'}
+    <Movie3D key={f} duration={2.5} camera={[0, 0.2, 9.6]} caption={() => 'Transient failures: retry, wait longer'}
       controls={<label className="m3d-range">Failures before it works <b>{f}</b><input type="range" min={0} max={6} value={f} onChange={(e) => setF(Number(e.target.value))} /></label>}>
       <BackoffScene failures={f} />
     </Movie3D>
@@ -203,7 +203,7 @@ export function HistoryMovie() {
   const total = 3 + OUT.key.history.length;
   const [k, setK] = useState(total);
   return (
-    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'The log is the truth: a new worker rebuilds state by replaying it'}
+    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'A new worker rebuilds state from the log'}
       controls={<label className="m3d-range">Events <b>{k}</b><input type="range" min={1} max={total} value={k} onChange={(e) => setK(Number(e.target.value))} /></label>}>
       <HistoryScene k={k} />
     </Movie3D>

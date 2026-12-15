@@ -98,7 +98,7 @@ function RunScene({ f }: { f: Flags }) {
 export function RunMovie({ start = NONE }: { start?: Flags }) {
   const [f, setF] = useState<Flags>(start);
   return (
-    <Movie3D key={JSON.stringify(f)} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => (f.verify && f.perms && f.checkpoint && f.trim ? 'Full harness: each piece stops one way the run goes wrong' : 'Same model, same task: switch harness pieces on and off')}
+    <Movie3D key={JSON.stringify(f)} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => (f.verify && f.perms && f.checkpoint && f.trim ? 'Full harness: each piece stops one failure' : 'Same model and task: toggle harness pieces')}
       controls={<div className="lsn-pills" role="group" aria-label="Harness pieces">{PIECES.map((p) => <button key={p.k} type="button" aria-pressed={f[p.k]} onClick={() => setF({ ...f, [p.k]: !f[p.k] })}>{p.name}</button>)}</div>}>
       <RunScene f={f} />
     </Movie3D>
@@ -132,7 +132,7 @@ function AblationScene() {
   );
 }
 export const AblationMovie = () => (
-  <Movie3D duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Remove one piece and a specific failure comes back'}>
+  <Movie3D duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Remove one piece, its failure returns'}>
     <AblationScene />
   </Movie3D>
 );

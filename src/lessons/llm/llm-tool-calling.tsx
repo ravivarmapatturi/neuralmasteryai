@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import ToolCall3D from '../three/llm/ToolCall3D';
 import {
@@ -8,18 +8,29 @@ import {
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
+const FLOW = ['Why structure', 'Schema', 'Validate', 'Messages', 'Parallel', 'tool_choice', 'Retries', 'Descriptions', 'Untrusted', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="tool calling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why the model needs a structured reply',
     body: (
       <>
         <p className="lsn-definition"><b>Tool calling</b> (function calling) is the capability of a language model to respond with a structured request to run an external function, such as a JSON object naming the tool and its arguments, instead of plain text. The application executes the function and returns the result to the model.</p>
+        <p><b>In plain words:</b> the model writes a neat request saying which tool to use and with what inputs, and our code runs it and hands back the result.</p>
         <p>Our trip agent needs a real hotel price. Prices change daily, so the model cannot know them; it has to ask a hotel API. But APIs need exact inputs, and a model naturally writes friendly sentences.</p>
         <p><b>Tool calling</b> (also called function calling) solves this: the model is trained so that, when it wants a tool, it replies with a fixed structure, a <b>tool name</b> plus <b>JSON arguments</b>, instead of prose. Your code can parse that reliably.</p>
         <p>Toggle the two replies on the right. Only one of them can be turned into an API call without guessing.</p>
       </>
     ),
-    stage: <ToolCall3D />,
+    stage: at(0, <ToolCall3D />),
     extra: { label: 'Why structured', node: <WhyMovie /> },
     takeaway: 'Tool calling = the model replies with a tool name and JSON arguments that code can run.',
   },
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>The provider turns these definitions into tokens in the prompt. This small definition is about {toolTokens} tokens, paid on every call while the tool is offered.</p>
       </>
     ),
-    stage: <SchemaMovie />,
+    stage: at(1, <SchemaMovie />),
     takeaway: 'A tool is a name, a description the model reads, and a JSON Schema for its arguments.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>The fix is not to crash. Send the error back to the model <i>as the tool result</i>. It reads the message and retries with <code>{JSON.stringify(GOOD)}</code>, which passes ({validate(GOOD).length} errors). Many APIs also offer a <b>strict</b> mode that constrains generation to the schema.</p>
       </>
     ),
-    stage: <ValidateMovie />,
+    stage: at(2, <ValidateMovie />),
     takeaway: 'Always validate tool arguments; return errors to the model so it can correct itself.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>The id matters when several tools run in one turn: it pairs every result with the call that produced it.</p>
       </>
     ),
-    stage: <MessagesMovie />,
+    stage: at(3, <MessagesMovie />),
     takeaway: 'Call → tool message with the same id → call the model again with everything.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>That is {(seqMs / parMs).toFixed(1)}× faster, and one model turn instead of three. But only independent calls can run together: you cannot book the cheaper hotel before you know which one is cheaper.</p>
       </>
     ),
-    stage: <ParallelMovie />,
+    stage: at(4, <ParallelMovie />),
     takeaway: 'Independent calls in one turn run in parallel: latency = the slowest call.',
   },
   {
@@ -93,7 +104,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ChoiceMovie />,
+    stage: at(5, <ChoiceMovie />),
     takeaway: 'auto / required / none / named tool: control what the model may output.',
   },
   {
@@ -105,7 +116,7 @@ const STEPS: LessonStep[] = [
         <p>Only retry safely repeatable calls. A read-only lookup can run twice; a payment needs an <b>idempotency key</b> so a retry cannot charge twice.</p>
       </>
     ),
-    stage: <RetryMovie />,
+    stage: at(6, <RetryMovie />),
     takeaway: 'Bounded retries with backoff for transient errors; idempotency for side effects.',
   },
   {
@@ -120,7 +131,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ConfuseMovie />,
+    stage: at(7, <ConfuseMovie />),
     takeaway: 'Write tool names and descriptions for the model: specific, distinct, few.',
   },
   {
@@ -136,7 +147,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <InjectMovie />,
+    stage: at(8, <InjectMovie />),
     takeaway: 'Anything a tool returns can contain instructions; permissions must not depend on it.',
   },
   {
@@ -155,7 +166,7 @@ const STEPS: LessonStep[] = [
         <dd>Wrong tool choice from vague descriptions, context bloat from many tool schemas, and prompt injection via tool output. Mitigate with clear small tool sets, least privilege and approval gates.</dd>
       </dl>
     ),
-    stage: <MessagesMovie />,
+    stage: at(9, <MessagesMovie />),
     takeaway: 'Schema → call → validate → execute → tool message → continue; plus errors, parallelism, safety.',
   },
   {
@@ -170,7 +181,7 @@ const STEPS: LessonStep[] = [
         <li>Clear descriptions pick the right tool; tool output is untrusted data.</li>
       </ol>
     ),
-    stage: <WhyMovie />,
+    stage: at(10, <WhyMovie />),
     takeaway: 'Tool calling turns a text model into something that can act, safely, if your harness does its job.',
   },
 ];

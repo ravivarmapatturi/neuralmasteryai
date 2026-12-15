@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { KindMovie, TempMovie, trainStudent, TrainMovie } from '../three/llm/DistillScenes';
@@ -7,17 +7,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const hard = trainStudent('hard').at(-1)!, soft = trainStudent('soft').at(-1)!;
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Why distil', 'Temperature', 'Loss', 'LLM styles', 'Limits', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="distillation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why distil',
     body: (
       <>
         <p className="lsn-definition"><b>Knowledge distillation</b> trains a smaller <b>student</b> model to imitate a larger <b>teacher</b> model, by matching the teacher's output probability distributions (soft labels) or its generated outputs, to get most of the teacher's quality at a fraction of the cost.</p>
+        <p><b>In plain words:</b> a small model learns by copying a big model's full set of guesses, not just its final answer, so it gets most of the skill for much less cost.</p>
         <p>Big models are accurate but slow and expensive to serve. <b>Knowledge distillation</b> (Hinton et al. 2015) trains a small <b>student</b> model to imitate a large <b>teacher</b>, so the student gets much of the teacher's quality at a fraction of the cost.</p>
         <p>The key insight is that a teacher's full output distribution carries far more information than the correct label alone. For "The small ___ purred", the label says <i>cat</i>; the teacher also says <i>kitten</i> is nearly as good and <i>dog</i> is closer than <i>car</i>. Hinton called this "dark knowledge".</p>
       </>
     ),
-    stage: <TempMovie />,
+    stage: at(0, <TempMovie />),
     takeaway: 'Distillation: a small student learns from a big teacher’s full predictions, not just labels.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle T: at T = 1 the teacher gives cat 0.66, kitten 0.30; at T = 4 even dog, car and idea get visible probability, in the right order.</p>
       </>
     ),
-    stage: <TempMovie />,
+    stage: at(1, <TempMovie />),
     takeaway: 'T > 1 softens the teacher so the relative ranking of wrong answers can be learned.',
   },
   {
@@ -41,7 +52,7 @@ const STEPS: LessonStep[] = [
         <p>{`The T² factor keeps gradient sizes comparable when T changes. On the stage, the same student trained only on the hard label ends at cat ${f2(hard[0])} and treats every other word the same (${f2(hard[1])} each). Distilled at T = 2 it ends at cat ${f2(soft[0])}, kitten ${f2(soft[1])}, dog ${f2(soft[2])}: it learned the teacher's whole picture of which words are similar.`}</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(2, <TrainMovie />),
     takeaway: 'Loss = T²·KL(teacher_T ‖ student_T) (+ CE on labels); the student learns the full ranking.',
   },
   {
@@ -51,11 +62,11 @@ const STEPS: LessonStep[] = [
         <ul className="lsn-defs">
           <li style={def('#5b21b6')}><b>Logit (white-box)</b>Match the teacher's next-token distribution at every position. Needs the teacher's logits and the same tokenizer. Used for Gemma 2 and Llama 3.2 small models.</li>
           <li style={def('#1d4ed8')}><b>Sequence-level (black-box)</b>The teacher generates answers; the student is SFT-trained on them. Works with API-only teachers (Alpaca, Vicuna, many open models). Check the teacher's licence terms.</li>
-          <li style={def('#15803d')}><b>Reasoning distillation</b>Train on the teacher's step-by-step solutions. DeepSeek-R1's distilled 7–70 B models gained large maths and code improvements from this alone.</li>
+          <li style={def('#15803d')}><b>Reasoning distillation</b>Train on the teacher's step-by-step solutions. DeepSeek-R1's distilled 1.5–70 B models gained large maths and code improvements from this alone.</li>
         </ul>
       </>
     ),
-    stage: <KindMovie />,
+    stage: at(3, <KindMovie />),
     takeaway: 'Logits when you own the teacher; generated answers or reasoning traces when you only have an API.',
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>Distillation pairs naturally with quantization (QLoRA lesson) and pruning: all three make serving cheaper, attacking different costs.</p>
       </>
     ),
-    stage: <KindMovie />,
+    stage: at(4, <KindMovie />),
     takeaway: 'Students trail teachers; mind the capacity gap and inherited errors.',
   },
   {
@@ -79,7 +90,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Distillation vs quantization?</dt><dd>Distillation trains a smaller architecture; quantization stores the same architecture in fewer bits. They are complementary.</dd></dl>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(5, <TrainMovie />),
     takeaway: 'Dark knowledge, temperature, T²·KL loss, white-box vs black-box distillation.',
   },
 ];

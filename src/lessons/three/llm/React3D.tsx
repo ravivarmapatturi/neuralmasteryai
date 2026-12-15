@@ -125,8 +125,8 @@ export default function React3D() {
     const turn = Math.min(TURNS.length - 1, Math.floor(t / PER));
     const local = t - turn * PER;
     const cur = TURNS[turn];
-    if (!cur.action) return 'Final: the model has enough evidence and answers';
-    return local < 0.9 ? `Thought ${turn + 1}: the model reasons about what it needs next` : local < 1.9 ? `Action ${turn + 1}: it calls ${cur.tool}` : `Observation ${turn + 1}: the tool's result is appended to the trace`;
+    if (!cur.action) return 'Final: enough evidence, it answers';
+    return local < 0.9 ? `Thought ${turn + 1}: what is needed next?` : local < 1.9 ? `Action ${turn + 1}: call ${cur.tool}` : `Observation ${turn + 1}: result added to trace`;
   }, []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0.2, 9.8]} caption={caption} fit={5.4}>

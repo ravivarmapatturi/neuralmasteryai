@@ -327,7 +327,7 @@ export function scaleMetrics(paramsB: number, tokensT: number) {
   const gib = 1024 ** 3;
   const vram16 = (paramsB * 1e9 * 2) / gib;
   const vram4 = (paramsB * 1e9 * 0.5) / gib;
-  const gpus80 = Math.ceil(vram16 / 80);
+  const gpus80 = Math.ceil((paramsB * 2) / 80); // 80 GB cards (decimal GB), weights only
   const trainFlops = 6 * paramsB * 1e9 * (tokensT * 1e12);
   const inferGflops = 2 * paramsB;
   return { vram16, vram4, gpus80, trainFlops, inferGflops };
@@ -425,8 +425,8 @@ export function CountProbMovie() {
       camera={[0, 0.3, 9.8]}
       caption={(t) =>
         t < 2.8
-          ? 'Count how often each word follows "my" in our 12-sentence corpus'
-          : 'Divide by 12: counts turn into next-token probabilities that sum to 1.00'
+          ? 'Count which words follow "my"'
+          : 'Divide by 12: probabilities summing to 1'
       }
     >
       <CountProbScene />
@@ -489,17 +489,17 @@ function SparsityScene({ n, unseen }: { n: number; unseen: boolean }) {
 
   return (
     <group>
-      <group position={[-2.05, 1.48, 0]}>
-        <ArrayRow values={promptToks} cell={0.66} marks={marks} showIndex={false} />
+      <group position={[-2.3, 1.48, 0]}>
+        <ArrayRow values={promptToks} cell={0.86} marks={marks} showIndex={false} />
       </group>
 
       <Matrix
         data={mat}
-        x={-1.55}
+        x={-2.1}
         y={-0.62}
-        cell={0.46}
+        cell={0.56}
         heat
-        title={`${n}-gram count slice (vocab V = ${VOCAB_SIZE})`}
+        title={`${n}-gram counts (V = ${VOCAB_SIZE})`}
         rowLabels={rowLabels}
         colLabels={colLabels}
         highlight={{ r: activeRow }}
@@ -509,10 +509,10 @@ function SparsityScene({ n, unseen }: { n: number; unseen: boolean }) {
       <Bars
         values={zeroMatch ? [0, 0, 0, 0, 0] : stats.probs}
         labels={[...CANDIDATES]}
-        x={2.35}
+        x={2.55}
         y={-1.45}
         width={0.44}
-        gap={0.26}
+        gap={0.4}
         maxH={1.65}
         scaleMax={0.45}
         colors={zeroMatch ? '#ef4444' : CAND_COLORS}
@@ -551,8 +551,8 @@ export function SparsityMovie() {
       camera={[0, 0.3, 9.8]}
       caption={() =>
         unseen && n >= 3
-          ? 'Zero matches for "adore my": exact counting collapses to P = 0.00 and perplexity = ∞'
-          : `At n = ${n}, the full table has ${SPARSITY_BY_N[n - 1].possible.toLocaleString()} cells and ${SPARSITY_BY_N[n - 1].emptyPct.toFixed(1)}% of them are empty`
+          ? '"adore my" never seen: P = 0, PPL = ∞'
+          : `n = ${n}: ${SPARSITY_BY_N[n - 1].emptyPct.toFixed(1)}% of ${SPARSITY_BY_N[n - 1].possible.toLocaleString()} cells empty`
       }
       controls={
         <div className="lsn-calc">
@@ -698,8 +698,8 @@ export function BagOfWordsMovie() {
       camera={[0, 0.3, 9.8]}
       caption={() =>
         mode === 'onehot'
-          ? 'In 1-hot vectors, "dog" and "puppy" sit 90 deg apart with dot product = 0.00'
-          : 'Reordering the sentence gives the exact same bag-of-words vector: cosine = 1.00, distance = 0.00'
+          ? 'One-hot: "dog" · "puppy" = 0 (90° apart)'
+          : 'Reordered sentence, same vector: cos = 1.00'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Bag of words comparison">
@@ -857,12 +857,12 @@ export function Word2VecMovie() {
       camera={[0.8, 0.8, 9.4]}
       caption={() =>
         mode === 'dog'
-          ? 'Dense vectors place "dog", "puppy" and "cat" in the same neighbourhood, far from "car"'
+          ? 'dog, puppy, cat close together; car far'
           : mode === 'adore'
-            ? '"I adore my ___" is unseen in n-grams, yet "adore" sits right beside "love" (cos = 0.99)'
+            ? '"adore" lands right beside "love"'
             : mode === 'analogy'
-              ? 'Directions in embedding space encode relationships: king - man + woman lands on queen'
-              : 'Static embeddings still fail on polysemy: "bank" sits halfway between "river" and "money"'
+              ? 'king − man + woman ≈ queen'
+              : 'One static "bank" sits between both senses'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Word2Vec probe">
@@ -977,7 +977,7 @@ export function RnnMovie() {
       duration={4.8}
       camera={[0, 0.3, 9.8]}
       caption={() =>
-        `Reading left-to-right keeps word order (cos = ${f2(RNN_ORDER_COS)}), but after ${gap} steps only ${(sim.gk * 100).toFixed(1)}% of g^k survives`
+        `After ${gap} steps only ${(sim.gk * 100).toFixed(1)}% of the clue survives`
       }
       controls={
         <div className="lsn-calc">
@@ -1059,24 +1059,24 @@ function TransformerScene({ qIdx, causal }: { qIdx: number; causal: boolean }) {
       {/* Real 6x6 softmax(Q·Kt / sqrt(4)) matrix */}
       <Matrix
         data={res.masked.map((_, r) => res.attn[r].map((v, c) => (causal && c > r ? -Infinity : v)))}
-        x={-1.8}
-        y={-0.78}
-        cell={0.38}
+        x={-2.1}
+        y={-0.88}
+        cell={0.46}
         heat
         rowLabels={TF_TOKS}
         colLabels={TF_TOKS}
         highlight={{ r: qIdx }}
-        fmt={(v) => (!Number.isFinite(v) ? '-∞' : v.toFixed(2))}
+        fmt={(v) => (!Number.isFinite(v) ? '-∞' : v.toFixed(1))}
       />
 
       {/* Output next-token probabilities */}
       <Bars
         values={res.probs}
         labels={TF_NEXT_WORDS}
-        x={2.45}
+        x={2.75}
         y={-1.48}
         width={0.44}
-        gap={0.26}
+        gap={0.4}
         maxH={1.65}
         scaleMax={0.65}
         colors={CAND_COLORS}
@@ -1084,16 +1084,16 @@ function TransformerScene({ qIdx, causal }: { qIdx: number; causal: boolean }) {
         fmt={(v) => v.toFixed(2)}
       />
 
-      <Label position={[2.45, 1.5, 0]} size={0.18} color="#1e293b">
-        {`sequential hops = 1  ·  pairs = ${TF_TOKS.length}² = ${TF_TOKS.length * TF_TOKS.length}`}
+      <Label position={[2.75, 1.5, 0]} size={0.18} color="#1e293b">
+        {`hops = 1  ·  pairs = ${TF_TOKS.length}² = ${TF_TOKS.length * TF_TOKS.length}`}
       </Label>
-      <Label position={[2.45, 1.12, 0]} size={0.16} color={causal ? '#6d28d9' : '#dc2626'}>
+      <Label position={[2.75, 1.12, 0]} size={0.16} color={causal ? '#6d28d9' : '#dc2626'}>
         {causal
           ? `"${TF_TOKS[qIdx]}" -> "puppy" weight = ${f2(row[2])}`
           : 'mask OFF: earlier tokens peek at future!'}
       </Label>
-      <Label position={[2.45, 0.74, 0]} size={0.15} color="#15803d">
-        {`next-word P("dog") = ${f2(res.probs[0])}  ·  loss = ${f2(lossDog)}  ·  PPL = ${f2(pplDog)}`}
+      <Label position={[2.75, 0.74, 0]} size={0.15} color="#15803d">
+        {`P("dog") = ${f2(res.probs[0])}  ·  PPL = ${f2(pplDog)}`}
       </Label>
     </group>
   );
@@ -1109,8 +1109,8 @@ export function TransformerMovie() {
       camera={[0, 0.3, 9.8]}
       caption={() =>
         causal
-          ? 'Self-attention links every token to every earlier token in 1 parallel hop; -∞ blocks future cheating'
-          : 'Without the causal mask, earlier tokens read future tokens directly — useless for generating!'
+          ? 'Every token sees all earlier ones in 1 hop'
+          : 'No mask: tokens peek at the future'
       }
       controls={
         <div className="lsn-calc">
@@ -1217,8 +1217,8 @@ export function GenerationMovie() {
       camera={[0, 0.3, 9.8]}
       caption={() =>
         temp === 0
-          ? 'Temperature 0.0 puts 1.00 on the top token (greedy); raise T to flatten the distribution'
-          : `Temperature ${temp.toFixed(1)} rescales logits z / T before softmax; each picked token extends the input`
+          ? 'T = 0: all probability on the top token'
+          : `T = ${temp.toFixed(1)}: softmax(z / T), then append`
       }
       controls={
         <div className="lsn-calc">
@@ -1252,8 +1252,8 @@ function ScaleAndAccessScene({ tierId, openWeight }: { tierId: TierId; openWeigh
   const m = scaleMetrics(tier.paramsB, tier.overtrainT);
   const slabCount = tierId === '1B' ? 2 : tierId === '8B' ? 4 : tierId === '70B' ? 7 : 10;
   const slabW = tierId === '1B' ? 0.85 : tierId === '8B' ? 1.15 : tierId === '70B' ? 1.45 : 1.75;
-  const gpuFill = Math.min(1, m.vram16 / 80);
-  const overflows = m.vram16 > 80;
+  const gpuFill = Math.min(1, (tier.paramsB * 2) / 80); // GB of FP16 weights vs an 80 GB card
+  const overflows = tier.paramsB * 2 > 80;
 
   return (
     <group>
@@ -1269,7 +1269,7 @@ function ScaleAndAccessScene({ tierId, openWeight }: { tierId: TierId; openWeigh
         </Label>
       </group>
 
-      <group position={[-1.05, -0.15, 0]}>
+      <group position={[-0.85, -0.15, 0]}>
         <Label position={[0, 1.25, 0]} size={0.15} color="#334155">80 GB GPU VRAM</Label>
         <mesh position={[0, -0.1, 0]}>
           <boxGeometry args={[0.42, 2.1, 0.22]} />
@@ -1279,24 +1279,24 @@ function ScaleAndAccessScene({ tierId, openWeight }: { tierId: TierId; openWeigh
           <boxGeometry args={[0.44, Math.max(0.05, 2.1 * gpuFill), 0.24]} />
           <meshPhysicalMaterial color={overflows ? '#dc2626' : '#16a34a'} clearcoat={0.9} />
         </mesh>
-        <Label position={[0, -1.42, 0]} size={0.15} color={overflows ? '#b91c1c' : '#15803d'}>
+        <Label position={[0, -1.62, 0]} size={0.15} color={overflows ? '#b91c1c' : '#15803d'}>
           {`${m.vram16.toFixed(1)} GiB (${m.gpus80}x GPU)`}
         </Label>
       </group>
 
       {/* Right: Open-weight (local) vs Proprietary (API wall) */}
       {openWeight ? (
-        <group position={[2.25, 0.05, 0]}>
+        <group position={[2.45, 0.05, 0]}>
           <Line points={[[-1.85, -1.25, 0], [1.85, -1.25, 0], [1.85, 1.35, 0], [-1.85, 1.35, 0], [-1.85, -1.25, 0]]} color="#16a34a" lineWidth={2.4} />
           <Label position={[0, 1.56, 0]} size={0.18} color="#15803d">YOUR GPU / SERVER (weights open)</Label>
           <Ball position={[-1.25, 0.2, 0]} r={0.16} color="#2563eb" />
           <Label position={[-1.25, -0.18, 0]} size={0.14} color="#1e293b">"I love my"</Label>
           <Arrow from={[-0.95, 0.2, 0]} to={[-0.15, 0.2, 0]} color="#16a34a" width={2.8} head={0.14} />
-          <Matrix data={[[0.4, -0.2], [0.7, 0.9]]} x={0.45} y={0.2} cell={0.42} heat title="editable W" />
+          <Matrix data={[[0.4, -0.2], [0.7, 0.9]]} x={0.45} y={0.2} cell={0.55} heat title="editable W" fmt={(v) => v.toFixed(1)} />
           <Arrow from={[1.0, 0.2, 0]} to={[1.55, 0.2, 0]} color="#16a34a" width={2.8} head={0.14} />
           <Label position={[1.3, -0.18, 0]} size={0.16} color="#15803d">"dog"</Label>
-          <Label position={[0, -0.82, 0]} size={0.14} color="#334155">
-            {`4-bit fits in ${m.vram4.toFixed(1)} GiB · LoRA fine-tuning · local privacy`}
+          <Label position={[0.1, -0.9, 0]} size={0.14} color="#334155">
+            {`4-bit: ${m.vram4.toFixed(1)} GiB · fine-tune locally`}
           </Label>
         </group>
       ) : (
@@ -1345,8 +1345,8 @@ export function ScaleAndAccessMovie() {
       camera={[0, 0.3, 9.8]}
       caption={() =>
         openWeight
-          ? `Open-weight ${tier.id}: download the matrices (${m.vram16.toFixed(1)} GiB FP16 / ${m.vram4.toFixed(1)} GiB 4-bit) onto ${m.gpus80}× 80 GB GPU`
-          : `Proprietary API ${tier.id}: weights stay locked on the provider's cluster; only tokens cross the HTTP wall`
+          ? `Open ${tier.id}: ${m.vram16.toFixed(0)} GiB FP16 on ${m.gpus80}× 80 GB GPU`
+          : `API ${tier.id}: only tokens cross the wall`
       }
       controls={
         <div className="lsn-calc">
@@ -1623,14 +1623,14 @@ export function RecapMovie() {
       camera={[0, 0.3, 9.8]}
       caption={(t) =>
         t < 2
-          ? '1. N-gram counting works on seen phrases, then collapses to 0.00 on unseen wording'
+          ? '1. N-grams fail on unseen wording'
           : t < 4
-            ? '2. Bag-of-Words turns sentences into count vectors, losing word order completely'
+            ? '2. Bag-of-words loses word order'
             : t < 6
-              ? '3. Word2Vec puts similar words nearby, but freezes one static vector per word'
+              ? '3. Word2Vec: one static vector per word'
               : t < 8
-                ? '4. RNNs read left-to-right to keep order, but run sequentially and forget distant clues'
-                : '5. Transformers read all tokens in 1 parallel hop, predict next tokens, and scale to 405B'
+                ? '4. RNNs keep order but forget far clues'
+                : '5. Transformers: all tokens in 1 hop'
       }
     >
       <RecapScene />

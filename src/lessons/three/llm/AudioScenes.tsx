@@ -50,7 +50,7 @@ function SpecScene() {
 }
 export function SpecMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Short overlapping windows → Fourier transform → a picture of frequency over time (computed here)'}>
+    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Windows → Fourier → frequency over time'}>
       <SpecScene />
     </Movie3D>
   );

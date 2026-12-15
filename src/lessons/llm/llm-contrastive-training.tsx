@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { HardMovie, MatrixMovie, PairsMovie, train, TrainMovie, TempMovie } from '../three/llm/ContrastiveScenes';
@@ -6,12 +6,23 @@ import { HardMovie, MatrixMovie, PairsMovie, train, TrainMovie, TempMovie } from
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const h = train(60, 0.1);
 
+const FLOW = ['Goal', 'Matrix', 'Loss', 'Training', 'Temperature', 'Hard negatives', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="contrastive training flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What we want an embedding model to learn',
     body: (
       <>
         <p className="lsn-definition"><b>Contrastive learning</b> trains an embedding model by pulling the vectors of matching pairs (a query and its relevant passage) together and pushing non-matching pairs apart, typically with an InfoNCE loss over a batch in which the other examples serve as negatives.</p>
+        <p><b>In plain words:</b> we show the model matching pairs and teach it to pull each pair close while pushing everything else away.</p>
         <p>An embedding model turns text into a vector. For search, we want a question's vector to point the same way as the vector of the passage that answers it, and away from passages that don't.</p>
         <p>Nobody can write down those vectors by hand. Instead we collect <b>positive pairs</b>: a question and its correct answer. Here, four help-centre questions and their four answers.</p>
         <ul className="lsn-defs">
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <PairsMovie />,
+    stage: at(0, <PairsMovie />),
     takeaway: 'Contrastive learning needs pairs: an anchor and its positive.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>Here the vectors are 2-D arrows on a circle, so you can see them (real models use 384–4,096 dimensions). Untrained, the right answers do not stand out.</p>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(1, <MatrixMovie />),
     takeaway: 'Diagonal = positives; the rest of each row = in-batch negatives.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>This is <b>InfoNCE</b>, called <b>multiple-negatives ranking loss</b> in sentence-transformers. It is exactly the cross-entropy loss from the next-token lesson, where the "vocabulary" is the batch. Pick a row and see its loss; switch to <b>Trained</b> to see the diagonal win every row.</p>
       </>
     ),
-    stage: <MatrixMovie initialTrained />,
+    stage: at(2, <MatrixMovie initialTrained />),
     takeaway: 'InfoNCE = cross-entropy over the batch, with the true pair as the correct class.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>CLIP and many embedding models use the <b>symmetric</b> version used here: also classify each answer against all questions, and average the two losses.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(3, <TrainMovie />),
     takeaway: 'Minimising InfoNCE aligns each pair and separates non-pairs.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>CLIP learns <Tex>{'\\tau'}</Tex> as a parameter. Drag the slider to see Q1's row change.</p>
       </>
     ),
-    stage: <TempMovie />,
+    stage: at(4, <TempMovie />),
     takeaway: 'Temperature controls how sharply the loss separates positives from negatives.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <p>Beware false negatives: a "negative" that is actually also a correct answer teaches the model the wrong thing.</p>
       </>
     ),
-    stage: <HardMovie />,
+    stage: at(5, <HardMovie />),
     takeaway: 'Hard negatives and large batches give the strongest training signal.',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What are hard negatives and a risk of mining them?</dt><dd>Wrong-but-similar examples that give large gradients. Risk: false negatives, items that are actually correct but labelled negative.</dd></dl>
       </>
     ),
-    stage: <MatrixMovie initialTrained />,
+    stage: at(6, <MatrixMovie initialTrained />),
     takeaway: 'Pairs + batch softmax + temperature + hard negatives.',
   },
   {
@@ -115,7 +126,7 @@ const STEPS: LessonStep[] = [
         <p>Next: building and fine-tuning an embedding model on your own data.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(7, <TrainMovie />),
     takeaway: 'Contrastive learning = learn by telling the right pair apart from the rest of the batch.',
   },
 ];

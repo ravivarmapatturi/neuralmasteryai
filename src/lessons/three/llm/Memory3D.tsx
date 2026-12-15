@@ -103,10 +103,10 @@ export default function Memory3D() {
   const caption = useMemo(() => (t: number) => {
     if (t < T_PROBE) {
       const n = Math.min(TURNS.length, Math.floor(t / STEP) + 1);
-      return windowAfter(n).ids[0] > 0 ? 'The window is full: the oldest turns fall out, but the store keeps everything' : 'Each turn enters the context window and is also saved to long-term memory';
+      return windowAfter(n).ids[0] > 0 ? 'Window full: old turns drop, store keeps all' : 'Each turn: into the window and the store';
     }
-    if (t < T_PROBE + 2.2) return 'A later question needs an old fact that is no longer in the window';
-    return 'Vector recall retrieves the matching memory and puts it back into the context';
+    if (t < T_PROBE + 2.2) return 'A later question needs a dropped fact';
+    return 'Vector recall puts the fact back';
   }, []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0.2, 10]} caption={caption} fit={5.4}>

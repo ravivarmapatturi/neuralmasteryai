@@ -128,7 +128,7 @@ function ProgramScene() {
 }
 export function ProgramMovie() {
   return (
-    <Movie3D duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'You write the program and the metric; the prompt text becomes a parameter'}>
+    <Movie3D duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'You write program + metric; prompt is tuned'}>
       <ProgramScene />
     </Movie3D>
   );
@@ -166,7 +166,7 @@ function OptScene() {
 }
 export function OptMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Random search: sample instruction + 3 demos, run on the dev set, keep the best'}>
+    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Random search: score candidates, keep best'}>
       <OptScene />
     </Movie3D>
   );

@@ -9,13 +9,13 @@ import { Label } from '../parts';
 
 /** "teacher" generations: question, the operands, and the answer the teacher wrote (some wrong, some near-duplicate) */
 export const GEN = [
-  { q: 'Ana has 12 apples and buys 7 more. How many?', a: 12, b: 7, op: '+', ans: 19 },
-  { q: 'Ana has 12 apples and buys 7 more apples. How many now?', a: 12, b: 7, op: '+', ans: 19 },
+  { q: 'A kid has 12 apples and buys 7 more. How many?', a: 12, b: 7, op: '+', ans: 19 },
+  { q: 'A kid has 12 apples and buys 7 more apples. How many now?', a: 12, b: 7, op: '+', ans: 19 },
   { q: 'A box holds 6 rows of 8 eggs. How many eggs?', a: 6, b: 8, op: '*', ans: 48 },
-  { q: 'Ravi reads 15 pages a day for 4 days. Total pages?', a: 15, b: 4, op: '*', ans: 60 },
+  { q: 'A reader reads 15 pages a day for 4 days. Total pages?', a: 15, b: 4, op: '*', ans: 60 },
   { q: 'A train has 9 cars with 11 seats each. Seats?', a: 9, b: 11, op: '*', ans: 98 },
-  { q: 'Mia had 40 stickers and gave away 13. Left?', a: 40, b: 13, op: '-', ans: 27 },
-  { q: 'Mia had 40 stickers and gave away 13. How many are left?', a: 40, b: 13, op: '-', ans: 27 },
+  { q: 'A kid had 40 stickers and gave away 13. Left?', a: 40, b: 13, op: '-', ans: 27 },
+  { q: 'A kid had 40 stickers and gave away 13. How many are left?', a: 40, b: 13, op: '-', ans: 27 },
   { q: 'A shop sells 23 pens then 18 more. Pens sold?', a: 23, b: 18, op: '+', ans: 41 },
   { q: '56 cookies shared by 7 kids. Each gets?', a: 56, b: 7, op: '/', ans: 8 },
   { q: 'A farmer plants 14 rows of 5 trees. Trees?', a: 14, b: 5, op: '*', ans: 72 },
@@ -65,7 +65,7 @@ function PipeScene({ stage }: { stage: number }) {
 export function PipeMovie({ start = 0 }: { start?: number }) {
   const [st, setSt] = useState(start);
   return (
-    <Movie3D key={st} duration={1} camera={[-0.2, -0.1, 9.4]} caption={() => 'Generate → verify → deduplicate (the checks really run)'}
+    <Movie3D key={st} duration={1} camera={[-0.2, -0.1, 9.4]} caption={() => 'Generate → verify → deduplicate'}
       controls={<div className="lsn-pills" role="group" aria-label="Stage">{['1. Generate', '2. Verify', '3. Dedupe'].map((s, i) => <button key={s} type="button" aria-pressed={st === i} onClick={() => setSt(i)}>{s}</button>)}</div>}>
       <PipeScene stage={st} />
     </Movie3D>
@@ -105,7 +105,7 @@ function CollapseScene() {
 }
 export function CollapseMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Model collapse: train on your own outputs, again and again (real simulation)'}>
+    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Train on own outputs: diversity shrinks'}>
       <CollapseScene />
     </Movie3D>
   );

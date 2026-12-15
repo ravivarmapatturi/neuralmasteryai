@@ -154,7 +154,7 @@ function UnitsScene({ mode }: { mode: 'word' | 'char' }) {
 export function UnitsMovie() {
   const [mode, setMode] = useState<'word' | 'char'>('word');
   return (
-    <Movie3D key={mode} duration={2.4} camera={[0, 0.3, 10]} caption={() => (mode === 'word' ? 'One token per word: an unknown word has no entry at all' : 'One token per character: nothing is unknown, but everything is long')}
+    <Movie3D key={mode} duration={2.4} camera={[0, 0.3, 10]} caption={() => (mode === 'word' ? 'Per word: an unknown word has no entry' : 'Per character: nothing unknown, but long')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Unit">
           <button type="button" aria-pressed={mode === 'word'} onClick={() => setMode('word')}>Whole words</button>
@@ -192,14 +192,14 @@ function MergeScene({ k, phase }: { k: number; phase: 'count' | 'merge' | 'state
 }
 export function StartMovie() {
   return (
-    <Movie3D duration={2} camera={[0, 0.3, 10]} caption={() => 'Start: every word split into single characters plus an end-of-word mark _. Count every neighbouring pair'}>
+    <Movie3D duration={2} camera={[0, 0.3, 10]} caption={() => 'Split into characters; count each pair'}>
       <MergeScene k={0} phase="state" />
     </Movie3D>
   );
 }
 export function FirstMergeMovie() {
   return (
-    <Movie3D duration={4.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.2 ? 'The top of the count table is the pair to merge' : t < 2.6 ? 'Glue those two pieces together everywhere they appear' : 'Recount: the table changes because the pieces changed')}>
+    <Movie3D duration={4.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.2 ? 'The top pair is the one to merge' : t < 2.6 ? 'Glue those two pieces everywhere' : 'Recount: the pieces have changed')}>
       <MergeScene k={0} phase="merge" />
     </Movie3D>
   );
@@ -207,7 +207,7 @@ export function FirstMergeMovie() {
 export function LoopMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D key={k} duration={4.6} camera={[0, 0.3, 10]} caption={() => `Merge number ${k + 1}: count, take the top pair, glue it everywhere, recount`}
+    <Movie3D key={k} duration={4.6} camera={[0, 0.3, 10]} caption={() => `Merge ${k + 1}: count, glue the top pair`}
       controls={
         <label className="m3d-range">merges done so far <b>{k}</b>
           <input type="range" min={0} max={9} step={1} value={k} onChange={(e) => setK(Number(e.target.value))} />
@@ -248,7 +248,7 @@ function TradeScene() {
 }
 export function TradeMovie() {
   return (
-    <Movie3D duration={3} camera={[0, 0.3, 10]} caption={() => 'More merges = a bigger vocabulary and shorter sequences. Training stops at a chosen vocabulary size'}>
+    <Movie3D duration={3} camera={[0, 0.3, 10]} caption={() => 'More merges: bigger vocab, fewer tokens'}>
       <TradeScene />
     </Movie3D>
   );
@@ -280,7 +280,7 @@ function EncodeScene({ word }: { word: string }) {
 export function EncodeMovie() {
   const [word, setWord] = useState('lowest');
   return (
-    <Movie3D key={word} duration={7} camera={[0, 0.3, 10]} caption={() => 'A word never seen in training is still built from known pieces: no unknown token'}
+    <Movie3D key={word} duration={7} camera={[0, 0.3, 10]} caption={() => 'A new word is built from known pieces'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Word to encode">
           {['lowest', 'newer', 'wider', 'slowest'].map((w) => <button key={w} type="button" aria-pressed={word === w} onClick={() => setWord(w)}>{w}</button>)}
@@ -329,7 +329,7 @@ function IdScene() {
 }
 export function IdMovie() {
   return (
-    <Movie3D duration={3.4} camera={[0, 0.3, 10]} caption={() => 'Each piece is replaced by its row number in the vocabulary: the token ID'}>
+    <Movie3D duration={3.4} camera={[0, 0.3, 10]} caption={() => 'Each piece becomes its vocabulary ID'}>
       <IdScene />
     </Movie3D>
   );

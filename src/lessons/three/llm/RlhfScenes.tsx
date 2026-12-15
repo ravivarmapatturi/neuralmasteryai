@@ -76,7 +76,7 @@ function RmScene() {
 }
 export function RmMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0, 9.6]} caption={() => 'Train a reward model so preferred answers score higher (real gradient steps)'}>
+    <Movie3D duration={6} camera={[0, 0, 9.6]} caption={() => 'Reward model: preferred answers score higher'}>
       <RmScene />
     </Movie3D>
   );
@@ -104,7 +104,7 @@ function PolicyScene({ beta }: { beta: number }) {
 export function PolicyMovie() {
   const [b, setB] = useState(1);
   return (
-    <Movie3D key={b} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Maximise reward − β·KL: β controls how far the model may move from the SFT model'}
+    <Movie3D key={b} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Reward − β·KL: β limits drift from SFT'}
       controls={<div className="lsn-pills" role="group" aria-label="beta">{[0.3, 1, 3].map((v) => <button key={v} type="button" aria-pressed={b === v} onClick={() => setB(v)}>{`β = ${v}`}</button>)}</div>}>
       <PolicyScene beta={b} />
     </Movie3D>
@@ -141,7 +141,7 @@ function PipeScene() {
 }
 export function PipeMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0, 9.6]} caption={() => 'InstructGPT recipe: SFT → reward model → reinforcement learning'}>
+    <Movie3D duration={4.5} camera={[0, 0, 9.6]} caption={() => 'SFT → reward model → RL'}>
       <PipeScene />
     </Movie3D>
   );

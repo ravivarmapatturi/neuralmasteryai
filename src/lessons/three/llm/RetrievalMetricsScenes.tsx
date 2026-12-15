@@ -22,7 +22,7 @@ export function moveBest(pos: number) { const rest = BASE.filter((g) => g !== 3)
 const f3 = (v: number) => v.toFixed(3);
 const GCOL = ['#ffffff', '#fde68a', '#fdba74', '#86efac'];
 const GEDGE = ['#cbd5e1', '#b45309', '#c2410c', '#15803d'];
-const TITLES: Record<number, string> = { 3: 'Refunds are issued within 5 days', 2: 'How to request a refund in the app', 1: 'Refund policy for annual plans' };
+const TITLES: Record<number, string> = { 3: 'Refunds issued in 5 days', 2: 'How to request a refund', 1: 'Annual-plan refund rules' };
 
 function List({ r, k = 10, x = -2.9, y = 2.0, hlTop = 0 }: { r: number[]; k?: number; x?: number; y?: number; hlTop?: number }) {
   return (
@@ -47,7 +47,7 @@ function Lines({ x, y, lines }: { x: number; y: number; lines: [string, string, 
 /* ---------- 1. the ranked list ---------- */
 export function ListMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'One query, 10 ranked results; humans marked 3 as relevant (grade 3 = perfect answer)'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => '10 results; humans marked 3 as relevant'}>
       <group>
         <List r={BASE} />
         <Lines x={2.6} y={1.2} lines={[['query: "how do I get a refund?"', '#b91c1c', 0.17], ['relevance labels = the answer key', '#334155', 0.15], ['metrics compare the ranking', '#475569', 0.14], ['against these labels', '#475569', 0.14]]} />
@@ -75,7 +75,7 @@ function PRScene({ k }: { k: number }) {
 export function PRMovie() {
   const [k, setK] = useState(5);
   return (
-    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Larger k: recall can only go up, precision usually goes down'}
+    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Larger k: recall rises, precision falls'}
       controls={<label className="m3d-range">k <b>{k}</b><input type="range" min={1} max={10} step={1} value={k} onChange={(e) => setK(Number(e.target.value))} /></label>}>
       <PRScene k={k} />
     </Movie3D>
@@ -112,7 +112,7 @@ function MrrScene() {
 }
 export function MrrMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Reciprocal rank: 1 / position of the FIRST relevant result. MRR averages it over queries'}>
+    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'RR = 1 / rank of the first relevant hit'}>
       <MrrScene />
     </Movie3D>
   );
@@ -136,7 +136,7 @@ function ApScene() {
 }
 export function ApMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Average precision: take precision at every rank where a relevant result appears, then average'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'AP: average precision at each relevant hit'}>
       <ApScene />
     </Movie3D>
   );
@@ -173,7 +173,7 @@ function NdcgScene({ ideal }: { ideal: boolean }) {
 export function NdcgMovie() {
   const [ideal, setIdeal] = useState(false);
   return (
-    <Movie3D key={String(ideal)} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => (ideal ? 'The ideal ranking: best documents first. Its DCG is the maximum possible' : 'Our ranking: good documents lower down are worth less (log discount)')}
+    <Movie3D key={String(ideal)} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => (ideal ? 'Ideal order: best first, maximum DCG' : 'Our order: lower ranks count less (log)')}
       controls={<div className="lsn-pills" role="group" aria-label="Ranking"><button type="button" aria-pressed={!ideal} onClick={() => setIdeal(false)}>Our ranking</button><button type="button" aria-pressed={ideal} onClick={() => setIdeal(true)}>Ideal ranking</button></div>}>
       <NdcgScene ideal={ideal} />
     </Movie3D>
@@ -200,7 +200,7 @@ function MoveScene({ pos }: { pos: number }) {
 export function MoveMovie() {
   const [pos, setPos] = useState(2);
   return (
-    <Movie3D key={pos} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Move the perfect answer and watch which metrics care about its exact position'}
+    <Movie3D key={pos} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Move the best answer; watch each metric'}
       controls={<label className="m3d-range">rank of the best answer <b>{pos}</b><input type="range" min={1} max={10} step={1} value={pos} onChange={(e) => setPos(Number(e.target.value))} /></label>}>
       <MoveScene pos={pos} />
     </Movie3D>

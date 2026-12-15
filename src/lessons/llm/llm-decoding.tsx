@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BeamMovie, CORPUS, CutMovie, DartMovie, generate, GreedyMovie, LoopMovie, nextProbs, TempMovie, V } from '../three/llm/DecodingScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const afterThe = nextProbs('the');
 const greedy = generate('the', 11, 'greedy').join(' ');
 
+const FLOW = ['Loop', 'Greedy', 'Temperature', 'Top-k/top-p', 'Random draw', 'Pipeline', 'Beam search', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="decoding flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Generation is a loop',
     body: (
       <>
         <p className="lsn-definition"><b>Decoding</b> is how a language model turns its predicted probability distributions into text: choosing each next token by a strategy such as <b>greedy</b> (most likely token), <b>temperature sampling</b>, <b>top-k</b>, <b>top-p (nucleus)</b> or <b>beam search</b>.</p>
+        <p><b>In plain words:</b> after the model scores the next word, we still have to choose one, and how we choose changes the text.</p>
         <p>A language model only ever predicts <i>one</i> next token. To write a sentence, we run it in a loop:</p>
         <ol className="lsn-steps">
           <li>Feed in the text so far.</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>Feeding each output back in as input is called <b>autoregressive</b> generation. To keep every number real, this lesson uses a tiny model: a bigram model that counted which word follows which in four sentences ("{CORPUS}"). After "the" it says: {V.map((w, i) => [w, afterThe[i]] as const).filter(([, p]) => p > 0.1).map(([w, p]) => `${w} ${p.toFixed(2)}`).join(', ')}.</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(0, <LoopMovie />),
     takeaway: 'Generation = predict a distribution, choose a token, append, repeat.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>Because the most likely continuation of "on" is "the", and of "the" is "cat", greedy falls into a loop. Large models show the same failure as repeated phrases. Switch to <b>Sampling</b>: drawing randomly in proportion to the probabilities gives varied, still plausible text.</p>
       </>
     ),
-    stage: <GreedyMovie />,
+    stage: at(1, <GreedyMovie />),
     takeaway: 'Greedy picks the argmax every time: deterministic but repetitive.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>Drag the slider and watch the bars and the entropy (how spread out the distribution is, in bits). Grey bars show T = 1 for comparison.</p>
       </>
     ),
-    stage: <TempMovie />,
+    stage: at(2, <TempMovie />),
     takeaway: 'Temperature rescales logits: low = focused, high = diverse.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>Switch modes and move the sliders. In top-p, the strip shows the cumulative total and the red line is the cut.</p>
       </>
     ),
-    stage: <CutMovie />,
+    stage: at(3, <CutMovie />),
     takeaway: 'Top-k keeps a fixed count; top-p keeps a fixed probability mass. Both renormalise.',
   },
   {
@@ -78,7 +89,7 @@ const STEPS: LessonStep[] = [
         <p>The histogram counts 40 draws. Press the button for a new random seed: different text each time, but the same proportions in the long run. Fixing the seed (and temperature 0) is how you make generation reproducible.</p>
       </>
     ),
-    stage: <DartMovie />,
+    stage: at(4, <DartMovie />),
     takeaway: 'Sampling = uniform random number mapped through the cumulative distribution.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <p>Typical chat settings are around <Tex>{'T = 0.7'}</Tex>, <Tex>{'p = 0.9'}</Tex>. For code and extraction, low temperature is safer. Structured output (JSON) can go further: invalid tokens are masked out before sampling (constrained decoding).</p>
       </>
     ),
-    stage: <CutMovie />,
+    stage: at(5, <CutMovie />),
     takeaway: 'logits → penalties → /T → softmax → top-k / top-p → sample.',
   },
   {
@@ -107,7 +118,7 @@ const STEPS: LessonStep[] = [
         <p>Each step expands every beam by every token and keeps the top <Tex>{'B'}</Tex>. Width 1 is greedy. Beam search suits tasks with one right answer (translation, speech-to-text). For open-ended chat it produces bland, repetitive text, so chat models sample instead. Longer sequences have lower total log-probability, so implementations usually add a length penalty.</p>
       </>
     ),
-    stage: <BeamMovie />,
+    stage: at(6, <BeamMovie />),
     takeaway: 'Beam search keeps the B most likely partial sequences; good for translation, bland for chat.',
   },
   {
@@ -122,7 +133,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Does temperature change what the model knows?</dt><dd>No. It only changes how the token is chosen from the same distribution; the logits are unchanged.</dd></dl>
       </>
     ),
-    stage: <TempMovie />,
+    stage: at(7, <TempMovie />),
     takeaway: 'Decoding chooses tokens; it never changes the model.',
   },
   {
@@ -139,7 +150,7 @@ const STEPS: LessonStep[] = [
         <p>Next: why generating each new token is fast after the first, thanks to the KV cache (prefill and decode).</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(8, <LoopMovie />),
     takeaway: 'Decoding = how we turn next-token probabilities into text.',
   },
 ];

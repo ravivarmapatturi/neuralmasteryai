@@ -67,7 +67,7 @@ function MatrixScene() {
 }
 export function MatrixMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.1, 9.6]} caption={() => 'CLIP training: cosine similarity of every image with every caption in the batch (real gradient steps)'}>
+    <Movie3D duration={6} camera={[0, 0.1, 9.6]} caption={() => 'Every image vs every caption in the batch'}>
       <MatrixScene />
     </Movie3D>
   );
@@ -108,7 +108,7 @@ function ZeroScene({ img }: { img: number }) {
 export function ZeroMovie() {
   const [img, setImg] = useState(0);
   return (
-    <Movie3D key={img} duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Zero-shot classification: softmax over image–prompt similarities'}
+    <Movie3D key={img} duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Zero-shot: softmax over prompt similarities'}
       controls={<div className="lsn-pills" role="group" aria-label="Image">{IMGS.map((im, i) => <button key={im} type="button" aria-pressed={img === i} onClick={() => setImg(i)}>{im.split(' ')[0]}</button>)}</div>}>
       <ZeroScene img={img} />
     </Movie3D>

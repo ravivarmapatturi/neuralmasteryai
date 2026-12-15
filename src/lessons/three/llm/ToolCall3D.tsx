@@ -74,12 +74,12 @@ function Scene() {
 }
 
 const CAPTIONS: [number, string][] = [
-  [T.ask[0], 'The user asks a question the model cannot answer from memory'],
-  [T.call[0], 'The model replies with a structured tool call, not text'],
-  [T.check[0], 'The harness validates the call against the tool schema'],
-  [T.run[0], 'The harness runs the real function (the model never does)'],
-  [T.back[0], 'The result goes back to the model as a tool message'],
-  [T.answer[0], 'The model writes the final answer from the result'],
+  [T.ask[0], 'A question memory cannot answer'],
+  [T.call[0], 'The model replies with a tool call'],
+  [T.check[0], 'The harness checks it against the schema'],
+  [T.run[0], 'The harness runs the real function'],
+  [T.back[0], 'The result returns as a tool message'],
+  [T.answer[0], 'The model writes the final answer'],
 ];
 
 export default function ToolCall3D() {

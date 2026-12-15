@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Durable3D from '../three/llm/Durable3D';
 import { AMOUNT, BackoffMovie, CrashMovie, HistoryMovie, OUT, STEPS as WF, backoff } from '../three/llm/DurableScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const hrs = (s: number) => (s / 3600).toFixed(2);
 const b2 = backoff(2), b6 = backoff(6);
 
+const FLOW = ['Crash', 'Naive restart', 'Event log', 'Double pay', 'Backoff', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="durable agents flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A long agent run meets a crash',
     body: (
       <>
         <p className="lsn-definition">A <b>durable agent</b> is an agent whose execution is checkpointed by a workflow engine, so a long-running task survives crashes, restarts and waits: completed steps are recorded and not re-run, and the agent resumes from the last saved state.</p>
+        <p><b>In plain words:</b> we write down every finished step so that after a crash the agent picks up where it stopped instead of doing (and paying for) everything again.</p>
         <p>A refund agent handles one ticket in {WF.length} steps: {WF.map((s, i) => `${i + 1}. ${s.name}`).join(', ')}. Step 3 waits for a person, often for an hour or more. Long runs like this <i>will</i> see crashes: deploys, out-of-memory kills, lost machines.</p>
         <p>Our crash is the nasty kind. During step 4, the payment provider pays the ${AMOUNT} refund, and then the worker dies before it can save "step 4 done".</p>
         <ul className="lsn-defs">
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <Durable3D />,
+    stage: at(0, <Durable3D />),
     extra: { label: 'Crash and restart', node: <CrashMovie start="restart" /> },
     takeaway: 'Long agent runs crash; the question is what happens to work already done.',
   },
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>Read-only steps are harmless to repeat. Side effects and human steps are not.</p>
       </>
     ),
-    stage: <CrashMovie start="restart" />,
+    stage: at(1, <CrashMovie start="restart" />),
     takeaway: 'Restarting from scratch repeats side effects and wastes human time.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>Drag through the history: steps 1–3 come back from the log, so the manager is asked {OUT.replay.humanAsks} time and the LLM is called {OUT.replay.llmCalls} time.</p>
       </>
     ),
-    stage: <HistoryMovie />,
+    stage: at(2, <HistoryMovie />),
     takeaway: 'Record each step\'s result; on recovery, replay results instead of redoing work.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Durable engines guarantee each activity runs <b>at least once</b>; idempotency is what turns that into "the effect happens once".</p>
       </>
     ),
-    stage: <CrashMovie start="replay+key" />,
+    stage: at(3, <CrashMovie start="replay+key" />),
     takeaway: 'Replay skips finished steps; idempotency keys make the unfinished one safe to retry.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>With 2 failures the email goes out on attempt {b2.attempts.length} after {b2.total} s of waiting. With 6 failures the policy gives up after {b6.attempts.length} attempts ({b6.total} s), and the workflow should escalate to a person rather than loop forever. Backoff spreads retries out so a struggling service can recover.</p>
       </>
     ),
-    stage: <BackoffMovie />,
+    stage: at(4, <BackoffMovie />),
     takeaway: 'Timeouts detect failure, backoff paces retries, a maximum stops them.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dd>As a durable wait: the workflow sleeps on a signal (approve or reject) for hours or days without holding a process, and the approval is recorded so it is never asked twice.</dd>
       </dl>
     ),
-    stage: <CrashMovie start="replay+key" />,
+    stage: at(5, <CrashMovie start="replay+key" />),
     takeaway: 'Event history + deterministic replay + idempotent activities + retries = crash-proof agents.',
   },
 ];

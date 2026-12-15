@@ -107,7 +107,7 @@ function BudgetScene({ budget }: { budget: number }) {
 export function BudgetMovie() {
   const [b, setB] = useState(1);
   return (
-    <Movie3D key={b} duration={2} camera={[0, 0.2, 9.6]} caption={() => (b === 0 ? 'A small window: pinned pieces and most recent turns only, no room for documents' : b === 1 ? 'Medium window: retrieval fits, old history does not' : 'Large window: almost everything fits, but it costs tokens every turn')}
+    <Movie3D key={b} duration={2} camera={[0, 0.2, 9.6]} caption={() => (b === 0 ? 'Small window: pinned + recent, no documents' : b === 1 ? 'Medium: retrieval fits, old history does not' : 'Large: nearly all fits, at a token cost')}
       controls={<div className="lsn-pills" role="group" aria-label="Window size">{BUDGETS.map((v, i) => <button key={v} type="button" aria-pressed={b === i} onClick={() => setB(i)}>{`${v / 1000}k window`}</button>)}</div>}>
       <BudgetScene budget={BUDGETS[b]} />
     </Movie3D>
@@ -144,7 +144,7 @@ function CompactScene({ compact }: { compact: boolean }) {
 export function CompactMovie() {
   const [on, setOn] = useState(true);
   return (
-    <Movie3D key={String(on)} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => (on ? 'Compaction swaps old turns for a short summary, so the prompt stops growing' : 'Without compaction the prompt grows with every turn')}
+    <Movie3D key={String(on)} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => (on ? 'Compaction: old turns become a summary' : 'No compaction: the prompt keeps growing')}
       controls={<div className="lsn-pills" role="group" aria-label="Compaction"><button type="button" aria-pressed={!on} onClick={() => setOn(false)}>No compaction</button><button type="button" aria-pressed={on} onClick={() => setOn(true)}>Compaction</button></div>}>
       <CompactScene compact={on} />
     </Movie3D>
@@ -194,7 +194,7 @@ function MiddleScene({ reorder }: { reorder: boolean }) {
 export function MiddleMovie() {
   const [r, setR] = useState(false);
   return (
-    <Movie3D key={String(r)} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => (r ? 'Reordered: the weakest documents fall into the middle, where attention is weakest' : 'Models use the start and end of a long prompt best; the middle gets lost')}
+    <Movie3D key={String(r)} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => (r ? 'Reordered: weakest documents in the middle' : 'Start and end are used best; middle is lost')}
       controls={<div className="lsn-pills" role="group" aria-label="Order"><button type="button" aria-pressed={!r} onClick={() => setR(false)}>Retrieval order</button><button type="button" aria-pressed={r} onClick={() => setR(true)}>Ends first</button></div>}>
       <MiddleScene reorder={r} />
     </Movie3D>

@@ -94,7 +94,7 @@ function Scene() {
 }
 
 export default function MultiAgent3D() {
-  const caption = useMemo(() => (t: number) => (t < multiEnd * 0.12 ? 'The orchestrator splits the task into 4 sub-questions' : t < multiEnd ? 'Workers research in parallel while the single agent\'s context keeps growing' : t < singleEnd ? 'The orchestrator merges the reports; the single agent is still working' : 'Both finish: compare time, tokens and calls'), []);
+  const caption = useMemo(() => (t: number) => (t < multiEnd * 0.12 ? 'The orchestrator splits it into 4 parts' : t < multiEnd ? 'Workers run in parallel; one agent keeps going' : t < singleEnd ? 'Reports merged; the single agent still works' : 'Both done: compare time, tokens, calls'), []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0, 10.2]} caption={caption} fit={5.4}>
       <Scene />

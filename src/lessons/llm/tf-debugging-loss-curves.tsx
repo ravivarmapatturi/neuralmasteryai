@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -32,17 +32,28 @@ import {
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f3 = (v: number) => (v > 9.9 ? '>9.9' : v.toFixed(3));
 
+const FLOW = ['Healthy', 'LR too high', 'LR too low', 'Overfitting', 'Bugs', 'Warmup & clip', 'Schedule', 'Regularize', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="debugging loss curves flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What a healthy training curve looks like',
     body: (
       <>
         <p className="lsn-definition">A <b>loss curve</b> plots training and validation loss against training steps; reading its shape diagnoses a run: divergence (learning rate too high), slow progress (too low), a plateau (underfitting) or a widening train–validation gap (overfitting).</p>
+        <p><b>In plain words:</b> the shape of the loss line over time tells you what is wrong with a training run, the way a fever chart tells a doctor what to look for.</p>
         <p>When a training job runs for hours or days, loss curves are your dashboard. Before spotting broken runs, you need to know what healthy looks like.</p>
         <p>Keep one concrete run on screen: an 8-basis model fitting <b>{TRAIN_PTS.length} noisy training points</b> (blue) and tested on <b>{VAL_PTS.length} validation points</b> (amber). At learning rate <code>lr = 0.08</code> with light weight decay, training loss falls smoothly from <b>{f3(RUN_GOOD[0].tl)}</b> to <b>{f3(RUN_GOOD[120].tl)}</b> while validation drops from <b>{f3(RUN_GOOD[0].vl)}</b> to <b>{f3(RUN_GOOD[120].vl)}</b>.</p>
       </>
     ),
-    stage: <HealthyRunMovie />,
+    stage: at(0, <HealthyRunMovie />),
     takeaway: 'Healthy curve = fast initial drop, smooth flattening, and validation closely following training.',
   },
   {
@@ -50,10 +61,10 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Gradient descent steps against the slope by <code>lr × grad</code>. Near a bowl bottom with curvature <code>λ_max</code>, any step larger than <code>2 / λ_max</code> jumps straight past the bottom and higher up the opposite wall.</p>
-        <p>Switch between the three learning rates on the exact same run: at <code>0.96</code> loss dips then bounces upward ({f3(RUN_HIGH_OSC[120].vl)} val); at <code>1.06</code> each overshoot multiplies the error until loss explodes past <code>99</code> (and hits <code>NaN</code> in fp16/fp32).</p>
+        <p>Switch between the three learning rates on the exact same run: at <code>0.96</code> training loss first dips to {f3(RUN_HIGH_OSC[10].tl)} by step 10, then bounces back up and is already {f3(RUN_HIGH_OSC[60].tl)} by step 60; at <code>1.06</code> it grows from the very first steps ({f3(RUN_HIGH_DIV[10].tl)} at step 10), each overshoot multiplying the error until loss runs off the chart (and eventually hits <code>NaN</code> in fp16/fp32).</p>
       </>
     ),
-    stage: <TooHighLrMovie />,
+    stage: at(1, <TooHighLrMovie />),
     takeaway: 'Loss spiking or hitting NaN within early steps almost always means LR is too high or gradients are unclipped.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>At <code>0.004</code>, training loss crawls down to only <b>{f3(RUN_LOW[120].tl)}</b> — more than 3× worse than the healthy run's <b>{f3(RUN_GOOD[120].tl)}</b>. Notice the gradient norm stays healthy: the signal exists, the optimizer is just taking tiny steps.</p>
       </>
     ),
-    stage: <TooLowLrMovie />,
+    stage: at(2, <TooLowLrMovie />),
     takeaway: 'A steady, nearly flat downward slope with healthy gradient norms means LR is too low.',
   },
   {
@@ -75,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p>After step {OVERFIT_MIN_VAL.step}, the extra basis bumps begin chasing noise on the 8 training dots. Training loss keeps falling to <b>{f3(RUN_OVERFIT[200].tl)}</b>, while validation climbs back up to <b>{f3(RUN_OVERFIT[200].vl)}</b> — a generalization gap of <b>+{f3(RUN_OVERFIT[200].vl - RUN_OVERFIT[200].tl)}</b>.</p>
       </>
     ),
-    stage: <OverfitMovie />,
+    stage: at(3, <OverfitMovie />),
     takeaway: 'Train falling while validation rises is classic overfitting: the model is memorizing training noise.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <UnderfitBugMovie />,
+    stage: at(4, <UnderfitBugMovie />),
     takeaway: 'High train + high val = underfitting; flat at random floor = data/grad bug; steady runaway = missing zero_grad().',
   },
   {
@@ -99,10 +110,10 @@ const STEPS: LessonStep[] = [
       <>
         <p>Large models often hit steep gradient spikes right at initialization when weights and Adam second-moment estimates are uncalibrated. Two standard guards tame the exploding <code>lr = 1.06</code> run:</p>
         <Tex block>{String.raw`\text{if } \|g\|_2 > c: \quad g \leftarrow g \cdot \frac{c}{\|g\|_2}, \qquad \eta_t = \eta_{\max}\cdot \min\!\left(1, \frac{t}{T_{\text{warm}}}\right)`}</Tex>
-        <p>Toggle through <b>No fixes</b>, <b>+ Grad clip (0.75)</b>, and <b>+ Warmup + Clip</b>: clipping caps outlier gradient norms while warmup eases LR up over 24 steps, bringing final train loss safely to <b>{f3(RUN_WARM_CLIP[120].tl)}</b> (clipped from {f3(RUN_HIGH_DIV[120].tl)} and {f3(RUN_CLIP_ONLY[120].tl)}).</p>
+        <p>Toggle through <b>No fixes</b>, <b>+ Grad clip (0.75)</b>, and <b>+ Warmup + Clip</b>: clipping caps outlier gradient norms while warmup eases LR up over 24 steps, bringing final train loss safely to <b>{f3(RUN_WARM_CLIP[120].tl)}</b>, against {f3(RUN_HIGH_DIV[120].tl)} with no fixes and {f3(RUN_CLIP_ONLY[120].tl)} with clipping alone. (The warmup run also decays the rate along a cosine after warmup, the schedule of the next step.)</p>
       </>
     ),
-    stage: <WarmupClipMovie />,
+    stage: at(5, <WarmupClipMovie />),
     takeaway: 'Linear warmup protects early steps; gradient norm clipping stops sudden batch spikes from wrecking weights.',
   },
   {
@@ -113,7 +124,7 @@ const STEPS: LessonStep[] = [
         <p><b>Warmup + cosine decay</b> solves both. Start at <code>lr = 0.25</code> to cover ground fast, then smoothly decay toward <code>0.01</code> along a half-cosine curve. Validation loss settles cleanly at <b>{f3(RUN_COSINE[120].vl)}</b>, beating both constant low LR (<b>{f3(RUN_LOW[120].vl)}</b>) and constant moderate LR.</p>
       </>
     ),
-    stage: <ScheduleMovie />,
+    stage: at(6, <ScheduleMovie />),
     takeaway: 'Use a schedule: high LR early to escape high loss, small LR late to settle inside the minimum.',
   },
   {
@@ -128,7 +139,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <RegularizeMovie />,
+    stage: at(7, <RegularizeMovie />),
     takeaway: 'Fix overfitting by cutting noise memorization: more data, weight decay, dropout and early stopping.',
   },
   {
@@ -149,7 +160,7 @@ const STEPS: LessonStep[] = [
         </dl>
       </>
     ),
-    stage: <DebuggingInterviewMovie />,
+    stage: at(8, <DebuggingInterviewMovie />),
     takeaway: 'Every curve shape points to a small list of root causes: curvature, gradient scale, capacity or noise.',
   },
   {
@@ -165,7 +176,7 @@ const STEPS: LessonStep[] = [
         <p>Next: once your single-GPU run is healthy, how do we scale training across dozens or thousands of GPUs?</p>
       </>
     ),
-    stage: <DebuggingRecapMovie />,
+    stage: at(9, <DebuggingRecapMovie />),
     takeaway: 'Read both curves together: diagnose optimization vs capacity vs generalization before changing knobs.',
   },
 ];

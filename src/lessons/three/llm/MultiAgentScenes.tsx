@@ -129,7 +129,7 @@ export function FanoutMovie({ start = 'parallel' as Mode }) {
   const [n, setN] = useState(N0);
   return (
     <Movie3D key={`${mode}-${n}`} duration={2.8} camera={[0, 0.2, 9.6]}
-      caption={() => (mode === 'single' ? `One agent, ${n} sub-questions in one growing context` : mode === 'parallel' ? `Orchestrator fans out to ${n} workers that run at the same time` : `Dependent sub-questions: workers must run one after another`)}
+      caption={() => (mode === 'single' ? `One agent, ${n} sub-questions, one context` : mode === 'parallel' ? `Orchestrator fans out to ${n} parallel workers` : `Dependent parts: workers run in turn`)}
       controls={
         <>
           <div className="lsn-pills" role="group" aria-label="Setup">
@@ -175,7 +175,7 @@ function TradeScene({ metric }: { metric: Metric }) {
 }
 export function TradeoffMovie() {
   const [m, setM] = useState<Metric>('seconds');
-  const caps: Record<Metric, string> = { seconds: 'Latency: parallel workers finish sooner', tokens: 'Tokens: fresh contexts can cost less, but every agent re-reads its prompt', success: 'Success: shorter contexts help; hand-offs hurt' };
+  const caps: Record<Metric, string> = { seconds: 'Latency: parallel workers finish sooner', tokens: 'Tokens: every agent re-reads its prompt', success: 'Success: shorter contexts help; hand-offs hurt' };
   return (
     <Movie3D key={m} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => caps[m]}
       controls={

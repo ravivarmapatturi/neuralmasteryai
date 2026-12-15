@@ -77,7 +77,7 @@ function Rows({ mode, punct = false, glyph = false, extra }: { mode: Mode; punct
 export function IntroMovie() {
   const [m, setM] = useState<Mode>('word');
   return (
-    <Movie3D key={m} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'The same three lines, cut by a tokenizer into pieces it can number'}
+    <Movie3D key={m} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Same three lines, cut into pieces'}
       controls={<ModePills m={m} setM={setM} />}>
       <Rows mode={m} />
     </Movie3D>
@@ -95,7 +95,7 @@ function ModePills({ m, setM }: { m: Mode; setM: (m: Mode) => void }) {
 export function WordMovie() {
   const [punct, setPunct] = useState(false);
   return (
-    <Movie3D key={String(punct)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (punct ? 'Punctuation cut off as its own token' : 'Cut only at spaces: punctuation stays glued to words')}
+    <Movie3D key={String(punct)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (punct ? 'Punctuation cut off as its own token' : 'Cut at spaces: punctuation stays glued')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Punctuation">
           <button type="button" aria-pressed={!punct} onClick={() => setPunct(false)}>split at spaces only</button>
@@ -111,7 +111,7 @@ export function WordMovie() {
 export function CharMovie() {
   const [glyph, setGlyph] = useState(false);
   return (
-    <Movie3D key={String(glyph)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (glyph ? 'What you see on screen' : 'What the computer stores: one tile per Unicode code point')}
+    <Movie3D key={String(glyph)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (glyph ? 'What you see on screen' : 'One tile per Unicode code point')}
       controls={
         <div className="lsn-pills" role="group" aria-label="View">
           <button type="button" aria-pressed={glyph} onClick={() => setGlyph(true)}>as you read it</button>
@@ -125,14 +125,14 @@ export function CharMovie() {
 
 /* ---------- 4 + 5. sub-words, bytes ---------- */
 export const SubwordMovie = () => (
-  <Movie3D duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Common pieces stay whole; rarer text is built from smaller known pieces'}>
+  <Movie3D duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Common pieces whole; rare text in parts'}>
     <Rows mode="subword" />
   </Movie3D>
 );
 export function ByteMovie() {
   const [b, setB] = useState(true);
   return (
-    <Movie3D key={String(b)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (b ? 'Each Telugu letter needs 3 bytes in UTF-8; English letters need 1' : 'The same text counted in code points')}
+    <Movie3D key={String(b)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (b ? 'UTF-8: Telugu letter 3 bytes, English 1' : 'The same text counted in code points')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Unit">
           <button type="button" aria-pressed={!b} onClick={() => setB(false)}>code points</button>
@@ -180,7 +180,7 @@ function ColumnsScene({ hl }: { hl: Mode | null }) {
 export function ColumnsMovie() {
   const [hl, setHl] = useState<Mode | null>(null);
   return (
-    <Movie3D duration={2} camera={[0, 0.1, 9.6]} caption={() => 'Same text, four tokenizers: from 4 to 42 tokens'}
+    <Movie3D duration={2} camera={[0, 0.1, 9.6]} caption={() => 'Same text, four tokenizers: 4 to 42'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Highlight">
           <button type="button" aria-pressed={hl === null} onClick={() => setHl(null)}>all</button>
@@ -196,7 +196,7 @@ export function ColumnsMovie() {
 export function SpecialMovie() {
   const [on, setOn] = useState(true);
   return (
-    <Movie3D key={String(on)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (on ? 'The chat template wraps the message in role markers: each is ONE reserved token' : 'Just the text, no template')}
+    <Movie3D key={String(on)} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => (on ? 'Each role marker is one reserved token' : 'Just the text, no template')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Template">
           <button type="button" aria-pressed={!on} onClick={() => setOn(false)}>text only</button>
@@ -235,7 +235,7 @@ function BudgetScene({ m }: { m: Mode }) {
 export function BudgetMovie() {
   const [m, setM] = useState<Mode>('subword');
   return (
-    <Movie3D key={m} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Tokens are what you pay for and what fills the window'}
+    <Movie3D key={m} duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Tokens are what you pay for'}
       controls={<ModePills m={m} setM={setM} />}>
       <BudgetScene m={m} />
     </Movie3D>
@@ -281,7 +281,7 @@ function RareScene({ f }: { f: Fallback }) {
 export function RareMovie() {
   const [f, setF] = useState<Fallback>('word');
   return (
-    <Movie3D key={f} duration={2.6} camera={[0, 0.1, 9.6]} caption={() => (f === 'word' ? 'Problem: a word the vocabulary never saw' : f === 'subword' ? 'Fix: split into known sub-word pieces' : 'Byte fallback: can spell anything, at a length cost')}
+    <Movie3D key={f} duration={2.6} camera={[0, 0.1, 9.6]} caption={() => (f === 'word' ? 'Problem: a word the vocabulary never saw' : f === 'subword' ? 'Fix: split into known sub-word pieces' : 'Byte fallback: anything, but longer')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Strategy">
           {(['word', 'subword', 'byte'] as Fallback[]).map((k) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{k === 'word' ? 'whole word' : k === 'subword' ? 'sub-words' : 'byte fallback'}</button>)}
@@ -331,7 +331,7 @@ function WorkloadScene({ k }: { k: number }) {
 export function WorkloadMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => `${wl[k].name}: ${wl[k].words} words, ${wl[k].chars} characters, ${wl[k].bytes} bytes. Measure with the real tokenizer.`}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => `${wl[k].name}: ${wl[k].words} words, ${wl[k].bytes} bytes`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Workload">
           {wl.map((w, i) => <button key={i} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{w.name}</button>)}

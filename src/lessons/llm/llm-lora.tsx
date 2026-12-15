@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { IdeaMovie, loraParams, MergeMovie, RANK_ERR, RankMovie, SizeMovie } from '../three/llm/LoraScenes';
@@ -7,18 +7,29 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const fmt = (n: number) => n.toLocaleString('en-US');
 
+const FLOW = ['Problem', 'B and A', 'Rank', 'Savings', 'Merge', 'Recipe', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="lora flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The problem: full fine-tuning is too expensive',
     body: (
       <>
         <p className="lsn-definition"><b>LoRA (low-rank adaptation)</b> fine-tunes a model by freezing its original weights and training a small update for selected weight matrices, written as the product of two thin matrices B·A of rank r, so only a tiny fraction of parameters is trained and stored.</p>
+        <p><b>In plain words:</b> instead of retraining the whole model, we keep it frozen and train a small add-on that nudges it toward the new task.</p>
         <p>Full fine-tuning a 7 B model needs about 112 GB of training state (16 bytes per parameter, from the SFT lesson) and produces a full 14 GB copy of the model for every task. Yet the <i>change</i> fine-tuning makes to each weight matrix turns out to be simple: it lives in a few directions, it is <b>low-rank</b>.</p>
         <p><b>LoRA</b> (Low-Rank Adaptation, Hu et al. 2021) exploits this. It freezes every original weight <Tex>{'W'}</Tex> and learns the update as a product of two thin matrices:</p>
         <Tex block>{String.raw`h = W x + \frac{\alpha}{r}\,B A\,x, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times k},\; r \ll d`}</Tex>
       </>
     ),
-    stage: <IdeaMovie />,
+    stage: at(0, <IdeaMovie />),
     takeaway: 'Freeze W; learn ΔW = B·A with a small rank r.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>Switch between rank 1, 2 and 4 and watch the error.</p>
       </>
     ),
-    stage: <IdeaMovie />,
+    stage: at(1, <IdeaMovie />),
     takeaway: 'B = 0 at start, A random; only B and A receive gradients.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Real fine-tunes behave similarly: r = 8 to 64 is typical. Bigger rank helps when the new task is far from pretraining (new language, heavy domain shift); for style and format changes, small ranks are enough.</p>
       </>
     ),
-    stage: <RankMovie />,
+    stage: at(2, <RankMovie />),
     takeaway: 'Rank only needs to match how many directions the update really uses; 8–64 is typical.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Where to put adapters: the original paper used W<sub>q</sub> and W<sub>v</sub>; today it is common to target all linear layers (q, k, v, o and the MLP), which usually gives better quality for slightly more parameters.</p>
       </>
     ),
-    stage: <SizeMovie />,
+    stage: at(3, <SizeMovie />),
     takeaway: 'r=16 on q,v of a 7B model ≈ 8.4 M trainable parameters (0.12%).',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>W′ is an ordinary matrix, so inference is exactly as fast as the base model: no extra latency. Alternatively keep adapters separate: one base model in GPU memory can serve hundreds of customer-specific adapters, swapped per request (vLLM and LoRAX do this).</p>
       </>
     ),
-    stage: <MergeMovie />,
+    stage: at(4, <MergeMovie />),
     takeaway: 'Merge for zero overhead, or keep adapters separate to serve many tasks from one base.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <p>LoRA learns less and forgets less than full fine-tuning: excellent for behaviour and format, weaker for injecting lots of new knowledge. To fit bigger models on one GPU, combine it with a 4-bit base model: QLoRA, next lesson.</p>
       </>
     ),
-    stage: <RankMovie />,
+    stage: at(5, <RankMovie />),
     takeaway: 'lr ≈ 1e-4–2e-4, r 8–64, target all linear layers; LoRA forgets less but learns less.',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When is full fine-tuning better than LoRA?</dt><dd>When the task needs large changes (new language, large new knowledge) and you have the compute; LoRA is better for limited compute, many tasks, and avoiding forgetting.</dd></dl>
       </>
     ),
-    stage: <SizeMovie />,
+    stage: at(6, <SizeMovie />),
     takeaway: 'Frozen W, low-rank BA, B=0 init, α/r scaling, merge, param maths.',
   },
 ];

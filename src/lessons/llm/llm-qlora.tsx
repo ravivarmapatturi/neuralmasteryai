@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { FlowMovie, GridMovie, INT4, memGB, MemMovie, NF4, rmse } from '../three/llm/QloraScenes';
@@ -6,17 +6,28 @@ import { FlowMovie, GridMovie, INT4, memGB, MemMovie, NF4, rmse } from '../three
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const e3 = (v: number) => (v * 1000).toFixed(3);
 
+const FLOW = ['Memory wall', '4-bit', 'NF4', 'Three tricks', 'Memory bill', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="qlora flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'LoRA still needs the whole base model in memory',
     body: (
       <>
         <p className="lsn-definition"><b>QLoRA</b> fine-tunes a model by loading its frozen base weights in 4-bit (NF4) quantized form and training LoRA adapters in higher precision on top, cutting memory enough to fine-tune large models on a single GPU with little quality loss.</p>
+        <p><b>In plain words:</b> we squeeze the frozen model into a quarter of the space so it fits on one graphics card, then train a small add-on on top as before.</p>
         <p>LoRA trains only small adapters, but the frozen base weights still sit on the GPU in bf16: 2 bytes per parameter. A 65 B model needs 130 GB just to be loaded, before any training.</p>
         <p><b>QLoRA</b> (Dettmers et al. 2023) stores the frozen base in <b>4 bits</b> per weight instead of 16, and trains LoRA adapters on top in bf16. Quality matched 16-bit fine-tuning in the paper's experiments, and a 65 B model fit on a single 48 GB GPU.</p>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(0, <MemMovie />),
     takeaway: 'QLoRA = 4-bit frozen base + bf16 LoRA adapters.',
   },
   {
@@ -28,7 +39,7 @@ const STEPS: LessonStep[] = [
         <p>Per-block scales keep one outlier weight from wrecking the precision of the whole matrix.</p>
       </>
     ),
-    stage: <GridMovie />,
+    stage: at(1, <GridMovie />),
     takeaway: 'Blocks of 64, divide by absmax, store a 4-bit index into a 16-level table.',
   },
   {
@@ -39,7 +50,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the same 64 weights, RMS quantization error is ${e3(rmse(INT4))} × 10⁻³ with int4 and ${e3(rmse(NF4))} × 10⁻³ with NF4. On one small block the gain is modest; averaged over billions of weights it adds up, and NF4 is information-theoretically optimal for normal data. Toggle and watch how evenly the levels fill.`}</p>
       </>
     ),
-    stage: <GridMovie />,
+    stage: at(2, <GridMovie />),
     takeaway: 'NF4 spends its 16 levels where the weights are dense, lowering error vs uniform int4.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>During the forward and backward pass each 4-bit block is dequantized to bf16 just in time; the maths runs in bf16, the storage stays 4-bit. Gradients reach B and A; the base never changes.</p>
       </>
     ),
-    stage: <FlowMovie />,
+    stage: at(3, <FlowMovie />),
     takeaway: 'NF4 + double quantization + paged optimizers; compute in bf16, store in 4 bits.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>The cost: dequantizing every step makes QLoRA training around 30% slower than LoRA, and some precision is lost. Common practice is to merge the adapter into a bf16 copy of the base for serving.</p>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(4, <MemMovie />),
     takeaway: 'QLoRA ≈ 0.5 bytes/param for the base: 65 B on one 48 GB GPU, 7 B on a consumer GPU.',
   },
   {
@@ -79,7 +90,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does QLoRA cost compared with LoRA?</dt><dd>Slower training (dequantization overhead) and a small accuracy risk; the gain is ~4× less memory for the base model.</dd></dl>
       </>
     ),
-    stage: <GridMovie />,
+    stage: at(5, <GridMovie />),
     takeaway: 'NF4, absmax blocks, double quant, paged optimizers, bf16 compute.',
   },
 ];

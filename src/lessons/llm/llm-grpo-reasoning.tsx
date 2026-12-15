@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CmpMovie, G, GroupMovie, RUN, TrainMovie } from '../three/llm/GrpoScenes';
@@ -7,17 +7,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const first = RUN[0], last = RUN[RUN.length - 1];
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Checkable reward', 'Group', 'Objective', 'Emergence', 'vs PPO', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="grpo reasoning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Rewarding answers you can check',
     body: (
       <>
         <p className="lsn-definition"><b>GRPO (Group Relative Policy Optimization)</b> is a reinforcement-learning method that samples a group of answers per prompt, scores them (often with a verifiable reward such as a correct final answer), and pushes the model toward answers that beat the group's average, without training a separate value model.</p>
+        <p><b>In plain words:</b> the model tries several answers to the same question, and the ones that beat the group's average get made more likely next time.</p>
         <p>For maths, code and logic puzzles you do not need a learned reward model: a program can check the final answer or run the tests. This is <b>RL with verifiable rewards (RLVR)</b>: reward 1 if the answer is right, 0 otherwise.</p>
         <p>A verifiable reward cannot be flattered or gamed the way a reward model can, so the model is free to try anything that gets the answer right, including thinking longer.</p>
       </>
     ),
-    stage: <GroupMovie />,
+    stage: at(0, <GroupMovie />),
     takeaway: 'Verifiable reward: a checker, not a learned model, decides if the answer is right.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>{`Answers better than the group average get a positive advantage and become more likely; worse ones become less likely. On the stage, G = ${G}: at step 0 the group's mean reward is ${f2(first.mean)}. Switch to later steps to see how the group changes.`}</p>
       </>
     ),
-    stage: <GroupMovie />,
+    stage: at(1, <GroupMovie />),
     takeaway: 'Advantage = reward normalised by the group mean and std; no critic needed.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CmpMovie />,
+    stage: at(2, <CmpMovie />),
     takeaway: 'PPO-style clipped objective with group advantages and a KL anchor.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>DeepSeek-R1-Zero showed the same effect at scale: with only a correctness and format reward, response length grew from hundreds to thousands of tokens and the model started checking and revising its own work ("aha moments"). Rambling that never reaches an answer is punished just as hard as guessing.</p>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(3, <TrainMovie />),
     takeaway: 'Rewarding only correct final answers teaches the model to think longer and check itself.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CmpMovie />,
+    stage: at(4, <CmpMovie />),
     takeaway: 'GRPO: no critic, cheap memory; needs mid-difficulty prompts and strict verifiers.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is RLVR?</dt><dd>Reinforcement learning with verifiable rewards: answers are scored by programs (answer match, unit tests) instead of a learned reward model.</dd></dl>
       </>
     ),
-    stage: <TrainMovie />,
+    stage: at(5, <TrainMovie />),
     takeaway: 'Group-normalised advantages, no critic, verifiable rewards, emergent reasoning.',
   },
 ];

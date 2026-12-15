@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { abInterval, AbMovie, B, C, gate, GateMovie, MAIN, mean, N, PR1, PR2, RATE_A, RATE_B, TOLERANCE } from '../three/llm/EvalsCiScenes';
@@ -9,12 +9,23 @@ const pts = (x: number) => `${(x * 100).toFixed(0)}`;
 const ab1 = abInterval(1000), ab10 = abInterval(10000), ab50 = abInterval(50000);
 const p2 = (x: number) => (x * 100).toFixed(2);
 
+const FLOW = ['Prompt change', 'Real or noise', 'Gate', 'Canary & A/B', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="evals in ci flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A prompt change on its way to production',
     body: (
       <>
         <p className="lsn-definition"><b>Evals in CI</b> means running an LLM evaluation suite automatically on every change to prompts, models or code, and blocking the change if quality metrics regress past a threshold, the way unit tests gate ordinary code.</p>
+        <p><b>In plain words:</b> every change runs through the test questions automatically, and it only ships if the score did not really drop.</p>
         <p>Prompts, models and retrieval settings change as often as code, and a one-line prompt edit can break answers nobody re-read. The fix is the same as for code: tests that run on every change.</p>
         <ul className="lsn-defs">
           <li style={def(C.a)}><b>Golden set</b>A fixed, versioned set of test cases with known-good answers or rubrics: here {N} support questions. Main currently passes {Math.round(mean(MAIN) * 100)}%.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>Watch PR #41 run: each square is one case. Red ones passed on main and fail now.</p>
       </>
     ),
-    stage: <GateMovie />,
+    stage: at(0, <GateMovie />),
     takeaway: 'Treat prompts like code: a golden set runs on every PR.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\Delta^{*}_b = \frac{1}{N}\sum_{i=1}^{N}\big(\text{PR}_{j_i} - \text{main}_{j_i}\big),\quad j_i \sim \text{Uniform}\{1..N\}`}</Tex>
       </>
     ),
-    stage: <GateMovie />,
+    stage: at(1, <GateMovie />),
     takeaway: 'Bootstrap the paired score difference to see how much of it is noise.',
   },
   {
@@ -51,7 +62,7 @@ const STEPS: LessonStep[] = [
         <p>Note how wide the intervals are with {N} cases: ±8 points or more. A bigger golden set narrows them. Also list the broken cases in the PR comment, because an average can hide a critical failure.</p>
       </>
     ),
-    stage: <GateMovie />,
+    stage: at(2, <GateMovie />),
     takeaway: 'Block when the interval is clearly below zero; flag when it is unclear; always show broken cases.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>With 1,000 users per arm the interval is [{p2(ab1.lo)}, {p2(ab1.hi)}] points: it includes 0, no conclusion. With 10,000 it is [{p2(ab10.lo)}, {p2(ab10.hi)}], just above 0. With 50,000: [{p2(ab50.lo)}, {p2(ab50.hi)}]. Small improvements need large samples.</p>
       </>
     ),
-    stage: <AbMovie />,
+    stage: at(3, <AbMovie />),
     takeaway: 'Offline gates catch regressions; canaries catch breakage; A/B tests prove improvement.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dd>Enough that the interval excludes 0 for the effect you care about. A 1.4-point lift needed about 10,000 per arm here; 1,000 gave [{p2(ab1.lo)}, {p2(ab1.hi)}].</dd>
       </dl>
     ),
-    stage: <AbMovie />,
+    stage: at(4, <AbMovie />),
     takeaway: 'Golden set + bootstrap gate in CI, canary, then an A/B test with a confidence interval.',
   },
 ];

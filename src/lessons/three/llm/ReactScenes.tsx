@@ -186,7 +186,7 @@ function TraceScene({ k }: { k: number }) {
 export function ReactTraceMovie({ start = 1 }: { start?: number }) {
   const [k, setK] = useState(start);
   return (
-    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => (k < REACT_IN.length ? `ReAct call ${k}: think, act, then read the observation` : 'ReAct call 4: enough evidence, write the final answer')}
+    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => (k < REACT_IN.length ? `ReAct call ${k}: think, act, observe` : 'ReAct call 4: enough evidence, answer')}
       controls={<label className="m3d-range">LLM call <b>{k}</b><input type="range" min={1} max={REACT_IN.length} value={k} onChange={(e) => setK(Number(e.target.value))} /></label>}>
       <TraceScene k={k} />
     </Movie3D>
@@ -223,7 +223,7 @@ function PatternScene({ run, idx }: { run: Run; idx: number }) {
 export function PatternsMovie({ start = 0 }: { start?: number }) {
   const [i, setI] = useState(start);
   const run = RUNS[i];
-  const caps = ['ReAct: think, act, observe, one step at a time', 'Plan-and-Execute: plan once, run cheap steps, then answer', 'Reflection: answer, critique against evidence, retry'];
+  const caps = ['ReAct: think, act, observe, step by step', 'Plan once, run cheap steps, answer', 'Reflection: answer, critique, retry'];
   return (
     <Movie3D key={i} duration={0.4 + run.steps.length * 0.35} camera={[0, 0.2, 9.6]} caption={() => caps[i]}
       controls={

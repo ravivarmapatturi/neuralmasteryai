@@ -114,7 +114,7 @@ function CotScene({ cot }: { cot: boolean }) {
 export function CotMovie({ initialCot = false }: { initialCot?: boolean }) {
   const [cot, setCot] = useState(initialCot);
   return (
-    <Movie3D key={String(cot)} duration={cot ? 3 : 1} camera={[0, 0.2, 9.6]} caption={() => (cot ? 'Chain-of-thought: each written step becomes context for the next token' : 'Direct answer: the intuitive (wrong) number')}
+    <Movie3D key={String(cot)} duration={cot ? 3 : 1} camera={[0, 0.2, 9.6]} caption={() => (cot ? 'Each written step is context for the next' : 'Direct answer: the intuitive (wrong) number')}
       controls={<div className="lsn-pills" role="group" aria-label="Prompt"><button type="button" aria-pressed={!cot} onClick={() => setCot(false)}>Answer directly</button><button type="button" aria-pressed={cot} onClick={() => setCot(true)}>Let's think step by step</button></div>}>
       <CotScene cot={cot} />
     </Movie3D>
@@ -152,7 +152,7 @@ function VoteScene({ seed }: { seed: number }) {
 export function VoteMovie() {
   const [seed, setSeed] = useState(0);
   return (
-    <Movie3D key={seed} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Self-consistency: sample several reasoning chains, keep only their final answers, take the most common'}
+    <Movie3D key={seed} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Sample chains, majority-vote the answers'}
       controls={<div className="lsn-pills" role="group" aria-label="Trial">{[0, 1, 2, 3].map((s) => <button key={s} type="button" aria-pressed={seed === s} onClick={() => setSeed(s)}>{`Trial ${s + 1}`}</button>)}</div>}>
       <VoteScene seed={seed} />
     </Movie3D>
@@ -189,7 +189,7 @@ function CurveScene() {
 }
 export function SCCurveMovie() {
   return (
-    <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Voting helps when the right answer is the most common one; it hurts when a single wrong answer is'}>
+    <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Voting amplifies the most common answer'}>
       <CurveScene />
     </Movie3D>
   );
@@ -231,7 +231,7 @@ function TreeScene() {
 }
 export function TreeMovie() {
   return (
-    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Tree of thought: propose many next steps, let an evaluator prune dead ends, expand only the promising ones'}>
+    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Propose steps, prune dead ends, expand'}>
       <TreeScene />
     </Movie3D>
   );

@@ -1,10 +1,20 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import RagStory from '../rag/RagStory';
 import RagPipeline3D from '../three/llm/RagPipeline3D';
 import { QUESTION } from '../rag/ragWorld';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
+
+const FLOW = ['Definition', 'Memory only', 'Open book', 'R-A-G', 'Sources', 'vs fine-tune', 'Two halves', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="what is rag flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -24,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>The rest of this lesson unpacks why each part exists.</p>
       </>
     ),
-    stage: <RagPipeline3D />,
+    stage: at(0, <RagPipeline3D />),
     takeaway: 'RAG = retrieve relevant external information at question time, add it to the prompt, generate a grounded answer.',
   },
   {
@@ -36,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our question for the whole module: "${QUESTION}" Asked closed-book, the model guesses "5 business days". It sounds plausible, it is wrong, and there is no source to check. A confident wrong answer like this is called a `}<b>hallucination</b>.</p>
       </>
     ),
-    stage: <RagStory scene="closed" />,
+    stage: at(1, <RagStory scene="closed" />),
     inMovie: false,
     takeaway: 'An LLM alone only knows its training data: private, new or niche facts are missing, and it may guess.',
   },
@@ -49,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>That is the whole idea of <b>RAG</b>. We do not make the model smarter or retrain it. At question time we look up the facts and hand them to the model.</p>
       </>
     ),
-    stage: <RagStory scene="open" />,
+    stage: at(2, <RagStory scene="open" />),
     inMovie: false,
     takeaway: 'RAG turns a closed-book guess into an open-book answer with a source.',
   },
@@ -66,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>The model's weights never change. Updating what it knows means updating the documents, which takes minutes and no GPUs.</p>
       </>
     ),
-    stage: <RagStory scene="rag" />,
+    stage: at(3, <RagStory scene="rag" />),
     inMovie: false,
     takeaway: 'Retrieve relevant facts, augment the prompt with them, generate a grounded answer.',
   },
@@ -84,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>Unstructured text is the most common case, and the rest of this module is about it. Text is cut into chunks, each chunk becomes a vector (an embedding), and questions are matched to chunks by meaning. Structured sources are usually queried directly, and their results are pasted into the prompt the same way.</p>
       </>
     ),
-    stage: <RagStory scene="sources" />,
+    stage: at(4, <RagStory scene="sources" />),
     inMovie: false,
     takeaway: 'Any source can be the open book; unstructured text goes through chunking, embedding and vector search.',
   },
@@ -102,7 +112,7 @@ const STEPS: LessonStep[] = [
         <p>Fine-tuning shines for behaviour: a tone, a format, a task the model does badly. Mature systems often do both, fine-tuning for behaviour and retrieving for facts. The Training &amp; Fine-tuning section covers when to fine-tune.</p>
       </>
     ),
-    stage: <RagStory scene="compare" />,
+    stage: at(5, <RagStory scene="compare" />),
     inMovie: false,
     takeaway: 'Use RAG for knowledge that changes or is private; fine-tune for behaviour and format.',
   },
@@ -128,7 +138,7 @@ const STEPS: LessonStep[] = [
         <p>The next lessons take these boxes one at a time, always with the same policy and the same question: Chunking, then Vector indexes, then Retrieval and re-ranking. The end-to-end lesson then runs the whole pipeline with real intermediate data at every box.</p>
       </>
     ),
-    stage: <RagStory scene="map" />,
+    stage: at(6, <RagStory scene="map" />),
     inMovie: false,
     takeaway: 'Indexing (chunk → embed → store) runs ahead of time; querying (embed → search → prompt → answer) runs per question.',
   },
@@ -142,7 +152,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What are the two phases?</dt><dd>Offline indexing (load, chunk, embed, store) and online querying (embed the question, retrieve top-k, build the prompt, generate).</dd></dl>
       </>
     ),
-    stage: <RagStory scene="map" />,
+    stage: at(7, <RagStory scene="map" />),
     inMovie: false,
     takeaway: 'Define it, say what it fixes, compare it to fine-tuning, name its two phases.',
   },

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import '../rag/rag.css';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const S = STATS;
 const tok = (i: number) => S[i].tokens.toFixed(0);
 
+const FLOW = ['Ingredients', 'Anatomy', 'Persona', 'Context', 'Format', 'Cost', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="prompt engineering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One task, five prompts',
     body: (
       <>
         <p className="lsn-definition"><b>Prompt engineering</b> is the practice of designing a model's input (instructions, context, examples and output format) so it reliably produces the desired output without changing the model's weights.</p>
+        <p><b>In plain words:</b> a prompt is the note you hand the model, and writing it well means saying what you want, giving the facts it needs, and asking for the answer in a shape you can use.</p>
         <p>A <b>prompt</b> is all the text we send to a language model before it answers. Prompt engineering is choosing that text so the answer is right, in the shape we need, at a cost we can afford.</p>
         <p>We will use one task the whole way: sort 12 support tickets into <b>billing</b>, <b>bug</b> or <b>account</b>. We add one ingredient at a time and measure what changes.</p>
         <ul className="lsn-defs">
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         <p>So that every number here is real, the "model" in the pictures is a tiny transparent stand-in: it can only use evidence words that appear in the prompt. A real LLM is far stronger, but it reacts to the same ingredients in the same direction.</p>
       </>
     ),
-    stage: <IngredientsMovie />,
+    stage: at(0, <IngredientsMovie />),
     takeaway: 'A prompt is a set of ingredients; measure each one on the real task.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>The next steps add the parts one at a time to the same task and measure what each one changes.</p>
       </>
     ),
-    stage: (
+    stage: at(1, (
       <div className="rag-stage">
         <div className="rag-head"><h3>Anatomy of a prompt</h3></div>
         <div className="rag-defs">
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
           ))}
         </div>
       </div>
-    ),
+    )),
     inMovie: false,
     takeaway: 'System prompt + user message, built from instruction, persona, context, examples, format and constraints.',
   },
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Click the pills to add parts and watch the 12 ticket cards.</p>
       </>
     ),
-    stage: <IngredientsMovie initialStage={1} />,
+    stage: at(2, <IngredientsMovie initialStage={1} />),
     takeaway: 'A persona sets the voice; it does not supply missing knowledge.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`p(\text{label}) = \frac{e^{1.2\,\cdot\,\text{evidence}}}{\sum_{\ell} e^{1.2\,\cdot\,\text{evidence}_\ell}}`}</Tex>
       </>
     ),
-    stage: <DistMovie />,
+    stage: at(3, <DistMovie />),
     takeaway: 'Context adds knowledge the model lacks; that is where accuracy comes from.',
   },
   {
@@ -96,7 +107,7 @@ const STEPS: LessonStep[] = [
         <p>An honest caveat: 12/12 is easy here because we wrote the definitions knowing the tickets. On real traffic, measure on tickets you did not look at while writing the prompt.</p>
       </>
     ),
-    stage: <IngredientsMovie initialStage={3} />,
+    stage: at(4, <IngredientsMovie initialStage={3} />),
     takeaway: 'Format turns a correct idea into an answer a program can use.',
   },
   {
@@ -109,7 +120,7 @@ const STEPS: LessonStep[] = [
         <p>Putting the fixed parts (persona, context, format) first and the ticket last also lets providers reuse a cached prefix across calls, which cuts the price of those tokens.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(5, <CostMovie />),
     takeaway: 'Measure accuracy per token; drop ingredients that do not pay.',
   },
   {
@@ -123,7 +134,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Does a persona improve accuracy?</dt><dd>Sometimes slightly, mainly on style and domain wording. It does not add missing facts; context does.</dd></dl>
       </>
     ),
-    stage: <IngredientsMovie initialStage={4} />,
+    stage: at(6, <IngredientsMovie initialStage={4} />),
     takeaway: 'Ingredients, measured on a fixed set, priced per token.',
   },
 ];

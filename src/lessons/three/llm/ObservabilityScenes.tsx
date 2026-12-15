@@ -84,7 +84,7 @@ function TraceScene({ inspect }: { inspect: boolean }) {
 export function TraceMovie({ start = false }: { start?: boolean }) {
   const [ins, setIns] = useState(start);
   return (
-    <Movie3D key={String(ins)} duration={3} camera={[0, 0.2, 9.6]} caption={() => (ins ? 'The answer was faithful; the retrieval span returned a stale document' : 'A trace is a tree of timed spans: every LLM call, tool and retrieval in one run')}
+    <Movie3D key={String(ins)} duration={3} camera={[0, 0.2, 9.6]} caption={() => (ins ? 'Faithful answer; retrieval returned a stale doc' : 'A trace: a tree of timed spans for one run')}
       controls={<div className="lsn-pills" role="group" aria-label="View"><button type="button" aria-pressed={!ins} onClick={() => setIns(false)}>Whole trace</button><button type="button" aria-pressed={ins} onClick={() => setIns(true)}>Find the bad span</button></div>}>
       <TraceScene inspect={ins} />
     </Movie3D>
@@ -145,7 +145,7 @@ function DashScene() {
   );
 }
 export const DashMovie = () => (
-  <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.8 ? 'Aggregate many traces into a latency distribution' : 'Percentiles show the tail that the average hides')}>
+  <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.8 ? 'Many traces become a latency distribution' : 'Percentiles show the tail the mean hides')}>
     <DashScene />
   </Movie3D>
 );

@@ -86,7 +86,7 @@ function PairsScene() {
 }
 export function PairsMovie() {
   return (
-    <Movie3D duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Training data: (question, correct answer) pairs. Goal: their vectors should point the same way'}>
+    <Movie3D duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Pairs: question and its correct answer'}>
       <PairsScene />
     </Movie3D>
   );
@@ -112,7 +112,7 @@ export function MatrixMovie({ initialTrained = false }: { initialTrained?: boole
   const [trained, setTrained] = useState(initialTrained);
   const [row, setRow] = useState(0);
   return (
-    <Movie3D key={`${trained}${row}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'After training: each question’s own answer wins its row' : 'Untrained: the right answers do not stand out yet')}
+    <Movie3D key={`${trained}${row}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'Trained: each row picks its own answer' : 'Untrained: right answers do not stand out')}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="Model">
@@ -147,7 +147,7 @@ function TrainScene() {
 }
 export function TrainMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={() => 'Gradient descent pulls each question toward its answer and pushes it away from the other answers'}>
+    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={() => 'Pull pairs together, push others apart'}>
       <TrainScene />
     </Movie3D>
   );
@@ -173,7 +173,7 @@ function TempScene({ tau }: { tau: number }) {
 export function TempMovie() {
   const [tau, setTau] = useState(0.1);
   return (
-    <Movie3D key={tau} duration={1} camera={[0, 0.2, 9.6]} caption={() => (tau < 0.1 ? 'Small τ: tiny similarity gaps become huge probability gaps (sharp)' : tau > 0.5 ? 'Large τ: probabilities stay flat; the loss can never get low' : 'A typical τ ≈ 0.05–0.1')}
+    <Movie3D key={tau} duration={1} camera={[0, 0.2, 9.6]} caption={() => (tau < 0.1 ? 'Small τ: small gaps become big (sharp)' : tau > 0.5 ? 'Large τ: flat; the loss stays high' : 'A typical τ ≈ 0.05–0.1')}
       controls={<label className="m3d-range">temperature τ <b>{tau.toFixed(2)}</b><input type="range" min={0.02} max={1} step={0.01} value={tau} onChange={(e) => setTau(Number(e.target.value))} /></label>}>
       <TempScene tau={tau} />
     </Movie3D>
@@ -206,7 +206,7 @@ function HardScene({ hard }: { hard: boolean }) {
 export function HardMovie() {
   const [hard, setHard] = useState(true);
   return (
-    <Movie3D key={String(hard)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Hard negatives are wrong answers that look right; they teach the fine distinctions'}
+    <Movie3D key={String(hard)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Hard negatives: wrong answers that look right'}
       controls={<div className="lsn-pills" role="group" aria-label="Negatives"><button type="button" aria-pressed={!hard} onClick={() => setHard(false)}>Easy negatives only</button><button type="button" aria-pressed={hard} onClick={() => setHard(true)}>Add a hard negative</button></div>}>
       <HardScene hard={hard} />
     </Movie3D>

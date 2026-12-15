@@ -132,7 +132,7 @@ function PipelineScene({ validate }: { validate: boolean }) {
 export function PipelineMovie({ initialValidate = false }: { initialValidate?: boolean }) {
   const [v, setV] = useState(initialValidate);
   return (
-    <Movie3D key={String(v)} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => (v ? 'Validate after each call; a failed step is retried with the error in the prompt' : 'No checks: a chatty first answer flows into every later step')}
+    <Movie3D key={String(v)} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => (v ? 'Validate each step; retry with the error' : 'No checks: one bad answer poisons the rest')}
       controls={<div className="lsn-pills" role="group" aria-label="Validation"><button type="button" aria-pressed={!v} onClick={() => setV(false)}>No validation</button><button type="button" aria-pressed={v} onClick={() => setV(true)}>Validate + retry</button></div>}>
       <PipelineScene validate={v} />
     </Movie3D>
@@ -168,7 +168,7 @@ function DecodeScene({ constrained }: { constrained: boolean }) {
 export function DecodeMovie() {
   const [c, setC] = useState(true);
   return (
-    <Movie3D key={String(c)} duration={5.2} camera={[0, 0.2, 9.6]} caption={() => (c ? 'Constrained: tokens the grammar forbids get probability 0' : 'Unconstrained greedy decoding of a chatty model')}
+    <Movie3D key={String(c)} duration={5.2} camera={[0, 0.2, 9.6]} caption={() => (c ? 'Constrained: forbidden tokens get p = 0' : 'Unconstrained greedy decoding')}
       controls={<div className="lsn-pills" role="group" aria-label="Decoding"><button type="button" aria-pressed={!c} onClick={() => setC(false)}>Unconstrained</button><button type="button" aria-pressed={c} onClick={() => setC(true)}>Grammar-constrained</button></div>}>
       <DecodeScene constrained={c} />
     </Movie3D>

@@ -10,7 +10,7 @@ import { Label } from '../parts';
 
 /* LOGIC START */
 export const TURNS = [
-  'Hi, my name is Priya and I live in Pune.',
+  'Hi, I live in Pune with my family.',
   'I am allergic to peanuts, please remember that.',
   'Can you suggest a quick breakfast?',
   'Thanks, the oats idea was great.',
@@ -127,7 +127,7 @@ function WindowScene({ budget }: { budget: number }) {
 export function WindowMovie() {
   const [b, setB] = useState(BUDGET);
   return (
-    <Movie3D key={b} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Short-term memory: only recent turns fit in the context window'}
+    <Movie3D key={b} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Short-term: only recent turns fit'}
       controls={<label className="m3d-range">Memory budget (tokens) <b>{b}</b><input type="range" min={15} max={ALL_TOK} step={5} value={b} onChange={(e) => setB(Number(e.target.value))} /></label>}>
       <WindowScene budget={b} />
     </Movie3D>
@@ -164,7 +164,7 @@ function StrategyScene({ st }: { st: Strategy }) {
 }
 export function StrategyMovie({ start = 'window' as Strategy }) {
   const [st, setSt] = useState<Strategy>(start);
-  const caps: Record<Strategy, string> = { window: 'Window: keep recent turns, forget the rest', summary: 'Summary: compress old sessions, again and again', vector: 'Vector memory: store everything, recall by similarity' };
+  const caps: Record<Strategy, string> = { window: 'Window: keep recent turns, forget the rest', summary: 'Summary: compress old sessions', vector: 'Vector: store all, recall by similarity' };
   return (
     <Movie3D key={st} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => caps[st]}
       controls={
@@ -206,7 +206,7 @@ function RecallScene({ pi }: { pi: number }) {
 export function RecallMovie() {
   const [pi, setPi] = useState(0);
   return (
-    <Movie3D key={pi} duration={1.3} camera={[0, 0.2, 9.6]} caption={() => 'Cosine similarity between the question and every stored turn'}
+    <Movie3D key={pi} duration={1.3} camera={[0, 0.2, 9.6]} caption={() => 'Cosine: question vs every stored turn'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Question">
           {PROBES.map((p, i) => <button key={p.fact} type="button" aria-pressed={pi === i} onClick={() => setPi(i)}>{p.fact}</button>)}

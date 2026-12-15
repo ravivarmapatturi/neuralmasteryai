@@ -107,7 +107,7 @@ function KeywordScene({ qi }: { qi: number }) {
 export function KeywordMovie() {
   const [qi, setQi] = useState(0);
   return (
-    <Movie3D key={qi} duration={1} camera={[0, 0.2, 9.6]} caption={() => (qi === 0 ? 'Keyword search fails: "money returned" shares no word with "Refunds are issued"' : 'Keyword search shines when the exact word matters')}
+    <Movie3D key={qi} duration={1} camera={[0, 0.2, 9.6]} caption={() => (qi === 0 ? 'Keywords fail: no shared word with A' : 'Keywords win when the exact word matters')}
       controls={<div className="lsn-pills" role="group" aria-label="Query">{QUERIES.map((q, i) => <button key={q.id} type="button" aria-pressed={qi === i} onClick={() => setQi(i)}>{q.text}</button>)}</div>}>
       <KeywordScene qi={qi} />
     </Movie3D>
@@ -151,7 +151,7 @@ function SpaceScene({ qi }: { qi: number }) {
 export function SpaceMovie() {
   const [qi, setQi] = useState(0);
   return (
-    <Movie3D key={qi} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Embed the query with the same model; the nearest document vectors are the answers'}
+    <Movie3D key={qi} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Embed the query; nearest docs answer'}
       controls={<div className="lsn-pills" role="group" aria-label="Query">{QUERIES.map((q, i) => <button key={q.id} type="button" aria-pressed={qi === i} onClick={() => setQi(i)}>{q.text}</button>)}</div>}>
       <SpaceScene qi={qi} />
     </Movie3D>
@@ -182,7 +182,7 @@ export function HybridMovie() {
   const [qi, setQi] = useState(1);
   const [view, setView] = useState<'bm25' | 'dense' | 'hybrid'>('dense');
   return (
-    <Movie3D key={`${qi}${view}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (view === 'hybrid' ? 'Hybrid search adds up reciprocal ranks from both lists: each method covers the other’s blind spot' : view === 'dense' ? 'Dense search finds meaning but can miss exact codes, names and numbers' : 'Keyword search finds exact terms but misses paraphrases')}
+    <Movie3D key={`${qi}${view}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (view === 'hybrid' ? 'Hybrid: add reciprocal ranks of both lists' : view === 'dense' ? 'Dense finds meaning, misses exact codes' : 'Keywords find terms, miss paraphrases')}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="Query">{QUERIES.map((q, i) => <button key={q.id} type="button" aria-pressed={qi === i} onClick={() => setQi(i)}>{q.text}</button>)}</div>
@@ -231,7 +231,7 @@ function PipelineScene() {
 }
 export function PipelineMovie() {
   return (
-    <Movie3D duration={8.5} camera={[0, 0.2, 9.6]} caption={(t) => (seg(t, 0.3, 8) < 0.5 ? 'Offline: embed every document once and store the vectors in an index' : 'Online: embed the query with the same model and find its nearest vectors')}>
+    <Movie3D duration={8.5} camera={[0, 0.2, 9.6]} caption={(t) => (seg(t, 0.3, 8) < 0.5 ? 'Offline: embed docs once, index them' : 'Online: embed query, find nearest')}>
       <PipelineScene />
     </Movie3D>
   );

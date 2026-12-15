@@ -116,7 +116,7 @@ function IdScene() {
 }
 export function IdMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={(t) => (t < 3.6 ? 'Each token becomes an integer id: its row number in the vocabulary' : 'An id is a name tag, not a measurement: differences between ids mean nothing')}>
+    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={(t) => (t < 3.6 ? 'Each token gets an id: its row number' : 'An id is a name tag, not a measurement')}>
       <IdScene />
     </Movie3D>
   );
@@ -182,7 +182,7 @@ function TableScene() {
 }
 export function TableMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={(t) => { const k = Math.min(SENT.length - 1, Math.floor(seg(t, 0.4, 6.4) * SENT.length)); return `Token ${k + 1} of 6: "${VOCAB[SENT[k]]}" has id ${SENT[k]}, so it gets row ${SENT[k]} of E`; }}>
+    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={(t) => { const k = Math.min(SENT.length - 1, Math.floor(seg(t, 0.4, 6.4) * SENT.length)); return `"${VOCAB[SENT[k]]}" has id ${SENT[k]}: take row ${SENT[k]} of E`; }}>
       <TableScene />
     </Movie3D>
   );
@@ -224,7 +224,7 @@ function ProductScene({ tok }: { tok: number }) {
 export function ProductMovie() {
   const [tok, setTok] = useState(1);
   return (
-    <Movie3D key={tok} duration={7.2} camera={[0, 0.2, 9.6]} caption={(t) => { const j = Math.min(2, Math.floor(seg(t, 0.6, 6.6) * 3)); return `Column d${j + 1}: multiply each of the 8 one-hot numbers by column d${j + 1} of E and add. Only the "1" survives`; }}
+    <Movie3D key={tok} duration={7.2} camera={[0, 0.2, 9.6]} caption={(t) => { const j = Math.min(2, Math.floor(seg(t, 0.6, 6.6) * 3)); return `Column d${j + 1}: only the "1" survives`; }}
       controls={<Pills<number> label="Token" value={tok} set={setTok} opts={[[1, 'cat'], [3, 'sat'], [6, 'mat']]} />}>
       <ProductScene tok={tok} />
     </Movie3D>
@@ -257,7 +257,7 @@ function GeometryScene({ trained, grow }: { trained: boolean; grow?: boolean }) 
 export function GeometryMovie() {
   const [trained, setTrained] = useState(false);
   return (
-    <Movie3D key={String(trained)} duration={2} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'Trained: animals point one way, verbs another, floor coverings a third. Drag to rotate' : `Random start: arrows point anywhere. cat · dog is only ${f2(cos(E0[1], E0[2]))}; related words are not close yet`)}
+    <Movie3D key={String(trained)} duration={2} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'Trained: related words point together' : `Random start: cos(cat, dog) = ${f2(cos(E0[1], E0[2]))}`)}
       controls={<Pills<boolean> label="Table" value={trained} set={setTrained} opts={[[false, 'Untrained table'], [true, 'Trained table']]} />}>
       <GeometryScene trained={trained} grow />
     </Movie3D>
@@ -303,7 +303,7 @@ function CosScene({ a }: { a: number }) {
 export function CosMovie() {
   const [a, setA] = useState(1);
   return (
-    <Movie3D key={a} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => `Nearest neighbours of "${VOCAB[a]}": cosine = dot product divided by both lengths`}
+    <Movie3D key={a} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => `Nearest to "${VOCAB[a]}" by cosine`}
       controls={<Pills<number> label="Token" value={a} set={setA} opts={[[1, 'cat'], [3, 'sat'], [6, 'mat'], [0, 'the']]} />}>
       <CosScene a={a} />
     </Movie3D>
@@ -356,7 +356,7 @@ function LearnScene({ steps }: { steps: number }) {
 export function LearnMovie() {
   const [steps, setSteps] = useState(0);
   return (
-    <Movie3D key={steps} duration={1} camera={[0, 0.2, 9.6]} caption={() => (steps === 0 ? 'Before any update: "dog" is a random row. Move the slider to run gradient-descent steps' : `After ${steps} steps only the "dog" row has moved; every other row is untouched`)}
+    <Movie3D key={steps} duration={1} camera={[0, 0.2, 9.6]} caption={() => (steps === 0 ? 'Before training: "dog" is a random row' : `After ${steps} steps only "dog" has moved`)}
       controls={<label className="m3d-range">updates <b>{steps}</b><input type="range" min={0} max={20} step={1} value={steps} onChange={(e) => setSteps(Number(e.target.value))} /></label>}>
       <LearnScene steps={steps} />
     </Movie3D>
@@ -404,7 +404,7 @@ function CostScene({ k }: { k: ModelKey }) {
 export function CostMovie() {
   const [k, setK] = useState<ModelKey>('gpt2');
   return (
-    <Movie3D key={k} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Pink = the embedding table(s), grey = the rest of the model. Small models spend a big share on the vocabulary'}
+    <Movie3D key={k} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Pink = embedding table, grey = the rest'}
       controls={<Pills<'toy' | 'gpt2' | 'l3_8b' | 'l3_70b'> label="Model" value={k} set={setK} opts={[['toy', 'Toy (8 × 3)'], ['gpt2', 'GPT-2 small'], ['l3_8b', 'Llama-3 8B'], ['l3_70b', 'Llama-3 70B']]} />}>
       <CostScene k={k} />
     </Movie3D>
@@ -450,7 +450,7 @@ function TiedScene({ tied }: { tied: boolean }) {
 export function TiedMovie() {
   const [tied, setTied] = useState(true);
   return (
-    <Movie3D key={String(tied)} duration={7.2} camera={[0, 0.2, 9.6]} caption={(t) => (t < 6 ? 'Output score for each word = dot product of h with that word\'s column' : tied ? 'Tied: the input table, transposed, also scores the next word. "mat" and "rug" win' : 'Untied: a second V × d table does the scoring, with its own learned numbers')}
+    <Movie3D key={String(tied)} duration={7.2} camera={[0, 0.2, 9.6]} caption={(t) => (t < 6 ? 'Score = h · each word\'s column' : tied ? 'Tied: E also scores the next word' : 'Untied: a second V × d table scores')}
       controls={<Pills<boolean> label="Output head" value={tied} set={setTied} opts={[[true, 'Tied (reuse E)'], [false, 'Untied (separate W_out)']]} />}>
       <TiedScene tied={tied} />
     </Movie3D>
@@ -498,7 +498,7 @@ function BankScene({ s }: { s: number }) {
 export function BankMovie() {
   const [s, setS] = useState(0);
   return (
-    <Movie3D key={s} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (s === 0 ? 'Same static row for "bank"; after mixing in its neighbours it leans toward river' : 'Same static row for "bank"; in this sentence it leans toward cash')}
+    <Movie3D key={s} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (s === 0 ? 'Context pulls "bank" toward river' : 'Context pulls "bank" toward cash')}
       controls={<Pills<number> label="Sentence" value={s} set={setS} opts={[[0, 'muddy river bank'], [1, 'cash at bank']]} />}>
       <BankScene s={s} />
     </Movie3D>
@@ -539,7 +539,7 @@ function PipeScene({ shapes }: { shapes: boolean }) {
 }
 export function PipeMovie({ shapes = false }: { shapes?: boolean }) {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={(t) => (shapes ? 'Interview view: the same pipeline with tensor shapes' : t < 1.2 ? 'Recap 1: text → token id' : t < 2.4 ? 'Recap 2: the id as a one-hot vector (the maths view)' : t < 3.6 ? 'Recap 3: one-hot × E = take one row (the fast view)' : 'Recap 4: the row is a learned point; similar tokens sit close')}>
+    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={(t) => (shapes ? 'The same pipeline with tensor shapes' : t < 1.2 ? 'Recap 1: text → token id' : t < 2.4 ? 'Recap 2: the id as a one-hot vector' : t < 3.6 ? 'Recap 3: one-hot × E = take one row' : 'Recap 4: similar tokens sit close')}>
       <PipeScene shapes={shapes} />
     </Movie3D>
   );

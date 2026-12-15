@@ -62,7 +62,7 @@ function PipeScene() {
 }
 export function PipeMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Sequence classification: one vector ([CLS]) → one small linear layer → softmax'}>
+    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => '[CLS] vector → linear layer → softmax'}>
       <PipeScene />
     </Movie3D>
   );
@@ -105,7 +105,7 @@ function HeadScene({ kind }: { kind: number }) {
 export function HeadMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'One encoder, different heads: which outputs you read decides the task'}
+    <Movie3D key={k} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'One encoder, a different head per task'}
       controls={<div className="lsn-pills" role="group" aria-label="Task">{['Sentence', 'Token (NER)', 'Span (QA)'].map((s, i) => <button key={s} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{s}</button>)}</div>}>
       <HeadScene kind={k} />
     </Movie3D>
@@ -175,7 +175,7 @@ function SchedScene() {
 }
 export function SchedMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0, 9.6]} caption={() => 'Linear warm-up then linear decay: the standard BERT fine-tuning schedule'}>
+    <Movie3D duration={5} camera={[0, 0, 9.6]} caption={() => 'Linear warm-up, then linear decay'}>
       <SchedScene />
     </Movie3D>
   );

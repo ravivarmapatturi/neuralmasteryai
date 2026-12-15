@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { biScore, colbertScore, ColbertMovie, crossScore, CrossMovie, BiMovie, CostMovie, PASS, PipeMovie, TaskMovie } from '../three/llm/BiCrossColbertScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f3 = (v: number) => v.toFixed(3);
 const [p1, p2] = PASS;
 
+const FLOW = ['Three ways', 'Bi-encoder', 'ColBERT', 'Cross-encoder', 'Trade-off', 'Re-rank', 'Interview'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="bi cross colbert flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Three ways to score relevance',
     body: (
       <>
         <p className="lsn-definition">A <b>bi-encoder</b> embeds query and document separately and compares vectors (fast, indexable). A <b>cross-encoder</b> reads query and document together and outputs a relevance score (accurate, slow). <b>ColBERT</b> (late interaction) keeps one vector per token and scores by summing each query token's best match.</p>
+        <p><b>In plain words:</b> there are fast ways and careful ways to judge if a passage answers a question, and good search uses both.</p>
         <p>Search needs a function <Tex>{'\\text{score}(q, p)'}</Tex>: how well does passage <Tex>{'p'}</Tex> answer query <Tex>{'q'}</Tex>? Transformer models give three designs, which differ in <b>when</b> the query and the passage meet:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Bi-encoder</b>Encode each text alone into one vector; compare vectors. They meet only at the very end.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>Our test: the query "reset my password" and passage P2, "Do NOT reset your password unless support asks". It shares every important word with the right answer P1 but means something else.</p>
       </>
     ),
-    stage: <TaskMovie />,
+    stage: at(0, <TaskMovie />),
     takeaway: 'Bi-encoder, ColBERT and cross-encoder differ in when query and passage interact.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`Its big advantage: passage vectors are computed once and cached, so a query costs one encoding plus a vector search. Its weakness shows here: P1 scores ${f3(biScore(p1.toks))} and P2 ${f3(biScore(p2.toks))}, almost a tie, because "not" is averaged in with everything else before the query ever sees it.`}</p>
       </>
     ),
-    stage: <BiMovie />,
+    stage: at(1, <BiMovie />),
     takeaway: 'Bi-encoders are fast and cacheable, but compress each text before comparing.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>{`This matches words much more precisely than one averaged vector, and passage token vectors can still be pre-computed. But MaxSim only asks "is there a good match for each query word?". P1 and P2 both contain "reset" and "password", so both score ${f3(colbertScore(p1.toks))}: an exact tie.`}</p>
       </>
     ),
-    stage: <ColbertMovie />,
+    stage: at(2, <ColbertMovie />),
     takeaway: 'ColBERT scores sum of best token matches: finer than one vector, still blind to how words combine.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>The cost: nothing can be pre-computed. Every (query, passage) pair needs its own forward pass.</p>
       </>
     ),
-    stage: <CrossMovie />,
+    stage: at(3, <CrossMovie />),
     takeaway: 'Cross-encoders model query–passage interactions directly: most accurate, no caching.',
   },
   {
@@ -69,12 +80,12 @@ const STEPS: LessonStep[] = [
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Bi-encoder</b>~3 GB of vectors, ~20 ms per query.</li>
           <li style={def('#7c3aed')}><b>ColBERT</b>One 128-d vector per token: tens of GB of storage (compression schemes such as PLAID/residuals shrink it a lot), still fast.</li>
-          <li style={def('#c2410c')}><b>Cross-encoder</b>No index, but scoring every passage would take hours of GPU time per query.</li>
+          <li style={def('#c2410c')}><b>Cross-encoder</b>No index, but scoring every passage means a million model passes: many minutes of GPU time per query.</li>
         </ul>
         <p>So no single model wins. Production systems combine them.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(4, <CostMovie />),
     takeaway: 'Accuracy rises from bi-encoder to ColBERT to cross-encoder; so does cost.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <p>ColBERT can serve as either stage. The retrieval-and-re-ranking lesson builds this pipeline end to end.</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(5, <PipeMovie />),
     takeaway: 'Bi-encoder for recall on everything, cross-encoder for precision on the shortlist.',
   },
   {
@@ -104,7 +115,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you train a cross-encoder re-ranker?</dt><dd>As a classifier or ranker on (query, passage, label) data, often with hard negatives from the first-stage retriever; it can also be distilled into bi-encoders.</dd></dl>
       </>
     ),
-    stage: <CrossMovie />,
+    stage: at(6, <CrossMovie />),
     takeaway: 'When they meet decides speed vs accuracy.',
   },
 ];

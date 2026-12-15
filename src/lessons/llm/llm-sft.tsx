@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BaseMovie, lossAll, lossMasked, MaskMovie, MemMovie, TemplateMovie } from '../three/llm/SftScenes';
@@ -6,17 +6,28 @@ import { BaseMovie, lossAll, lossMasked, MaskMovie, MemMovie, TemplateMovie } fr
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Base model', 'Pairs', 'Template', 'Masking', 'Memory', 'Pitfalls', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="sft flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why a base model is not an assistant',
     body: (
       <>
         <p className="lsn-definition"><b>Supervised fine-tuning (SFT)</b>, or instruction tuning, continues training a pretrained model on curated prompt–response pairs, with the loss computed only on the response tokens, so the model learns to follow instructions and answer in the desired format.</p>
+        <p><b>In plain words:</b> we show the model many examples of a good question and a good answer, so it learns to reply like a helpful assistant instead of just rambling on.</p>
         <p>A pretrained base model has learned to continue text the way the web continues it. Give it a question and it may produce more questions, an answer key, or a forum thread. It knows the answer; it just was never trained to <i>respond</i>.</p>
         <p><b>Supervised fine-tuning (SFT)</b>, also called instruction tuning, keeps training the same model with the same next-token loss, but on a different dataset: conversations where a request is followed by a good response. After SFT, "continue the text" means "write the assistant's reply".</p>
       </>
     ),
-    stage: <BaseMovie />,
+    stage: at(0, <BaseMovie />),
     takeaway: 'SFT = continue training on (instruction, response) examples so the model learns to answer.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>They come from human writers, from stronger models (synthetic data, its own lesson), or from converting existing NLP datasets into instructions. Quality matters far more than quantity: the LIMA paper got a good assistant from only 1,000 carefully chosen examples. SFT mostly teaches <b>format and behaviour</b>; the knowledge comes from pretraining.</p>
       </>
     ),
-    stage: <TemplateMovie />,
+    stage: at(1, <TemplateMovie />),
     takeaway: 'Small, high-quality, diverse instruction data beats large noisy data.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>Every model family uses its own template (ChatML, Llama 3, Gemma, Mistral). At inference you must format prompts with exactly the template used in training; a mismatched template is a classic cause of a fine-tuned model rambling or never stopping.</p>
       </>
     ),
-    stage: <TemplateMovie />,
+    stage: at(2, <TemplateMovie />),
     takeaway: 'Conversations become one sequence with role tokens; train and serve with the same template.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>{`With every token counted, the loss is ${f2(lossAll())}, dominated by the hard-to-predict user question. Masked, it is ${f2(lossMasked())} and measures only what we want to teach: writing good answers. Toggle to compare.`}</p>
       </>
     ),
-    stage: <MaskMovie />,
+    stage: at(3, <MaskMovie />),
     takeaway: 'Mask prompt tokens (label −100) so the gradient comes only from the response.',
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>A 7 B model therefore needs about 112 GB before counting activations: more than one 80 GB GPU. Sharding (ZeRO / FSDP), gradient checkpointing and 8-bit optimizers help, but the cleaner fix is to train far fewer parameters: parameter-efficient fine-tuning (LoRA, next lessons).</p>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(4, <MemMovie />),
     takeaway: 'Full fine-tuning ≈ 16 bytes per parameter of training state: 7 B ≈ 112 GB.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>After SFT, models are usually further aligned with preference data (RLHF, DPO) so they choose the better of several possible answers.</p>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(5, <MemMovie />),
     takeaway: 'Low LR, few epochs, mixed data and real evaluation keep SFT safe.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you avoid catastrophic forgetting?</dt><dd>Low learning rate, few epochs, mixing general data, PEFT methods like LoRA (which leave base weights untouched), and evaluating general benchmarks before and after.</dd></dl>
       </>
     ),
-    stage: <MaskMovie />,
+    stage: at(6, <MaskMovie />),
     takeaway: 'SFT: data, template, masked loss, memory cost, forgetting.',
   },
 ];

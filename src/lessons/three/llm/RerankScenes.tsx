@@ -92,7 +92,7 @@ const QPILLS = (qi: number, set: (v: number) => void) => <div className="lsn-pil
 export function HybridMovie() {
   const [qi, setQi] = useState(1);
   return (
-    <Movie3D key={qi} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Two first-stage retrievers, fused by rank, not by raw score'} controls={QPILLS(qi, setQi)}>
+    <Movie3D key={qi} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Two retrievers, fused by rank'} controls={QPILLS(qi, setQi)}>
       <HybridScene qi={qi} />
     </Movie3D>
   );
@@ -129,7 +129,7 @@ function RerankScene({ qi }: { qi: number }) {
 export function RerankMovie() {
   const [qi, setQi] = useState(1);
   return (
-    <Movie3D key={qi} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'The re-ranker reads question and chunk together, only for the shortlist'} controls={QPILLS(qi, setQi)}>
+    <Movie3D key={qi} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Re-ranker reads question + chunk together'} controls={QPILLS(qi, setQi)}>
       <RerankScene qi={qi} />
     </Movie3D>
   );

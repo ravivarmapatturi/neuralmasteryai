@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import AgentLoop3D from '../three/llm/AgentLoop3D';
 import {
@@ -7,12 +7,23 @@ import {
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
+const FLOW = ['One vs loop', 'Harness', 'State', 'Act, observe', 'Problem', 'First fix', 'Second fix', 'Stop', 'History cost', 'Limits', 'Finish safely', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="agent loop flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One answer versus a loop',
     body: (
       <>
         <p className="lsn-definition">An <b>AI agent</b> is a system in which a language model works toward a goal in a loop: at each step it decides on an action (often calling a tool), observes the result, and decides the next action, until the goal is met or a stop condition is reached.</p>
+        <p><b>In plain words:</b> an agent is a model that keeps taking a small action, looking at the result, and deciding the next action until the job is done.</p>
         <p>A traveller asks: "Find me {NIGHTS} nights under ${BUDGET} total. Show the itinerary, but do not buy anything." A single LLM call can only answer from what it already knows, so it guesses a hotel.</p>
         <p>An <b>agent</b> is an LLM run in a <b>loop</b>. It decides on an action, the action runs, the result comes back, and it decides again with that new information. It stops when the goal is met or a limit is hit.</p>
         <ul className="lsn-defs">
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <AgentLoop3D />,
+    stage: at(0, <AgentLoop3D />),
     extra: { label: 'One answer vs a loop', node: <SingleVsLoopMovie /> },
     takeaway: 'Agent = LLM + tools + a loop that feeds results back until done.',
   },
@@ -40,7 +51,7 @@ const STEPS: LessonStep[] = [
         <p>This split is why agents can be made safe: the model proposes, the harness decides what actually happens.</p>
       </>
     ),
-    stage: <HarnessMovie />,
+    stage: at(1, <HarnessMovie />),
     takeaway: 'The model proposes actions; the harness executes, records and limits them.',
   },
   {
@@ -51,7 +62,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle "forget it". If the harness drops the ${PRICES.flight} flight result, call 2 cannot add up the trip. It may search again, wasting a call, or invent a number.</p>
       </>
     ),
-    stage: <StateMovie />,
+    stage: at(2, <StateMovie />),
     takeaway: 'The model remembers nothing between calls; the harness must carry the state.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>Running total ${totals[0]}, so ${BUDGET - totals[0]} is left for {NIGHTS} nights of hotel. There is no hotel yet, so the goal is not met and the loop continues. Drag the turn slider to replay any call.</p>
       </>
     ),
-    stage: <TripMovie upto={1} />,
+    stage: at(3, <TripMovie upto={1} />),
     takeaway: 'Each action returns an observation that changes what the model knows.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>This is where a loop beats a single answer: the model <i>sees</i> the failure in the observation and can change course. A one-shot answer would have handed the traveller a trip they cannot afford.</p>
       </>
     ),
-    stage: <TripMovie upto={2} />,
+    stage: at(4, <TripMovie upto={2} />),
     takeaway: 'Observations reveal mistakes the model could not know in advance.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <p>Good agents change one thing at a time and re-check, instead of throwing away everything found so far. The flight is still the best option, so it stays.</p>
       </>
     ),
-    stage: <TripMovie upto={3} />,
+    stage: at(5, <TripMovie upto={3} />),
     takeaway: 'Each turn adjusts the plan using the latest result, not from scratch.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <p>Every constraint is now satisfied. Four tool calls, each one informed by the last.</p>
       </>
     ),
-    stage: <TripMovie upto={4} />,
+    stage: at(6, <TripMovie upto={4} />),
     takeaway: 'The loop converges by repeatedly observing and correcting.',
   },
   {
@@ -109,7 +120,7 @@ const STEPS: LessonStep[] = [
         <p>A good stop condition is written as checks, not a feeling: total ≤ ${BUDGET}, exactly {NIGHTS} nights, nothing purchased. Agents fail in two opposite ways: stopping too early (answering before the budget is checked), or never stopping (searching forever for a slightly better deal).</p>
       </>
     ),
-    stage: <TripMovie upto={5} />,
+    stage: at(7, <TripMovie upto={5} />),
     takeaway: 'Finish when explicit success checks pass, not when the model sounds confident.',
   },
   {
@@ -121,7 +132,7 @@ const STEPS: LessonStep[] = [
         <p>The second term grows with the <b>square</b> of the number of turns. Drag K to 10: cost does not double, it more than doubles. That is why long agent runs need prompt caching, summarising old turns, and trimming verbose tool output.</p>
       </>
     ),
-    stage: <TokenMovie />,
+    stage: at(8, <TokenMovie />),
     takeaway: 'Agent cost grows roughly quadratically with turns because history is re-sent.',
   },
   {
@@ -133,7 +144,7 @@ const STEPS: LessonStep[] = [
         <p>When a limit fires, return a clearly labelled <b>partial result</b> (what was found, what failed) instead of nothing, and never pretend the task succeeded.</p>
       </>
     ),
-    stage: <LimitMovie />,
+    stage: at(9, <LimitMovie />),
     takeaway: 'Enforce max calls, time and cost in code; on a limit, return an honest partial result.',
   },
   {
@@ -144,7 +155,7 @@ const STEPS: LessonStep[] = [
         <p>Switch to "model tries to book": the harness blocks it. Real agents gate side-effecting tools behind explicit permission, a human approval step, or idempotency keys so a retry cannot repeat the effect.</p>
       </>
     ),
-    stage: <SafeMovie />,
+    stage: at(10, <SafeMovie />),
     takeaway: 'Read-only tools can run freely; side effects need permission and safe retries.',
   },
   {
@@ -165,7 +176,7 @@ const STEPS: LessonStep[] = [
         <dd>Return errors to the model as observations with bounded retries; require permission or human approval for side-effecting tools, and make them idempotent.</dd>
       </dl>
     ),
-    stage: <TripMovie upto={5} />,
+    stage: at(11, <TripMovie upto={5} />),
     takeaway: 'Loop, harness, state, stop condition, limits, side effects: the six ideas interviewers probe.',
   },
   {
@@ -180,7 +191,7 @@ const STEPS: LessonStep[] = [
         <li>Cost grows quadratically with turns; side effects need permission.</li>
       </ol>
     ),
-    stage: <SingleVsLoopMovie />,
+    stage: at(12, <SingleVsLoopMovie />),
     takeaway: 'Decide, act, observe, check, and always have a way out.',
   },
 ];

@@ -173,7 +173,7 @@ function FlatScene() {
 }
 export function FlatMovie() {
   return (
-    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Brute force: exact, but every query touches every vector'}>
+    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Flat: exact, but touches every vector'}>
       <FlatScene />
     </Movie3D>
   );
@@ -202,7 +202,7 @@ function IvfScene({ np }: { np: number }) {
 export function IvfMovie() {
   const [np, setNp] = useState(1);
   return (
-    <Movie3D key={np} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'IVF: k-means cells; search only the cells nearest the query'}
+    <Movie3D key={np} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'IVF: search only the nearest cells'}
       controls={<div className="lsn-pills" role="group" aria-label="nprobe">{[1, 2, 3].map((v) => <button key={v} type="button" aria-pressed={np === v} onClick={() => setNp(v)}>{`nprobe ${v}`}</button>)}</div>}>
       <IvfScene np={np} />
     </Movie3D>
@@ -230,7 +230,7 @@ function HnswScene({ ef }: { ef: number }) {
 export function HnswMovie() {
   const [ef, setEf] = useState(10);
   return (
-    <Movie3D key={ef} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'HNSW: long hops on a sparse top layer, then a local beam search below'}
+    <Movie3D key={ef} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'HNSW: long hops on top, local search below'}
       controls={<div className="lsn-pills" role="group" aria-label="ef">{[10, 20, 40].map((v) => <button key={v} type="button" aria-pressed={ef === v} onClick={() => setEf(v)}>{`ef ${v}`}</button>)}</div>}>
       <HnswScene ef={ef} />
     </Movie3D>
@@ -255,7 +255,7 @@ function PqScene() {
 }
 export function PqMovie() {
   return (
-    <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'PQ stores codebook ids instead of floats: tiny, but approximate'}>
+    <Movie3D duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'PQ: tiny codes, approximate distances'}>
       <PqScene />
     </Movie3D>
   );
@@ -289,7 +289,7 @@ function TradeScene() {
 }
 export function TradeMovie() {
   return (
-    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Every approximate index trades a little recall for much less work'}>
+    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Trade a little recall for much less work'}>
       <TradeScene />
     </Movie3D>
   );

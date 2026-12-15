@@ -78,7 +78,7 @@ function IdeaScene({ rank }: { rank: number }) {
 export function IdeaMovie() {
   const [r, setR] = useState(2);
   return (
-    <Movie3D key={r} duration={6} camera={[0, 0, 9.6]} caption={() => 'LoRA keeps W frozen and learns a low-rank update B·A (B starts at zero, so training starts from the original model)'}
+    <Movie3D key={r} duration={6} camera={[0, 0, 9.6]} caption={() => 'W frozen; learn B·A (B starts at 0)'}
       controls={<div className="lsn-pills" role="group" aria-label="Rank">{[1, 2, 4].map((v) => <button key={v} type="button" aria-pressed={r === v} onClick={() => setR(v)}>{`rank ${v}`}</button>)}</div>}>
       <IdeaScene rank={r} />
     </Movie3D>
@@ -108,7 +108,7 @@ function RankScene() {
 }
 export function RankMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0, 9.6]} caption={() => 'Relative error ‖BA − ΔW‖ / ‖ΔW‖ after 3,000 real gradient steps'}>
+    <Movie3D duration={1} camera={[0, 0, 9.6]} caption={() => 'Error ‖BA − ΔW‖/‖ΔW‖ after 3,000 steps'}>
       <RankScene />
     </Movie3D>
   );
@@ -139,7 +139,7 @@ function SizeScene({ r }: { r: number }) {
 export function SizeMovie() {
   const [r, setR] = useState(16);
   return (
-    <Movie3D key={r} duration={1} camera={[0, 0, 9.6]} caption={() => '32 layers × 2 matrices (query and value) × (B + A)'}
+    <Movie3D key={r} duration={1} camera={[0, 0, 9.6]} caption={() => '32 layers × (q, v) × (B + A)'}
       controls={<div className="lsn-pills" role="group" aria-label="Rank">{[4, 8, 16, 64].map((v) => <button key={v} type="button" aria-pressed={r === v} onClick={() => setR(v)}>{`r=${v}`}</button>)}</div>}>
       <SizeScene r={r} />
     </Movie3D>

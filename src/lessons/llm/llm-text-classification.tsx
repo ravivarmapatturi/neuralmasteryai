@@ -1,9 +1,19 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { LrMovie, PromptMovie, SetfitMovie, TaskMovie, ZeroMovie } from '../three/llm/TextClassScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
+
+const FLOW = ['Task', 'Embed + classify', 'Zero-shot', 'SetFit', 'Prompting', 'Choosing', 'Interview'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="text classification flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -11,11 +21,12 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p className="lsn-definition"><b>Text classification</b> assigns one or more labels from a fixed set to a piece of text, such as sentiment, topic or intent, typically by putting a classification head on a pretrained encoder or by prompting a generative model.</p>
+        <p><b>In plain words:</b> you can sort text into labels even with only a handful of examples, or none at all.</p>
         <p>Text classification assigns a label to a piece of text: sentiment, topic, intent, spam or not. Our task: decide whether a movie review is positive or negative, with only <b>8 labelled examples</b> to learn from and 6 unseen reviews to test on.</p>
         <p>The hard cases contain "not": "Not bad at all" is positive, "Not funny" is negative. A model that only counts words gets these wrong. We will compare four ways of using language models, from cheapest to most flexible.</p>
       </>
     ),
-    stage: <TaskMovie />,
+    stage: at(0, <TaskMovie />),
     takeaway: 'Few labels + tricky wording: a good test for different classification approaches.',
   },
   {
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         <p>The dashed line is the decision boundary, learned by real gradient descent. This is cheap: each review is embedded once and the classifier trains in milliseconds. Its accuracy depends entirely on how well the frozen embeddings already separate the classes.</p>
       </>
     ),
-    stage: <LrMovie />,
+    stage: at(1, <LrMovie />),
     takeaway: 'Frozen embeddings + logistic regression: fast, cheap, a strong baseline.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>It needs no training, but the descriptions are a rough target: reviews near the middle, like the "not …" ones, flip easily. Here it gets 4 of 6. Zero-shot NLI models and CLIP use the same idea.</p>
       </>
     ),
-    stage: <ZeroMovie />,
+    stage: at(2, <ZeroMovie />),
     takeaway: 'Zero-shot: compare the text to label descriptions; no training, lower accuracy.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>Turning 8 examples into 28 training signals is what makes SetFit data-efficient. In this 2-D toy the fine-tuning can only rotate and stretch the space, so it matches the frozen baseline (5 of 6); with a real transformer and hundreds of dimensions, SetFit typically beats both baselines with 8–16 examples per class.</p>
       </>
     ),
-    stage: <SetfitMovie />,
+    stage: at(3, <SetfitMovie />),
     takeaway: 'SetFit: pairs → contrastive fine-tune of the embedder → simple head. Strong with very few labels.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>A common production pattern: prompt a large model to label data, then train a small, cheap classifier (embeddings + head, SetFit or a fine-tuned encoder) on those labels.</p>
       </>
     ),
-    stage: <PromptMovie />,
+    stage: at(4, <PromptMovie />),
     takeaway: 'Prompting needs no training but costs a model call per item.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <SetfitMovie />,
+    stage: at(5, <SetfitMovie />),
     takeaway: 'Match the method to how many labels you have and how many items you must classify.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you evaluate a classifier with imbalanced classes?</dt><dd>Use precision, recall and F1 per class (or macro-F1) and a confusion matrix, not accuracy alone.</dd></dl>
       </>
     ),
-    stage: <LrMovie />,
+    stage: at(6, <LrMovie />),
     takeaway: 'Zero-shot, embeddings + head, SetFit, prompting: know the trade-offs.',
   },
 ];

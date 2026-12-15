@@ -33,8 +33,8 @@ export const TREE_TOK = Math.ceil(treeText(screen(false)).length / 4);
 
 export interface Act { kind: 'click' | 'type' | 'key'; target: string; text?: string }
 export const GOAL: Act[] = [
-  { kind: 'click', target: 'name' }, { kind: 'type', target: 'name', text: 'Priya' },
-  { kind: 'click', target: 'email' }, { kind: 'type', target: 'email', text: 'priya@mail.test' },
+  { kind: 'click', target: 'name' }, { kind: 'type', target: 'name', text: 'Test User' },
+  { kind: 'click', target: 'email' }, { kind: 'type', target: 'email', text: 'test@mail.test' },
   { kind: 'click', target: 'terms' }, { kind: 'click', target: 'submit' },
 ];
 /** a cookie banner loads just after the model's screenshot for this action index, shifting the form down */
@@ -148,7 +148,7 @@ export function LoopMovie({ start = 'pixels' as Mode, step = 1 }) {
   const [k, setK] = useState(step);
   const kk = Math.min(k, run.steps.length);
   return (
-    <Movie3D key={`${mode}-${kk}`} duration={0.9} camera={[0, 0.2, 9.6]} caption={() => (mode === 'pixels' ? 'Look at a screenshot, output a click at (x, y), look again' : 'Act on elements from the accessibility tree, not on pixels')}
+    <Movie3D key={`${mode}-${kk}`} duration={0.9} camera={[0, 0.2, 9.6]} caption={() => (mode === 'pixels' ? 'Screenshot, click at (x, y), look again' : 'Act on accessibility-tree elements')}
       controls={
         <>
           <div className="lsn-pills" role="group" aria-label="Grounding">

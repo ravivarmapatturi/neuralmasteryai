@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -30,18 +30,29 @@ const z3 = zeroPerGpu(7, 8, 'zero3');
 const p4m4 = pipelineStats(4, 4);
 const p4m16 = pipelineStats(4, 16);
 
+const FLOW = ['Memory wall', 'Precision', 'Checkpointing', 'DDP', 'FSDP/ZeRO', 'Tensor', 'Pipeline', '3D', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="distributed training flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why one 80 GB GPU hits a wall',
     body: (
       <>
         <p className="lsn-definition"><b>Distributed training</b> spreads model training across many GPUs: <b>data parallelism</b> splits the batch, <b>FSDP/ZeRO</b> shards parameters, gradients and optimizer states, and <b>tensor and pipeline parallelism</b> split the model itself across devices.</p>
+        <p><b>In plain words:</b> when a model is too big or too slow for one graphics card, we split the work, the data, or the model itself across many cards that talk to each other.</p>
         <p>Keep our running example on screen: training a <b>7B Transformer</b> (32 layers, <code>d = 4096</code>) with mixed-precision Adam. Even before counting batch activations, each parameter needs <b>16 bytes</b> of static training state:</p>
         <Tex block>{String.raw`\underbrace{2}_{\text{bf16 weights}} + \underbrace{2}_{\text{bf16 grads}} + \underbrace{4}_{\text{fp32 master}} + \underbrace{8}_{\text{Adam } m, v} = 16\text{ bytes/param} \implies 7\text{B} \times 16 = ${f1(m7.total)}\text{ GB}`}</Tex>
         <p>Add ~{f1(activationGB(4, false, true))} GB of activations for batch size 4 and total memory hits <b>{f1(m7.total + activationGB(4, false, true))} GB</b> — crashing immediately with <code>CUDA out of memory</code> on an 80 GB card. Toggle model sizes below to see where single-GPU training breaks.</p>
       </>
     ),
-    stage: <SingleGpuOomMovie />,
+    stage: at(0, <SingleGpuOomMovie />),
     takeaway: 'Full Adam training uses ~16 bytes/param before activations: 7B needs 112 GB, overflowing one 80 GB GPU.',
   },
   {
@@ -49,10 +60,10 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>Before adding GPUs, shrink compute time and activation memory on every GPU using <b>mixed precision</b>: run matrix multiplies in 16-bit on Tensor Cores (2–4× faster, half the activation bytes) while keeping FP32 master weights for the optimizer update.</p>
-        <p>Toggle between the three formats. <b>FP16</b> shrinks the exponent to 5 bits, so tiny gradients like <code>3×10⁻⁵</code> underflow to zero without a dynamic loss scaler. <b>BF16</b> keeps all 8 FP32 exponent bits (up to <code>10³⁸</code>), giving 16-bit speed with zero loss scaling.</p>
+        <p>Toggle between the three formats. <b>FP16</b> shrinks the exponent to 5 bits, so values below its smallest number (about <code>6×10⁻⁸</code>) underflow to zero: a gradient like <code>1×10⁻⁸</code> is lost without a dynamic loss scaler, and anything under <code>6×10⁻⁵</code> already loses precision. <b>BF16</b> keeps all 8 FP32 exponent bits (up to <code>10³⁸</code>), giving 16-bit speed with zero loss scaling.</p>
       </>
     ),
-    stage: <MixedPrecisionMovie />,
+    stage: at(1, <MixedPrecisionMovie />),
     takeaway: 'Use BF16 for forward/backward compute and FP32 master weights for optimizer steps.',
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ActivationTrickMovie />,
+    stage: at(2, <ActivationTrickMovie />),
     takeaway: 'Micro-batching + gradient accumulation + activation checkpointing control activation VRAM on any GPU count.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>Watch the 4 GPUs compute distinct local gradients (<code>0.80, -0.20, 0.40, 0.60</code>) and synchronize to the exact average <code>0.40</code>. Toggle <b>No sync</b> to see replicas diverge. DDP overlaps backward buckets with All-Reduce, but every GPU still stores the full 112 GB state for 7B.</p>
       </>
     ),
-    stage: <DataParallelMovie />,
+    stage: at(3, <DataParallelMovie />),
     takeaway: 'DDP splits data across GPUs and averages gradients with All-Reduce, but replicates full model memory.',
   },
   {
@@ -92,7 +103,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <FsdpZeroMovie />,
+    stage: at(4, <FsdpZeroMovie />),
     takeaway: 'FSDP/ZeRO shards optimizer, gradients and weights across GPUs: 112 GB -> 14 GB/GPU across 8 GPUs.',
   },
   {
@@ -103,7 +114,7 @@ const STEPS: LessonStep[] = [
         <p>Every Transformer layer needs <b>2 All-Reduces on activations</b> inside the critical path. Toggle <b>NVLink (900 GB/s)</b> vs <b>Ethernet (50 GB/s)</b>: TP flies inside an 8-GPU NVLink server, but stalls across slower network cables between nodes.</p>
       </>
     ),
-    stage: <TensorParallelMovie />,
+    stage: at(5, <TensorParallelMovie />),
     takeaway: 'TP splits layer matrices for per-GPU memory & speed, but requires fast intra-node NVLink.',
   },
   {
@@ -116,7 +127,7 @@ const STEPS: LessonStep[] = [
         <p>With <code>P = 4, M = 4</code>, <b>{(p4m4.bubbleFrac * 100).toFixed(1)}%</b> of GPU time sits idle. Raise micro-batches to <code>M = 16</code> and the bubble shrinks to <b>{(p4m16.bubbleFrac * 100).toFixed(1)}%</b>.</p>
       </>
     ),
-    stage: <PipelineParallelMovie />,
+    stage: at(6, <PipelineParallelMovie />),
     takeaway: 'PP sends tiny tensors across nodes; feed many micro-batches (M >> P) to shrink the idle bubble.',
   },
   {
@@ -131,7 +142,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ThreeDParallelMovie />,
+    stage: at(7, <ThreeDParallelMovie />),
     takeaway: '3D parallelism places TP on NVLink, PP across nodes, and DP/FSDP across replicas.',
   },
   {
@@ -152,7 +163,7 @@ const STEPS: LessonStep[] = [
         </dl>
       </>
     ),
-    stage: <DistributedInterviewMovie />,
+    stage: at(8, <DistributedInterviewMovie />),
     takeaway: 'Every distributed architecture decision follows bytes/GPU, interconnect bandwidth, and bubble ratio.',
   },
   {
@@ -168,7 +179,7 @@ const STEPS: LessonStep[] = [
         <p>Next: before touching GPUs or training pipelines at all, how do you decide between Prompting, RAG, and Fine-tuning?</p>
       </>
     ),
-    stage: <DistributedRecapMovie />,
+    stage: at(9, <DistributedRecapMovie />),
     takeaway: 'Start simple (BF16 + checkpointing -> DDP -> FSDP -> 3D parallelism) only as scale demands.',
   },
 ];

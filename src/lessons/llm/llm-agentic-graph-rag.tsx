@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { RagMap } from '../rag/RagStory';
 import { AGENT, AgentMovie, bfs, COMMUNITIES, DOCS, GraphMovie, NODES, ONE_SHOT, QUESTION, TRIPLES } from '../three/llm/GraphRagScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const g = bfs();
 const ids = (l: number[]) => l.map((i) => `D${i + 1}`).join(' and ');
 
+const FLOW = ['Beyond search', 'Multi-hop', 'Agentic RAG', 'Graph', 'Communities', 'Which wins', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="agentic graph rag flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Beyond one search: agents and graphs',
     body: (
       <>
         <p className="lsn-definition"><b>Agentic RAG</b> lets a language-model agent control retrieval: it decides whether to search, what to search for, judges the results and searches again until it has enough evidence. <b>GraphRAG</b> builds a knowledge graph of entities and their relations from the documents, so multi-hop questions can be answered by following connections between facts.</p>
+        <p><b>In plain words:</b> instead of one search, the system keeps searching until it has enough, or first draws a map of who is linked to what.</p>
         <p>Basic RAG retrieves <b>once</b>, with a fixed query, and hopes the top-k chunks contain everything. Two extensions break that limit.</p>
         <ul>
           <li><b>Agentic RAG</b> puts an LLM agent in charge of the highlighted search box. The agent decides <i>whether</i> to search, <i>what</i> to search for, checks whether the results are enough, and searches again if not.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>Both cost more (extra LLM calls, a graph to build and maintain), so the last step compares when each one is worth it.</p>
       </>
     ),
-    stage: <AgentMovie />,
+    stage: at(0, <AgentMovie />),
     extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap active="Search top-k" /></div> },
     takeaway: 'Agentic RAG makes retrieval a loop the LLM controls; GraphRAG adds an entity graph for multi-hop questions.',
   },
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`Plain RAG runs one BM25 search with the whole question. It retrieves ${ids(ONE_SHOT.top)}: "${DOCS[ONE_SHOT.top[0]]}" and "${DOCS[ONE_SHOT.top[1]]}". Both match "Asha Rao"; neither mentions Orbit Corp, because the question never names it. This is a multi-hop question: each fact tells you what to look up next.`}</p>
       </>
     ),
-    stage: <AgentMovie />,
+    stage: at(1, <AgentMovie />),
     takeaway: 'When the question does not name the entities in the answer, one search cannot find them.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>The retrieval scores are real BM25; the judging is a scripted stand-in for the LLM's reasoning. Cost: one LLM call and one search per hop, so latency grows with the number of hops, and a confused agent can loop. Cap the number of steps.</p>
       </>
     ),
-    stage: <AgentMovie />,
+    stage: at(2, <AgentMovie />),
     takeaway: 'An agent turns one hard search into several easy ones, at the cost of extra calls.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>{`Breadth-first search from "Asha Rao" visits ${g.order.length} entities and stops at the first city: ${g.path.join(' → ')}, ${g.path.length - 1} hops. Each edge points back to the document it came from, so the answer is still cited.`}</p>
       </>
     ),
-    stage: <GraphMovie />,
+    stage: at(3, <GraphMovie />),
     takeaway: 'Extract triples once, then answer multi-hop questions by walking edges.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>Community summaries answer <b>global</b> questions that no single chunk holds, such as "what are the main acquisition stories in this corpus?": map over the summaries, then combine. Vector RAG handles that badly because it only ever returns a few local chunks.</p>
       </>
     ),
-    stage: <GraphMovie />,
+    stage: at(4, <GraphMovie />),
     takeaway: 'Community summaries let GraphRAG answer whole-corpus questions.',
   },
   {
@@ -89,7 +100,7 @@ const STEPS: LessonStep[] = [
         <p>They combine: an agent can call graph traversal as one tool and vector search as another.</p>
       </>
     ),
-    stage: <AgentMovie />,
+    stage: at(5, <AgentMovie />),
     takeaway: 'Default to vector RAG; add an agent for multi-step work, a graph for relational corpora.',
   },
   {
@@ -103,7 +114,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you stop an agentic retriever from looping?</dt><dd>Step limits, a budget, de-duplicating queries, and a judge step that must state what is still missing before searching again.</dd></dl>
       </>
     ),
-    stage: <GraphMovie />,
+    stage: at(6, <GraphMovie />),
     takeaway: 'Multi-hop needs either iterative retrieval (agent) or precomputed relations (graph).',
   },
 ];

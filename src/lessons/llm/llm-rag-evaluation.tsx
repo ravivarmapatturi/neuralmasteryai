@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { RagMap } from '../rag/RagStory';
 import Tex from '../Tex';
@@ -10,12 +10,23 @@ const [m1, m2, m3] = [1, 2, 3].map(retrievalMetrics);
 const f3 = faithfulness(2), f10 = faithfulness(9), f9 = faithfulness(8);
 const q7 = DIAG[6];
 
+const FLOW = ['What it means', 'Report cards', 'Recall & MRR', 'Faithfulness', 'Not correct', 'Error sources', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="rag evaluation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What evaluating RAG means',
     body: (
       <>
         <p className="lsn-definition"><b>RAG evaluation</b> measures a retrieval-augmented system in two parts: <b>retrieval quality</b>, whether the right passages were found and ranked high (recall@k, MRR), and <b>generation quality</b>, whether the answer is supported by those passages and answers the question (faithfulness, answer relevance).</p>
+        <p><b>In plain words:</b> we grade the search part and the writing part separately, so we know which one to fix when an answer is wrong.</p>
         <p>A RAG answer can be wrong for two very different reasons:</p>
         <ul>
           <li><b>retrieval failed</b>: the right chunk never reached the prompt;</li>
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>Together with an end-to-end correctness check, these tell you which box in the pipeline to fix.</p>
       </>
     ),
-    stage: <MetricsMovie />,
+    stage: at(0, <MetricsMovie />),
     extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap /></div> },
     takeaway: 'Evaluate retrieval (recall@k, MRR) and generation (faithfulness, relevance) separately, so you know what to fix.',
   },
@@ -51,7 +62,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our test set: ${EVAL.length} questions about the leave policy, each labelled with its gold sentence, run through the same toy dense retriever as the pipeline lesson.`}</p>
       </>
     ),
-    stage: <MetricsMovie />,
+    stage: at(1, <MetricsMovie />),
     takeaway: 'Evaluate retrieval and generation separately, or you cannot tell what to fix.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>Recall@k tells you whether the generator could possibly answer; MRR and precision tell you how much noise surrounds the answer.</p>
       </>
     ),
-    stage: <MetricsMovie />,
+    stage: at(2, <MetricsMovie />),
     takeaway: 'Recall@k: is it there? MRR: how high? Precision@k: how much noise?',
   },
   {
@@ -75,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p>{`Q3's answer has two claims: "after 3 days of sick leave" is in the context, "the note must arrive within 24 hours" is not. Faithfulness ${f2(f3.score)}. Q10 adds "unused carried-over days are paid out": also ${f2(f10.score)}. Our check is a transparent string match on key phrases; real tools (RAGAS, TruLens) use an NLI model or an LLM judge for each claim.`}</p>
       </>
     ),
-    stage: <FaithMovie />,
+    stage: at(3, <FaithMovie />),
     takeaway: 'Split the answer into claims; count how many the context supports.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <p>That is why you also need <b>answer correctness</b> (compare with a reference answer, often by LLM-as-judge) and <b>answer relevance</b> (does it address the question at all).</p>
       </>
     ),
-    stage: <FaithMovie />,
+    stage: at(4, <FaithMovie />),
     takeaway: 'Faithfulness checks grounding, not truth; pair it with correctness against references.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <p>Each bucket has different fixes: retrieval misses go to chunking, hybrid search, re-ranking, query rewriting; unfaithful answers go to the prompt ("only from context"), citations and a verification pass. An <b>LLM-as-judge</b> scales the labelling, but calibrate it against a few dozen human labels first, and watch for its biases (favouring long answers, its own model family).</p>
       </>
     ),
-    stage: <DiagMovie />,
+    stage: at(5, <DiagMovie />),
     takeaway: 'Bucket failures by stage; fix the bigger bucket first.',
   },
   {
@@ -112,7 +123,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Where do you get evaluation data?</dt><dd>Real user questions labelled by experts, plus synthetic questions generated from chunks (each chunk is then its own gold label), reviewed by a human.</dd></dl>
       </>
     ),
-    stage: <DiagMovie />,
+    stage: at(6, <DiagMovie />),
     takeaway: 'Label questions, measure both stages, bucket the failures.',
   },
 ];

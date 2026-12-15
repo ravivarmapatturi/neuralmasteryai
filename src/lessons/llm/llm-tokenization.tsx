@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { bpe, encode, EncodeMovie, FirstMergeMovie, IdMovie, LoopMovie, StartMovie, tokensUsed, TradeMovie, UnitsMovie } from '../three/llm/TokenizationScenes';
 
@@ -8,12 +8,23 @@ const show = (p: string) => p;
 const lowest = encode('lowest', s10.merges).pieces;
 const ids = lowest.map((p) => s10.vocab.indexOf(p));
 
+const FLOW = ['Units', 'Characters', 'First merge', 'Repeat', 'When to stop', 'New word', 'Token IDs', 'Odd behaviour', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="tokenization flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A model cannot read letters',
     body: (
       <>
         <p className="lsn-definition"><b>Tokenization</b> is the process of splitting text into <b>tokens</b>, the units a language model reads and writes (whole words, sub-word pieces or bytes), and mapping each token to an integer ID from a fixed vocabulary.</p>
+        <p><b>In plain words:</b> before a model can read text, we chop it into common chunks and give each chunk a number.</p>
         <p>A neural network only does arithmetic, so text must become numbers first. The first step is to cut the text into pieces called <b>tokens</b> and give each piece a number. The tool that does this is the <b>tokenizer</b>, and its list of allowed pieces is the <b>vocabulary</b>.</p>
         <p>What should a piece be? Try the two obvious choices:</p>
         <ul className="lsn-defs">
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         <p>Modern LLMs use something in between: <b>sub-word</b> pieces, learned from data. The most common method is <b>byte-pair encoding (BPE)</b>.</p>
       </>
     ),
-    stage: <UnitsMovie />,
+    stage: at(0, <UnitsMovie />),
     takeaway: 'Words leave unknowns, characters make sequences long; sub-word pieces get the best of both.',
   },
   {
@@ -39,7 +50,7 @@ const STEPS: LessonStep[] = [
         <p>{`Storing all ${16} words this way takes ${tokensUsed(s0)} tokens.`}</p>
       </>
     ),
-    stage: <StartMovie />,
+    stage: at(1, <StartMovie />),
     takeaway: 'BPE begins with characters and counts how often each neighbouring pair occurs.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Then recount. The pieces have changed, so the pair counts change too: "es + t" now appears where "s + t" used to. When two pairs tie, a fixed rule (here: alphabetical) decides, so training is repeatable.</p>
       </>
     ),
-    stage: <FirstMergeMovie />,
+    stage: at(2, <FirstMergeMovie />),
     takeaway: 'One merge = one new vocabulary entry + one rule + shorter text.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>Frequent endings like "est_" and frequent words like "low" and "newest" become single pieces. Rare words like "widest" stay split into smaller pieces. The tokenizer has learned the statistics of its training text, nothing about meaning.</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(3, <LoopMovie />),
     takeaway: 'Repeating count-merge-recount builds frequent words and word parts into single tokens.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>GPT-2 uses 50,257 tokens; Llama 3 uses 128,256, partly to handle more languages and code efficiently.</p>
       </>
     ),
-    stage: <TradeMovie />,
+    stage: at(4, <TradeMovie />),
     takeaway: 'The vocabulary size trades table size against sequence length.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <p>Try the other words. Notice that the same rules always give the same split: encoding is deterministic.</p>
       </>
     ),
-    stage: <EncodeMovie />,
+    stage: at(5, <EncodeMovie />),
     takeaway: 'Encoding replays the learned merges in order; unseen words split into known pieces.',
   },
   {
@@ -106,7 +117,7 @@ const STEPS: LessonStep[] = [
         <p>These IDs are all the model receives. The next lesson shows how each ID picks a row of the embedding matrix: the vector the transformer actually computes with. Special tokens (like start-of-text or a chat-role marker) are just extra reserved IDs.</p>
       </>
     ),
-    stage: <IdMovie />,
+    stage: at(6, <IdMovie />),
     takeaway: 'Token ID = the piece’s row number in the vocabulary.',
   },
   {
@@ -122,7 +133,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <EncodeMovie />,
+    stage: at(7, <EncodeMovie />),
     takeaway: 'Many odd LLM failures (spelling, arithmetic, language cost) trace back to tokenization.',
   },
   {
@@ -137,7 +148,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How does vocabulary size affect a model?</dt><dd>Larger: shorter sequences and better coverage, but a bigger embedding/output layer and rarer tokens. Smaller: the opposite. It also changes cost, since APIs bill per token.</dd></dl>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(8, <LoopMovie />),
     takeaway: 'Count pairs, merge the top one, recount; encode by replaying merges.',
   },
   {
@@ -153,7 +164,7 @@ const STEPS: LessonStep[] = [
         <p>Next: how each token ID becomes a vector (token embeddings), and how the model learns where each token sits in the sentence.</p>
       </>
     ),
-    stage: <IdMovie />,
+    stage: at(9, <IdMovie />),
     takeaway: 'Text → pieces (BPE) → token IDs → embeddings.',
   },
 ];

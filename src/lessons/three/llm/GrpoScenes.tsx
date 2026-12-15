@@ -76,7 +76,7 @@ function GroupScene({ step }: { step: number }) {
 export function GroupMovie() {
   const [st, setSt] = useState(0);
   return (
-    <Movie3D key={st} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => 'One GRPO step: sample a group of 8 answers, check them, score each relative to the group'}
+    <Movie3D key={st} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => 'Score 8 answers against their group mean'}
       controls={<div className="lsn-pills" role="group" aria-label="Training step">{[0, 30, 60].map((v) => <button key={v} type="button" aria-pressed={st === v} onClick={() => setSt(v)}>{`step ${v}`}</button>)}</div>}>
       <GroupScene step={st} />
     </Movie3D>
@@ -113,7 +113,7 @@ function TrainScene() {
 }
 export function TrainMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Only "is the final answer right?" is rewarded, yet longer, checked reasoning emerges'}>
+    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Only correctness is rewarded; reasoning grows'}>
       <TrainScene />
     </Movie3D>
   );

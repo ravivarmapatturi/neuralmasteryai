@@ -57,7 +57,7 @@ function TempScene({ T }: { T: number }) {
 export function TempMovie() {
   const [T, setT] = useState(2);
   return (
-    <Movie3D key={T} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Temperature softens the teacher’s distribution and reveals what it knows about similar tokens'}
+    <Movie3D key={T} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Higher T reveals the dark knowledge'}
       controls={<div className="lsn-pills" role="group" aria-label="Temperature">{[1, 2, 4].map((v) => <button key={v} type="button" aria-pressed={T === v} onClick={() => setT(v)}>{`T = ${v}`}</button>)}</div>}>
       <TempScene T={T} />
     </Movie3D>
@@ -118,7 +118,7 @@ function KindScene() {
 }
 export function KindMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0, 9.6]} caption={() => 'Three ways to transfer a big model’s knowledge into a small one'}>
+    <Movie3D duration={3.5} camera={[0, 0, 9.6]} caption={() => 'Three ways to distil a big model'}>
       <KindScene />
     </Movie3D>
   );

@@ -56,7 +56,7 @@ function WhyScene({ structured }: { structured: boolean }) {
 export function WhyMovie() {
   const [s, setS] = useState(true);
   return (
-    <Movie3D key={String(s)} duration={2} camera={[0, 0.1, 9.6]} caption={() => (s ? 'A structured call: a name plus JSON arguments' : 'Free text: friendly for people, useless for code')}
+    <Movie3D key={String(s)} duration={2} camera={[0, 0.1, 9.6]} caption={() => (s ? 'Structured: a name plus JSON arguments' : 'Free text: fine for people, not code')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Reply">
           <button type="button" aria-pressed={!s} onClick={() => setS(false)}>free text</button>
@@ -96,7 +96,7 @@ function SchemaScene() {
   );
 }
 export const SchemaMovie = () => (
-  <Movie3D duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Name, description and a JSON Schema for the arguments'}>
+  <Movie3D duration={2.4} camera={[0, 0.1, 9.6]} caption={() => 'Name, description, JSON Schema'}>
     <SchemaScene />
   </Movie3D>
 );
@@ -131,7 +131,7 @@ function ValidateScene({ bad }: { bad: boolean }) {
 export function ValidateMovie() {
   const [bad, setBad] = useState(true);
   return (
-    <Movie3D key={String(bad)} duration={1.8} camera={[0, 0.1, 9.6]} caption={() => (bad ? '"three" is not an integer: the harness catches it' : 'A valid call goes through')}
+    <Movie3D key={String(bad)} duration={1.8} camera={[0, 0.1, 9.6]} caption={() => (bad ? '"three" is not an integer: caught' : 'A valid call goes through')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Arguments">
           <button type="button" aria-pressed={bad} onClick={() => setBad(true)}>{'nights: "three"'}</button>
@@ -168,7 +168,7 @@ function MessagesScene() {
   );
 }
 export const MessagesMovie = () => (
-  <Movie3D duration={5.6} camera={[0, 0.1, 9.6]} caption={(t) => (t < 2.2 ? 'The model replies with a tool call instead of text' : t < 4 ? 'Your code runs it and appends a tool message with the result' : 'The model is called again and now answers')}>
+  <Movie3D duration={5.6} camera={[0, 0.1, 9.6]} caption={(t) => (t < 2.2 ? 'The model replies with a tool call' : t < 4 ? 'Your code runs it, appends the result' : 'Called again, the model now answers')}>
     <MessagesScene />
   </Movie3D>
 );
@@ -203,7 +203,7 @@ function ParallelScene({ par }: { par: boolean }) {
 export function ParallelMovie() {
   const [par, setPar] = useState(true);
   return (
-    <Movie3D key={String(par)} duration={3} camera={[0, 0.1, 9.6]} caption={() => (par ? 'Parallel tool calls: the model asks for several at once' : 'Sequential calls: each waits for the previous')}
+    <Movie3D key={String(par)} duration={3} camera={[0, 0.1, 9.6]} caption={() => (par ? 'Parallel: several calls at once' : 'Sequential: each waits for the last')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Mode">
           <button type="button" aria-pressed={!par} onClick={() => setPar(false)}>sequential</button>
@@ -247,7 +247,7 @@ function ChoiceScene({ c }: { c: Choice }) {
 export function ChoiceMovie() {
   const [c, setC] = useState<Choice>('auto');
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'tool_choice controls what the model is allowed to output'}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'tool_choice limits what the model outputs'}
       controls={
         <div className="lsn-pills" role="group" aria-label="tool_choice">
           {(Object.keys(CHOICES) as Choice[]).map((k) => <button key={k} type="button" aria-pressed={c === k} onClick={() => setC(k)}>{k === 'check_hotel' ? 'specific tool' : k}</button>)}
@@ -292,7 +292,7 @@ function RetryScene({ maxRetries }: { maxRetries: number }) {
 export function RetryMovie() {
   const [r, setR] = useState(3);
   return (
-    <Movie3D key={r} duration={4.4} camera={[0, 0.1, 9.6]} caption={() => 'Transient failures: retry a few times, waiting longer each time'}
+    <Movie3D key={r} duration={4.4} camera={[0, 0.1, 9.6]} caption={() => 'Transient failure: retry, wait longer'}
       controls={<label className="m3d-range">Max retries <b>{r}</b><input type="range" min={0} max={4} value={r} onChange={(e) => setR(Number(e.target.value))} /></label>}>
       <RetryScene maxRetries={r} />
     </Movie3D>
@@ -322,7 +322,7 @@ function ConfuseScene({ clear }: { clear: boolean }) {
 export function ConfuseMovie() {
   const [clear, setClear] = useState(false);
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'The model chooses tools by reading their names and descriptions'}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'The model picks tools by their descriptions'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Descriptions">
           <button type="button" aria-pressed={!clear} onClick={() => setClear(false)}>vague tools</button>
@@ -361,7 +361,7 @@ function InjectScene({ guarded }: { guarded: boolean }) {
 export function InjectMovie() {
   const [g, setG] = useState(false);
   return (
-    <Movie3D key={String(g)} duration={2} camera={[0, 0.1, 9.6]} caption={() => (g ? 'Guarded: dangerous tools need a human yes' : 'Unguarded: a web page told the agent what to do')}
+    <Movie3D key={String(g)} duration={2} camera={[0, 0.1, 9.6]} caption={() => (g ? 'Guarded: dangerous tools need a human yes' : 'Unguarded: a web page gave the orders')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Guard">
           <button type="button" aria-pressed={!g} onClick={() => setG(false)}>no guard</button>

@@ -99,7 +99,7 @@ export function IntegrationMovie({ start = 'custom', allowToggle = false }: { st
   const [mode, setMode] = useState<'custom' | 'mcp'>(start);
   return (
     <Movie3D key={`${mode}-${n}-${m}`} duration={2.6} camera={[0, 0.1, 9.6]}
-      caption={() => (mode === 'custom' ? 'Every app writes its own glue for every tool: the lines multiply' : 'Each app and each tool speaks MCP once: the lines only add up')}
+      caption={() => (mode === 'custom' ? 'Custom glue per app × tool: lines multiply' : 'Each side speaks MCP once: lines add up')}
       controls={
         <>
           <label className="m3d-range">Apps N <b>{n}</b><input type="range" min={1} max={5} value={n} onChange={(e) => setN(Number(e.target.value))} /></label>
@@ -147,7 +147,7 @@ function ApiScene() {
   );
 }
 export const ApiMovie = () => (
-  <Movie3D duration={9.5} camera={[0, 0.1, 9.6]} caption={(t) => (t < 2.3 ? 'An API is a fixed door: send an HTTP request in its exact format' : t < 4.1 ? 'It sends back data in its own JSON shape' : 'To let a model use it, you hand-write the glue: once per API')}>
+  <Movie3D duration={9.5} camera={[0, 0.1, 9.6]} caption={(t) => (t < 2.3 ? 'An API: an HTTP request in its exact format' : t < 4.1 ? 'It sends back data in its own JSON shape' : 'For a model, hand-write glue per API')}>
     <ApiScene />
   </Movie3D>
 );
@@ -200,7 +200,7 @@ function RolesScene({ transport }: { transport: 'stdio' | 'http' }) {
 export function RolesMovie() {
   const [tr, setTr] = useState<'stdio' | 'http'>('stdio');
   return (
-    <Movie3D duration={8} loop camera={[0, 0.1, 9.6]} caption={() => (tr === 'stdio' ? 'Local server: the host starts it and talks over stdin/stdout' : 'Remote server: the client talks to a URL over HTTPS')}
+    <Movie3D duration={8} loop camera={[0, 0.1, 9.6]} caption={() => (tr === 'stdio' ? 'Local server: host runs it, uses stdio' : 'Remote server: a URL over HTTPS')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Transport">
           <button type="button" aria-pressed={tr === 'stdio'} onClick={() => setTr('stdio')}>Local (stdio)</button>
@@ -251,7 +251,7 @@ function HandshakeScene() {
   );
 }
 export const HandshakeMovie = () => (
-  <Movie3D duration={9} camera={[0, 0.1, 9.6]} caption={(t) => (t < 4 ? 'Before any tool runs, client and server agree on a version and capabilities' : 'Then the client discovers what the server offers')}>
+  <Movie3D duration={9} camera={[0, 0.1, 9.6]} caption={(t) => (t < 4 ? 'First agree on version and capabilities' : 'Then discover what the server offers')}>
     <HandshakeScene />
   </Movie3D>
 );
@@ -288,7 +288,7 @@ export function DiscoveryMovie() {
   const [tools, setTools] = useState(8);
   const [w, setW] = useState(32);
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Connected tools are listed in the prompt; more tools = more tokens and harder choices'}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Every tool listed costs prompt tokens'}
       controls={
         <>
           <label className="m3d-range">Tools connected <b>{tools}</b><input type="range" min={1} max={60} value={tools} onChange={(e) => setTools(Number(e.target.value))} /></label>
@@ -339,7 +339,7 @@ function CallScene() {
   );
 }
 export const CallMovie = () => (
-  <Movie3D duration={11.2} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'The LLM decides a tool is needed and writes the call' : t < 7.5 ? 'Client and server carry it; the server calls the real API' : 'The result comes back into the context and the LLM answers')}>
+  <Movie3D duration={11.2} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'The LLM writes a tool call' : t < 7.5 ? 'Client → server → the real API' : 'The result returns; the LLM answers')}>
     <CallScene />
   </Movie3D>
 );
@@ -372,7 +372,7 @@ function PrimScene({ kind }: { kind: Prim }) {
 export function PrimMovie() {
   const [k, setK] = useState<Prim>('tools');
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Three things a server offers, and who is in control of each'}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Three primitives, and who controls each'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Primitive">
           {(Object.keys(PRIMS) as Prim[]).map((p) => <button key={p} type="button" aria-pressed={k === p} onClick={() => setK(p)}>{p}</button>)}
@@ -411,7 +411,7 @@ function AgentAsToolScene() {
   );
 }
 export const AgentAsToolMovie = () => (
-  <Movie3D duration={8} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'Now the other side is not a function: it is an agent that thinks for a while' : 'Squeezing an agent into a tool call breaks in four ways')}>
+  <Movie3D duration={8} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'Now the other side is an agent, not a function' : 'An agent as a tool breaks in four ways')}>
     <AgentAsToolScene />
   </Movie3D>
 );
@@ -465,7 +465,7 @@ function A2aScene() {
   );
 }
 export const A2aMovie = () => (
-  <Movie3D duration={9.6} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'Discovery: read the remote agent\'s public card' : t < 6.8 ? 'Send a task; the remote agent can pause and ask for input' : 'It finishes and returns an artifact: the booking')}>
+  <Movie3D duration={9.6} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3 ? 'Discovery: read the agent\'s public card' : t < 6.8 ? 'Send a task; it may pause to ask for input' : 'Done: it returns an artifact, the booking')}>
     <A2aScene />
   </Movie3D>
 );

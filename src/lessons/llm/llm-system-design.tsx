@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { A, ArchMovie, BASE, C, capacity, CapMovie, indexSize, MODEL_OPTS, TradeMovie, VARIANTS } from '../three/llm/SysDesignScenes';
@@ -9,12 +9,23 @@ const ix = indexSize();
 const v = VARIANTS.map((x) => capacity(x.o));
 const m8 = MODEL_OPTS['8B'];
 
+const FLOW = ['The brief', 'Architecture', 'Capacity', 'Trade-offs', 'Failures', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="system design flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The brief: a knowledge assistant for 50,000 people',
     body: (
       <>
         <p className="lsn-definition"><b>LLM system design</b> is designing a production application around language models end to end: requirements, model choice, retrieval and data, prompting, tools, evaluation, safety, serving, cost and monitoring.</p>
+        <p><b>In plain words:</b> we plan a full AI assistant for a big company step by step: what parts it needs, how much it must handle, and what can go wrong.</p>
         <p>"Design an assistant that answers employees' questions from internal documents." In an interview, do not start drawing. Start by pinning down requirements, because every later number depends on them.</p>
         <ol className="lsn-steps">
           <li><b>Users and load:</b> {A.employees.toLocaleString()} employees; assume {A.dailyActive * 100}% use it daily, {BASE.queriesPerUser} questions each, mostly during {A.workHours} working hours.</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ArchMovie />,
+    stage: at(0, <ArchMovie />),
     takeaway: 'Requirements first: load, quality, permissions, latency, data size.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>Permission filtering must happen <i>at retrieval</i>, before the model sees text. Filtering after generation is too late: the model may already have summarised a document the user cannot open.</p>
       </>
     ),
-    stage: <ArchMovie />,
+    stage: at(1, <ArchMovie />),
     takeaway: 'Ingest → index → retrieve (with ACL filter) → generate → guard, with observability around all of it.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Switch the questions per user: the GPU count scales linearly. The rates are assumptions; in a real design you would benchmark your model on your hardware and replace them.</p>
       </>
     ),
-    stage: <CapMovie />,
+    stage: at(2, <CapMovie />),
     takeaway: 'Users → QPS → tokens/s → GPU-seconds → GPUs, plus headroom. State every assumption.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>A common answer: use the small model by default, route hard questions to the large one, keep the reranker (cheap for its gain), and let the eval set decide top-k.</p>
       </>
     ),
-    stage: <TradeMovie />,
+    stage: at(3, <TradeMovie />),
     takeaway: 'Every knob moves cost, latency and quality together; decide with evals and numbers.',
   },
   {
@@ -89,7 +100,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <ArchMovie />,
+    stage: at(4, <ArchMovie />),
     takeaway: 'Name the failures: permissions, staleness, no evidence, injection, load, drift.',
   },
   {
@@ -108,7 +119,7 @@ const STEPS: LessonStep[] = [
         <dd>p50/p95 latency, cost per question, retrieval hit rate, citation coverage, refusal rate, user feedback and online eval scores, by model and prompt version.</dd>
       </dl>
     ),
-    stage: <CapMovie />,
+    stage: at(5, <CapMovie />),
     takeaway: 'Requirements, architecture, numbers, trade-offs, failure modes: in that order.',
   },
 ];

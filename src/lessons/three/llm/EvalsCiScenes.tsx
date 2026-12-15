@@ -93,7 +93,7 @@ function GateScene({ k }: { k: number }) {
 export function GateMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={3.4} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.8 ? 'Every pull request runs the golden set' : 'Bootstrap the score difference to see if it is bigger than noise')}
+    <Movie3D key={k} duration={3.4} camera={[0, 0.2, 9.6]} caption={(t) => (t < 1.8 ? 'Every pull request runs the golden set' : 'Bootstrap: is the drop bigger than noise?')}
       controls={<div className="lsn-pills" role="group" aria-label="Pull request">{PRS.map((p, i) => <button key={p.name} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{p.name}</button>)}</div>}>
       <GateScene k={k} />
     </Movie3D>
@@ -134,7 +134,7 @@ function AbScene({ n }: { n: number }) {
 export function AbMovie() {
   const [i, setI] = useState(1);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Online, real users decide: the interval shrinks as the sample grows'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Online: the interval shrinks as users grow'}
       controls={<div className="lsn-pills" role="group" aria-label="Sample size">{SIZES.map((s, j) => <button key={s} type="button" aria-pressed={i === j} onClick={() => setI(j)}>{`${s.toLocaleString()} per arm`}</button>)}</div>}>
       <AbScene n={SIZES[i]} />
     </Movie3D>

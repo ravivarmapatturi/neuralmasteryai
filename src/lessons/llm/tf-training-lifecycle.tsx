@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -6,7 +6,6 @@ import {
   BEST_SNAP,
   DataCleanMovie,
   EvalCheckpointMovie,
-  FINAL_SNAP,
   ForwardMovie,
   INIT_PARAMS,
   InitVsTrainedMovie,
@@ -24,6 +23,7 @@ import {
   TrainStepMovie,
   VAL_SET,
   evalSet,
+  trainLifecycle,
 } from '../three/llm/TrainingLifecycleScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
@@ -39,17 +39,28 @@ const sampleTk = TRAIN_SET[5];
 const sampleZ = BEST_SNAP.p.w1 * sampleTk.x1 + BEST_SNAP.p.w2 * sampleTk.x2 + BEST_SNAP.p.b;
 const sampleP = predict(BEST_SNAP.p, sampleTk.x1, sampleTk.x2);
 
+const FLOW = ['Big picture', 'Clean', 'Split', 'Forward', 'Loss', 'Backward', 'Checkpoint', 'Ship', 'Check', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="training lifecycle flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'From raw records to a learned model',
     body: (
       <>
         <p className="lsn-definition"><b>Model training</b> is the process of fitting a model's parameters to data by repeatedly computing predictions, measuring the error with a loss function, and updating the parameters with an optimizer, while a held-out validation set checks that the model generalizes.</p>
+        <p><b>In plain words:</b> training means showing the model examples, measuring how wrong it is, nudging its numbers to be less wrong, and checking it on examples it has never seen.</p>
         <p>Every training run, whether a tiny classifier or a 70B language model, runs the same core loop: turn examples into numbers, compute a mistake score, nudge weights to shrink it, and verify on unseen data.</p>
         <p>Keep one concrete world on screen across this lesson: <b>{TICKETS.length} support tickets</b> scored by urgency cues (<code>x1</code>) and wait time (<code>x2</code>), labeled urgent (red, 1) or normal (blue, 0). Toggle between <b>Untrained</b> and <b>Trained</b>: random weights get only {pct(initEval.acc)} right (loss {f2(initEval.loss)}), while learned weights at epoch {BEST_EPOCH} reach {pct(bestTrain.acc)} (loss {f2(bestTrain.loss)}).</p>
       </>
     ),
-    stage: <InitVsTrainedMovie />,
+    stage: at(0, <InitVsTrainedMovie />),
     takeaway: 'Models start with wrong random numbers; training iteratively turns data into weights that lower mistakes.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle between the <b>Raw log</b> and <b>Cleaned</b> dataset. Adding just one corrupt normal ticket with an extreme cue score drags the fitted boundary away from real urgent tickets, raising training loss at epoch 35 from {f2(RUN_CLEAN[35].trainLoss)} to {f2(RUN_DIRTY[35].trainLoss)}.</p>
       </>
     ),
-    stage: <DataCleanMovie />,
+    stage: at(1, <DataCleanMovie />),
     takeaway: 'Clean duplicates, nulls and corrupt outliers before touching model hyperparameters.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle <b>Scale before split</b>: computing feature means across all {TICKETS.length} tickets before splitting leaks held-out statistics into training.</p>
       </>
     ),
-    stage: <SplitMovie />,
+    stage: at(2, <SplitMovie />),
     takeaway: 'Split first, then fit scalers or tokenizers on Train only; touch Test once before shipping.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <p>{`For "${sampleTk.text}" (x1=${sampleTk.x1}, x2=${sampleTk.x2}), trained weights give z = ${f2(sampleZ)} and P(urgent) = ${f2(sampleP)}. Pick other tickets below to watch each forward pass.`}</p>
       </>
     ),
-    stage: <ForwardMovie />,
+    stage: at(3, <ForwardMovie />),
     takeaway: 'The forward pass computes a weighted sum (or transformer stack) and turns logits into probabilities.',
   },
   {
@@ -100,7 +111,7 @@ const STEPS: LessonStep[] = [
         <p>Toggle <b>Untrained</b> vs <b>Trained</b>. Confident wrong predictions suffer steep <code>-ln(p)</code> spikes, driving initial mean loss to {f2(initEval.loss)}. Once learned weights push probabilities toward the true labels, mean loss drops to {f2(bestTrain.loss)}.</p>
       </>
     ),
-    stage: <LossMovie />,
+    stage: at(4, <LossMovie />),
     takeaway: 'Cross-entropy turns every ticket error into a smooth, differentiable penalty for confident misses.',
   },
   {
@@ -109,21 +120,21 @@ const STEPS: LessonStep[] = [
       <>
         <p>How do we know which way to nudge <code>w1</code>, <code>w2</code>, and <code>b</code>? Backpropagation applies the chain rule from the loss backward, yielding gradients <code>∂L/∂w1</code>, <code>∂L/∂w2</code>, and <code>∂L/∂b</code>. The optimizer then steps opposite the gradient:</p>
         <span className="lsn-formula">{`w <- w - lr * grad`}</span>
-        <p>Watch the green decision boundary swing into place across 50 live steps as loss drops. Try switching learning rates: tiny steps (<code>0.08</code>) crawl, balanced steps (<code>0.55</code>) settle smoothly, and large steps (<code>1.4</code>) overshoot early.</p>
+        <p>Watch the green decision boundary swing into place across 50 live steps as loss drops. Try switching learning rates: after 50 steps, tiny steps (<code>0.08</code>) have only reached loss {f2(trainLifecycle(50, 0.08)[50].trainLoss)}, <code>0.55</code> reaches {f2(trainLifecycle(50, 0.55)[50].trainLoss)} and <code>1.4</code> reaches {f2(trainLifecycle(50, 1.4)[50].trainLoss)}. On this easy problem bigger is faster; push the rate much higher and steps start to overshoot.</p>
       </>
     ),
-    stage: <TrainStepMovie />,
+    stage: at(5, <TrainStepMovie />),
     takeaway: 'Forward computes predictions; backward gets gradients; the optimizer steps weights downhill.',
   },
   {
     title: 'Validation loop and checkpoint selection',
     body: (
       <>
-        <p>Training loss alone can keep falling even after generalization peaks. Here, unregularized weights keep sharpening on the 10 separable train tickets past epoch {BEST_EPOCH}, pushing confidence too high on borderline validation ticket <code>V3</code> ("Urgent invoice PDF", normal priority).</p>
-        <p>Drag the epoch slider: validation loss reaches its minimum of <b>{f2(bestVal.loss)}</b> at <b>epoch {BEST_EPOCH}</b>, then climbs to <b>{f2(FINAL_SNAP.valLoss)}</b> by epoch 80. Production trainers save periodic <b>checkpoints</b> (weights + optimizer + step state) and ship the lowest-validation-loss checkpoint.</p>
+        <p>Training loss alone does not tell you whether the model generalizes, so after every epoch we also score the {VAL_SET.length} validation tickets and save a <b>checkpoint</b> (weights + optimizer + step state).</p>
+        <p>Drag the epoch slider. On this small, clean dataset validation loss is still falling at the end: from <b>{f2(RUN_CLEAN[0].valLoss)}</b> at epoch 0 to <b>{f2(bestVal.loss)}</b> at epoch {BEST_EPOCH}, so here the best checkpoint is also the last one. On real data the validation curve usually bottoms out and turns upward while training loss keeps falling, because the model starts memorizing training noise. That is why trainers ship the checkpoint with the lowest validation loss, not automatically the last.</p>
       </>
     ),
-    stage: <EvalCheckpointMovie />,
+    stage: at(6, <EvalCheckpointMovie />),
     takeaway: 'Never blindly ship the last epoch; checkpoint periodically and pick the lowest validation score.',
   },
   {
@@ -134,7 +145,7 @@ const STEPS: LessonStep[] = [
         <p>Shipping weights alone is a classic production bug. A model expects inputs prepared with the exact scaler or tokenizer used during training. Toggle <b>Forgot scaler</b> to see how training-serving skew shifts incoming features and drops test accuracy from {testGood.right}/{testGood.total} down to {testSkew.right}/{testSkew.total}.</p>
       </>
     ),
-    stage: <ShipMovie />,
+    stage: at(7, <ShipMovie />),
     takeaway: 'Package weights, exact preprocessing config and evaluation cards together to prevent training-serving skew.',
   },
   {
@@ -149,13 +160,13 @@ const STEPS: LessonStep[] = [
           <dt>Why keep both a validation set and a separate test set?</dt>
           <dd>Every time you pick a learning rate, architecture or stop epoch using the validation set, you leak information into those choices. A touched-once test set gives an unbiased estimate of real-world performance.</dd>
           <dt>Why not always deploy the final epoch checkpoint?</dt>
-          <dd>As seen at epoch {BEST_EPOCH} vs 80, weights can overfit or become overconfident on training noise while validation loss climbs. Early stopping selects the checkpoint with minimum validation loss.</dd>
+          <dd>Weights can keep sharpening on training noise after generalization peaks, so validation loss climbs while training loss still falls. Early stopping selects the checkpoint with minimum validation loss, which may or may not be the last one.</dd>
           <dt>What is training-serving skew?</dt>
           <dd>Any mismatch between how inputs are transformed at training time vs inference time (different scalers, tokenizers or chat templates), which silently degrades production accuracy even when offline evals passed.</dd>
         </dl>
       </>
     ),
-    stage: <LifecycleInterviewMovie />,
+    stage: at(8, <LifecycleInterviewMovie />),
     takeaway: 'Every lifecycle bug maps to data leakage, bad objectives, missing checkpoints or serving skew.',
   },
   {
@@ -172,7 +183,7 @@ const STEPS: LessonStep[] = [
         <p>Next: how to diagnose a training run in flight by reading its training and validation loss curves.</p>
       </>
     ),
-    stage: <LifecycleRecapMovie />,
+    stage: at(9, <LifecycleRecapMovie />),
     takeaway: 'Training is a disciplined pipeline: clean data -> leak-free split -> train step -> checkpoint -> verified ship.',
   },
 ];

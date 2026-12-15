@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BatchMovie, CacheMovie, KV_PER_TOKEN, KvMemMovie, passTime, PhasesMovie, RooflineMovie, schedule, specSpeedup, SpecMovie, WEIGHT_BYTES } from '../three/llm/InferenceScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const step = passTime(1) * 1000;
 const stat = schedule(false).end, cont = schedule(true).end;
 
+const FLOW = ['Two phases', 'KV cache', 'Memory-bound', 'Cache memory', 'Batching', 'Speculative', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="inference prefill decode flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two phases: prefill, then decode',
     body: (
       <>
         <p className="lsn-definition">LLM inference has two phases: <b>prefill</b>, which processes the whole prompt in one parallel pass and fills the <b>KV cache</b>, and <b>decode</b>, which generates tokens one at a time, each step reading the cached keys and values; prefill is compute-bound, decode is memory-bandwidth-bound.</p>
+        <p><b>In plain words:</b> a model first reads your whole prompt in one go, then writes its answer one word at a time while remembering what it read.</p>
         <p>When you send a prompt to an LLM, the server does two different kinds of work:</p>
         <ul className="lsn-defs">
           <li style={def('#c2410c')}><b>Prefill</b>The whole prompt is processed in one forward pass. All prompt tokens go through the network in parallel, and the first output token comes out at the end. This sets the <b>time to first token (TTFT)</b>.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>{`For a 7-billion-parameter model on one A100 GPU, one decode step takes about ${step.toFixed(1)} ms, roughly ${Math.round(1000 / step)} tokens per second for a single user. The rest of this lesson explains where that number comes from and how servers beat it.`}</p>
       </>
     ),
-    stage: <PhasesMovie />,
+    stage: at(0, <PhasesMovie />),
     takeaway: 'Prefill processes the prompt in parallel (TTFT); decode produces tokens one at a time (tokens/s).',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>Switch between the two modes: n(n+1)/2 computations become n. Prefill is exactly the step that fills the cache for the prompt.</p>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(1, <CacheMovie />),
     takeaway: 'Cache past keys and values; each step computes only the new token’s row.',
   },
   {
@@ -51,7 +62,7 @@ const STEPS: LessonStep[] = [
         <p>Drag the batch size. Serving several users at once shares the same weight read, so total throughput rises almost linearly until the maths becomes the limit (around 150 sequences here). Prefill of a long prompt is already compute-bound for the same reason.</p>
       </>
     ),
-    stage: <RooflineMovie />,
+    stage: at(2, <RooflineMovie />),
     takeaway: 'Decode time is set by reading the weights; batching shares that cost across users.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>Fixes you will meet: grouped-query attention (fewer KV heads, from the multi-head lesson), storing the cache in 8 or 4 bits, sliding-window attention, and <b>PagedAttention</b> (vLLM), which stores the cache in fixed-size blocks like virtual memory so no space is wasted.</p>
       </>
     ),
-    stage: <KvMemMovie />,
+    stage: at(3, <KvMemMovie />),
     takeaway: 'KV memory = 2·layers·KV heads·head dim·bytes per token, times tokens and users.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>This, together with PagedAttention, is the core of modern serving engines such as vLLM, TGI and TensorRT-LLM.</p>
       </>
     ),
-    stage: <BatchMovie />,
+    stage: at(4, <BatchMovie />),
     takeaway: 'Continuous batching refills a slot the moment a request finishes.',
   },
   {
@@ -93,7 +104,7 @@ const STEPS: LessonStep[] = [
         <p>{`With acceptance rate α = 0.75 and k = 4, that is about ${specSpeedup(0.75, 4).toFixed(1)}× faster once the draft model's own cost is included. A rejection-sampling rule makes the output distribution exactly the big model's: quality is unchanged.`}</p>
       </>
     ),
-    stage: <SpecMovie />,
+    stage: at(5, <SpecMovie />),
     takeaway: 'Draft cheaply, verify k tokens in one pass, keep the agreed prefix.',
   },
   {
@@ -108,7 +119,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Does speculative decoding change the output?</dt><dd>No. With the standard acceptance rule the samples follow the large model's distribution exactly; only speed depends on how often the draft is right.</dd></dl>
       </>
     ),
-    stage: <RooflineMovie />,
+    stage: at(6, <RooflineMovie />),
     takeaway: 'Prefill fills the cache; decode reads weights per token; serving tricks share or skip those reads.',
   },
   {
@@ -124,7 +135,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <PhasesMovie />,
+    stage: at(7, <PhasesMovie />),
     takeaway: 'Inference speed is mostly about memory: weights, cache and how you share them.',
   },
 ];

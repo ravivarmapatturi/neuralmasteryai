@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import DeepTraining3D from '../three/learn/DeepTraining3D';
 import { BATCH, EPOCHS, POINTS, RUN, SIZES, STEPS_PER_EPOCH, TRAIN, VAL } from '../three/learn/deepTraining';
@@ -5,6 +6,16 @@ import { BATCH, EPOCHS, POINTS, RUN, SIZES, STEPS_PER_EPOCH, TRAIN, VAL } from '
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const last = RUN.hist[RUN.hist.length - 1];
 const params = SIZES.slice(1).reduce((n, s, i) => n + s * SIZES[i] + s, 0);
+
+const FLOW = ['The data', 'Mini-batch', 'Forward', 'Loss', 'Backward', 'Step', 'Epochs', 'Validate', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="deep network pipeline flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -16,7 +27,7 @@ const STEPS: LessonStep[] = [
         <p>{`Our data: ${POINTS.length} points in two interleaved "moons", ${TRAIN.length} for training and ${VAL.length} for validation. A straight line cannot separate them, which is exactly why we need a network with hidden layers. Our network has ${SIZES.join(' → ')} neurons and ${params} weights.`}</p>
       </>
     ),
-    stage: <DeepTraining3D at={0} />,
+    stage: at(0, <DeepTraining3D at={0} />),
     takeaway: 'Forward → loss → backward → update, repeated over mini-batches and epochs, checked on validation.',
   },
   {
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         <p>Mini-batches are the practical middle ground. A whole-dataset step is accurate but slow and memory-hungry; a single-example step is fast but noisy. Batches of 16 to 4,096 also keep a GPU busy.</p>
       </>
     ),
-    stage: <DeepTraining3D at={1} />,
+    stage: at(1, <DeepTraining3D at={1} />),
     takeaway: 'One update per mini-batch; one epoch = every training example seen once.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <p>At the start the weights are random, so the probability is close to a coin flip. Line thickness shows weight size, blue for positive and red for negative, and lit neurons are strongly active.</p>
       </>
     ),
-    stage: <DeepTraining3D at={2} />,
+    stage: at(2, <DeepTraining3D at={2} />),
     takeaway: 'Forward pass = layer after layer of weighted sums and activations, ending in a prediction.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>The training loss we minimize is the average over the batch. Its value for our example appears next to the network.</p>
       </>
     ),
-    stage: <DeepTraining3D at={3} />,
+    stage: at(3, <DeepTraining3D at={3} />),
     takeaway: 'Cross-entropy punishes confident mistakes; training minimizes its average over the batch.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>The orange bars show the real gradient size of each layer for the first batch, computed right to left. In very deep networks these gradients can shrink or explode as they pass back through many layers, which is the problem the next lesson (normalization, residual connections) solves.</p>
       </>
     ),
-    stage: <DeepTraining3D at={4} />,
+    stage: at(4, <DeepTraining3D at={4} />),
     takeaway: 'Backprop = the chain rule, run backwards, giving every weight its gradient.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>The background shading is the network's prediction everywhere on the plane, red to blue. After a few epochs of these small steps the decision boundary has already started to bend.</p>
       </>
     ),
-    stage: <DeepTraining3D at={5} />,
+    stage: at(5, <DeepTraining3D at={5} />),
     takeaway: 'Each step moves the weights downhill on the loss; the learning rate sets the step size.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <p>The Debugging Training Runs lesson reads these curves in detail: a learning rate that is too high, too low, or a run that is overfitting.</p>
       </>
     ),
-    stage: <DeepTraining3D at={6} />,
+    stage: at(6, <DeepTraining3D at={6} />),
     takeaway: 'Watch train and validation loss together; their gap tells you about overfitting.',
   },
   {
@@ -93,7 +104,7 @@ const STEPS: LessonStep[] = [
         <p>In a real project, you would now tune the hyperparameters (layer sizes, learning rate, batch size, regularization) on validation, test once on a held-out test set, and save the weights.</p>
       </>
     ),
-    stage: <DeepTraining3D at={7} />,
+    stage: at(7, <DeepTraining3D at={7} />),
     takeaway: 'Judge the network on unseen data; then tune, test once and save.',
   },
   {
@@ -106,7 +117,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Validation loss rises while training loss falls. What do you do?</dt><dd>That is overfitting: stop early at the best validation epoch, add regularization (weight decay, dropout), add data or augmentation, or shrink the model.</dd></dl>
       </>
     ),
-    stage: <DeepTraining3D at={7} />,
+    stage: at(8, <DeepTraining3D at={7} />),
     takeaway: 'Forward, loss, backprop, optimizer step; watch the curves; judge on validation.',
   },
 ];

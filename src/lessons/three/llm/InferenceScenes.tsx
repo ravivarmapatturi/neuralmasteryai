@@ -52,7 +52,7 @@ function PhasesScene() {
 }
 export function PhasesMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={(t) => (t < 2 ? 'Prefill: read the whole prompt at once and build its cache' : 'Decode: produce one token per forward pass, each needing the previous one')}>
+    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={(t) => (t < 2 ? 'Prefill: read the prompt, build the cache' : 'Decode: one token per forward pass')}>
       <PhasesScene />
     </Movie3D>
   );
@@ -98,7 +98,7 @@ function CacheScene({ cached }: { cached: boolean }) {
 export function CacheMovie() {
   const [cached, setCached] = useState(false);
   return (
-    <Movie3D key={String(cached)} duration={7} camera={[0, 0.2, 9.6]} caption={() => (cached ? 'With a KV cache: store every token’s keys and values once; each step adds one row' : 'Without a cache: every new token recomputes keys and values for the whole history')}
+    <Movie3D key={String(cached)} duration={7} camera={[0, 0.2, 9.6]} caption={() => (cached ? 'Cache: each step adds one K, V row' : 'No cache: recompute K, V for all history')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Cache">
           <button type="button" aria-pressed={!cached} onClick={() => setCached(false)}>No cache</button>
@@ -139,7 +139,7 @@ function RooflineScene({ batch }: { batch: number }) {
 export function RooflineMovie() {
   const [batch, setBatch] = useState(1);
   return (
-    <Movie3D key={batch} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Every decode step must read all the weights once. Batching shares that read across many users'}
+    <Movie3D key={batch} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Each step reads all weights; batch to share'}
       controls={
         <label className="m3d-range">batch size <b>{batch}</b>
           <input type="range" min={0} max={9} step={1} value={Math.log2(batch)} onChange={(e) => setBatch(2 ** Number(e.target.value))} />
@@ -176,7 +176,7 @@ export function KvMemMovie() {
   const [ctx, setCtx] = useState(4096);
   const [users, setUsers] = useState(8);
   return (
-    <Movie3D key={`${ctx}-${users}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'The KV cache grows with context length × number of users and can outgrow the model itself'}
+    <Movie3D key={`${ctx}-${users}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'KV cache grows with context × users'}
       controls={
         <div className="lsn-calc">
           <label className="m3d-range">context length <b>{ctx.toLocaleString()}</b><input type="range" min={9} max={15} step={1} value={Math.log2(ctx)} onChange={(e) => setCtx(2 ** Number(e.target.value))} /></label>
@@ -234,7 +234,7 @@ function BatchScene({ cont }: { cont: boolean }) {
 export function BatchMovie() {
   const [cont, setCont] = useState(false);
   return (
-    <Movie3D key={String(cont)} duration={6} camera={[0, 0.2, 9.6]} caption={() => (cont ? 'Continuous batching: new requests join as soon as any slot frees up' : 'Static batching: 3 requests start together and the batch ends when the longest finishes')}
+    <Movie3D key={String(cont)} duration={6} camera={[0, 0.2, 9.6]} caption={() => (cont ? 'Continuous: new requests fill free slots' : 'Static: the batch waits for the longest')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Batching">
           <button type="button" aria-pressed={!cont} onClick={() => setCont(false)}>Static batching</button>
@@ -276,7 +276,7 @@ function SpecScene({ alpha }: { alpha: number }) {
 export function SpecMovie() {
   const [alpha, setAlpha] = useState(0.75);
   return (
-    <Movie3D key={alpha} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Speculative decoding: guess cheaply, verify in parallel, keep the longest correct prefix'}
+    <Movie3D key={alpha} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Draft cheaply, verify, keep correct prefix'}
       controls={
         <label className="m3d-range">how often the draft is right (α) <b>{alpha.toFixed(2)}</b>
           <input type="range" min={0.3} max={0.95} step={0.05} value={alpha} onChange={(e) => setAlpha(Number(e.target.value))} />

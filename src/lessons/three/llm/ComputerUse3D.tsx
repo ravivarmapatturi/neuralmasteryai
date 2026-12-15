@@ -87,10 +87,10 @@ function Scene() {
 export default function ComputerUse3D() {
   const caption = useMemo(() => (t: number) => {
     const s = PIX.steps[Math.min(PIX.steps.length - 1, Math.floor(t / STEP))];
-    if (!s.ok) return 'The page shifted after the screenshot: the click lands on the wrong element';
-    if (s.landed === 'permission') return 'Before a side effect, the agent asks the user';
-    if (s.banner && s.act.startsWith('click')) return 'A fresh screenshot gives fresh coordinates: the retry lands';
-    return 'Screenshot → the model picks an action → the harness clicks or types → new screenshot';
+    if (!s.ok) return 'Page shifted: the click hits the wrong element';
+    if (s.landed === 'permission') return 'Before a side effect, ask the user';
+    if (s.banner && s.act.startsWith('click')) return 'Fresh screenshot, fresh coordinates: it lands';
+    return 'Screenshot → action → click or type → repeat';
   }, []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0, 10]} caption={caption} fit={5.4}>

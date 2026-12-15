@@ -88,7 +88,7 @@ function Plot({ pts, test = false, model, emb }: { pts: { t: string; y: number; 
 /* ---------- 1. the task ---------- */
 export function TaskMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => '8 labelled reviews to learn from, 6 held-out reviews to test on'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => '8 reviews to train, 6 to test'}>
       <group>
         {TRAIN.map((r, i) => (
           <group key={i} position={[-2.6, 1.85 - i * 0.5, 0]}>
@@ -132,7 +132,7 @@ function LrScene() {
 }
 export function LrMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Embed each review once, then train a tiny classifier on the vectors: fast and cheap'}>
+    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Embed once, train a tiny classifier'}>
       <LrScene />
     </Movie3D>
   );
@@ -163,7 +163,7 @@ function ZeroScene() {
 }
 export function ZeroMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Zero-shot: describe each label in words and classify by similarity to those descriptions'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Zero-shot: compare to label descriptions'}>
       <ZeroScene />
     </Movie3D>
   );
@@ -195,7 +195,7 @@ function SetfitScene() {
 }
 export function SetfitMovie() {
   return (
-    <Movie3D duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'SetFit: fine-tune the embedding model on pairs first, so the classes separate, then train the head'}>
+    <Movie3D duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'SetFit: tune on pairs, then train a head'}>
       <SetfitScene />
     </Movie3D>
   );
@@ -223,7 +223,7 @@ function PromptScene({ shots }: { shots: number }) {
 export function PromptMovie() {
   const [shots, setShots] = useState(0);
   return (
-    <Movie3D key={shots} duration={1} camera={[0, 0.2, 9.6]} caption={() => (shots ? `Few-shot prompt: ${shots} labelled examples inside the prompt` : 'Zero-shot prompt: just the instruction and the review')}
+    <Movie3D key={shots} duration={1} camera={[0, 0.2, 9.6]} caption={() => (shots ? `Few-shot: ${shots} examples in the prompt` : 'Zero-shot: instruction plus review')}
       controls={<div className="lsn-pills" role="group" aria-label="Examples">{[0, 2, 4].map((s) => <button key={s} type="button" aria-pressed={shots === s} onClick={() => setShots(s)}>{`${s} examples`}</button>)}</div>}>
       <PromptScene shots={shots} />
     </Movie3D>

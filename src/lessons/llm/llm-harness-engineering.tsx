@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { ABLATION, AblationMovie, ALL, C, LOG_TOKENS, MAX_STEPS, NONE, PIECES, RunMovie, simulate, TRIM_TO, WINDOW } from '../three/llm/HarnessScenes';
 
@@ -7,12 +7,23 @@ const none = simulate(NONE), full = simulate(ALL);
 const ab = (name: string) => ABLATION.find((a) => a.name === name)!.r;
 const noCk = ab('without checkpoints'), noTrim = ab('without context trimming');
 
+const FLOW = ['Not the agent', 'No harness', 'Four pieces', 'Ablation', 'Beyond', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="harness engineering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The model is not the agent',
     body: (
       <>
         <p className="lsn-definition">An <b>agent harness</b> is the software around a model that turns it into a working agent: the loop, tool definitions and execution, context management, permissions, verification and recovery. <b>Harness engineering</b> is designing that software.</p>
+        <p><b>In plain words:</b> the code wrapped around the model, with its tools, checks and limits, decides whether the agent works as much as the model does.</p>
         <p>A coding agent is asked to fix a failing test in <code>cart.py</code>. The model only produces text: "read this file", "run this command", "I'm done". Everything else, actually running commands, feeding results back, deciding when to stop, is ordinary code around the model. That code is the <b>harness</b>.</p>
         <p>Two agents on the same model can behave very differently because their harnesses differ. Harness engineering is designing that code so a capable but fallible model ends up doing the right thing.</p>
         <ul className="lsn-defs">
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RunMovie start={NONE} />,
+    stage: at(0, <RunMovie start={NONE} />),
     takeaway: 'Agent = model + harness. The harness turns proposals into safe, verified actions.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>Now switch the pieces on one by one and watch which failure each one removes.</p>
       </>
     ),
-    stage: <RunMovie start={NONE} />,
+    stage: at(1, <RunMovie start={NONE} />),
     takeaway: 'A loop that trusts the model inherits every one of its mistakes.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>With all four, the run takes {full.steps} steps (budget {MAX_STEPS}), ends with tests passing, and the context stays at {full.ctx.toLocaleString()} tokens. Notice the harness speaks in the right column: it runs the tests itself, it refuses the delete, it restores the checkpoint. None of that depends on the model being honest or careful.</p>
       </>
     ),
-    stage: <RunMovie start={ALL} />,
+    stage: at(2, <RunMovie start={ALL} />),
     takeaway: 'Verify, restrict, snapshot, trim: each piece is a few lines of code with a big effect.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <AblationMovie />,
+    stage: at(3, <AblationMovie />),
     takeaway: 'Each piece maps to one failure: false done, reward hacking, wasted steps, context overflow.',
   },
   {
@@ -80,7 +91,7 @@ const STEPS: LessonStep[] = [
         <p>The design question is always the same: what can go wrong at this step, and what code catches it?</p>
       </>
     ),
-    stage: <AblationMovie />,
+    stage: at(4, <AblationMovie />),
     takeaway: 'Budgets, durable state, sandboxes, supervisors and approvals extend the same principle.',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dd>Cheap rollback of failed edits, so the agent retries from a clean state: {full.steps} steps instead of {noCk.steps} here, and a safe undo for humans.</dd>
       </dl>
     ),
-    stage: <RunMovie start={ALL} />,
+    stage: at(5, <RunMovie start={ALL} />),
     takeaway: 'The harness, not the model, guarantees verification, safety and bounded context.',
   },
 ];

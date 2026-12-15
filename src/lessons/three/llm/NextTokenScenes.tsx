@@ -78,7 +78,7 @@ function LogitScene() {
 }
 export function LogitMovie() {
   return (
-    <Movie3D duration={3.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'The last token\'s final vector is dotted with every word\'s output vector' : 'One raw score per word in the vocabulary: the logits')}>
+    <Movie3D duration={3.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'The last token\'s final vector is dotted with every word\'s output vector' : 'One score per vocabulary word: logits')}>
       <LogitScene />
     </Movie3D>
   );
@@ -96,7 +96,7 @@ function ProbScene() {
 }
 export function ProbMovie() {
   return (
-    <Movie3D duration={2.2} camera={[0, 0.3, 10]} caption={() => 'Softmax turns the 12 logits into a probability for every possible next word'}>
+    <Movie3D duration={2.2} camera={[0, 0.3, 10]} caption={() => 'Softmax: 12 logits become probabilities'}>
       <ProbScene />
     </Movie3D>
   );
@@ -127,7 +127,7 @@ function LossScene({ p }: { p: number }) {
 export function LossMovie() {
   const [p, setP] = useState(+P0[TARGET].toFixed(2));
   return (
-    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => 'Cross-entropy loss = −ln(probability of the correct next word)'}
+    <Movie3D duration={1} camera={[0, 0.3, 10]} caption={() => 'Loss = −ln p(correct next word)'}
       controls={
         <label className="m3d-range">probability given to "mat" <b>{f2(p)}</b>
           <input type="range" min={0.01} max={0.99} step={0.01} value={p} onChange={(e) => setP(Number(e.target.value))} />
@@ -151,7 +151,7 @@ function GradScene() {
 }
 export function GradMovie() {
   return (
-    <Movie3D duration={2.2} camera={[0, 0.3, 10]} caption={() => 'The gradient of softmax + cross-entropy is just "predicted minus true"'}>
+    <Movie3D duration={2.2} camera={[0, 0.3, 10]} caption={() => 'Gradient = predicted − true'}>
       <GradScene />
     </Movie3D>
   );
@@ -180,7 +180,7 @@ function TrainScene({ lr }: { lr: number }) {
 export function TrainMovie() {
   const [lr, setLr] = useState(1.0);
   return (
-    <Movie3D key={lr} duration={6.5} camera={[0, 0.3, 10]} caption={() => 'Each step moves the output weights against the gradient: p(mat) rises, the loss falls'}
+    <Movie3D key={lr} duration={6.5} camera={[0, 0.3, 10]} caption={() => 'Each step: p(mat) rises, loss falls'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Learning rate">
           {[0.3, 1.0, 3.0].map((v) => <button key={v} type="button" aria-pressed={lr === v} onClick={() => setLr(v)}>{`learning rate ${v}`}</button>)}
@@ -214,7 +214,7 @@ function SentScene() {
 }
 export function SentMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={() => 'Training loss is averaged over every position of every sequence; perplexity is e to that average'}>
+    <Movie3D duration={5} camera={[0, 0.3, 10]} caption={() => 'Average loss over positions; PPL = e^loss'}>
       <SentScene />
     </Movie3D>
   );

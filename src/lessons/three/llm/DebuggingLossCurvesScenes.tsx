@@ -200,8 +200,8 @@ export function HealthyRunMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         trained
-          ? `Healthy baseline (lr=0.08): train loss ${f3(RUN_GOOD[0].tl)} -> ${f3(RUN_GOOD[120].tl)}, val loss ${f3(RUN_GOOD[0].vl)} -> ${f3(RUN_GOOD[120].vl)}`
-          : 'At initialization, train and val loss start flat and high'
+          ? `Healthy: train ${f3(RUN_GOOD[0].tl)} → ${f3(RUN_GOOD[120].tl)}, val → ${f3(RUN_GOOD[120].vl)}`
+          : 'At the start both losses are high'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Run state">
@@ -252,10 +252,10 @@ export function TooHighLrMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'good'
-          ? 'lr = 0.08: steps land inside the valley and loss drops cleanly'
+          ? 'lr = 0.08: loss drops cleanly'
           : mode === 'osc'
-          ? 'lr = 0.96: dips briefly, then bounces upward across the valley walls'
-          : 'lr = 1.06: step exceeds 2/curvature — weights overshoot and loss explodes off the chart'
+          ? 'lr = 0.96: dips, then bounces back up'
+          : 'lr = 1.06: every step overshoots; loss explodes'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Learning rate">
@@ -305,7 +305,7 @@ export function TooLowLrMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         low
-          ? `lr = 0.004 crawls from ${f3(RUN_LOW[0].tl)} to ${f3(RUN_LOW[120].tl)} in 120 steps while wasting compute`
+          ? `lr = 0.004 crawls: ${f3(RUN_LOW[0].tl)} → ${f3(RUN_LOW[120].tl)}`
           : `lr = 0.08 reaches ${f3(RUN_GOOD[120].tl)} in the same 120 steps`
       }
       controls={
@@ -356,8 +356,8 @@ export function OverfitMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         steps <= 20
-          ? 'Early training (first 20 steps): both train and val loss fall together'
-          : `Overfitting by step ${steps}: train drops to ${f3(RUN_OVERFIT[steps].tl)} while validation climbs to ${f3(RUN_OVERFIT[steps].vl)}`
+          ? 'First steps: train and val fall together'
+          : `Step ${steps}: train ${f3(RUN_OVERFIT[steps].tl)}, val up to ${f3(RUN_OVERFIT[steps].vl)}`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Training length">
@@ -410,10 +410,10 @@ export function UnderfitBugMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'underfit'
-          ? `Underfitting: linear model plateaus high on train (${f3(RUN_UNDERFIT[120].tl)}) AND val (${f3(RUN_UNDERFIT[120].vl)})`
+          ? `Underfit: train ${f3(RUN_UNDERFIT[120].tl)}, val ${f3(RUN_UNDERFIT[120].vl)}, both flat`
           : mode === 'shuffled'
-          ? `Shuffled labels / bad preprocessing: loss stays flat near ${f3(RUN_SHUFFLED[120].tl)}`
-          : 'Forgetting optimizer.zero_grad() makes gradient norms accumulate linearly until the loss spikes'
+          ? `Shuffled labels: loss flat near ${f3(RUN_SHUFFLED[120].tl)}`
+          : 'No zero_grad(): gradients pile up'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Failure signature">
@@ -468,10 +468,10 @@ export function WarmupClipMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'none'
-          ? 'Unprotected lr=1.06 explodes at the first big gradient'
+          ? 'Unprotected lr = 1.06 explodes'
           : mode === 'clip'
-          ? 'clip_grad_norm_(0.75) caps huge updates while preserving gradient direction'
-          : 'Warmup ramps LR safely through noisy early gradients, then clip + decay converge smoothly'
+          ? 'Clipping at 0.75 caps huge updates'
+          : 'Warmup + clip + decay converge smoothly'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Stability fixes">
@@ -522,10 +522,10 @@ export function ScheduleMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'low'
-          ? 'Constant low LR (0.004) wastes steps moving slowly'
+          ? 'Constant lr 0.004: slow'
           : mode === 'good'
           ? 'Constant LR (0.08) finishes at val=0.022'
-          : `Warmup + Cosine decay reaches val=${f3(RUN_COSINE[120].vl)} faster by taking big early strides and tiny final steps`
+          : `Warmup + cosine: val ${f3(RUN_COSINE[120].vl)}`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="LR schedule">
@@ -577,10 +577,10 @@ export function RegularizeMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'overfit'
-          ? `Without regularization: curve chases noise points and val climbs to ${f3(RUN_OVERFIT[200].vl)}`
+          ? `No regularization: val climbs to ${f3(RUN_OVERFIT[200].vl)}`
           : mode === 'wd'
-          ? `Weight decay smooths out high-frequency wiggles and lowers val loss to ${f3(RUN_REG[200].vl)}`
-          : `Early stopping saves step ${OVERFIT_MIN_VAL.step} (val=${f3(OVERFIT_MIN_VAL.vl)}) before noise memorization starts`
+          ? `Weight decay: val loss ${f3(RUN_REG[200].vl)}`
+          : `Early stop at step ${OVERFIT_MIN_VAL.step}: val ${f3(OVERFIT_MIN_VAL.vl)}`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Regularization fix">
@@ -655,7 +655,7 @@ export function DebuggingInterviewMovie() {
       key={focus}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => 'Interview check: match the loss curve shape to its exact root cause and fix'}
+      caption={() => 'Match each curve shape to its cause'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Diagnostic case">
           {DBG_VIEWS.map((v) => (
@@ -712,7 +712,7 @@ export function DebuggingRecapMovie() {
       camera={[0, 0.2, 9.8]}
       caption={(t) => {
         const i = Math.min(3, Math.floor(seg(t, 0.1, 7.2) * 4));
-        return `Recap (${CARDS[i].name}): read train vs val curves first, then apply the targeted fix`;
+        return `Recap: ${CARDS[i].name}`;
       }}
     >
       <DebuggingRecapScene />

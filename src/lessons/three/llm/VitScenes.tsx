@@ -51,7 +51,7 @@ function PatchScene() {
 }
 export function PatchMovie() {
   return (
-    <Movie3D duration={4.8} camera={[0, 0.1, 9.6]} caption={() => 'Patchify: an image becomes a sequence, just like words in a sentence'}>
+    <Movie3D duration={4.8} camera={[0, 0.1, 9.6]} caption={() => 'An image becomes a sequence of patches'}>
       <PatchScene />
     </Movie3D>
   );
@@ -80,7 +80,7 @@ function EmbedScene() {
 }
 export function EmbedMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Linear projection + position embedding: patches become d-dimensional tokens (here d = 4, ViT-B uses 768)'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Project patches, add positions (d = 4)'}>
       <EmbedScene />
     </Movie3D>
   );
@@ -112,7 +112,7 @@ function AttnScene({ cnn }: { cnn: boolean }) {
 export function AttnMovie() {
   const [cnn, setCnn] = useState(false);
   return (
-    <Movie3D key={String(cnn)} duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Global attention over patches vs local convolutions'}
+    <Movie3D key={String(cnn)} duration={1} camera={[0, 0.1, 9.6]} caption={() => 'Global attention vs local convolution'}
       controls={<div className="lsn-pills" role="group" aria-label="Model"><button type="button" aria-pressed={!cnn} onClick={() => setCnn(false)}>ViT</button><button type="button" aria-pressed={cnn} onClick={() => setCnn(true)}>CNN</button></div>}>
       <AttnScene cnn={cnn} />
     </Movie3D>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import {
   AnisotropyTrapMovie,
@@ -48,12 +49,23 @@ const CONE_STATS = clusterStats(RAW_CONE);
 
 const P1_TOKS = tokenize(SENTENCES[0].text);
 
+const FLOW = ['Word counts', 'Lookup + pool', 'Clusters', 'Distance', 'Cosine', 'Neighbours', 'Anisotropy', 'Dimensions', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="embedding space flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Counting words misses meaning',
     body: (
       <>
         <p className="lsn-definition">An <b>embedding space</b> is the vector space a model maps inputs into, arranged so that semantic similarity becomes geometric closeness: texts with similar meaning get vectors with high cosine similarity.</p>
+        <p><b>In plain words:</b> we turn each sentence into a point so that sentences with similar meaning land near each other.</p>
         <p>
           Suppose you search 12 short sentences about pets, finance, and sport for{' '}
           <code>"{QUERIES[0].text}"</code>. The simplest approach is a <strong>bag-of-words vector</strong>: put a{' '}
@@ -68,7 +80,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <BagOfWordsFailMovie />,
+    stage: at(0, <BagOfWordsFailMovie />),
     takeaway: 'Exact-word vectors sit at 90° whenever two sentences say the same thing with different words.',
   },
   {
@@ -94,7 +106,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <LookupAndPoolMovie />,
+    stage: at(1, <LookupAndPoolMovie />),
     takeaway: 'Averaging (mean pooling) token vectors collapses a variable-length sentence into one fixed vector.',
   },
   {
@@ -113,7 +125,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <ClusterSpaceMovie />,
+    stage: at(2, <ClusterSpaceMovie />),
     takeaway: 'In embedding space, geometry encodes meaning: related sentences point in nearby directions.',
   },
   {
@@ -134,7 +146,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <LengthVsDirectionMovie />,
+    stage: at(3, <LengthVsDirectionMovie />),
     takeaway: 'Vector length often reflects text length or emphasis; meaning lives in direction, not magnitude.',
   },
   {
@@ -156,7 +168,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <CosineAndNormalizeMovie />,
+    stage: at(4, <CosineAndNormalizeMovie />),
     takeaway: 'L2-normalizing onto the unit sphere makes fast dot product identical to cosine similarity.',
   },
   {
@@ -179,7 +191,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <QueryNeighborsMovie />,
+    stage: at(5, <QueryNeighborsMovie />),
     takeaway: 'Semantic search ranks unit vectors by angle, though a single vector blurs multi-topic queries.',
   },
   {
@@ -199,7 +211,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <AnisotropyTrapMovie />,
+    stage: at(6, <AnisotropyTrapMovie />),
     takeaway: 'Raw pretrained encoders cluster in a narrow cone; contrastive training makes cosine distance meaningful.',
   },
   {
@@ -221,7 +233,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <DimensionsAndMismatchMovie />,
+    stage: at(7, <DimensionsAndMismatchMovie />),
     takeaway: 'More dimensions separate more concepts; never mix vectors from two different embedding models.',
   },
   {
@@ -283,7 +295,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <InterviewCheckMovie />,
+    stage: at(8, <InterviewCheckMovie />),
     takeaway: 'Every retrieval bug traces back to length distortion, anisotropy, pooling loss, or mismatched axes.',
   },
   {
@@ -302,7 +314,7 @@ const STEPS: LessonStep[] = [
         </p>
       </>
     ),
-    stage: <EmbeddingRecapMovie />,
+    stage: at(9, <EmbeddingRecapMovie />),
     takeaway: 'Sentence embedding = token lookup + pooling + contrastive spread + unit-sphere cosine search.',
   },
 ];

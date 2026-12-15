@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import {
   C, DashMovie, MEAN, N_TRACES, P50, P95, P99, PRICE, RETRY_N, ROOT, slowest, TRACE, TraceMovie,
@@ -9,12 +9,23 @@ const sp = (id: string) => TRACE.find((s) => s.id === id)!;
 const plan = sp('plan'), ans = sp('ans'), tool = sp('tool');
 const s2 = (x: number) => x.toFixed(2);
 
+const FLOW = ['Wrong answer', 'Trace tree', 'Failing span', 'Tools', 'Dashboards', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="observability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One run, one wrong answer',
     body: (
       <>
         <p className="lsn-definition"><b>LLM observability</b> is recording and analysing what an LLM application does in production: traces of every model call, tool call and retrieval, with inputs, outputs, tokens, latency, cost and quality signals, so failures can be found and debugged.</p>
+        <p><b>In plain words:</b> we record every step an AI request takes, so when an answer is wrong we can see exactly which step went bad.</p>
         <p>A user asked the support agent "what is the refund window?" and got "14 days". The real policy is 30 days. The logs say <code>200 OK</code>. Where did it go wrong: the plan, the search, the answer?</p>
         <p>An agent run is many steps. To debug it you need a <b>trace</b>: a record of every step with its inputs, outputs, timing and cost, linked into one tree.</p>
         <ul className="lsn-defs">
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TraceMovie />,
+    stage: at(0, <TraceMovie />),
     takeaway: 'A trace is a tree of spans. Without it, an agent failure is a black box.',
   },
   {
@@ -40,7 +51,7 @@ const STEPS: LessonStep[] = [
         <p>The waterfall view shows at a glance what ran in sequence, what could run in parallel, and where the time and money went.</p>
       </>
     ),
-    stage: <TraceMovie />,
+    stage: at(1, <TraceMovie />),
     takeaway: 'Durations and tokens roll up the tree: you see where time and cost go per step.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>This is the main reason to trace: the step that looks wrong (the answer) is often not the step that is wrong.</p>
       </>
     ),
-    stage: <TraceMovie start />,
+    stage: at(2, <TraceMovie start />),
     takeaway: 'Inspect span inputs and outputs; the visible failure is often caused upstream.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>Log carefully: prompts contain user data, so redact PII before it is stored, and set retention limits.</p>
       </>
     ),
-    stage: <TraceMovie start />,
+    stage: at(3, <TraceMovie start />),
     takeaway: 'Emit OTel GenAI spans; view them in Langfuse, LangSmith or any OTel backend; redact PII.',
   },
   {
@@ -80,7 +91,7 @@ const STEPS: LessonStep[] = [
         <p>The mean, {s2(MEAN)} s, looks fine and hides the tail. Real dashboards track p50/p95 latency, tokens and cost per run, error and retry rates, and quality scores (user feedback, online evals), sliced by model and prompt version, and alert when they move.</p>
       </>
     ),
-    stage: <DashMovie />,
+    stage: at(4, <DashMovie />),
     takeaway: 'Track percentiles, cost, errors and quality over many traces; alert on change.',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dd>Latency percentiles, tokens and cost per request, error and retry rates, tool-call failures, and quality signals such as feedback and online eval scores, by model and prompt version.</dd>
       </dl>
     ),
-    stage: <DashMovie />,
+    stage: at(5, <DashMovie />),
     takeaway: 'Trace every step, find the failing span, watch percentiles across all runs.',
   },
 ];

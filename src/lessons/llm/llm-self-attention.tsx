@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -11,19 +11,30 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const e = SCALED[IT].map(Math.exp);
 const Z = e.reduce((a, b) => a + b, 0);
 
+const FLOW = ['Problem', 'Q K V', 'Compute', 'One score', 'All scores', 'Scale', 'Softmax', 'Mix', 'Pipeline', 'Mask', 'Cost', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="self attention flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The problem: a word needs its context',
     body: (
       <>
         <p className="lsn-definition"><b>Self-attention</b> is the operation in which every token in a sequence computes a weighted average of all tokens' value vectors, with weights given by the softmax of scaled dot products between its query vector and every token's key vector: Attention(Q, K, V) = softmax(QKᵀ / √d) V.</p>
+        <p><b>In plain words:</b> each word looks at the other words, decides which matter most, and blends in their meaning.</p>
         <p>Read: "The cat ate because <b>it</b> was hungry". You know "it" means the cat. A model does not. To a model each word is just a list of numbers, and the word "it" gets the same numbers in every sentence.</p>
         <p>Self-attention is the mechanism that lets each word look at the other words and pull in what it needs. Nobody programs "it → cat". The model has weight matrices, and training adjusts them until useful patterns like this appear.</p>
         <p>Switch between <b>Untrained</b> and <b>Trained</b>. With random weights, "it" spreads its attention almost evenly ({A_UNTRAINED.map(f2).join(', ')}). After training, most of it goes to "cat" ({f2(w[1])}). The rest of this lesson shows, number by number, how the trained weights produce that.</p>
         <p>To keep every number visible we use a toy model: 7 tokens, each a vector of 4 numbers (the rows of matrix <b>X</b>). Real models use thousands of numbers per token, but the arithmetic is identical.</p>
       </>
     ),
-    stage: <ProblemMovie />,
+    stage: at(0, <ProblemMovie />),
     takeaway: 'Self-attention lets each token build a new vector from the other tokens; what it attends to is learned, not programmed.',
   },
   {
@@ -39,7 +50,7 @@ const STEPS: LessonStep[] = [
         <p>The one difference from a real dictionary: the match is not yes or no. "it" compares its query with <i>every</i> key, gets a match score for each, and takes a blend of <i>all</i> the values, weighted by those scores. That is why it is called soft attention.</p>
       </>
     ),
-    stage: <LookupMovie />,
+    stage: at(1, <LookupMovie />),
     takeaway: 'The query searches, each key is a label to match against, each value is the content you take.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>Switch between Queries, Keys and Values. The same token vector produces three different vectors because the three weight matrices are different. That is what lets one token ask for one thing (its query) while advertising another (its key).</p>
       </>
     ),
-    stage: <QkvMovie />,
+    stage: at(2, <QkvMovie />),
     takeaway: 'Q, K and V are three learned linear projections of the same token vectors.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>A large score means the two vectors point the same way: the key is what the query is looking for. Pick other keys with the buttons and compare their scores with cat's.</p>
       </>
     ),
-    stage: <DotMovie />,
+    stage: at(3, <DotMovie />),
     takeaway: 'score = q · kᵗ: multiply matching numbers and add them. Bigger score = better match.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <p>Row "it" of the grid holds the scores of "it" against all 7 tokens.</p>
       </>
     ),
-    stage: <ScoreGridMovie />,
+    stage: at(4, <ScoreGridMovie />),
     takeaway: 'Q × Kᵗ computes every query-key dot product in one matrix multiplication.',
   },
   {
@@ -98,7 +109,7 @@ const STEPS: LessonStep[] = [
         <p>Pick d_k = 64 or 512 and compare the two charts. Without scaling (left) one key takes nearly everything. Dividing by √d_k (right) brings the scores back to a normal size, so the weights stay spread out enough to learn.</p>
       </>
     ),
-    stage: <ScaleMovie />,
+    stage: at(5, <ScaleMovie />),
     takeaway: 'Dividing by √d_k stops scores growing with vector size, which keeps softmax trainable.',
   },
   {
@@ -114,7 +125,7 @@ const STEPS: LessonStep[] = [
         <p>{`For "it" the weights are ${w.map(f2).join(', ')}. Yes, these are the weights passed on to the next step: they decide how much of each token's value goes into the new vector for "it". "cat" gets ${Math.round(w[1] * 100)}%.`}</p>
       </>
     ),
-    stage: <SoftmaxMovie />,
+    stage: at(6, <SoftmaxMovie />),
     takeaway: 'softmax = exponentiate, add up, divide: positive weights that add up to 1.',
   },
   {
@@ -126,7 +137,7 @@ const STEPS: LessonStep[] = [
         <p>{`Small weights shrink a value row to almost nothing. Cat's large weight keeps most of its value [${V[1].map(f2).join(', ')}]. So the new vector for "it" is close to cat's value. It now carries information about the cat, and this is the vector the next layer receives.`}</p>
       </>
     ),
-    stage: <MixMovie />,
+    stage: at(7, <MixMovie />),
     takeaway: 'Output = weighted sum of the value vectors, using the softmax weights.',
   },
   {
@@ -144,7 +155,7 @@ const STEPS: LessonStep[] = [
         <p>Two matrix multiplications and a softmax, with no loop over the words. GPUs are built for exactly this, which is why transformers train so much faster than RNNs, which must read one word after another.</p>
       </>
     ),
-    stage: <PipelineMovie />,
+    stage: at(8, <PipelineMovie />),
     takeaway: 'Attention(Q, K, V) = softmax(Q·Kᵗ ÷ √d_k)·V for all tokens at once.',
   },
   {
@@ -160,7 +171,7 @@ const STEPS: LessonStep[] = [
         <p>Encoders such as BERT skip the mask (every token sees every token). Decoders such as GPT and Llama always use it. Encoder-decoders such as T5 use both, plus cross-attention from the decoder to the encoder.</p>
       </>
     ),
-    stage: <MaskMovie />,
+    stage: at(9, <MaskMovie />),
     takeaway: 'Add −∞ above the diagonal before softmax so no token can attend to the future.',
   },
   {
@@ -176,7 +187,7 @@ const STEPS: LessonStep[] = [
         <p>Double the length and the work grows four times. This is why long context is expensive. FlashAttention avoids storing the whole grid in memory, the KV cache avoids recomputing keys and values during generation, and sliding-window or linear attention change the pattern itself.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(10, <CostMovie />),
     takeaway: 'Attention work and memory grow with the square of the sequence length.',
   },
   {
@@ -191,7 +202,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Is attention aware of word order?</dt><dd>No. Shuffle the tokens and the outputs shuffle the same way (permutation equivariance). That is why transformers add positional information, such as sinusoidal encodings, learned positions or RoPE.</dd></dl>
       </>
     ),
-    stage: <PipelineMovie />,
+    stage: at(11, <PipelineMovie />),
     takeaway: 'Every answer comes from the four moves: project, score, softmax, mix.',
   },
   {
@@ -207,7 +218,7 @@ const STEPS: LessonStep[] = [
         <p>One attention layer lets every token gather information from the others. Next: running several attention "heads" in parallel (multi-head attention), then stacking them with feed-forward layers into a transformer block.</p>
       </>
     ),
-    stage: <LookupMovie />,
+    stage: at(12, <LookupMovie />),
     takeaway: 'Attention(Q, K, V) = softmax(Q·Kᵗ ÷ √d_k)·V.',
   },
 ];

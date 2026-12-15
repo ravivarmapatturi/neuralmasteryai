@@ -82,7 +82,7 @@ function Space({ w, showTest = true, link = true }: { w: number[]; showTest?: bo
 /* ---------- 1. the problem ---------- */
 export function ProblemMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'A general embedding model puts refunds and chargebacks on top of each other'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'General model: refunds and chargebacks mix'}>
       <group>
         <Space w={W0} />
         <group position={[2.9, 1.0, 0]}>
@@ -100,7 +100,7 @@ export function ProblemMovie() {
 /* ---------- 2. training pairs ---------- */
 export function PairsMovie() {
   return (
-    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Training data: real user questions paired with the document that answered them'}>
+    <Movie3D duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Pairs: question and the doc that answered'}>
       <group>
         {TRAINQ.map((q, i) => (
           <group key={i} position={[0, 1.6 - i * 0.85, 0]}>
@@ -141,7 +141,7 @@ function TrainScene() {
 }
 export function TrainMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Fine-tuning learns that the bank/dispute detail matters here: the two topics separate'}>
+    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Fine-tuning separates the two topics'}>
       <TrainScene />
     </Movie3D>
   );
@@ -167,7 +167,7 @@ function CompareScene({ after }: { after: boolean }) {
 export function CompareMovie() {
   const [after, setAfter] = useState(true);
   return (
-    <Movie3D key={String(after)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Always measure on held-out questions the model never saw in training'}
+    <Movie3D key={String(after)} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Measure on held-out questions'}
       controls={<div className="lsn-pills" role="group" aria-label="Model"><button type="button" aria-pressed={!after} onClick={() => setAfter(false)}>Before</button><button type="button" aria-pressed={after} onClick={() => setAfter(true)}>After fine-tuning</button></div>}>
       <CompareScene after={after} />
     </Movie3D>

@@ -83,7 +83,7 @@ function Scene() {
 }
 
 export default function Mcp3D() {
-  const caption = useMemo(() => (t: number) => (t < 4.2 ? 'Without a standard, every app needs custom glue for every tool' : t < 7.2 ? 'MCP: each app becomes a client once, each tool a server once' : t < 9.8 ? 'Discovery: the client asks the server which tools it offers' : 'Call: the client invokes a tool with JSON arguments and gets the result'), []);
+  const caption = useMemo(() => (t: number) => (t < 4.2 ? 'No standard: glue for every app × tool' : t < 7.2 ? 'MCP: app = client once, tool = server once' : t < 9.8 ? 'Discovery: which tools do you offer?' : 'Call: JSON arguments in, result out'), []);
   return (
     <Movie3D duration={DURATION} camera={[0, 0.1, 10]} caption={caption} fit={5.5}>
       <Scene />

@@ -179,7 +179,7 @@ function SplitScene({ k }: { k: number }) {
 export function SplitMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => (k === 0 ? 'A ruler every 24 words: the answer sentence is cut after "the"' : k === 1 ? 'Overlap repeats 6 words so the cut sentence appears whole once' : k === 2 ? 'Cut only between sentences, never across a heading' : 'One chunk per section: every idea intact, chunks larger')}
+    <Movie3D key={k} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => (k === 0 ? 'Cut every 24 words: the answer is split' : k === 1 ? 'Overlap repeats 6 words: answer survives' : k === 2 ? 'Cuts fall only between sentences' : 'One chunk per section: ideas stay intact')}
       controls={<div className="lsn-pills" role="group" aria-label="Chunking strategy">{STRATS.map((s, i) => <button key={s.id} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{s.label}</button>)}</div>}>
       <SplitScene k={k} />
     </Movie3D>
@@ -203,7 +203,7 @@ function RetrieveScene({ k }: { k: number }) {
 export function RetrieveMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'The question is embedded and compared with every chunk (cosine, toy 8-concept embedding)'}
+    <Movie3D key={k} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Question vs every chunk, by cosine'}
       controls={<div className="lsn-pills" role="group" aria-label="Chunking strategy">{STRATS.map((s, i) => <button key={s.id} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{s.label}</button>)}</div>}>
       <RetrieveScene k={k} />
     </Movie3D>
@@ -236,7 +236,7 @@ function SizeScene() {
 }
 export function SizeMovie() {
   return (
-    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Small chunks cut ideas apart; big chunks bury them in unrelated words'}>
+    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Small chunks cut ideas; big ones bury them'}>
       <SizeScene />
     </Movie3D>
   );

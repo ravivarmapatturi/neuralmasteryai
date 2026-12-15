@@ -126,7 +126,7 @@ function AgentScene({ mode }: { mode: number }) {
 export function AgentMovie() {
   const [m, setM] = useState(1);
   return (
-    <Movie3D key={m} duration={m ? 5 : 1.2} camera={[0, 0.2, 9.6]} caption={() => (m ? 'Retrieve, judge what is missing, retrieve again' : 'One search with the whole question')}
+    <Movie3D key={m} duration={m ? 5 : 1.2} camera={[0, 0.2, 9.6]} caption={() => (m ? 'Retrieve, judge the gap, retrieve again' : 'One search with the whole question')}
       controls={<div className="lsn-pills" role="group" aria-label="Mode">{['single-shot', 'agent loop'].map((l, i) => <button key={l} type="button" aria-pressed={m === i} onClick={() => setM(i)}>{l}</button>)}</div>}>
       <AgentScene mode={m} />
     </Movie3D>
@@ -180,7 +180,7 @@ function GraphScene() {
 }
 export function GraphMovie() {
   return (
-    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Triples become a graph; multi-hop questions become path search'}>
+    <Movie3D duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'Triples form a graph; hops become paths'}>
       <GraphScene />
     </Movie3D>
   );

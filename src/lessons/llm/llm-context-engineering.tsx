@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -13,12 +13,23 @@ const raw = historyCurve(false), cmp = historyCurve(true);
 const saved = Math.round((1 - cmp.total / raw.total) * 100);
 const order = reorderForEnds(DOC_SCORES).map((i) => i + 1).join(', ');
 
+const FLOW = ['Turn 40', 'Budget', 'Compaction', 'Retrieval', 'Order', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="context engineering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A coding agent at turn 40',
     body: (
       <>
         <p className="lsn-definition"><b>Context engineering</b> is the practice of deciding what goes into a model's context window at each step (instructions, retrieved knowledge, tool results, memory and history) and in what form and order, within the token budget.</p>
+        <p><b>In plain words:</b> the model can only read so much at once, so we choose what goes into that space, shorten old parts, and put key facts where they get noticed.</p>
         <p>A model only sees what is in its <b>context window</b>: the fixed number of tokens it reads on each call. A coding agent that has been working for {TURNS} turns has far more material than fits. Context engineering is the job of choosing what goes in, in what order, and what is left out.</p>
         <ul className="lsn-defs">
           <li style={def(C.sys)}><b>System prompt</b>The rules and role, written once by the developer. Here 1,200 tokens.</li>
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>Add it all up and the agent would like to send {k(TOTAL_WANTED)} tokens.</p>
       </>
     ),
-    stage: <BudgetMovie />,
+    stage: at(0, <BudgetMovie />),
     takeaway: 'The window is a budget. Every piece competes for it, including the answer.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Switch the window size and watch which colours turn grey. The policy, not the model, decides what the agent can remember.</p>
       </>
     ),
-    stage: <BudgetMovie />,
+    stage: at(1, <BudgetMovie />),
     takeaway: 'Rank pieces, fill greedily, and know exactly what got dropped.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>In our run that happens {cmp.compactions} times. Turn {TURNS} sends {k(cmp.last)} tokens instead of {k(raw.last)}, and over the whole session the agent sends {k(cmp.total)} tokens instead of {k(raw.total)}: {saved}% fewer. The cost is that the summary can lose a detail (a file name, a failed attempt) that matters later, so good agents also write key facts to a notes file they can re-read.</p>
       </>
     ),
-    stage: <CompactMovie />,
+    stage: at(2, <CompactMovie />),
     takeaway: 'Summarise old turns, keep recent ones verbatim, write durable facts to notes.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Rule of thumb: instructions and decisions go in pinned notes, facts about the world come from retrieval just in time, and history is kept short.</p>
       </>
     ),
-    stage: <BudgetMovie />,
+    stage: at(3, <BudgetMovie />),
     takeaway: 'Pin decisions, retrieve facts just in time, keep raw history short.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>A cheap fix: put the strongest documents at the two ends. With our similarity scores the order becomes docs {order}, so the weakest ones sit in the middle. Toggle <b>Ends first</b> to see it.</p>
       </>
     ),
-    stage: <MiddleMovie />,
+    stage: at(4, <MiddleMovie />),
     takeaway: 'Put the most important material at the start or the end, never buried in the middle.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dd>Strongest at the start and end, weakest in the middle ({order}), because of the lost-in-the-middle effect.</dd>
       </dl>
     ),
-    stage: <CompactMovie />,
+    stage: at(5, <CompactMovie />),
     takeaway: 'Budget, rank, compact, and order: that is context engineering.',
   },
 ];

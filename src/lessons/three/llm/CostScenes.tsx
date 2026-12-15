@@ -118,7 +118,7 @@ function RequestScene({ pcache }: { pcache: boolean }) {
 export function RequestMovie() {
   const [p, setP] = useState(false);
   return (
-    <Movie3D key={String(p)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => (p ? 'Prompt caching: the repeated system prompt is billed at a tenth and skips prefill' : 'Every token in and out is billed; output tokens are the slow and expensive part')}
+    <Movie3D key={String(p)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => (p ? 'Cached prompt: a tenth of the price, no prefill' : 'Every token is billed; output is the slow part')}
       controls={<div className="lsn-pills" role="group" aria-label="Prompt cache"><button type="button" aria-pressed={!p} onClick={() => setP(false)}>No prompt cache</button><button type="button" aria-pressed={p} onClick={() => setP(true)}>Prompt cache</button></div>}>
       <RequestScene pcache={p} />
     </Movie3D>
@@ -163,7 +163,7 @@ function MixScene({ stage }: { stage: number }) {
 export function MixMovie({ start = 2 }: { start?: number }) {
   const [st, setSt] = useState(start);
   return (
-    <Movie3D key={st} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => (st === 0 ? 'Baseline: every question goes to the large model' : st === 1 ? 'Prompt caching makes every large-model call cheaper and faster' : st === 2 ? 'Response caches answer repeated questions instantly, for free' : 'The router sends short, easy questions to a small model')}
+    <Movie3D key={st} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => (st === 0 ? 'Baseline: every question to the large model' : st === 1 ? 'Prompt caching: cheaper, faster large calls' : st === 2 ? 'Response caches answer repeats for free' : 'The router sends easy questions to a small model')}
       controls={<div className="lsn-pills" role="group" aria-label="Optimisation">{STAGES.map((x, i) => <button key={x} type="button" aria-pressed={st === i} onClick={() => setSt(i)}>{x}</button>)}</div>}>
       <MixScene stage={st} />
     </Movie3D>

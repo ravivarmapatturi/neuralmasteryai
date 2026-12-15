@@ -248,7 +248,7 @@ export function ThreeLeversMovie() {
       key={id}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => `${APPROACHES[id].name}: inspect which box changes (Prompt vs Retriever vs Weights)`}
+      caption={() => `${APPROACHES[id].name}: what changes`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Approach">
           {ORDER.map((k) => (
@@ -377,10 +377,10 @@ export function FreshnessMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mins < 5
-          ? 'Right after a policy change (t < 5m), even RAG is finishing its embedding upsert'
+          ? 'First minutes: RAG is still re-indexing'
           : mins < 480
-          ? `At ${mins} min: RAG already reflects the 14-day policy while fine-tuned weights keep outputting stale 30-day answers`
-          : 'At 8 hours: fine-tuning finally finishes retraining and deploying — until tomorrow edit happens'
+          ? `${mins} min: RAG says 14 days, fine-tune 30`
+          : '8 hours: the retrained model catches up'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Time after policy edit">
@@ -449,7 +449,7 @@ export function CostBreakEvenMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `At ${daily.toLocaleString()} req/day, Prompting costs $${Math.round(costSummary('prompt', daily).totalMonth).toLocaleString()}/mo vs Fine-tuned 8B $${Math.round(costSummary('ft', daily).totalMonth).toLocaleString()}/mo`
+        `${daily.toLocaleString()}/day: $${Math.round(costSummary('prompt', daily).totalMonth).toLocaleString()} vs $${Math.round(costSummary('ft', daily).totalMonth).toLocaleString()} a month`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Daily traffic">
@@ -522,8 +522,8 @@ export function LatencyMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         stuffed
-          ? `Stuffing 32k doc tokens into the prompt slows prefill to ${(latencySummary('prompt', 32000).total / 1000).toFixed(2)}s vs RAG ${(latencySummary('rag').total / 1000).toFixed(2)}s`
-          : `Fine-tuned 8B is fastest (${(latencySummary('ft').total / 1000).toFixed(2)}s): short 220-token prompt, zero retrieval hop, small fast weights`
+          ? `32k-token prompt: ${(latencySummary('prompt', 32000).total / 1000).toFixed(2)}s`
+          : `Fine-tuned 8B is fastest: ${(latencySummary('ft').total / 1000).toFixed(2)}s`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Prompt size">
@@ -651,10 +651,10 @@ export function HybridStackMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         step === 0
-          ? 'Step 1 (Prompting alone): fast to launch, weak on private daily facts ($3,960/mo)'
+          ? `Prompting alone: $${Math.round(costSummary('prompt', 10000).totalMonth).toLocaleString()}/mo`
           : step === 1
-          ? 'Step 2 (+ RAG): fresh policy accuracy jumps to 91% and cost drops to $602/mo'
-          : 'Step 3 (+ Fine-tuned 8B): locks strict JSON (95%), drops latency to 1.52s and cost to $317/mo'
+          ? `+ RAG: fresh facts, $${Math.round(costSummary('rag', 10000).totalMonth)}/mo`
+          : `+ fine-tuned 8B: $${Math.round(costSummary('ragft', 10000).totalMonth)}/mo, ${(latencySummary('ragft').total / 1000).toFixed(2)}s`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Architecture stack">
@@ -797,7 +797,7 @@ export function DecisionInterviewMovie() {
       key={focus}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => 'Interview check: pick an engineering trade-off to inspect its quantitative argument'}
+      caption={() => 'Pick a trade-off to see its numbers'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Interview topic">
           {DEC_VIEWS.map((v) => (
@@ -869,7 +869,7 @@ export function DecisionRecapMovie() {
       camera={[0, 0.2, 9.8]}
       caption={(t) => {
         const i = Math.min(3, Math.floor(seg(t, 0.1, 7.2) * 4));
-        return `Recap (${STEPS_RECAP[i].name}): escalate from prompting -> RAG -> fine-tuning only for what fails`;
+        return `Recap: ${STEPS_RECAP[i].name}`;
       }}
     >
       <DecisionRecapScene />

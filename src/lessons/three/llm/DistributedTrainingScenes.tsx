@@ -138,7 +138,7 @@ export function SingleGpuOomMovie() {
       caption={() =>
         paramsB <= 3
           ? `${paramsB}B model (${f1(staticMemoryGB(paramsB).total)} GB state) fits on one 80 GB GPU`
-          : `At ${paramsB}B parameters, Adam state + weights + gradients need ${f1(staticMemoryGB(paramsB).total)} GB before activations — guaranteed OOM on 80 GB`
+          : `${paramsB}B: ${f1(staticMemoryGB(paramsB).total)} GB of state before activations`
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Model size">
@@ -161,8 +161,8 @@ function MixedPrecisionScene({ mode }: { mode: PrecMode }) {
   const expBits = mode === 'fp32' ? 8 : mode === 'fp16' ? 5 : 8;
   const manBits = mode === 'fp32' ? 23 : mode === 'fp16' ? 10 : 7;
   const totalBits = 1 + expBits + manBits;
-  const sampleGrad = 0.00003; // 3e-5: smaller than FP16 normal minimum (6.1e-5)!
-  const storedGrad = mode === 'fp16' ? '0.00000 (underflows!)' : '0.00003 (preserved)';
+  const sampleGrad = 1e-8; // below the smallest FP16 subnormal (~6e-8), so FP16 rounds it to 0
+  const storedGrad = mode === 'fp16' ? '0 (underflows!)' : '1e-8 (preserved)';
   const speed = mode === 'fp32' ? '1.0x (CUDA cores)' : '2.5x+ (Tensor cores)';
   const actMem = mode === 'fp32' ? '18.0 GB' : '9.0 GB (halved)';
   return (
@@ -188,7 +188,7 @@ function MixedPrecisionScene({ mode }: { mode: PrecMode }) {
       {/* Readout */}
       <group position={[-4.2, -0.35, 0]}>
         <Label position={[0, 0, 0]} size={0.16} color={mode === 'fp16' ? C.bad : C.ok} anchorX="left">
-          {`Tiny gradient 3e-5 -> ${storedGrad}`}
+          {`Tiny gradient 1e-8 -> ${storedGrad}`}
         </Label>
         <Label position={[0, -0.45, 0]} size={0.15} color="#0f172a" anchorX="left">
           {`Compute speed: ${speed}   |   7B activations (mb=4): ${actMem}`}
@@ -217,10 +217,10 @@ export function MixedPrecisionMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         mode === 'fp32'
-          ? 'FP32 everywhere is stable but misses Tensor Core speedups and doubles activation memory'
+          ? 'FP32: stable but slow, 2× activation memory'
           : mode === 'fp16'
-          ? 'FP16 has only 5 exponent bits (min normal ~6.1e-5): small gradients underflow to 0 without loss scaling'
-          : 'BF16 keeps all 8 exponent bits of FP32 with 16-bit speed — drop-in stability with no GradScaler'
+          ? 'FP16: tiny gradients underflow to 0'
+          : 'BF16: FP32 range at 16-bit speed'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Precision format">
@@ -284,7 +284,7 @@ export function ActivationTrickMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `Micro-batch ${mb} × ${8 / mb} accum steps + checkpointing ${ckpt ? 'ON' : 'OFF'}: activation VRAM drops to ${f1(activationGB(mb, ckpt, true))} GB with identical batch gradients`
+        `${mb} × ${8 / mb} accum: ${f1(activationGB(mb, ckpt, true))} GB activations`
       }
       controls={
         <div className="lsn-calc">
@@ -367,8 +367,8 @@ export function DataParallelMovie() {
       camera={[0, 0.2, 9.8]}
       caption={() =>
         sync
-          ? 'DDP scales batch throughput by averaging local gradients with Ring All-Reduce (overlapped with backward buckets)'
-          : 'Without gradient synchronization, each GPU drifts onto different weights'
+          ? 'DDP averages gradients with all-reduce'
+          : 'No sync: each GPU drifts apart'
       }
       controls={
         <div className="lsn-pills" role="group" aria-label="Gradient synchronization">
@@ -453,7 +453,7 @@ export function FsdpZeroMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `${STAGES.find((x) => x.id === stage)?.label} on ${gpus} GPUs: ${f2(s.total)} GB/GPU (${f2(s.w)} w + ${f2(s.g)} g + ${f2(s.o)} opt)`
+        `${STAGES.find((x) => x.id === stage)?.label}: ${f2(s.total)} GB/GPU`
       }
       controls={
         <div className="lsn-calc">
@@ -530,7 +530,7 @@ export function TensorParallelMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `TP=${tp} splits every layer matrix across ${tp} GPUs (${f1(14 / tp)} GB weights/GPU) and needs 2 All-Reduces per layer`
+        `TP=${tp}: ${f1(14 / tp)} GB weights per GPU`
       }
       controls={
         <div className="lsn-calc">
@@ -615,7 +615,7 @@ export function PipelineParallelMovie() {
       duration={1}
       camera={[0, 0.2, 9.8]}
       caption={() =>
-        `${stages} stages × ${micro} micro-batches -> ${pct(st.bubbleFrac)} idle bubble; increase micro-batches or use 1F1B/interleaved schedules to shrink it`
+        `P=${stages}, M=${micro}: ${pct(st.bubbleFrac)} idle bubble`
       }
       controls={
         <div className="lsn-calc">
@@ -695,7 +695,7 @@ export function ThreeDParallelMovie() {
       key={cfg}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => '3D parallelism matches each strategy to its hardware link: TP on NVLink, PP across slow links, DP/FSDP for batch scale'}
+      caption={() => 'TP on NVLink, PP across nodes, DP for scale'}
       controls={
         <div className="lsn-pills" role="group" aria-label="3D configuration">
           {CONFIGS.map((c) => (
@@ -771,7 +771,7 @@ export function DistributedInterviewMovie() {
       key={focus}
       duration={1}
       camera={[0, 0.2, 9.8]}
-      caption={() => 'Interview check: memory arithmetic, FSDP vs DDP, TP vs PP placement and BF16 precision'}
+      caption={() => 'Pick a topic to see its numbers'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Interview topic">
           {DIST_VIEWS.map((v) => (
@@ -836,7 +836,7 @@ export function DistributedRecapMovie() {
       camera={[0, 0.2, 9.8]}
       caption={(t) => {
         const i = Math.min(3, Math.floor(seg(t, 0.1, 7.2) * 4));
-        return `Recap (${LADDER[i].name}): match the parallelism dimension to memory and network limits`;
+        return `Recap: ${LADDER[i].name}`;
       }}
     >
       <DistributedRecapScene />

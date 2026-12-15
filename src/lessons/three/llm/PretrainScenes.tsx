@@ -59,7 +59,7 @@ function PairsScene() {
 }
 export function PairsMovie() {
   return (
-    <Movie3D duration={7.5} camera={[0, 0.2, 9.6]} caption={() => 'Self-supervised: the text is its own label. Every position predicts the next character (or token)'}>
+    <Movie3D duration={7.5} camera={[0, 0.2, 9.6]} caption={() => 'The text is its own label'}>
       <PairsScene />
     </Movie3D>
   );
@@ -95,7 +95,7 @@ function TableScene({ trained }: { trained: boolean }) {
 export function TableMovie() {
   const [trained, setTrained] = useState(false);
   return (
-    <Movie3D key={String(trained)} duration={1} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'After training, each row has learned which characters usually follow' : 'Random start: every next character is about equally likely')}
+    <Movie3D key={String(trained)} duration={1} camera={[0, 0.2, 9.6]} caption={() => (trained ? 'Trained: rows learn which characters follow' : 'Random start: every character equally likely')}
       controls={<div className="lsn-pills" role="group" aria-label="Model"><button type="button" aria-pressed={!trained} onClick={() => setTrained(false)}>Random init</button><button type="button" aria-pressed={trained} onClick={() => setTrained(true)}>After training</button></div>}>
       <TableScene trained={trained} />
     </Movie3D>
@@ -125,7 +125,7 @@ function TrainScene() {
 }
 export function TrainMovie() {
   return (
-    <Movie3D duration={8.5} camera={[0, 0.2, 9.6]} caption={() => 'Gradient descent on next-character loss: samples go from noise to word-shaped text'}>
+    <Movie3D duration={8.5} camera={[0, 0.2, 9.6]} caption={() => 'Loss falls; samples turn word-shaped'}>
       <TrainScene />
     </Movie3D>
   );
@@ -158,7 +158,7 @@ function ScaleScene({ logN }: { logN: number }) {
 export function ScaleMovie() {
   const [logN, setLogN] = useState(9);
   return (
-    <Movie3D key={logN} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Scaling laws: loss falls predictably as parameters, data and compute grow together'}
+    <Movie3D key={logN} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Compute C ≈ 6·N·D'}
       controls={<label className="m3d-range">model size <b>{(10 ** logN / 1e9).toFixed(logN < 9 ? 2 : 0)} B parameters</b><input type="range" min={8} max={11.3} step={0.1} value={logN} onChange={(e) => setLogN(Number(e.target.value))} /></label>}>
       <ScaleScene logN={logN} />
     </Movie3D>
@@ -191,7 +191,7 @@ function DataScene() {
 }
 export function DataMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Most of the work in pretraining is the data: filter, deduplicate, clean and mix'}>
+    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Filter, deduplicate, clean and mix the data'}>
       <DataScene />
     </Movie3D>
   );

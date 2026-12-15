@@ -54,7 +54,7 @@ function GridScene({ nf }: { nf: boolean }) {
 export function GridMovie() {
   const [nf, setNf] = useState(true);
   return (
-    <Movie3D key={String(nf)} duration={3} camera={[0, 0.3, 9.6]} caption={() => 'Quantization = store a 4-bit index into a fixed table of 16 values, plus one scale per block'}
+    <Movie3D key={String(nf)} duration={3} camera={[0, 0.3, 9.6]} caption={() => '4-bit index into 16 levels + block scale'}
       controls={<div className="lsn-pills" role="group" aria-label="Grid"><button type="button" aria-pressed={!nf} onClick={() => setNf(false)}>int4 (uniform)</button><button type="button" aria-pressed={nf} onClick={() => setNf(true)}>NF4</button></div>}>
       <GridScene nf={nf} />
     </Movie3D>
@@ -95,7 +95,7 @@ function MemScene({ bP }: { bP: number }) {
 export function MemMovie() {
   const [bP, setBP] = useState(65);
   return (
-    <Movie3D key={bP} duration={1} camera={[0, 0, 9.6]} caption={() => 'QLoRA fine-tuned a 65 B model on one 48 GB GPU'}
+    <Movie3D key={bP} duration={1} camera={[0, 0, 9.6]} caption={() => 'QLoRA: 65 B model on one 48 GB GPU'}
       controls={<div className="lsn-pills" role="group" aria-label="Model size">{[7, 13, 33, 65].map((v) => <button key={v} type="button" aria-pressed={bP === v} onClick={() => setBP(v)}>{`${v} B`}</button>)}</div>}>
       <MemScene bP={bP} />
     </Movie3D>

@@ -94,7 +94,7 @@ function SingleVsLoopScene({ loop }: { loop: boolean }) {
 export function SingleVsLoopMovie() {
   const [loop, setLoop] = useState(true);
   return (
-    <Movie3D key={String(loop)} duration={loop ? 7.2 : 2} loop={loop} camera={[0, 0.1, 9.6]} caption={() => (loop ? 'An agent repeats decide → act → observe, using each result' : 'A single call answers once from what it already has')}
+    <Movie3D key={String(loop)} duration={loop ? 7.2 : 2} loop={loop} camera={[0, 0.1, 9.6]} caption={() => (loop ? 'Agent: decide → act → observe, repeat' : 'One call answers from what it has')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Mode">
           <button type="button" aria-pressed={!loop} onClick={() => setLoop(false)}>single answer</button>
@@ -129,7 +129,7 @@ function HarnessScene() {
   );
 }
 export const HarnessMovie = () => (
-  <Movie3D duration={6.8} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3.5 ? 'The model proposes an action; it never runs it' : 'The harness runs it and feeds the result back')}>
+  <Movie3D duration={6.8} camera={[0, 0.1, 9.6]} caption={(t) => (t < 3.5 ? 'The model proposes; it never runs it' : 'The harness runs it, feeds back the result')}>
     <HarnessScene />
   </Movie3D>
 );
@@ -158,7 +158,7 @@ function StateScene({ append }: { append: boolean }) {
 export function StateMovie() {
   const [append, setAppend] = useState(true);
   return (
-    <Movie3D key={String(append)} duration={2.6} camera={[0, 0.1, 9.6]} caption={() => 'The model is stateless: each call knows only what the harness sends'}
+    <Movie3D key={String(append)} duration={2.6} camera={[0, 0.1, 9.6]} caption={() => 'Stateless: it sees only what is sent'}
       controls={
         <div className="lsn-pills" role="group" aria-label="Append">
           <button type="button" aria-pressed={append} onClick={() => setAppend(true)}>append the flight result</button>
@@ -250,7 +250,7 @@ export function TokenMovie() {
   const [k, setK] = useState(5);
   const [a, setA] = useState(ADD);
   return (
-    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => `${k} calls: cost grows with the square of the number of turns`}
+    <Movie3D duration={1} camera={[0, 0.1, 9.6]} caption={() => `${k} calls: cost grows with turns squared`}
       controls={
         <>
           <label className="m3d-range">Calls K <b>{k}</b><input type="range" min={1} max={10} value={k} onChange={(e) => setK(Number(e.target.value))} /></label>
@@ -285,7 +285,7 @@ function LimitScene({ maxCalls }: { maxCalls: number }) {
 export function LimitMovie() {
   const [m, setM] = useState(6);
   return (
-    <Movie3D key={m} duration={6.4} camera={[0, 0.1, 9.6]} caption={() => 'A loop that makes no progress would run forever without a hard limit'}
+    <Movie3D key={m} duration={6.4} camera={[0, 0.1, 9.6]} caption={() => 'No progress + no limit = runs forever'}
       controls={<label className="m3d-range">Max calls <b>{m}</b><input type="range" min={2} max={11} value={m} onChange={(e) => setM(Number(e.target.value))} /></label>}>
       <LimitScene maxCalls={m} />
     </Movie3D>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { RagMap } from '../rag/RagStory';
 import Tex from '../Tex';
@@ -8,12 +8,23 @@ import { cost, CostMovie, HANDBOOK, HYDE, HydeMovie, K, LONG_TOK, METHODS, MULTI
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const [orig, rew, multi, hyde] = METHODS;
 
+const FLOW = ['What\'s added', 'Bad questions', 'Rewriting', 'Multi-query', 'HyDE', 'Long context', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="advanced rag flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: "What 'advanced RAG' adds to the basic pipeline",
     body: (
       <>
         <p className="lsn-definition"><b>Advanced RAG</b> is the set of techniques that improve retrieval beyond a single search with the user's raw question: rewriting the query, searching with several reformulations, searching with a hypothetical answer (HyDE), re-ranking, and deciding when a long context window should replace retrieval.</p>
+        <p><b>In plain words:</b> before searching, we fix up the question so the search finds the right pages, and sometimes we skip search and just paste in everything.</p>
         <p><b>Basic RAG</b> embeds the user's question exactly as typed and searches once. That fails in predictable ways:</p>
         <ul>
           <li>the question is vague ("what about leave?");</li>
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>The last step asks when you should skip retrieval altogether and use a long context window.</p>
       </>
     ),
-    stage: <QueryMovie />,
+    stage: at(0, <QueryMovie />),
     extra: { label: 'Pipeline map', node: <div className="rag-stage"><RagMap active="Embed question" /></div> },
     takeaway: 'Advanced RAG improves the query and the retrieval step; most fixes happen before the question is embedded.',
   },
@@ -41,7 +52,7 @@ const STEPS: LessonStep[] = [
         <p>{`Embedded as typed, the question is pure "carryover" in our toy space. Retrieval ranks S10 "${SENTS[9].t}" first and S9 only rank ${orig.gold} (cosine ${f2(orig.gsim)}). The index is fine and the embedding model is fine: the search text is the problem. Advanced RAG mostly means changing what we search with.`}</p>
       </>
     ),
-    stage: <QueryMovie />,
+    stage: at(1, <QueryMovie />),
     takeaway: 'Retrieval quality is capped by the text you search with.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>{`Rewrite: "${REWRITE}" It adds the words a policy would use. S9 moves to rank ${rew.gold}, cosine ${f2(rew.gsim)}. Cost: one small LLM call before every search.`}</p>
       </>
     ),
-    stage: <QueryMovie />,
+    stage: at(2, <QueryMovie />),
     takeaway: 'Rewrite vague or conversational input into a standalone question.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>{`Honest result: the fused list's top 3 contains all three carryover sentences, but S9 is rank ${multi.gold}, because S8 "Unused leave expires" ranks high for several phrasings and RRF rewards agreement. Multi-query buys recall (coverage of different readings of the question), not precision. Pair it with a larger k or a re-ranker.`}</p>
       </>
     ),
-    stage: <QueryMovie />,
+    stage: at(3, <QueryMovie />),
     takeaway: 'Multi-query widens recall across interpretations; it does not pick the winner.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <p>Risk: if the model's guess is confidently wrong about the topic, HyDE retrieves the wrong neighbourhood. Only the retrieved real chunks go into the final prompt, never the fake answer.</p>
       </>
     ),
-    stage: <HydeMovie />,
+    stage: at(4, <HydeMovie />),
     takeaway: 'HyDE matches answer to answer, which is easier than question to answer.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(5, <CostMovie />),
     takeaway: 'Long context trades money and latency for simplicity; measure both on your workload.',
   },
   {
@@ -104,7 +115,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Name other advanced RAG techniques.</dt><dd>Parent-document retrieval (retrieve small, return the larger parent), metadata filters, step-back questions, query decomposition for multi-part questions, and re-ranking.</dd></dl>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(6, <CostMovie />),
     takeaway: 'Fix the query (rewrite, multi-query, HyDE) and choose RAG vs long context by cost and task.',
   },
 ];

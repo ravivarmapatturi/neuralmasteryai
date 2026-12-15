@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -12,12 +12,23 @@ const f3 = (v: number) => v.toFixed(3);
 const S0 = ropeScore(M0, N0), S1 = ropeScore(M0 + 8, N0 + 8);
 const p0 = pairDot(0, M0, N0), p1 = pairDot(1, M0, N0);
 
+const FLOW = ['No order', 'Absolute', 'Problem', 'Rotate', 'Rotate q, k', 'Relative', 'Frequencies', 'Where', 'Longer context', 'ALiBi', 'Interview', 'Recap'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="rope flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Attention cannot see word order',
     body: (
       <>
         <p className="lsn-definition"><b>Rotary position embedding (RoPE)</b> encodes a token's position by rotating pairs of its query and key vector dimensions by angles proportional to the position, so the attention score between two tokens depends on their relative distance.</p>
+        <p><b>In plain words:</b> we tell the model where each word sits by turning its vectors by an angle that grows with position.</p>
         <p>Self-attention scores every pair of tokens with a dot product: the query of one token times the key of another. Nothing in that sum says where either token sits in the sentence.</p>
         <p>On screen, sentence A is "red hit blue". Sentence B uses the same three words in a different order. Each word brings the same query and key vectors either way, so every score is the same number. It only moves to a new cell.</p>
         <ul className="lsn-defs">
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         <p>"The dog bit the man" and "the man bit the dog" would look identical. So the model needs a position signal. Switch sentence B and check the yellow red→blue cell.</p>
       </>
     ),
-    stage: <PermMovie />,
+    stage: at(0, <PermMovie />),
     takeaway: 'Without positions, attention scores are the same numbers in a shuffled grid: order is invisible.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>Drag the position past 7 in the learned table. The table has only 8 rows, so position 8 has nothing to add. That is a hard length limit.</p>
       </>
     ),
-    stage: <AbsMovie />,
+    stage: at(1, <AbsMovie />),
     takeaway: 'Absolute methods add one vector per position: learned rows (hard length limit) or fixed sine/cos waves.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>The second problem is length. A learned table has no rows past its end, and sine positions beyond training produce vectors the weights never saw. The green line is a preview of RoPE: the same distance always gives the same score.</p>
       </>
     ),
-    stage: <ProblemMovie />,
+    stage: at(2, <ProblemMovie />),
     takeaway: 'Added positions mix with content, so the score for a fixed distance changes with absolute position.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>A token at position p turns pair i by the angle p·θᵢ. Pair 0 of the query of "red" is [0.8, 0.6] with θ₀ = 1 radian. Move the slider and watch the matrix product: at p = 2 the arrow has turned 2 rad (115°), and its length is still 1.00.</p>
       </>
     ),
-    stage: <RotateMovie />,
+    stage: at(3, <RotateMovie />),
     takeaway: 'RoPE turns each 2-D pair of q and k by angle p·θ; turning never changes the length.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <p>{`Pair 0 contributes ${f2(p0)} and pair 1 contributes ${f2(p1)}, so the score is ${f3(S0)}. The orange arc on each dial is the angle between q and k; that angle decides each pair's share.`}</p>
       </>
     ),
-    stage: <RopeQKMovie />,
+    stage: at(4, <RopeQKMovie />),
     takeaway: `Rotated q·k = sum over pairs of (pair of q)·(pair of k) = ${f3(S0)} for red@2, blue@5.`,
   },
   {
@@ -107,7 +118,7 @@ const STEPS: LessonStep[] = [
         <p>Content still matters: q and k come from the token, so their lengths and starting angles set how strongly two words match. RoPE only makes the position part relative.</p>
       </>
     ),
-    stage: <RelMovie />,
+    stage: at(5, <RelMovie />),
     takeaway: 'q_m · k_n depends on content and on m − n only: shifting both positions changes nothing.',
   },
   {
@@ -120,7 +131,7 @@ const STEPS: LessonStep[] = [
         <p>The curve shows the score of two identical vectors as the distance grows. It is 1.00 at distance 0 and lower, with wobbles, at every other distance: matching content counts most when the tokens are close. This long-range decay is only rough, with real heads and many more pairs it is smoother. Try base 100 (everything spins fast) and base 500,000 (Llama 3's choice, slow pairs barely move, ready for long text).</p>
       </>
     ),
-    stage: <FreqMovie />,
+    stage: at(6, <FreqMovie />),
     takeaway: 'θᵢ = base^(−2i/d): fast pairs resolve nearby positions, slow pairs resolve distant ones.',
   },
   {
@@ -136,7 +147,7 @@ const STEPS: LessonStep[] = [
         <p>After rotation, attention goes on unchanged: divide by √d_k, apply the causal mask, softmax, weighted sum of v.</p>
       </>
     ),
-    stage: <WhereMovie />,
+    stage: at(7, <WhereMovie />),
     takeaway: 'RoPE rotates q and k (not v) in every attention layer, with zero parameters.',
   },
   {
@@ -153,7 +164,7 @@ const STEPS: LessonStep[] = [
         <p>Switch the methods and move s. Watch the "neighbour step" of pair 0 under PI versus NTK.</p>
       </>
     ),
-    stage: <ExtMovie />,
+    stage: at(8, <ExtMovie />),
     takeaway: 'Longer context pushes slow pairs to unseen angles; PI, NTK and YaRN squeeze the angles back in range.',
   },
   {
@@ -166,7 +177,7 @@ const STEPS: LessonStep[] = [
         <p>ALiBi extrapolates to longer text gracefully, because a longer distance just means a bigger penalty. The price: it forces a recency preference, and it is weaker than RoPE at retrieving one exact fact far back. Most current LLMs use RoPE.</p>
       </>
     ),
-    stage: <AlibiMovie />,
+    stage: at(9, <AlibiMovie />),
     takeaway: 'ALiBi adds −slope × distance to every score; simple and length-friendly, but biased towards recent tokens.',
   },
   {
@@ -181,7 +192,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>RoPE vs sinusoidal vs ALiBi?</dt><dd>Sinusoidal adds a position vector to the input once (absolute, mixes with content). RoPE rotates q and k in every layer (relative, no parameters). ALiBi adds a distance penalty to the scores (relative, extrapolates well, recency bias).</dd></dl>
       </>
     ),
-    stage: <RelMovie />,
+    stage: at(10, <RelMovie />),
     takeaway: 'Rotate q and k by position; the dot product sees only the distance.',
   },
   {
@@ -197,7 +208,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <RecapMovie />,
+    stage: at(11, <RecapMovie />),
     takeaway: 'RoPE = rotate q and k by position, so attention sees relative distance.',
   },
 ];

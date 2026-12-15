@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import React3D from '../three/llm/React3D';
 import {
@@ -9,12 +9,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const order = WORLD.orders.A17;
 const stock = WORLD.stock[order.item];
 
+const FLOW = ['Three ways', 'ReAct', 'Plan first', 'Reflection', 'Choosing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="react flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One task, three ways to run it',
     body: (
       <>
         <p className="lsn-definition"><b>ReAct</b> (Reasoning + Acting) is an agent pattern in which the model alternates between a short reasoning step (a thought about what to do next), an action (a tool call), and an observation (the tool's result), repeating until it can give the final answer.</p>
+        <p><b>In plain words:</b> an agent can think one step at a time, make a whole plan up front, or check its own work and try again.</p>
         <p>The previous lesson built the agent loop. This one asks: how should the model organise its steps? We use one small task throughout: "{QUESTION}"</p>
         <p>The tool world is a plain JavaScript object with three lookups. Order A17 is {order.qty} × {order.item} for {order.city}. Stock is Pune {stock.Pune}, Chennai {stock.Chennai}, Delhi {stock.Delhi}. Delivery takes 1 + ⌈km / 300⌉ days.</p>
         <ul className="lsn-defs">
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <React3D />,
+    stage: at(0, <React3D />),
     extra: { label: 'Trace and tokens', node: <ReactTraceMovie start={1} /> },
     takeaway: 'Same tools, same task: the patterns differ in how the steps are organised.',
   },
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>The bars show input tokens per call: {REACT_IN.join(' → ')}. Each call re-reads the whole trace, so it grows every step.</p>
       </>
     ),
-    stage: <ReactTraceMovie start={4} />,
+    stage: at(1, <ReactTraceMovie start={4} />),
     takeaway: 'ReAct adapts after every observation, but every step pays for the growing trace.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>The weakness: the plan is fixed. If an observation surprises the plan (the warehouse is closed, the order does not exist), the agent needs a <b>replan</b> step, or it carries on with a plan that no longer fits.</p>
       </>
     ),
-    stage: <PatternsMovie start={1} />,
+    stage: at(2, <PatternsMovie start={1} />),
     takeaway: 'Plan-and-Execute is cheaper on predictable tasks; it needs replanning when reality surprises it.',
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>Cost of being right: {REFLECT.llmCalls} LLM calls and {REFLECT.inTok} input tokens, about {(REFLECT.inTok / REACT.inTok).toFixed(1)}× a clean ReAct run. Reflection only helps when the critic can check something concrete; a critic with no evidence just agrees.</p>
       </>
     ),
-    stage: <PatternsMovie start={2} />,
+    stage: at(3, <PatternsMovie start={2} />),
     takeaway: 'Reflection trades extra calls for a second look; it works when the check is grounded in evidence.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <p>In practice they mix: a planner whose steps are run by small ReAct loops, with a critic before any irreversible action. Token counts here use the ≈ 4 characters per token estimate.</p>
       </>
     ),
-    stage: <PatternsMovie start={0} />,
+    stage: at(4, <PatternsMovie start={0} />),
     takeaway: 'Pick by task shape: adaptive (ReAct), predictable (plan), or high-stakes and checkable (reflect).',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dd>It makes the next action conditional on stated reasoning and gives you a readable trace for debugging and evaluation, as with the stock check that ruled out {WRONG_WH}.</dd>
       </dl>
     ),
-    stage: <PatternsMovie start={2} />,
+    stage: at(5, <PatternsMovie start={2} />),
     takeaway: 'Know the trade: adaptivity vs token cost vs a grounded second check.',
   },
 ];

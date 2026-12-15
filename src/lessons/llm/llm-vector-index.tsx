@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import RagFlow from '../rag/RagFlow';
@@ -12,18 +12,29 @@ const h10 = hnsw(QUERY, 10);
 // memory for a real 768-d float32 embedding vs a PQ code of 96 sub-vectors × 1 byte
 const D = 768, FULL = D * 4, M = 96;
 
+const FLOW = ['Vector DB', 'Metrics', 'Exact search', 'IVF', 'HNSW', 'PQ', 'Recall vs work', 'Filters', 'Choosing', 'Interview'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="vector index flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'What a vector database does',
     body: (
       <>
         <p className="lsn-definition">A <b>vector database</b> stores embedding vectors together with their source text and metadata, and answers <b>nearest-neighbour</b> queries: given a query vector, return the stored vectors most similar to it, using an index (such as HNSW or IVF) to do so quickly at scale.</p>
+        <p><b>In plain words:</b> a vector database finds the stored points closest to your question quickly, by checking only the likely places.</p>
         <p><b>Where we are in RAG:</b> our leave policy has been chunked, and every chunk has been turned into an embedding vector. Now those vectors need a home that can answer one question fast: <i>which stored vectors are closest to this query vector?</i></p>
         <p>A <b>vector database</b> stores, for every chunk, three things: the <b>vector</b>, the original <b>text</b> (what goes into the prompt) and <b>metadata</b> (source file, section, date, who may see it). On top sits an <b>index</b>, a data structure that finds nearest neighbours without checking every row.</p>
         <p>The picture is stage 4 of the pipeline: our 4 policy chunks as index rows. This lesson explains how "closest" is measured, how indexes make search fast at millions of rows, how metadata filters work, and how to pick a database.</p>
       </>
     ),
-    stage: <RagFlow stage="index" />,
+    stage: at(0, <RagFlow stage="index" />),
     inMovie: false,
     takeaway: 'A vector database = vector + text + metadata per chunk, plus an index that finds nearest vectors fast.',
   },
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>For normalized vectors (length 1), all three give the same ranking, which is why most RAG systems normalize and use the cheap dot product. Always use the metric your embedding model was trained with.</p>
       </>
     ),
-    stage: <MetricPlayground />,
+    stage: at(1, <MetricPlayground />),
     inMovie: false,
     takeaway: 'Cosine = angle, dot = angle × length, L2 = distance; for normalized vectors they agree.',
   },
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>For a few hundred thousand vectors that is fine (and on a GPU, fine for millions). Beyond that we trade exactness for speed.</p>
       </>
     ),
-    stage: <FlatMovie />,
+    stage: at(2, <FlatMovie />),
     takeaway: 'Flat search is exact and linear in N: the baseline every index is measured against.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <IvfMovie />,
+    stage: at(3, <IvfMovie />),
     takeaway: 'IVF = k-means cells + scan nprobe of them; misses happen at cell borders.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>HNSW is the default in most vector databases (pgvector, Qdrant, Weaviate, Milvus, FAISS's IndexHNSW). Its cost is memory for the links and slower inserts.</p>
       </>
     ),
-    stage: <HnswMovie />,
+    stage: at(4, <HnswMovie />),
     takeaway: 'HNSW: greedy hops on sparse upper layers, beam search of width ef at the bottom.',
   },
   {
@@ -96,7 +107,7 @@ const STEPS: LessonStep[] = [
         <p>{`We ran it on the toy: 2 sub-vectors (x and y), 4 centroids each, so every point is a 4-bit code. Ranking by codes gives recall@10 = ${f2(PQ_BENCH.recall)} averaged over 50 queries. That is honestly poor: 4 bits cannot separate neighbours in a dense blob. Real systems use many more bits and re-rank the PQ shortlist with full vectors (IVF-PQ plus refinement).`}</p>
       </>
     ),
-    stage: <PqMovie />,
+    stage: at(5, <PqMovie />),
     takeaway: 'PQ compresses vectors into centroid codes; re-rank its shortlist with exact distances.',
   },
   {
@@ -107,7 +118,7 @@ const STEPS: LessonStep[] = [
         <p>On 200 points the savings look small. They grow with N: flat is O(N), IVF is roughly O(N · nprobe / nlist), and HNSW grows close to O(log N). Benchmarks such as ann-benchmarks plot exactly this curve, recall against queries per second, and you pick the operating point your latency budget allows.</p>
       </>
     ),
-    stage: <TradeMovie />,
+    stage: at(6, <TradeMovie />),
     takeaway: 'Pick an index by its recall-vs-latency curve on your own data.',
   },
   {
@@ -122,7 +133,7 @@ const STEPS: LessonStep[] = [
         <p>For permissions, filtering is a security control, not a nicety. Retrieving a chunk the user may not see leaks it into the answer.</p>
       </>
     ),
-    stage: <FilterDemo />,
+    stage: at(7, <FilterDemo />),
     inMovie: false,
     takeaway: 'Filter during search (pre-filter) so you get k allowed results; post-filtering can return too few.',
   },
@@ -134,7 +145,7 @@ const STEPS: LessonStep[] = [
         <p>A sound default: if you already run PostgreSQL, start with pgvector. Move to a dedicated engine when you need heavy filtering at scale, built-in hybrid search, or billions of vectors.</p>
       </>
     ),
-    stage: <DbTable />,
+    stage: at(8, <DbTable />),
     inMovie: false,
     takeaway: 'Pick by what you already operate, how you filter, and your scale, not by benchmarks alone.',
   },
@@ -149,7 +160,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you evaluate an ANN index?</dt><dd>Recall@k against flat search on held-out queries, plotted against latency or QPS, plus memory and build time.</dd></dl>
       </>
     ),
-    stage: <TradeMovie />,
+    stage: at(9, <TradeMovie />),
     takeaway: 'Flat, IVF, HNSW, PQ: exactness, speed and memory trade-offs.',
   },
 ];

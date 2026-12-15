@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import {
@@ -9,12 +9,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 const kj = agreement('judge'), ke = agreement('exact');
 
+const FLOW = ['Test set', 'Scoring', 'Judge trust', 'A vs B', 'Pitfalls', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="evals flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A support bot and a test set',
     body: (
       <>
         <p className="lsn-definition"><b>LLM evaluation (evals)</b> is the systematic measurement of model or application quality on a fixed set of test cases, scored by exact checks, programmatic rules, human raters or an LLM judge, so changes can be compared objectively.</p>
+        <p><b>In plain words:</b> we keep a fixed set of test questions and score every new version on them, so we know if a change made things better or worse.</p>
         <p>You changed the support bot's prompt. Is the new version better? Reading a few chats and deciding by feel is how teams ship regressions. An <b>eval</b> is a repeatable test: a fixed set of inputs, a way to score each output, and a number you can compare.</p>
         <ul className="lsn-defs">
           <li style={def(C.a)}><b>Test set</b>Here {CASES.length} real customer questions in four topics: refund, shipping, account, other.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>Watch the scorecard fill. With human labels, A passes {pc(passRate(HUMAN.A))} and B passes {pc(passRate(HUMAN.B))}.</p>
       </>
     ),
-    stage: <ScoreMovie />,
+    stage: at(0, <ScoreMovie />),
     takeaway: 'An eval = fixed test set + scoring method + a number you can compare across versions.',
   },
   {
@@ -40,7 +51,7 @@ const STEPS: LessonStep[] = [
         <p>Exact match is still right for answers with one correct form: a category label, a number, a JSON field.</p>
       </>
     ),
-    stage: <ScoreMovie />,
+    stage: at(1, <ScoreMovie />),
     takeaway: 'Exact match for single-form answers; a rubric judge for free text; humans for ground truth.',
   },
   {
@@ -51,13 +62,13 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\kappa = \frac{p_o - p_e}{1 - p_e}`}</Tex>
         <p>Here p<sub>o</sub> is observed agreement and p<sub>e</sub> is the agreement expected by chance from each rater's pass rate. κ = 1 is perfect, 0 is chance level.</p>
         <ol className="lsn-steps">
-          <li>LLM judge on all 40 answers: p<sub>o</sub> = {kj.po.toFixed(2)}, p<sub>e</sub> = {kj.pe.toFixed(2)}, κ = {kj.k.toFixed(2)}. Substantial agreement; it disagreed on {kj.b + kj.c} answers.</li>
+          <li>LLM judge on all 40 answers: p<sub>o</sub> = {kj.po.toFixed(2)}, p<sub>e</sub> = {kj.pe.toFixed(2)}, κ = {kj.k.toFixed(2)}. Almost perfect agreement (κ above 0.8); it disagreed on {kj.b + kj.c} answers.</li>
           <li>Exact match: p<sub>o</sub> = {ke.po.toFixed(2)}, p<sub>e</sub> = {ke.pe.toFixed(2)}, κ = {ke.k.toFixed(2)}. Only fair: it failed {ke.b} answers humans passed.</li>
         </ol>
         <p>Forty labels give a rough estimate only. Re-check agreement whenever you change the judge model or rubric.</p>
       </>
     ),
-    stage: <AgreeMovie />,
+    stage: at(2, <AgreeMovie />),
     takeaway: 'Validate the judge against human labels with kappa before letting it decide.',
   },
   {
@@ -65,11 +76,11 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>B wins overall, {pc(passRate(HUMAN.A))} to {pc(passRate(HUMAN.B))}. Ship it? Look per topic: account goes {pc(topicRate('A', 'account'))} → {pc(topicRate('B', 'account'))}, but refund drops {pc(topicRate('A', 'refund'))} → {pc(topicRate('B', 'refund'))}.</p>
-        <p>Comparing case by case, B fixed {FIXES.length} cases ({FIXES.join(', ')}) and broke {REGRESSIONS.length} ({REGRESSIONS.join(', ')}). A <b>regression</b> is a case that used to pass and now fails. Refunds involve money, so two broken refund answers may matter more than three fixed account answers.</p>
+        <p>Comparing case by case, B fixed {FIXES.length} cases ({FIXES.join(', ')}) and broke {REGRESSIONS.length} ({REGRESSIONS.join(', ')}). A <b>regression</b> is a case that used to pass and now fails. Refunds involve money, so two broken refund answers may matter more than three fixed shipping and account answers.</p>
         <p>Always report per-slice results and the list of regressions, not only the average. And with 20 cases, a 5-point difference is one case: real decisions need more data, as the evals-in-CI lesson shows with confidence intervals.</p>
       </>
     ),
-    stage: <CompareMovie />,
+    stage: at(3, <CompareMovie />),
     takeaway: 'Compare per case and per slice; a better average can hide a worse critical topic.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <AgreeMovie />,
+    stage: at(4, <AgreeMovie />),
     takeaway: 'Judges are biased; rubrics, order swaps and human spot checks keep them honest.',
   },
   {
@@ -104,7 +115,7 @@ const STEPS: LessonStep[] = [
         <dd>It can regress an important slice: here refunds fell from {pc(topicRate('A', 'refund'))} to {pc(topicRate('B', 'refund'))}. And small test sets have wide uncertainty.</dd>
       </dl>
     ),
-    stage: <CompareMovie />,
+    stage: at(5, <CompareMovie />),
     takeaway: 'Test set, validated scorer, per-slice comparison, regression list.',
   },
 ];

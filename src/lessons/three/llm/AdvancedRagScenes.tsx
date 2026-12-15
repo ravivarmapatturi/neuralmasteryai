@@ -67,7 +67,7 @@ function SimScene({ mi }: { mi: number }) {
 export function QueryMovie() {
   const [mi, setMi] = useState(0);
   return (
-    <Movie3D key={mi} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Same index, same embedding model: only the text we search with changes'}
+    <Movie3D key={mi} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Same index: only the search text changes'}
       controls={<div className="lsn-pills" role="group" aria-label="Query method">{METHODS.map((m, i) => <button key={m.name} type="button" aria-pressed={mi === i} onClick={() => setMi(i)}>{m.name}</button>)}</div>}>
       <SimScene mi={mi} />
     </Movie3D>
@@ -104,7 +104,7 @@ function SpaceScene() {
 }
 export function HydeMovie() {
   return (
-    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'HyDE: search with what the answer would look like'}>
+    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'HyDE: search with a guessed answer'}>
       <SpaceScene />
     </Movie3D>
   );
@@ -137,7 +137,7 @@ function CostScene() {
 }
 export function CostMovie() {
   return (
-    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'A long context window is not free: you pay for every token, every question'}>
+    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Long context: pay for every token, every time'}>
       <CostScene />
     </Movie3D>
   );

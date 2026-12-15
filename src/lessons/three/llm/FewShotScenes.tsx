@@ -94,10 +94,10 @@ function ShotsScene({ k }: { k: number }) {
           <group key={e.text}>
             <group position={[-3.0, y, 0]} scale={0.3 + 0.7 * g}>
               <RoundedBox args={[3.0, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={FILL[e.y]} /></RoundedBox>
-              <Label position={[0, 0, 0.08]} size={0.12} color={INK[e.y]}>{`${e.text} → ${LAB[e.y]}`}</Label>
+              <Label position={[0, 0, 0.08]} size={0.1} color={INK[e.y]}>{`${e.text} → ${LAB[e.y]}`}</Label>
             </group>
             <Line points={[[-1.4, qPos[1] + 0.25, 0.05], [-1.45, y, 0.05]]} color={INK[e.y]} lineWidth={0.5 + c[i] * 3 * seg(t, 1.0, 1.8)} transparent opacity={0.7} />
-            <Label position={[-1.05, y, 0]} size={0.12} color={INK[e.y]}>{`+${c[i].toFixed(2)}`}</Label>
+            <Label position={[-1.3, y, 0]} size={0.12} color={INK[e.y]} anchorX="left">{`+${c[i].toFixed(2)}`}</Label>
           </group>
         );
       })}
@@ -130,7 +130,7 @@ function ShotsScene({ k }: { k: number }) {
 export function ShotsMovie({ initialK = 0 }: { initialK?: number }) {
   const [k, setK] = useState(initialK);
   return (
-    <Movie3D key={k} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (k === 0 ? 'Zero-shot: only built-in word knowledge' : 'The query reads from each example; thicker line = bigger push toward that label')}
+    <Movie3D key={k} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (k === 0 ? 'Zero-shot: only built-in word knowledge' : 'Thicker line = bigger push toward a label')}
       controls={<div className="lsn-pills" role="group" aria-label="Shots">{SHOTS.map((s) => <button key={s} type="button" aria-pressed={k === s} onClick={() => setK(s)}>{`${s}-shot`}</button>)}</div>}>
       <ShotsScene k={k} />
     </Movie3D>
@@ -202,7 +202,7 @@ export function BiasMovie() {
   const [set, setSet] = useState(1);
   const [cal, setCal] = useState(false);
   return (
-    <Movie3D key={`${set}${cal}`} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => (cal ? 'Calibrated: divide by the "N/A" probabilities, so no content means 50/50' : 'An input with no content should be 50/50. Is it?')}
+    <Movie3D key={`${set}${cal}`} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => (cal ? 'Calibrated: "N/A" is now exactly 50/50' : 'No content should mean 50/50. Is it?')}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="Examples">{BIAS_SETS.map((b, i) => <button key={b.name} type="button" aria-pressed={set === i} onClick={() => setSet(i)}>{b.name}</button>)}</div>
