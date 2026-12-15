@@ -18,7 +18,7 @@ function ResolveScene({ scen }: { scen: string }) {
       {NUMPY.map((v, j) => <Label key={`v${v}`} position={[cx(j), 1.9, 0]} size={0.14} color="#334155">{v}</Label>)}
       {reqs.slice(0, k).map((r, i) => (
         <group key={r.who}>
-          <Label position={[-4.4, 1.3 - i * 0.6, 0]} size={0.12} color="#334155" anchorX="left">{`${r.who}: numpy${r.spec}`}</Label>
+          <Label position={[-4.4, 1.3 - i * 0.6, 0]} size={0.12} color="#334155" anchorX="left">{`${r.who}: ${r.spec}`}</Label>
           {NUMPY.map((v, j) => (
             <mesh key={`c${i}-${j}`} position={[cx(j), 1.3 - i * 0.6, 0]}><boxGeometry args={[1.05, 0.42, 0.08]} /><meshStandardMaterial color={satisfies(v, r.spec) ? '#86efac' : '#e2e8f0'} /></mesh>
           ))}

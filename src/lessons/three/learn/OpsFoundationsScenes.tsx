@@ -100,7 +100,7 @@ function FuzzScene({ checked }: { checked: boolean }) {
       <mesh position={[sx(0.5), 0, -0.05]}><planeGeometry args={[3.6, 1.4]} /><meshBasicMaterial color="#dcfce7" /></mesh>
       {[-0.5, 0, 0.5, 1, 1.5].map((v) => <Label key={`t${v}`} position={[sx(v), -0.9, 0]} size={0.13} color="#64748b">{String(v)}</Label>)}
       <Label position={[sx(0.5), 0.95, 0]} size={0.13} color="#15803d">valid scores [0, 1]</Label>
-      <Label position={[4.15, -0.9, 0]} size={0.12} color="#64748b">NaN / ∞</Label>
+      <Label position={[4.35, -0.9, 0]} anchorX="left" size={0.12} color="#64748b">NaN / ∞</Label>
       {seen.map((p, i) => (
         <Ball key={`p${i}`} position={[sx(p.s), ((i * 37) % 11 - 5) * 0.11, 0]} r={0.06} color={p.bad ? '#dc2626' : p.s >= 0 && p.s <= 1 ? '#16a34a' : '#64748b'} />
       ))}

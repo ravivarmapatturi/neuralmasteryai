@@ -67,7 +67,7 @@ function BreakerScene({ on }: { on: boolean }) {
         </mesh>
       ))}
       <Label position={[-4.3, 0.2, 0]} size={0.12} color="#334155" anchorX="left">calls reaching the dependency</Label>
-      <Label position={[-4.3, -2.05, 0]} size={0.12} color="#334155" anchorX="left">{on ? 'grey row: calls failed fast by the open breaker' : ''}</Label>
+      <Label position={[-4.3, -2.35, 0]} size={0.12} color="#334155" anchorX="left">{on ? 'grey row: calls failed fast by the open breaker' : ''}</Label>
       <Label position={[0, 1.6, 0]} size={0.16} color={b.wastedS > 20 ? '#dc2626' : '#15803d'}>{`${b.depCalls} calls hit the dependency; ${b.wastedS.toFixed(0)} s of callers’ time burned on timeouts`}</Label>
       <Label position={[0, 1.2, 0]} size={0.13} color="#475569">{on ? 'opens after 5 failures, tries one half-open call every 5 s, closes on the first success' : 'no breaker: every call during the outage waits 0.5 s and fails'}</Label>
     </group>

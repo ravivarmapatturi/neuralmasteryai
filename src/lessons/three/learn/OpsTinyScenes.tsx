@@ -79,7 +79,7 @@ function QuantScene() {
   const k = Math.floor(seg(t, 0.2, 3.5) * 30);
   return (
     <group>
-      <Plot2D f={QF} yTicks={[-0.1, 0, 0.1]} xLabel="first 30 weights" grid={false} />
+      <Plot2D f={QF} xTicks={[]} yTicks={[-0.1, 0, 0.1]} xLabel="first 30 weights" grid={false} />
       {q.w.slice(0, k).map((v, i) => (
         <group key={`w${i}`}>
           <Ball position={fp(QF, i + 1, v)} r={0.05} color="#2563eb" />
@@ -87,7 +87,7 @@ function QuantScene() {
           {i % 3 === 0 && <Label position={fp(QF, i + 1, -0.145)} size={0.11} color="#7c3aed">{String(q.q[i])}</Label>}
         </group>
       ))}
-      <Label position={[0, 1.75, 0]} size={0.14} color="#334155">{`scale = max|w| / 127 = ${q.scale.toExponential(3)}; int8 value under every 3rd weight`}</Label>
+      <Label position={[0, -1.75, 0]} size={0.13} color="#334155">{`scale = max|w| / 127 = ${q.scale.toExponential(3)}; int8 value under every 3rd weight`}</Label>
       <Label position={[0, -2.5, 0]} size={0.14} color="#475569">{`1,000 weights: max error ${q.maxErr.toExponential(2)} (= scale/2), RMS error ${((q.rmsErr / q.rms) * 100).toFixed(2)}% of RMS weight, 4× less Flash`}</Label>
     </group>
   );
