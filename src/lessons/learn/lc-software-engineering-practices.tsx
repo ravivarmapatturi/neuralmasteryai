@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DdminMovie, ObserverMovie, ProfileMovie, SuiteMovie } from '../three/learn/CsxSwePracticeScenes';
@@ -12,12 +12,23 @@ const g0 = stepTiming(0), g1 = stepTiming(1), g4 = stepTiming(4);
 const dd = ddmin(BIG_INPUT);
 const pc = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 
+const FLOW = ['Patterns', 'Test pyramid', 'Flaky tests', 'Profile first', 'GPU utilization', 'Debugging', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="software engineering practices flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Design patterns exist to reduce coupling',
     body: (
       <>
         <p className="lsn-definition"><b>Software engineering practices</b> are the habits that keep code correct and maintainable: design patterns for structure, automated tests for behaviour, profiling for performance, and minimal reproductions for debugging.</p>
+        <p><b>In plain words:</b> good engineering habits keep code easy to change, catch bugs with many quick tests, and find slowness by measuring before changing anything.</p>
         <p>Strategy puts interchangeable algorithms behind one interface: SGD, Adam and AdamW all expose step(), so swapping one is a one-line change. Factory centralises creation: build_model(config) returns the right architecture, so a YAML value picks the model.</p>
         <p>{`Observer lets code subscribe to events without the source knowing who listens. In the movie, the loop only announces on_epoch_end. A logger prints, a checkpoint callback saves whenever validation loss improves, and adding an early-stopping subscriber ends the run at epoch ${es.stoppedAt} of ${VAL_LOSS.length}, after two epochs without beating ${es.best}. The loop did not change.`}</p>
         <ul className="lsn-defs">
@@ -26,7 +37,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ObserverMovie />,
+    stage: at(0, <ObserverMovie />),
     takeaway: 'A pattern is good when one piece can change without editing the others.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <p>Test real branching logic and anything that broke before. Skip framework code you do not own and implementation details that break on harmless refactors.</p>
       </>
     ),
-    stage: <SuiteMovie />,
+    stage: at(1, <SuiteMovie />),
     takeaway: 'Feedback speed decides whether tests get run.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>Common ML causes: an unseeded RNG, wall-clock timing, exact float comparison. Seed, mock time, compare with a tolerance.</p>
       </>
     ),
-    stage: <SuiteMovie />,
+    stage: at(2, <SuiteMovie />),
     takeaway: 'Every slow, flaky test multiplies the chance of a meaningless red build.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Either way the widest bar is JSON parsing inside data loading, not the model: the kind of answer nobody guesses.</p>
       </>
     ),
-    stage: <ProfileMovie />,
+    stage: at(3, <ProfileMovie />),
     takeaway: 'Sampling is cheap and approximate; take enough samples before trusting small bars.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`t_{\text{step}} = \max\!\left(\tfrac{t_{\text{load}}}{w},\, t_{\text{gpu}}\right), \quad \text{util} = \frac{t_{\text{gpu}}}{t_{\text{step}}}`}</Tex>
       </>
     ),
-    stage: <ProfileMovie />,
+    stage: at(4, <ProfileMovie />),
     takeaway: 'Profile the data path before buying a bigger GPU.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <DdminMovie />,
+    stage: at(5, <DdminMovie />),
     takeaway: 'A minimal reproduction usually names the cause by itself.',
   },
   {
@@ -101,7 +112,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>200 commits, one regression: how many checks?</dt><dd>About 8 with git bisect, since 2^8 = 256.</dd></dl>
       </>
     ),
-    stage: <ProfileMovie />,
+    stage: at(6, <ProfileMovie />),
     takeaway: 'Decouple, test at the right tier, measure, then reduce the bug.',
   },
 ];

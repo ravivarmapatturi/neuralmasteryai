@@ -124,3 +124,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - csx: networking & distributed: rail + plain words; cold 150 ms / warm 90 ms phases, straggler mean 100.6 / idle 4.2% hand-checked; screenshots clean, no layout fixes needed.
 - Shared fix: mech Ball labels were always white (illegible on grey #94a3b8 / amber balls); new inkOn(hex) picks dark ink on light fills (WCAG relative luminance > 0.35), white otherwise. Explicit labelColor still wins.
 - csx: Linux, Git & tooling: rail + plain words; bisect (#37 after 5 tests) consistent; 4 captions shortened.
+- csx: software engineering practices: rail + plain words; 4 captions shortened (val-loss '1' tick was under the caption); ddmin [-2, NaN] after 49 runs consistent. Open: a React duplicate-key warning appears on several lessons' captures — find the shared source.

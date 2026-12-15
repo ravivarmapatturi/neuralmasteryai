@@ -29,7 +29,7 @@ function ObserverScene({ es }: { es: boolean }) {
 export function ObserverMovie() {
   const [es, setEs] = useState(false);
   return (
-    <Movie3D key={String(es)} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'The training loop emits on_epoch_end; subscribed callbacks react'}
+    <Movie3D key={String(es)} duration={5} camera={[0, 0, 10.4]} caption={() => 'on_epoch_end fires; callbacks react'}
       controls={<Pills label="Subscribers" options={['logger + checkpoint', '+ early stopping']} value={es ? '+ early stopping' : 'logger + checkpoint'} onChange={(v) => setEs(v !== 'logger + checkpoint')} />}>
       <ObserverScene es={es} />
     </Movie3D>
@@ -52,7 +52,7 @@ function SuiteScene({ shape }: { shape: Shape }) {
 export function SuiteMovie() {
   const [shape, setShape] = useState<Shape>('pyramid');
   return (
-    <Movie3D key={shape} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Same feature, two test-suite shapes: run time and flaky-failure odds'}
+    <Movie3D key={shape} duration={2} camera={[0, 0, 10.4]} caption={() => 'Two test-suite shapes'}
       controls={<Pills label="Suite" options={['pyramid', 'inverted'] as Shape[]} value={shape} onChange={setShape} />}>
       <SuiteScene shape={shape} />
     </Movie3D>
@@ -112,7 +112,7 @@ function ProfileScene({ view }: { view: ProfView }) {
 export function ProfileMovie() {
   const [view, setView] = useState<ProfView>('40 samples');
   return (
-    <Movie3D key={view} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Profile before optimizing: a sampled flame graph, then the GPU timeline'}
+    <Movie3D key={view} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Measure first: flame graph, then GPU timeline'}
       controls={<Pills label="View" options={['40 samples', '400 samples', 'GPU, 0 workers', 'GPU, 4 workers'] as ProfView[]} value={view} onChange={setView} />}>
       <ProfileScene view={view} />
     </Movie3D>
@@ -140,7 +140,7 @@ function DdminScene() {
 }
 export function DdminMovie() {
   return (
-    <Movie3D duration={5.6} camera={[0, 0.2, 9.6]} caption={() => 'Shrinking a 16-value crash input: keep any half or complement that still fails'}>
+    <Movie3D duration={5.6} camera={[0, 0, 10.4]} caption={() => 'Shrink the crash input, keep what still fails'}>
       <DdminScene />
     </Movie3D>
   );
