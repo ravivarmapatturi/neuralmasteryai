@@ -39,7 +39,7 @@ function RevocationScene({ life }: { life: number }) {
 export function RevocationMovie() {
   const [life, setLife] = useState(300);
   return (
-    <Movie3D key={life} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Check the promise second by second: does a cached copy outlive the revocation deadline?'}
+    <Movie3D key={life} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'Does a cached copy outlive revocation?'}
       controls={<Pills label="Cache lifetime" options={[300, 60, 30]} value={life} onChange={setLife} fmt={(v) => `cache ${v} s`} />}>
       <RevocationScene life={life} />
     </Movie3D>
@@ -85,7 +85,7 @@ function RaceScene({ guard }: { guard: Guard }) {
 export function RaceMovie() {
   const [g, setG] = useState<Guard>('no version');
   return (
-    <Movie3D key={g} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'An older in-flight read can refill the cache after the purge'}
+    <Movie3D key={g} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'An old read refills the purged cache'}
       controls={<Pills label="Cache fill rule" options={['no version', 'version check'] as Guard[]} value={g} onChange={setG} />}>
       <RaceScene guard={g} />
     </Movie3D>

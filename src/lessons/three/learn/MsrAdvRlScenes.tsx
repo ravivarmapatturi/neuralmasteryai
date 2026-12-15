@@ -44,7 +44,7 @@ function OverScene({ e }: { e: Est }) {
 export function MsrOverMovie() {
   const [e, setE] = useState<Est>('single');
   return (
-    <Movie3D key={e} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Taking a max over noisy estimates picks the noise: overestimation bias'}
+    <Movie3D key={e} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Max over noisy estimates picks the noise'}
       controls={<Pills label="Target" opts={['single', 'clipped'] as Est[]} value={e} set={setE} name={(v) => (v === 'single' ? 'one critic (DQN-style max)' : 'TD3 clipped double-Q')} />}>
       <OverScene e={e} />
     </Movie3D>
@@ -76,7 +76,7 @@ function PpoScene({ s }: { s: Sign }) {
 export function MsrPpoMovie() {
   const [s, setS] = useState<Sign>('pos');
   return (
-    <Movie3D key={s} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => "PPO's clip removes the incentive to move the policy more than ±20% per update"}
+    <Movie3D key={s} duration={4.5} camera={[0, 0, 10.4]} caption={() => "PPO's clip caps each update at ±20%"}
       controls={<Pills label="Advantage" opts={['pos', 'neg'] as Sign[]} value={s} set={setS} name={(v) => (v === 'pos' ? 'A > 0' : 'A < 0')} />}>
       <PpoScene s={s} />
     </Movie3D>

@@ -25,7 +25,7 @@ function BottleneckScene({ cap }: { cap: number }) {
 export function BottleneckMovie() {
   const [cap, setCap] = useState(2000);
   return (
-    <Movie3D key={cap} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => 'More replicas help only until the shared dependency saturates'}
+    <Movie3D key={cap} duration={4.2} camera={[0, 0, 10.4]} caption={() => 'Replicas help until the shared part saturates'}
       controls={<Pills label="Store limit" options={[2000, 1000]} value={cap} onChange={setCap} fmt={(v) => `store ${v}/s`} />}>
       <BottleneckScene cap={cap} />
     </Movie3D>
@@ -55,7 +55,7 @@ function BalanceScene({ mode }: { mode: Mode }) {
 export function BalanceMovie() {
   const [m, setM] = useState<Mode>('connection');
   return (
-    <Movie3D key={m} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Four connections carrying 100, 1, 1 and 1 req/s across two backends'}
+    <Movie3D key={m} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Four uneven connections, two backends'}
       controls={<Pills label="Balancing" options={['connection', 'request'] as Mode[]} value={m} onChange={setM} fmt={(v) => (v === 'connection' ? 'L4 per connection' : 'L7 per request')} />}>
       <BalanceScene mode={m} />
     </Movie3D>

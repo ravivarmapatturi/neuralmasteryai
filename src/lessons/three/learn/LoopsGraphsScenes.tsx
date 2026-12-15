@@ -46,7 +46,7 @@ function GraphRunScene() {
 }
 export function GraphRunMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={(t) => (t < 2.3 ? 'The splitter fans three sections out to parallel workers: no edge joins them' : t < 5.7 ? 'The gate runs a real rule; only the failed unit goes back, with the reason' : 'All units pass; a code node merges them with no model call')}>
+    <Movie3D duration={8} camera={[0, 0, 10.4]} caption={(t) => (t < 2.3 ? 'Splitter fans 3 sections to parallel workers' : t < 5.7 ? 'Gate fails one unit; only it goes back' : 'All pass; a code node merges, no model call')}>
       <GraphRunScene />
     </Movie3D>
   );
@@ -71,7 +71,7 @@ function RetryScene({ i }: { i: number }) {
 export function RetryMovie() {
   const [i, setI] = useState(1);
   return (
-    <Movie3D key={i} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Average worker calls per run until every unit passes its gate'}
+    <Movie3D key={i} duration={2} camera={[0, 0, 10.4]} caption={() => 'Avg worker calls until every unit passes'}
       controls={<div className="lsn-pills" role="group" aria-label="Failure rate">{RETRY.map((r, k) => <button key={r.p} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`fail ${Math.round(r.p * 100)}%`}</button>)}</div>}>
       <RetryScene i={i} />
     </Movie3D>
@@ -107,7 +107,7 @@ function EdgesScene({ real }: { real: boolean }) {
 export function EdgesMovie() {
   const [real, setReal] = useState(true);
   return (
-    <Movie3D key={String(real)} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => (real ? 'Only edges that carry a named variable: independent work runs side by side' : 'Every task waits for the one typed above it: fake edges serialise the run')}
+    <Movie3D key={String(real)} duration={3.6} camera={[0, 0, 10.4]} caption={() => (real ? 'Real data edges: independent work in parallel' : 'Fake edges serialise the whole run')}
       controls={<div className="lsn-pills" role="group" aria-label="Edges">{[['typed order', false], ['real edges', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={real === v} onClick={() => setReal(v as boolean)}>{String(l)}</button>)}</div>}>
       <EdgesScene real={real} />
     </Movie3D>

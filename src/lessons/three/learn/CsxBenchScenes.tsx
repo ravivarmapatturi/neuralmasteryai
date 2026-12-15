@@ -36,7 +36,7 @@ function MatrixScene({ view }: { view: View }) {
 export function MatrixMovie() {
   const [v, setV] = useState<View>('as reported');
   return (
-    <Movie3D key={v} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Two vendor-style records, then both candidates on one frozen workload matrix'}
+    <Movie3D key={v} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Two candidates on one frozen workload'}
       controls={<Pills label="Comparison" options={['as reported', 'same matrix'] as View[]} value={v} onChange={setV} />}>
       <MatrixScene view={v} />
     </Movie3D>
@@ -76,7 +76,7 @@ function PctScene({ discard }: { discard: boolean }) {
 export function PctMovie() {
   const [d, setD] = useState(false);
   return (
-    <Movie3D key={String(d)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => '200 requests at one workload cell: mean against percentiles'}
+    <Movie3D key={String(d)} duration={1.6} camera={[0, 0, 10.4]} caption={() => '200 requests: mean vs percentiles'}
       controls={<Pills label="Warm-up" options={['keep warm-up', 'discard 20']} value={d ? 'discard 20' : 'keep warm-up'} onChange={(v) => setD(v === 'discard 20')} />}>
       <PctScene discard={d} />
     </Movie3D>
@@ -123,7 +123,7 @@ function GateScene({ q }: { q: number }) {
 export function GateMovie() {
   const [q, setQ] = useState(0.87);
   return (
-    <Movie3D key={q} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Gates first, then the cheapest candidate that passes all of them'}
+    <Movie3D key={q} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Gates first, then the cheapest that passes'}
       controls={<Pills label="small-int8 quality" options={[0.87, 0.89]} value={q} onChange={setQ} fmt={(v) => `small quality ${v}`} />}>
       <GateScene q={q} />
     </Movie3D>

@@ -50,7 +50,7 @@ function CanvasScene({ v }: { v: Variant }) {
 export function CanvasMovie() {
   const [v, setV] = useState<Variant>('original');
   return (
-    <Movie3D key={v} duration={EMAILS.length * 2.2} camera={[0, 0.2, 9.6]} caption={() => 'The interpreter walks the stored graph: trigger → model call → switch → integration'} controls={pills(v, setV)}>
+    <Movie3D key={v} duration={EMAILS.length * 2.2} camera={[0, 0, 10.4]} caption={() => 'Trigger → model → switch → integration'} controls={pills(v, setV)}>
       <CanvasScene v={v} />
     </Movie3D>
   );
@@ -75,7 +75,7 @@ function OutcomeScene() {
 }
 export function OutcomeMovie() {
   return (
-    <Movie3D duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Green: reached an action. Red: the switch had no branch, so the run quietly ended'}>
+    <Movie3D duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Green: acted. Red: no branch, run silently ended'}>
       <OutcomeScene />
     </Movie3D>
   );

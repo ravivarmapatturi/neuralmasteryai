@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { FuzzMovie, LOAD, LoadMovie, LockMovie, NotebookMovie } from '../three/learn/OpsFoundationsScenes';
@@ -9,12 +9,23 @@ const L = (u: number) => LOAD.find((x) => x.u === u)!;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 const F = fuzz(false);
 
+const FLOW = ['Notebook limits', 'Package', 'Pins + locks', 'Testing', 'Load test', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="engineering foundations flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why a notebook is not a system',
     body: (
       <>
         <p className="lsn-definition"><b>MLOps engineering foundations</b> are the software practices ML systems rely on: version control for code, data and models, reproducible environments (containers), automated testing, CI/CD, and infrastructure as code.</p>
+        <p><b>In plain words:</b> turning a one-off experiment into tidy code that others can install, test and trust.</p>
         <p>A notebook keeps one namespace alive while you run cells in any order. The screen shows the result of the order <i>you</i> clicked, not of the file on disk. Run cell 2 twice by hand and the notebook shows y = 41; a scheduler that restarts and runs top to bottom gets y = 21.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Hidden state</b>Variables outlive the cell that set them.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>The fix: once code works, move it into a package and let notebooks import it.</p>
       </>
     ),
-    stage: <NotebookMovie />,
+    stage: at(0, <NotebookMovie />),
     takeaway: 'Explore in notebooks; anything that runs again lives in a package.',
   },
   {
@@ -39,7 +50,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <NotebookMovie />,
+    stage: at(1, <NotebookMovie />),
     takeaway: 'Pure features, side effects at the edges, one typed config object.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>{`A lock file records the exact version and hash of every package, transitive ones included. Install from it and every month gives ${install(10, true)}. uv add updates both files; uv sync installs exactly the lock.`}</p>
       </>
     ),
-    stage: <LockMovie />,
+    stage: at(2, <LockMovie />),
     takeaway: 'Ranges in pyproject.toml, exact versions + hashes in the lock; install from the lock.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>For the model itself, test behaviour with tolerances: shapes, determinism under a fixed seed, and that a tiny dataset can be overfit.</p>
       </>
     ),
-    stage: <FuzzMovie />,
+    stage: at(3, <FuzzMovie />),
     takeaway: 'Tables for known cases, properties for the inputs you did not think of.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{throughput} \le \frac{\text{workers}}{\text{mean service time}}`}</Tex>
       </>
     ),
-    stage: <LoadMovie />,
+    stage: at(4, <LoadMovie />),
     takeaway: 'Compare p99, not the average, against the latency budget; find the saturation point.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Where do secrets go?</dt><dd>A secrets manager at runtime, never the config file in git.</dd></dl>
       </>
     ),
-    stage: <LoadMovie />,
+    stage: at(5, <LoadMovie />),
     takeaway: 'Package, typed config, lock, tests, load test.',
   },
 ];

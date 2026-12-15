@@ -47,7 +47,7 @@ function ArrowScene() {
 }
 export function MsrTfArrowMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Each document is an arrow; rare words like "deep" get long axes, common ones short'}>
+    <Movie3D duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Each document is an arrow; rare words weigh more'}>
       <ArrowScene />
     </Movie3D>
   );
@@ -69,7 +69,7 @@ function ScoreScene({ qi }: { qi: number }) {
 export function MsrTfScoreMovie({ start = 0 }: { start?: number }) {
   const [q, setQ] = useState(start);
   return (
-    <Movie3D key={q} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Same documents, three queries: the rarer the query word, the more it decides the ranking'}
+    <Movie3D key={q} duration={3} camera={[0, 0, 10.4]} caption={() => 'Rarer query words decide the ranking'}
       controls={<div className="lsn-pills" role="group" aria-label="Query">{MSR_QUERIES.map((s, i) => <button key={s} type="button" aria-pressed={q === i} onClick={() => setQ(i)}>{s}</button>)}</div>}>
       <ScoreScene qi={q} />
     </Movie3D>

@@ -32,7 +32,7 @@ function SessionScene({ s }: { s: Strategy }) {
 export function SessionMovie() {
   const [s, setS] = useState<Strategy>('none');
   return (
-    <Movie3D key={s} duration={5.6} camera={[0, 0.2, 9.6]} caption={() => (s === 'none' ? 'Every call adds a 5K file read and re-sends everything' : s === 'trim' ? 'Trim: tool results older than 3 calls become a 60-token placeholder' : 'Compact: near the limit, summarise to 4K and continue')}
+    <Movie3D key={s} duration={5.6} camera={[0, 0, 10.4]} caption={() => (s === 'none' ? 'Each call adds 5K and re-sends everything' : s === 'trim' ? 'Trim: results >3 calls old become 60 tokens' : 'Compact: near the limit, summarise to 4K')}
       controls={<div className="lsn-pills" role="group" aria-label="Strategy">{(['none', 'trim', 'compact'] as Strategy[]).map((v) => <button key={v} type="button" aria-pressed={s === v} onClick={() => setS(v)}>{v === 'none' ? 'keep everything' : v}</button>)}</div>}>
       <SessionScene s={s} />
     </Movie3D>
@@ -53,7 +53,7 @@ function SkillsScene({ i }: { i: number }) {
 export function SkillsMovie() {
   const [i, setI] = useState(2);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Stage 1 loads ~100 tokens per skill; stage 2 loads one body when a task matches its description'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0, 10.4]} caption={() => '~100 tokens per skill; one body loads on match'}
       controls={<div className="lsn-pills" role="group" aria-label="Skills">{SKILL_N.map((r, k) => <button key={r.n} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`${r.n} skills`}</button>)}</div>}>
       <SkillsScene i={i} />
     </Movie3D>
@@ -84,7 +84,7 @@ function CacheScene({ stable }: { stable: boolean }) {
 export function CacheMovie() {
   const [stable, setStable] = useState(true);
   return (
-    <Movie3D key={String(stable)} duration={2} camera={[0, 0.2, 9.6]} caption={() => (stable ? 'Stable first, changing last: each call re-uses the previous prefix' : 'A timestamp at the top changes the first token, so nothing after it is cached')}
+    <Movie3D key={String(stable)} duration={2} camera={[0, 0, 10.4]} caption={() => (stable ? 'Stable first: each call reuses the prefix' : 'Timestamp on top: nothing after it is cached')}
       controls={<div className="lsn-pills" role="group" aria-label="Order">{[['stable first', true], ['date first', false]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={stable === v} onClick={() => setStable(v as boolean)}>{String(l)}</button>)}</div>}>
       <CacheScene stable={stable} />
     </Movie3D>

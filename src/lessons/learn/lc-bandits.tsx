@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_BANDIT, MSR_IPS } from '../three/learn/MsrBanditMath';
@@ -9,19 +9,30 @@ const B = MSR_BANDIT;
 const r = (v: number) => v.toFixed(1);
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 
+const FLOW = ['Explore vs exploit', 'Three strategies', 'Context', 'Logged eval', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="bandits flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Explore vs exploit, in its purest form',
     body: (
       <>
         <p className="lsn-definition">A <b>multi-armed bandit</b> is the simplest RL problem: repeatedly choose one of several options with unknown rewards, balancing <b>exploration</b> (trying options to learn about them) against <b>exploitation</b> (picking the best known), with strategies such as ε-greedy, UCB and Thompson sampling.</p>
+        <p><b>In plain words:</b> a bandit keeps choosing between options, mostly picking the best so far but sometimes trying others in case they are better.</p>
         <p>A bandit is RL with one state: pick an arm, get a reward, repeat. The only difficulty is that you learn an arm's value only by pulling it. Pull the current best too eagerly and you may never discover a better one.</p>
         <p>Performance is measured by regret, the reward lost against always pulling the best arm:</p>
         <Tex block>{String.raw`R_T = T\mu^* - \sum_{t=1}^{T} \mu_{a_t}`}</Tex>
         <p>{`The stage has three arms with click rates 0.3, 0.5 and 0.6, 1000 pulls, averaged over 100 runs. Pure greedy (after one pull each) racks up regret ${r(B.greedy.regret[999])}: in ${pc(B.greedy.stuck)} of runs it locks onto a worse arm after an unlucky start.`}</p>
       </>
     ),
-    stage: <MsrRegretMovie start="greedy" />,
+    stage: at(0, <MsrRegretMovie start="greedy" />),
     takeaway: 'Regret is the cost of learning; pure greedy can lock in on a bad arm forever.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrRegretMovie start="ts" />,
+    stage: at(1, <MsrRegretMovie start="ts" />),
     takeaway: 'Thompson and UCB explore in proportion to uncertainty; ε-greedy explores blindly.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>It is still one-step: the action does not change future contexts. That is why bandits, not full RL, run most recommendation and ad exploration: no credit assignment over time, far less data needed.</p>
       </>
     ),
-    stage: <MsrRegretMovie start="ucb" />,
+    stage: at(2, <MsrRegretMovie start="ucb" />),
     takeaway: 'Contextual bandit = per-context arm choice, still no state transitions.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>It only works if the logging policy gave every action the new policy might take a non-zero probability, and the variance explodes when propensities are tiny. Log the propensity with every decision.</p>
       </>
     ),
-    stage: <MsrIpsMovie />,
+    stage: at(3, <MsrIpsMovie />),
     takeaway: 'IPS reweights logged rewards by 1/p; needs logged propensities and overlap.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Regret growth of ε-greedy with fixed ε?</dt><dd>Linear in T, since it keeps exploring at rate ε; UCB and Thompson achieve logarithmic regret.</dd></dl>
       </>
     ),
-    stage: <MsrRegretMovie start="eps" />,
+    stage: at(4, <MsrRegretMovie start="eps" />),
     takeaway: 'Regret, ε-greedy/UCB/Thompson, contextual, IPS.',
   },
 ];

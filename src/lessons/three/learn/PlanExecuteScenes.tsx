@@ -44,7 +44,7 @@ function LoopScene() {
 }
 export function LoopMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={(t) => (t < 3.5 ? 'The executor runs the plan step by step: no big-model call between steps' : 'A dead page: the failure stays in the trace and a replacement step is spliced in')}>
+    <Movie3D duration={7} camera={[0, 0, 10.4]} caption={(t) => (t < 3.5 ? 'Executor runs steps; no big-model call between' : 'Dead page: a replacement step is spliced in')}>
       <LoopScene />
     </Movie3D>
   );
@@ -70,7 +70,7 @@ function CostScene({ i }: { i: number }) {
 export function CostMovie() {
   const [i, setI] = useState(1);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'ReAct re-reads the growing transcript with the big model after every tool result'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'ReAct re-reads the transcript after each tool'}
       controls={<div className="lsn-pills" role="group" aria-label="Steps">{COSTS.map((c, k) => <button key={c.n} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`${c.n} steps`}</button>)}</div>}>
       <CostScene i={i} />
     </Movie3D>
@@ -101,7 +101,7 @@ function WavesScene({ graph }: { graph: boolean }) {
 export function WavesMovie() {
   const [graph, setGraph] = useState(true);
   return (
-    <Movie3D key={String(graph)} duration={3.8} camera={[0, 0.2, 9.6]} caption={() => (graph ? 'LLMCompiler-style: the planner emits a DAG and ready steps run together' : 'The basic pattern: a list, run one step at a time')}
+    <Movie3D key={String(graph)} duration={3.8} camera={[0, 0, 10.4]} caption={() => (graph ? 'Planner emits a DAG; ready steps run together' : 'Basic pattern: a list, one step at a time')}
       controls={<div className="lsn-pills" role="group" aria-label="Plan shape">{[['list', false], ['DAG', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={graph === v} onClick={() => setGraph(v as boolean)}>{String(l)}</button>)}</div>}>
       <WavesScene graph={graph} />
     </Movie3D>

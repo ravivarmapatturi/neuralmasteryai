@@ -27,7 +27,7 @@ function BudgetScene({ k }: { k: number }) {
 export function Sd2BudgetMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'An SLO turns reliability into a budget you can spend and measure'}
+    <Movie3D key={k} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'An SLO is a budget you spend'}
       controls={<Sd2Pills label="Incident" options={[0, 1, 2]} value={k} onChange={setK} names={(v) => INCIDENTS[v].name} />}>
       <BudgetScene k={k} />
     </Movie3D>
@@ -67,7 +67,7 @@ function RpoScene({ h }: { h: number }) {
 export function Sd2RpoMovie() {
   const [h, setH] = useState(OPTS[0]);
   return (
-    <Movie3D key={h} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Recovery point: a failure loses everything since the last restorable copy'}
+    <Movie3D key={h} duration={4} camera={[0, 0, 10.4]} caption={() => 'Loss = time since last restorable copy'}
       controls={<Sd2Pills label="Backup policy" options={OPTS} value={h} onChange={setH} names={optName} />}>
       <RpoScene h={h} />
     </Movie3D>
@@ -95,7 +95,7 @@ function AuthScene({ authz }: { authz: boolean }) {
 export function Sd2AuthMovie() {
   const [z, setZ] = useState(false);
   return (
-    <Movie3D key={String(z)} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Authentication says who you are; authorization decides what that identity may touch'}
+    <Movie3D key={String(z)} duration={3.4} camera={[0, 0, 10.4]} caption={() => 'Who you are vs what you may touch'}
       controls={<Sd2Pills label="Check" options={['authn', 'authz']} value={z ? 'authz' : 'authn'} onChange={(o) => setZ(o === 'authz')} names={(o) => (o === 'authn' ? 'logged-in check only' : '+ ownership check')} />}>
       <AuthScene authz={z} />
     </Movie3D>

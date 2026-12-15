@@ -28,7 +28,7 @@ function HpaScene({ startup }: { startup: number }) {
 export function HpaMovie() {
   const [s, setS] = useState(60);
   return (
-    <Movie3D key={s} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'desired = ceil(ready × CPU / 60%), evaluated every 15 s, clamped to 3–12'}
+    <Movie3D key={s} duration={5} camera={[0, 0, 10.4]} caption={() => 'desired = ceil(ready × CPU / 60%), 3–12'}
       controls={<Pills label="Pod startup" options={[60, 10]} value={s} onChange={setS} fmt={(v) => `${v} s startup`} />}>
       <HpaScene startup={s} />
     </Movie3D>

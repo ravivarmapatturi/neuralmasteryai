@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { HpaMovie, timeToReady } from '../three/learn/Sd1AutoscalingScenes';
@@ -9,12 +9,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const fmt = (n: number) => n.toLocaleString('en-US');
 const first = hpaRun(60)[0];
 
+const FLOW = ['Lead time', 'Backlog', 'Signal', 'Bounds', 'Real policy', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="autoscaling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Count time until useful capacity',
     body: (
       <>
         <p className="lsn-definition"><b>Autoscaling</b> automatically adds or removes service instances based on a metric such as CPU, queue length or request rate. It must account for <b>startup delay</b>: new instances take time to become ready, so scaling must start before capacity runs out.</p>
+        <p><b>In plain words:</b> add or remove machines automatically as work goes up and down, remembering new ones take time to start.</p>
         <p>A scale-up is a chain: metric collected, aggregated, read by the controller, desired replicas updated, pod scheduled, image pulled, process started, caches warmed, readiness passed. Only then does capacity exist.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Time to useful capacity</b>From the demand change to sustained safe completions on the new instances. Track its distribution, not the best case.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <BacklogMovie />,
+    stage: at(0, <BacklogMovie />),
     takeaway: 'Autoscaling covers trends; baseline headroom covers the startup delay.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>The model assumes constant arrivals and job cost; it counts jobs, not p99 wait.</p>
       </>
     ),
-    stage: <BacklogMovie />,
+    stage: at(1, <BacklogMovie />),
     takeaway: 'Peak backlog scales linearly with startup delay.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>{`CPU also saturates. In the stage demand needs 9 replicas at 60%, but the 4 existing pods report 100%, not 135%, so the first recommendation is only ${first.desired}. A second round is needed after the new pods report.`}</p>
       </>
     ),
-    stage: <HpaMovie />,
+    stage: at(2, <HpaMovie />),
     takeaway: 'A capped metric under-reports demand; expect several controller rounds.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Set a minimum (startup coverage, failure reserve) and a maximum (cost, dependency quotas) and alert when you sit at the maximum. Limit scale-up steps if warmups stampede a shared store; give scale-down a stabilisation window so a short dip does not remove capacity you need again, which otherwise causes oscillation.</p>
       </>
     ),
-    stage: <HpaMovie />,
+    stage: at(3, <HpaMovie />),
     takeaway: 'min/max, step limits and scale-down stabilisation stop flapping.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>When not to rely on reactive scaling: interactive work with no queue slack, known events (pre-scale on a schedule), and hard dependency limits that more replicas cannot lift.</p>
       </>
     ),
-    stage: <HpaMovie />,
+    stage: at(4, <HpaMovie />),
     takeaway: 'Check metrics pipeline, CPU requests, limits and behaviour before trusting an HPA.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What causes autoscaler flapping?</dt><dd>Delayed metrics plus fast scale-down; fix with stabilisation windows and step limits.</dd></dl>
       </>
     ),
-    stage: <BacklogMovie />,
+    stage: at(5, <BacklogMovie />),
     takeaway: 'Delay, backlog, signal, bounds.',
   },
 ];

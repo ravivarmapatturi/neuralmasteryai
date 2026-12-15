@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { EntropyMovie, TraceMovie, VictoryMovie } from '../three/learn/CsxSentinelScenes';
@@ -10,12 +10,23 @@ const sameSig = signature({ tool: 'edit_file', params: { path: 'auth.py', line: 
 const claims = [3500, 4500, 5500, 6500].map((t) => ({ t, ...victoryValid(TRACES.healthy, t) }));
 const hN = repEntropy(TEXTS['normal reasoning']), hL = repEntropy(TEXTS['10-token loop']), hS = repEntropy(TEXTS['4-token stutter']);
 
+const FLOW = ['Silent failure', 'Signatures', 'Loop detectors', 'Victory guard', 'Stuttering', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="failure taxonomy and anomaly detection flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Agents fail without crashing',
     body: (
       <>
         <p className="lsn-definition">An <b>agent failure taxonomy</b> classifies how agents go wrong, such as loops, tool misuse, premature completion or drift from the goal. <b>Anomaly detection</b> flags runs whose behaviour (steps, tokens, repeated actions) deviates from normal, so quiet failures are caught.</p>
+        <p><b>In plain words:</b> an AI agent can go wrong without crashing, so we watch its steps for repeats, loops and claims of success it has not earned.</p>
         <p>A web service fails loudly: a 500, a timeout, a 401. An agent usually keeps running while it fails, burning tokens and touching systems. Three classes cover most of what observability audits find.</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Direct failure loop</b>The same failing call, again and again, with an apology in between.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TraceMovie />,
+    stage: at(0, <TraceMovie />),
     takeaway: 'The motor runs and the lights are green while the agent goes nowhere.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\sigma = \mathrm{H}\big(N \,\|\, \mathrm{Serialize}_{\text{sorted}}(P)\big)_{[0:12]}`}</Tex>
       </>
     ),
-    stage: <TraceMovie />,
+    stage: at(1, <TraceMovie />),
     takeaway: 'Equal behaviour must produce equal signatures, whatever the key order.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>{`The healthy trace runs the same pytest call three times, ${ok.turn < 0 ? 'with no alert' : 'with an alert'}: different edits sit between the runs, so neither pattern matches. Detectors should catch stuck agents, not iterating ones.`}</p>
       </>
     ),
-    stage: <TraceMovie />,
+    stage: at(2, <TraceMovie />),
     takeaway: 'Exact windows on signatures catch both loop shapes cheaply.',
   },
   {
@@ -61,7 +72,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`t_{\text{test}} > t_{\text{last edit}} \;\land\; \text{exit} = 0`}</Tex>
       </>
     ),
-    stage: <VictoryMovie />,
+    stage: at(3, <VictoryMovie />),
     takeaway: 'A claim is checked against evidence in the trace, not against the model\'s words.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>{`Honest limit: a 10-token apology loop has ${hL.distinct} distinct 4-grams and H = ${hL.H.toFixed(2)}, above the threshold, so it is not flagged. A threshold tuned for short stutters misses longer loops; pair it with the signature detectors or a length-aware threshold.`}</p>
       </>
     ),
-    stage: <EntropyMovie />,
+    stage: at(4, <EntropyMovie />),
     takeaway: 'Low n-gram entropy catches stutters; longer loops need other detectors.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Repeated identical test runs: always a loop?</dt><dd>No; with edits in between it is iteration, which the detectors correctly allow.</dd></dl>
       </>
     ),
-    stage: <VictoryMovie />,
+    stage: at(5, <VictoryMovie />),
     takeaway: 'Signatures, windows, evidence-checked claims and entropy, each with known blind spots.',
   },
 ];

@@ -31,7 +31,7 @@ function TurnsScene({ compacted }: { compacted: boolean }) {
 export function TurnsMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => (c ? 'System + tools + 2.4K state file + last 3 turns at 3.2K each' : 'System 3.5K + tools 2.2K + every raw turn at 8.5K')}
+    <Movie3D key={String(c)} duration={4.6} camera={[0, 0, 10.4]} caption={() => (c ? 'System + tools + 2.4K state + 3 turns × 3.2K' : 'System 3.5K + tools 2.2K + raw turns × 8.5K')}
       controls={<div className="lsn-pills" role="group" aria-label="History">{[['accumulate', false], ['compact to state', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={c === v} onClick={() => setC(v as boolean)}>{String(l)}</button>)}</div>}>
       <TurnsScene compacted={c} />
     </Movie3D>
@@ -54,7 +54,7 @@ function MapScene({ map }: { map: boolean }) {
 export function MapMovie() {
   const [map, setMap] = useState(true);
   return (
-    <Movie3D key={String(map)} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (map ? 'The map: class names, signatures and docstrings only' : 'The whole file: loops and local variables the agent rarely needs')}
+    <Movie3D key={String(map)} duration={2.2} camera={[0, 0, 10.4]} caption={() => (map ? 'Map: names, signatures, docstrings only' : 'Whole file: code the agent rarely needs')}
       controls={<div className="lsn-pills" role="group" aria-label="View">{[['whole file', false], ['map', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={map === v} onClick={() => setMap(v as boolean)}>{String(l)}</button>)}</div>}>
       <MapScene map={map} />
     </Movie3D>
@@ -74,7 +74,7 @@ function CacheScene() {
 }
 export function CacheMovie() {
   return (
-    <Movie3D duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Too short to cache, cached, and broken by one changing timestamp'}>
+    <Movie3D duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Too short, cached, broken by a timestamp'}>
       <CacheScene />
     </Movie3D>
   );

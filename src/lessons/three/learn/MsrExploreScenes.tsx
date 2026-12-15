@@ -30,7 +30,7 @@ function ExposureScene({ p }: { p: MsrExp }) {
 export function MsrExposureMovie({ start = 'greedy' as MsrExp }) {
   const [p, setP] = useState<MsrExp>(start);
   return (
-    <Movie3D key={p} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'What you show decides what you learn: an item never shown never earns clicks'}
+    <Movie3D key={p} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'An item never shown never earns clicks'}
       controls={<Pills label="Policy" opts={['greedy', 'eps', 'ts'] as MsrExp[]} value={p} set={setP} name={(v) => MSR_EXP_NAME[v]} />}>
       <ExposureScene p={p} />
     </Movie3D>
@@ -61,7 +61,7 @@ function IpsScene() {
 }
 export function MsrExpIpsMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Counterfactual evaluation: IPS on logged propensities, one dot per log set'}>
+    <Movie3D duration={5} camera={[0, 0, 10.4]} caption={() => 'IPS estimates, one dot per log set'}>
       <IpsScene />
     </Movie3D>
   );

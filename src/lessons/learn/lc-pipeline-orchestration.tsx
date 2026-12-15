@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CacheMovie, IdemMovie, StormMovie } from '../three/learn/OpsPipelineScenes';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const S0 = storm(false), S1 = storm(true);
 const nRerun = (c: Parameters<typeof reruns>[0]) => reruns(c).filter(Boolean).length;
 
+const FLOW = ['Task graph', 'Idempotent', 'Retries', 'Cache + backfill', 'Triggers', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="pipeline orchestration flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A pipeline is a graph of tasks',
     body: (
       <>
         <p className="lsn-definition"><b>Pipeline orchestration</b> schedules and runs multi-step data and ML workflows as a directed acyclic graph (DAG) of tasks, handling dependencies, retries, caching and monitoring, with tools such as Airflow, Prefect, Dagster or Kubeflow Pipelines.</p>
+        <p><b>In plain words:</b> a pipeline is a list of jobs that run in the right order and can be safely re-run when one fails.</p>
         <p>An orchestrator (Airflow, Prefect, Dagster) runs a directed acyclic graph: extract → features → train → evaluate. It decides when each task may start, retries failures, records every run, and lets you rerun history.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Schedule</b>A cron expression or preset (<code>@daily</code>, <code>0 2 * * 1</code>), or an event such as a new file.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(0, <CacheMovie />),
     takeaway: 'Runs are tied to a logical date, so their meaning never depends on when they ran.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <IdemMovie />,
+    stage: at(1, <IdemMovie />),
     takeaway: 'Running a task twice must give the same result as running it once.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>Do not retry deterministic failures: an evaluation below its AUC threshold fails identically four times and only delays the alert.</p>
       </>
     ),
-    stage: <StormMovie />,
+    stage: at(2, <StormMovie />),
     takeaway: 'Backoff spaces retries out; jitter spreads them apart. Retry transient errors only.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>A backfill is many ordinary runs for past logical dates. It is only correct if tasks are idempotent and read data by logical date; otherwise it writes 30 copies of today.</p>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(3, <CacheMovie />),
     takeaway: 'Cache key = code + params + inputs; backfills need idempotent, date-driven tasks.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Airflow is the default for scheduled batch pipelines; Prefect for Python-native flows with dynamic logic; Dagster when you think in data assets; Kubeflow Pipelines when every step is a container on Kubernetes.</p>
       </>
     ),
-    stage: <StormMovie />,
+    stage: at(4, <StormMovie />),
     takeaway: 'Trigger on data readiness when arrival times vary.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Should a failed quality gate be retried?</dt><dd>No: it is deterministic. Fail fast and alert.</dd></dl>
       </>
     ),
-    stage: <IdemMovie />,
+    stage: at(5, <IdemMovie />),
     takeaway: 'Logical date, idempotency, backoff + jitter, cache keys, data triggers.',
   },
 ];

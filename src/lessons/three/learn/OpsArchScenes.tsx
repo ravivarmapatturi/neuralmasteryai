@@ -29,7 +29,7 @@ function DagScene({ mode }: { mode: 'build' | 'lineage' }) {
 export function DagMovie() {
   const [m, setM] = useState<'build' | 'lineage'>('build');
   return (
-    <Movie3D key={m} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => (m === 'build' ? 'The architecture is a graph: Kahn’s algorithm finds the run order' : 'Walking the edges backwards answers “what produced this prediction?”')}
+    <Movie3D key={m} duration={4.8} camera={[0, 0, 10.4]} caption={() => (m === 'build' ? 'Kahn’s algorithm finds the run order' : 'Walk edges back: what made this prediction?')}
       controls={<Pills label="View" options={['build', 'lineage'] as const} value={m} onChange={setM} fmt={(v) => (v === 'build' ? 'run order' : 'lineage')} />}>
       <DagScene mode={m} />
     </Movie3D>
@@ -58,7 +58,7 @@ function CanaryScene({ err }: { err: number }) {
 export function CanaryMovie() {
   const [e, setE] = useState(0.03);
   return (
-    <Movie3D key={e} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => '5% of traffic goes to the candidate; every 2,000 requests a two-proportion z-test decides'}
+    <Movie3D key={e} duration={4.5} camera={[0, 0, 10.4]} caption={() => '5% canary; z-test every 2,000 requests'}
       controls={<Pills label="Candidate" options={[0.01, 0.03]} value={e} onChange={setE} fmt={(v) => (v === 0.01 ? 'good model (1% errors)' : 'bad model (3% errors)')} />}>
       <CanaryScene err={e} />
     </Movie3D>
@@ -87,7 +87,7 @@ function DriftScene() {
 }
 export function DriftMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Capstone 2: an orchestrated DAG checks drift weekly and retrains past a threshold'}>
+    <Movie3D duration={5} camera={[0, 0, 10.4]} caption={() => 'Weekly drift check retrains past a threshold'}>
       <DriftScene />
     </Movie3D>
   );

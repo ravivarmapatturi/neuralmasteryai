@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { FgsmMovie, MembershipMovie, WatermarkMovie } from '../three/learn/CsxAttackScenes';
@@ -11,12 +11,23 @@ const zw = wmScores('watermarked'), zp = wmScores('plain'), z25 = wmScores('25% 
 const zs = (a: number[]) => a.map((v) => v.toFixed(1)).join(', ');
 const pc = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+const FLOW = ['Attack surface', 'Membership', 'Poisoning', 'Adversarial', 'Supply chain', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="model and data attacks flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Attacking what the model is, not what it is told',
     body: (
       <>
         <p className="lsn-definition"><b>Attacks on models and data</b> target the ML system itself: <b>membership inference</b> and <b>extraction</b> leak training data, <b>adversarial examples</b> are small input perturbations that flip predictions, and <b>poisoning</b> corrupts training data. <b>Watermarking</b> marks model outputs to detect them later.</p>
+        <p><b>In plain words:</b> some attacks target the model itself or its training data, not the chat messages, and each one needs its own defence.</p>
         <p>Prompt attacks change the input instructions. The attacks here target the model itself: its parameters, its training data, or the artifacts it ships in.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Model extraction</b>Query a model many times and train a copy on its answers; rate limits, query monitoring and output rounding raise the cost.</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MembershipMovie />,
+    stage: at(0, <MembershipMovie />),
     takeaway: 'Parameters and training data are attack surfaces too.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{gap} = \mathbb{E}_{\text{train}}[p(y \mid x)] - \mathbb{E}_{\text{held-out}}[p(y \mid x)]`}</Tex>
       </>
     ),
-    stage: <MembershipMovie />,
+    stage: at(1, <MembershipMovie />),
     takeaway: 'Measure the train vs held-out confidence gap before release.',
   },
   {
@@ -52,7 +63,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <FgsmMovie />,
+    stage: at(2, <FgsmMovie />),
     takeaway: 'A backdoor passes clean evaluation by design.',
   },
   {
@@ -64,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>In high dimensions, many tiny per-pixel steps add up, so an imperceptible change can cross the boundary. Adversarial training and input preprocessing help; none make a model robust for free.</p>
       </>
     ),
-    stage: <FgsmMovie />,
+    stage: at(3, <FgsmMovie />),
     takeaway: 'The decision boundary need not match human perception of similarity.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`z = \frac{\text{green hits} - \gamma T}{\sqrt{T\,\gamma(1-\gamma)}}`}</Tex>
       </>
     ),
-    stage: <WatermarkMovie />,
+    stage: at(4, <WatermarkMovie />),
     takeaway: 'A watermark is one provenance signal that edits erode; never proof on its own.',
   },
   {
@@ -90,7 +101,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Safest way to load a third-party model?</dt><dd>Safetensors weights, pinned revision and hash, isolated environment, scan before use.</dd></dl>
       </>
     ),
-    stage: <WatermarkMovie />,
+    stage: at(5, <WatermarkMovie />),
     takeaway: 'Measure leakage, track provenance, test robustness, treat signals as evidence.',
   },
 ];

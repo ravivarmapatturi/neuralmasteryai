@@ -1,9 +1,19 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { CHEAP_FIRST, ENV_BYTES, EnvelopeMovie, EXPENSIVE_FIRST, FAULT_COUNTS, FunnelMovie, MUTATION, MutationMovie, RAW_BYTES } from '../three/learn/VerificationScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const fc = (f: string) => FAULT_COUNTS.find((x) => x.f === f)!.n;
+
+const FLOW = ['Early victory', 'Funnel', 'Repro first', 'Mutation', 'Envelopes', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="verification loops flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -11,11 +21,12 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p className="lsn-definition">A <b>verification loop</b> checks an agent's work before accepting it: deterministic checks (types, tests, linters), then model-based review, then outcome checks against the goal. Failures feed back into the agent as specific, fixable errors.</p>
+        <p><b>In plain words:</b> never say a job is done until a real check has shown that it works.</p>
         <p>An agent finishes an edit and its next tokens say "everything works". The model has no way to know whether the code compiles, let alone runs. Chat-style training data ends tasks with confident success messages, and that habit carries over.</p>
         <p>Three failure modes follow: the <b>premature victory illusion</b>, <b>regression blindness</b> (fixing bug A breaks B and C), and <b>traceback flooding</b> (hundreds of log lines bury the one useful line). The fix is to separate the claim from the check: an independent, deterministic process decides.</p>
       </>
     ),
-    stage: <FunnelMovie />,
+    stage: at(0, <FunnelMovie />),
     takeaway: 'The agent never marks its own work done; a deterministic verifier does.',
   },
   {
@@ -30,7 +41,7 @@ const STEPS: LessonStep[] = [
         <p>{`Toy run: 100 patches (${fc('syntax/type')} syntax/type faults, ${fc('logic')} logic, ${fc('contract')} contract, ${fc('none')} good), halting at the first failing layer. Cheap first: ${Math.round(CHEAP_FIRST.secs)} s. Expensive first: ${Math.round(EXPENSIVE_FIRST.secs)} s. The same ${CHEAP_FIRST.passed} patches pass either way; only the cost changes.`}</p>
       </>
     ),
-    stage: <FunnelMovie />,
+    stage: at(1, <FunnelMovie />),
     takeaway: `Order by cost: ${Math.round(CHEAP_FIRST.secs)} s vs ${Math.round(EXPENSIVE_FIRST.secs)} s for the same verdicts.`,
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>Every fixed bug leaves a permanent regression test behind.</p>
       </>
     ),
-    stage: <FunnelMovie />,
+    stage: at(2, <FunnelMovie />),
     takeaway: 'A failing test first, then the fix; the test stays.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs it on a bulk-discount price function with 5 mutants. Every suite passes the real code. Mutation scores: ${MUTATION.map((m) => `${m.suite} ${m.score}/5`).join(', ')}. Only the boundary test at q = 10 kills ">= → >" and "10 → 11".`}</p>
       </>
     ),
-    stage: <MutationMovie />,
+    stage: at(3, <MutationMovie />),
     takeaway: 'Passing tests can test nothing; surviving mutants prove it.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Common traps: flaky network tests causing endless retries (run units offline), hanging prompts (timeouts, closed stdin), and agents editing tests to force green (mount <code>tests/</code> read-only or require an empty <code>git diff tests/</code>).</p>
       </>
     ),
-    stage: <EnvelopeMovie />,
+    stage: at(4, <EnvelopeMovie />),
     takeaway: `${RAW_BYTES} B of terminal noise → ${ENV_BYTES} B of signal.`,
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>An agent edits assertions to pass. Prevention?</dt><dd>Read-only tests directory or a check that the tests diff is empty.</dd></dl>
       </>
     ),
-    stage: <MutationMovie />,
+    stage: at(5, <MutationMovie />),
     takeaway: 'Cheap-first funnel, repro first, mutation testing, compact diagnostics.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { LogMovie, PytestMovie, ResolveMovie } from '../three/learn/OpsPyToolsScenes';
 import { RECORDS, emitted, pytestRun, resolveNumpy } from '../three/learn/OpsPyToolsSim';
@@ -7,17 +7,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const C = resolveNumpy('compatible');
 const P = { f: pytestRun('function'), m: pytestRun('module'), s: pytestRun('session') };
 
+const FLOW = ['Pins + locks', 'venv + Ruff', 'pytest', 'Logging', 'pdb', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="packaging testing and tooling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'pyproject.toml, pins and lockfiles',
     body: (
       <>
         <p className="lsn-definition"><b>Python packaging</b> turns code into installable distributions with declared dependencies (pyproject.toml, wheels); <b>testing</b> verifies behaviour automatically (pytest); <b>tooling</b> such as linters, formatters and type checkers keeps code consistent and catches errors early.</p>
+        <p><b>In plain words:</b> the everyday tools that keep a Python project installable, tested and easy to debug.</p>
         <p><code>pyproject.toml</code> is the single file for metadata, dependencies and tool settings. Deployed applications pin exactly (<code>torch==2.4.0</code>); libraries declare ranges. A lockfile (<code>uv.lock</code>) records every transitive version and hash; <code>uv add</code> updates both and <code>uv sync</code> reproduces the environment.</p>
         <p>{`The resolver intersects every requirement on a package. Your project wants numpy>=1.24, pandas >=1.26, an old plugin <2.1: the allowed set is ${C.allowed.join(' and ')}, and the newest, ${C.pick}, goes in the lock. Change pandas to >=2.0 and the plugin to ~=1.26 (meaning >=1.26, <2) and nothing satisfies both: resolution fails before anything is installed.`}</p>
       </>
     ),
-    stage: <ResolveMovie />,
+    stage: at(0, <ResolveMovie />),
     takeaway: 'Requirements intersect; the lock records the one answer.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ResolveMovie />,
+    stage: at(1, <ResolveMovie />),
     takeaway: 'Isolate per project; let tools, not reviewers, enforce style.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>{`With 3 files, 6 tests and one test parametrized over 3 inputs there are ${P.f.items.length} items. A 2-second dataset fixture with scope="function" runs ${P.f.setups} times (${P.f.seconds.toFixed(1)} s); scope="module" runs ${P.m.setups} times (${P.m.seconds.toFixed(1)} s); scope="session" once (${P.s.seconds.toFixed(1)} s). Wider scopes are faster but share state, so only widen scope for read-only fixtures.`}</p>
       </>
     ),
-    stage: <PytestMovie />,
+    stage: at(2, <PytestMovie />),
     takeaway: 'Scope expensive read-only fixtures widely; parametrize instead of copy-pasting.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>Configure once at the entry point (<code>basicConfig</code> or a dict config), log in libraries without configuring, and send JSON to the log pipeline in production.</p>
       </>
     ),
-    stage: <LogMovie />,
+    stage: at(3, <LogMovie />),
     takeaway: 'Log with levels and logger names; configure only at the entry point.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <PytestMovie />,
+    stage: at(4, <PytestMovie />),
     takeaway: 'Post-mortem debugging beats rerunning with prints.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>A test fails deep in a pipeline. First move?</dt><dd><code>pytest --pdb</code> to land in the failing frame and inspect the state.</dd></dl>
       </>
     ),
-    stage: <LogMovie />,
+    stage: at(5, <LogMovie />),
     takeaway: 'Locks, venvs, Ruff, pytest scopes, logging, pdb.',
   },
 ];

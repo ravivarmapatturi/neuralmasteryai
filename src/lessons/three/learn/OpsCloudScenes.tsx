@@ -34,7 +34,7 @@ function IamScene({ p }: { p: 'least' | 'broad' }) {
 export function IamMovie() {
   const [p, setP] = useState<'least' | 'broad'>('least');
   return (
-    <Movie3D key={p} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => 'A training job’s role is evaluated against every S3 call it makes'}
+    <Movie3D key={p} duration={4.2} camera={[0, 0, 10.4]} caption={() => 'Job role checked on every S3 call'}
       controls={<Pills label="Policy" options={['least', 'broad'] as const} value={p} onChange={setP} fmt={(v) => (v === 'least' ? 'least privilege' : 's3:* on *')} />}>
       <IamScene p={p} />
     </Movie3D>
@@ -61,7 +61,7 @@ function CostScene() {
 }
 export function CostMovie() {
   return (
-    <Movie3D duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Serverless bills per call; an instance bills per hour whether busy or idle (illustrative prices)'}>
+    <Movie3D duration={3} camera={[0, 0, 10.4]} caption={() => 'Per call vs per hour (illustrative prices)'}>
       <CostScene />
     </Movie3D>
   );
@@ -87,7 +87,7 @@ function SpotScene({ ck }: { ck: number }) {
 export function SpotMovie() {
   const [c, setC] = useState(30);
   return (
-    <Movie3D key={c} duration={5.2} camera={[0, 0.2, 9.6]} caption={() => 'A 10-hour job on spot capacity (70% cheaper, reclaimed every ~4 h on average)'}
+    <Movie3D key={c} duration={5.2} camera={[0, 0, 10.4]} caption={() => '10 h job on spot: 70% cheaper, lost every ~4 h'}
       controls={<Pills label="Checkpoint" options={[30, 120, 600]} value={c} onChange={setC} fmt={(v) => (v === 600 ? 'no checkpoints' : `checkpoint every ${v} min`)} />}>
       <SpotScene ck={c} />
     </Movie3D>

@@ -36,7 +36,7 @@ function LicScene({ inherit }: { inherit: boolean }) {
 export function LicenceMovie() {
   const [i, setI] = useState(true);
   return (
-    <Movie3D key={String(i)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'A CI gate checks every model against an allow-list: Apache-2.0, MIT, BSD-3'}
+    <Movie3D key={String(i)} duration={4} camera={[0, 0, 10.4]} caption={() => 'CI allow-list: Apache-2.0, MIT, BSD-3'}
       controls={<Pills label="Check" options={[false, true]} value={i} onChange={setI} fmt={(v) => (v ? 'with lineage' : 'tag only')} />}>
       <LicScene inherit={i} />
     </Movie3D>
@@ -59,7 +59,7 @@ function DelScene({ batched }: { batched: boolean }) {
 export function DeletionMovie() {
   const [b, setB] = useState(false);
   return (
-    <Movie3D key={String(b)} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'SISA: train one model per data shard, so erasing a record retrains one shard (1,000,000 records)'}
+    <Movie3D key={String(b)} duration={2} camera={[0, 0, 10.4]} caption={() => 'SISA: erasing a record retrains one shard'}
       controls={<Pills label="Requests" options={[false, true]} value={b} onChange={setB} fmt={(v) => (v ? '30 per month' : 'one request')} />}>
       <DelScene batched={b} />
     </Movie3D>
@@ -95,7 +95,7 @@ function ChainScene({ mode }: { mode: Mode }) {
 export function ChainMovie() {
   const [m, setM] = useState<Mode>('edit');
   return (
-    <Movie3D key={m} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Each entry stores the previous entry’s hash (toy 32-bit hash; production uses SHA-256)'}
+    <Movie3D key={m} duration={4} camera={[0, 0, 10.4]} caption={() => 'Each entry stores the previous hash (toy)'}
       controls={<Pills label="History" options={['intact', 'edit', 'edit + rehash'] as const} value={m} onChange={setM} />}>
       <ChainScene mode={m} />
     </Movie3D>

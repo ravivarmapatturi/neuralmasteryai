@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2CanaryMovie, Sd2RollingMovie } from '../three/learn/Sd2DeployScenes';
@@ -9,12 +9,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const C1 = canaryStream(0.01), C10 = canaryStream(0.1);
 const R3 = rolling(10, 2, 1, 3), R8 = rolling(10, 2, 1, 8);
 
+const FLOW = ['Pick strategy', 'Cohorts', 'Quiet canary', 'Capacity', 'Rollback', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="deployment strategies flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Match the strategy to the failure you need to limit',
     body: (
       <>
         <p className="lsn-definition"><b>Deployment strategies</b> control how a new version replaces the old one: <b>rolling</b> (replace instances gradually), <b>blue–green</b> (switch traffic between two full environments), <b>canary</b> (send a small share of traffic first) and feature flags, all designed to be reversible.</p>
+        <p><b>In plain words:</b> release new code to a few users first, watch it, and keep a safe way back.</p>
         <ul className="lsn-defs">
           <li style={def('#64748b')}><b>Rolling</b>Replace instances gradually; old and new run together, so they must be compatible.</li>
           <li style={def('#2563eb')}><b>Blue/green</b>Prepare a second environment and switch traffic; a clean routing reversal if state is shared compatibly.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>These are tools to combine, not maturity levels. Choose by the harm a bad change could do.</p>
       </>
     ),
-    stage: <Sd2CanaryMovie />,
+    stage: at(0, <Sd2CanaryMovie />),
     takeaway: 'Pick exposure and reversal mechanisms from the actual risk.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`r_{\text{global}} = s\, r_{\text{canary}} + (1-s)\, r_{\text{base}}`}</Tex>
       </>
     ),
-    stage: <Sd2CanaryMovie />,
+    stage: at(1, <Sd2CanaryMovie />),
     takeaway: 'Judge a canary against a comparable baseline cohort, never the fleet average.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Define stop and expand rules before the rollout, check that the canary sees representative traffic (routes, tenants, cold caches, old data), and compare latency and business invariants, not only error rates.</p>
       </>
     ),
-    stage: <Sd2CanaryMovie />,
+    stage: at(2, <Sd2CanaryMovie />),
     takeaway: 'Zero errors on few requests proves little; decide evidence thresholds up front.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Readiness must mean “can serve this traffic”, not a fixed sleep. Old pods still drain in-flight work after they stop receiving new requests, so budget both phases.</p>
       </>
     ),
-    stage: <Sd2RollingMovie />,
+    stage: at(3, <Sd2RollingMovie />),
     takeaway: 'maxSurge and maxUnavailable bound capacity; real readiness bounds speed.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p><code>kubectl rollout undo</code> restores a pod template, not database contents or sent emails.</p>
       </>
     ),
-    stage: <Sd2RollingMovie />,
+    stage: at(4, <Sd2RollingMovie />),
     takeaway: 'Expand first, contract last; a code rollback is not a data rollback.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is the danger of a shadow deployment?</dt><dd>Duplicated side effects (charges, notifications) unless the shadow path's effects are isolated or suppressed.</dd></dl>
       </>
     ),
-    stage: <Sd2CanaryMovie />,
+    stage: at(5, <Sd2CanaryMovie />),
     takeaway: 'Exposure, cohort evidence, capacity envelope, compatible state.',
   },
 ];

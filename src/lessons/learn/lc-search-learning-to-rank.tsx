@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_DEMO, MSR_LTR } from '../three/learn/MsrLtrMath';
@@ -9,19 +9,30 @@ const last = (k: 'point' | 'pair' | 'lambda') => MSR_LTR[k][MSR_LTR[k].length - 
 const P = last('point'), R = last('pair'), L = last('lambda');
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Loss mismatch', 'Three losses', 'LambdaRank', 'LambdaMART', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="search learning to rank flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why standard losses fail at ranking',
     body: (
       <>
         <p className="lsn-definition"><b>Learning to rank in search</b> trains a model on query–document features (BM25 score, embedding similarity, freshness, click data) and relevance labels to re-order a candidate list, typically with gradient-boosted trees (LambdaMART) or neural rankers.</p>
+        <p><b>In plain words:</b> instead of guessing each result's score alone, the model learns to put the right results in the right order.</p>
         <p>A ranker is judged on the order it produces, mostly near the top, with metrics like NDCG:</p>
         <Tex block>{String.raw`\text{NDCG@}k = \frac{1}{\text{IDCG@}k}\sum_{i=1}^{k} \frac{2^{g_i} - 1}{\log_2(i + 1)}`}</Tex>
         <p>Regressing each document's grade (pointwise MSE) spends capacity on getting absolute values right, including differences between queries that never affect any single ranked list.</p>
         <p>{`The toy: 60 training queries of 8 documents. Feature x₁ sets the order inside a query; x₂ is a noisy reading of a per-query offset that raises or lowers every grade in that query. Pointwise MSE puts weight ${P.w[1].toFixed(2)} on x₂ because it explains grades across queries, and its noise scrambles the order: test NDCG@5 ${f3(P.test)}.`}</p>
       </>
     ),
-    stage: <MsrLtrTrainMovie start="point" />,
+    stage: at(0, <MsrLtrTrainMovie start="point" />),
     takeaway: 'Ranking metrics care about order at the top, not absolute scores.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`Pairwise losses only see score differences within a query, so a query-level offset cancels. RankNet learns x₁ weight ${R.w[0].toFixed(2)} and x₂ weight ${R.w[1].toFixed(2)}, reaching test NDCG@5 ${f3(R.test)}.`}</p>
       </>
     ),
-    stage: <MsrLtrTrainMovie start="pair" />,
+    stage: at(1, <MsrLtrTrainMovie start="pair" />),
     takeaway: 'Pairwise losses compare within a query, so per-query shifts cancel.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>{`Honest result: on this toy a linear model can rank perfectly with x₁ alone, so LambdaRank (${f3(L.test)}) ends level with RankNet. Its advantage shows when the model cannot get every pair right and must choose which errors to fix: the top ones.`}</p>
       </>
     ),
-    stage: <MsrSwapMovie />,
+    stage: at(2, <MsrSwapMovie />),
     takeaway: 'λ = RankNet gradient × |ΔNDCG|: fix the errors that move the metric.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>Keep the objective and the evaluation metric distinct: you train on lambdas, you report NDCG@k, MRR or recall@k on held-out queries, and online you watch clicks and dwell time.</p>
       </>
     ),
-    stage: <MsrLtrTrainMovie start="lambda" />,
+    stage: at(3, <MsrLtrTrainMovie start="lambda" />),
     takeaway: 'LambdaMART = boosted trees on lambda gradients.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is LambdaMART?</dt><dd>Gradient-boosted regression trees trained on LambdaRank's lambdas.</dd></dl>
       </>
     ),
-    stage: <MsrSwapMovie />,
+    stage: at(4, <MsrSwapMovie />),
     takeaway: 'NDCG, pointwise vs pairwise vs listwise, lambdas, LambdaMART.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_ALICE4, MSR_ISIM, MSR_USIM, msrUserMean } from '../three/learn/MsrRecFoundMath';
@@ -8,17 +8,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const U = MSR_ALICE4.user;
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['No query', 'Feedback types', 'User-user', 'Item-item', 'Cold start', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="recommendation foundations flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Ranking without a query',
     body: (
       <>
         <p className="lsn-definition">A <b>recommendation system</b> suggests items to users in stages: <b>candidate generation</b> narrows millions of items to hundreds, <b>ranking</b> scores those candidates for the user, and <b>re-ranking</b> applies business rules, diversity and freshness.</p>
+        <p><b>In plain words:</b> we suggest things to people by finding others with similar taste, or items liked by the same people.</p>
         <p>A recommender ranks items for a user who typed nothing. The signal is past behaviour: who interacted with what. Arrange it as a user × item matrix with most cells empty, and recommendation becomes filling in the blanks and ranking each user's highest predictions.</p>
         <p>The stage uses the Learn page's matrix: Alice, Bob, Charlie and Diana rating Matrix Algebra, Vector Search, Two-Tower Nets and Graph RAG from 1 to 5. Alice and Bob like the maths, Charlie and Diana the architectures. Will Alice like Graph RAG?</p>
       </>
     ),
-    stage: <MsrCfMovie start="user" />,
+    stage: at(0, <MsrCfMovie start="user" />),
     takeaway: 'Recommendation = predict the missing cells, rank per user.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>Most production systems run on implicit feedback, which is why exposure logging and negative sampling matter as much as the model.</p>
       </>
     ),
-    stage: <MsrCfMovie start="user" />,
+    stage: at(1, <MsrCfMovie start="user" />),
     takeaway: 'Implicit missing ≠ negative; it may be unexposed.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`Alice's similarity is ${f2(MSR_USIM[0][1])} with Bob, ${f2(MSR_USIM[0][2])} with Charlie, ${f2(MSR_USIM[0][3])} with Diana. Bob rated Graph RAG ${f2(Math.abs(U.parts[0].dev))} below his mean; Charlie and Diana, who disagree with Alice, rated it above theirs, and negative similarity flips that into evidence against. Prediction: ${f2(msrUserMean(0))} + adjustment = ${f2(U.pred)} stars.`}</p>
       </>
     ),
-    stage: <MsrCfMovie start="user" />,
+    stage: at(2, <MsrCfMovie start="user" />),
     takeaway: 'Weighted average of neighbours’ mean-centred ratings.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Item-item is what production systems run (Amazon's "people who bought this"): item similarities are stabler than user tastes, can be precomputed offline, and explain themselves.</p>
       </>
     ),
-    stage: <MsrCfMovie start="item" />,
+    stage: at(3, <MsrCfMovie start="item" />),
     takeaway: 'Item-item: precomputable, stable, explainable.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>A brand-new item has no ratings, so it has no similarity to anything and collaborative filtering can never recommend it, so it never gets ratings. New users have the same problem. The fixes all add information CF lacks: content features (text, category, embeddings), popularity priors, onboarding questions, and deliberate exploration that gives new items some exposure.</p>
       </>
     ),
-    stage: <MsrCfMovie start="item" />,
+    stage: at(4, <MsrCfMovie start="item" />),
     takeaway: 'No interactions ⇒ no CF; add content features and exploration.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Scaling problem of neighbourhood CF?</dt><dd>Similarity over all pairs is quadratic and sparse overlaps are noisy, which motivates matrix factorisation.</dd></dl>
       </>
     ),
-    stage: <MsrCfMovie start="user" />,
+    stage: at(5, <MsrCfMovie start="user" />),
     takeaway: 'Feedback types, user-user, item-item, cold start.',
   },
 ];

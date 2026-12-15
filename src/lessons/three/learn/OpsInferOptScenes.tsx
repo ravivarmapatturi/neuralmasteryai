@@ -26,7 +26,7 @@ function RooflineScene({ bpp }: { bpp: number }) {
 export function RooflineMovie() {
   const [bpp, setB] = useState(2);
   return (
-    <Movie3D key={bpp} duration={5} camera={[0, 0.2, 9.6]} caption={() => '8 B model on an H100: a step costs max(weights ÷ bandwidth, FLOPs ÷ peak)'}
+    <Movie3D key={bpp} duration={5} camera={[0, 0, 10.4]} caption={() => '8B on H100: max(bytes÷BW, FLOPs÷peak)'}
       controls={<Pills label="Weights" options={[2, 1]} value={bpp} onChange={setB} fmt={(v) => (v === 2 ? 'BF16 weights' : '8-bit weights')} />}>
       <RooflineScene bpp={bpp} />
     </Movie3D>
@@ -48,7 +48,7 @@ function KvScene({ ctx }: { ctx: number }) {
 export function KvMovie() {
   const [c, setC] = useState(8192);
   return (
-    <Movie3D key={c} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'KV cache of an 8B-class model (32 layers, 32 query heads, head dim 128)'}
+    <Movie3D key={c} duration={2} camera={[0, 0, 10.4]} caption={() => 'KV cache, 8B model (32 layers, dim 128)'}
       controls={<Pills label="Context" options={[2048, 8192, 32768]} value={c} onChange={setC} fmt={(v) => `${v / 1024}K context`} />}>
       <KvScene ctx={c} />
     </Movie3D>
@@ -78,7 +78,7 @@ function SpecScene({ alpha }: { alpha: number }) {
 export function SpecMovie() {
   const [a, setA] = useState(0.8);
   return (
-    <Movie3D key={a} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'A draft proposes 4 tokens; the target verifies them all in one pass'}
+    <Movie3D key={a} duration={5} camera={[0, 0, 10.4]} caption={() => 'Draft proposes 4; target verifies in one pass'}
       controls={<Pills label="Acceptance" options={[0.6, 0.8, 0.9]} value={a} onChange={setA} fmt={(v) => `α = ${v}`} />}>
       <SpecScene alpha={a} />
     </Movie3D>

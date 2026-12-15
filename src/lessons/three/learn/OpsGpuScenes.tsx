@@ -40,7 +40,7 @@ function RingScene() {
 }
 export function RingMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Ring all-reduce: reduce-scatter (adds), then all-gather (copies)'}>
+    <Movie3D duration={7} camera={[0, 0, 10.4]} caption={() => 'Ring all-reduce: reduce-scatter, all-gather'}>
       <RingScene />
     </Movie3D>
   );
@@ -75,7 +75,7 @@ function MemScene({ gpus }: { gpus: number }) {
 export function MemMovie() {
   const [g, setG] = useState(8);
   return (
-    <Movie3D key={g} duration={2} camera={[0, 0.2, 9.6]} caption={() => `7 B parameters, mixed-precision Adam (16 bytes/param), ${g} GPUs`}
+    <Movie3D key={g} duration={2} camera={[0, 0, 10.4]} caption={() => `7 B parameters, mixed-precision Adam (16 bytes/param), ${g} GPUs`}
       controls={<Pills label="GPUs" options={[2, 8, 64]} value={g} onChange={setG} fmt={(v) => `${v} GPUs`} />}>
       <MemScene gpus={g} />
     </Movie3D>
@@ -106,7 +106,7 @@ function PipeScene({ m }: { m: number }) {
 export function PipeMovie() {
   const [m, setM] = useState(4);
   return (
-    <Movie3D key={m} duration={5} camera={[0, 0.2, 9.6]} caption={() => `Pipeline parallelism: 4 stages, ${m} micro-batch${m > 1 ? 'es' : ''}`}
+    <Movie3D key={m} duration={5} camera={[0, 0, 10.4]} caption={() => `Pipeline parallelism: 4 stages, ${m} micro-batch${m > 1 ? 'es' : ''}`}
       controls={<Pills label="Micro-batches" options={[1, 4, 16]} value={m} onChange={setM} fmt={(v) => `m = ${v}`} />}>
       <PipeScene m={m} />
     </Movie3D>

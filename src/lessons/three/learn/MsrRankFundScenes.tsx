@@ -36,7 +36,7 @@ function PrScene() {
 }
 export function MsrPageRankMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'PageRank: each node splits its score over its out-links, plus a small teleport to every node'}>
+    <Movie3D duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Each node splits its score over out-links'}>
       <PrScene />
     </Movie3D>
   );
@@ -63,7 +63,7 @@ function ClickScene({ e }: { e: Est }) {
 export function MsrClickMovie() {
   const [e, setE] = useState<Est>('ctr');
   return (
-    <Movie3D key={e} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Clicks measure relevance times attention; position bias hides the best result'}
+    <Movie3D key={e} duration={3} camera={[0, 0, 10.4]} caption={() => 'Clicks = relevance × attention'}
       controls={<div className="lsn-pills" role="group" aria-label="Estimate">{(['ctr', 'ips'] as Est[]).map((x) => <button key={x} type="button" aria-pressed={e === x} onClick={() => setE(x)}>{x === 'ctr' ? 'raw CTR' : 'IPS-corrected'}</button>)}</div>}>
       <ClickScene e={e} />
     </Movie3D>

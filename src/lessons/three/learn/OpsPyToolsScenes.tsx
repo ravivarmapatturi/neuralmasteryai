@@ -38,7 +38,7 @@ function ResolveScene({ scen }: { scen: string }) {
 export function ResolveMovie() {
   const [s, setS] = useState('compatible');
   return (
-    <Movie3D key={s} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'A resolver intersects every requirement on a package, then picks the newest version left'}
+    <Movie3D key={s} duration={4} camera={[0, 0, 10.4]} caption={() => 'Intersect requirements, pick newest left'}
       controls={<Pills label="Scenario" options={Object.keys(SCENARIOS)} value={s} onChange={setS} />}>
       <ResolveScene scen={s} />
     </Movie3D>
@@ -68,7 +68,7 @@ function PytestScene({ scope }: { scope: Scope }) {
 export function PytestMovie() {
   const [s, setS] = useState<Scope>('function');
   return (
-    <Movie3D key={s} duration={4.3} camera={[0, 0.2, 9.6]} caption={() => `@pytest.fixture(scope="${s}") on an expensive dataset; parametrize makes 3 items from one test`}
+    <Movie3D key={s} duration={4.3} camera={[0, 0, 10.4]} caption={() => `fixture scope="${s}"; parametrize makes 3 tests`}
       controls={<Pills label="Scope" options={['function', 'module', 'session'] as const} value={s} onChange={setS} />}>
       <PytestScene scope={s} />
     </Movie3D>
@@ -99,7 +99,7 @@ function LogScene({ level }: { level: (typeof LEVELS)[number] }) {
 export function LogMovie() {
   const [l, setL] = useState<(typeof LEVELS)[number]>('INFO');
   return (
-    <Movie3D key={l} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'logging.basicConfig(level=…) filters records without touching the code that logs them'}
+    <Movie3D key={l} duration={4} camera={[0, 0, 10.4]} caption={() => 'Log level filters without code changes'}
       controls={<Pills label="Level" options={LEVELS} value={l} onChange={setL} />}>
       <LogScene level={l} />
     </Movie3D>

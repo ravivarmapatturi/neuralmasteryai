@@ -50,7 +50,7 @@ function ScheduleScene({ rule }: { rule: Rule }) {
 export function Sd2ScheduleMovie({ initial = 'snapshot' as Rule }) {
   const [r, setR] = useState<Rule>(initial);
   return (
-    <Movie3D key={r} duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Both read the roster, then each takes itself off duty: different rows, same rule'}
+    <Movie3D key={r} duration={6} camera={[0, 0, 10.4]} caption={() => 'Both read, both go off duty: write skew'}
       controls={<Sd2Pills label="Concurrency rule" options={RULES} value={r} onChange={setR} names={(o) => RULE_NAME[o]} />}>
       <ScheduleScene rule={r} />
     </Movie3D>
@@ -84,7 +84,7 @@ function GridScene({ mode }: { mode: Mode }) {
 export function Sd2InterleaveMovie() {
   const [m, setM] = useState<Mode>('snapshot');
   return (
-    <Movie3D key={m} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Every possible interleaving of the two transactions, executed: red = invariant broken, amber = aborted then retried'}
+    <Movie3D key={m} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'Every interleaving of the two, executed'}
       controls={<Sd2Pills label="Isolation" options={['snapshot', 'serializable', 'lock'] as Mode[]} value={m} onChange={setM} names={(o) => (o === 'snapshot' ? 'repeatable read' : o === 'serializable' ? 'serializable' : 'guard lock')} />}>
       <GridScene mode={m} />
     </Movie3D>

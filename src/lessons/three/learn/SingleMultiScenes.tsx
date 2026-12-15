@@ -44,7 +44,7 @@ function GrowthScene({ i }: { i: number }) {
 export function GrowthMovie() {
   const [i, setI] = useState(2);
   return (
-    <Movie3D key={i} duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Every call re-sends the whole history: one agent\'s context keeps growing; a sub-agent\'s stays bounded'}
+    <Movie3D key={i} duration={6} camera={[0, 0, 10.4]} caption={() => 'One agent\'s context grows; a sub-agent\'s is bounded'}
       controls={pills(KS.map((x) => x.k), i, setI)}>
       <GrowthScene i={i} />
     </Movie3D>
@@ -72,7 +72,7 @@ function CostScene({ i }: { i: number }) {
 export function CostMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'The page\'s cost model: 8 calls per subtask, 6 s per call, 800-token summaries back to the orchestrator'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0, 10.4]} caption={() => '8 calls/subtask, 6 s/call, 800-token summaries'}
       controls={pills(KS.map((x) => x.k), i, setI)}>
       <CostScene i={i} />
     </Movie3D>
@@ -91,7 +91,7 @@ function TopologyScene() {
 }
 export function TopologyMovie() {
   return (
-    <Movie3D duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'An orchestrator over workers degrades least: someone integrates and checks'}>
+    <Movie3D duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Orchestrator + workers degrades least'}>
       <TopologyScene />
     </Movie3D>
   );

@@ -32,7 +32,7 @@ function CompactScene({ pass }: { pass: number }) {
 export function CompactMovie() {
   const [p, setP] = useState(0);
   return (
-    <Movie3D key={p} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => (p === 0 ? 'Six turns; two verbose pytest logs dominate' : p === 1 ? 'Pass 1: tool traces older than the last two turns become one marker' : 'Pass 2: still over budget, so long recent traces shrink too')}
+    <Movie3D key={p} duration={1.8} camera={[0, 0, 10.4]} caption={() => (p === 0 ? 'Six turns; two verbose pytest logs dominate' : p === 1 ? 'Pass 1: old tool traces become one marker' : 'Pass 2: over budget, recent traces shrink')}
       controls={<div className="lsn-pills" role="group" aria-label="Pass">{['raw', 'pass 1', 'pass 2'].map((l, k) => <button key={l} type="button" aria-pressed={p === k} onClick={() => setP(k)}>{l}</button>)}</div>}>
       <CompactScene pass={p} />
     </Movie3D>
@@ -54,7 +54,7 @@ function CrashScene({ atomic }: { atomic: boolean }) {
 export function CrashMovie() {
   const [atomic, setAtomic] = useState(false);
   return (
-    <Movie3D key={String(atomic)} duration={2} camera={[0, 0.2, 9.6]} caption={() => (atomic ? 'Write a temp file, fsync, os.replace: the target is always a whole file' : 'Overwrite in place: a crash leaves truncated JSON')}
+    <Movie3D key={String(atomic)} duration={2} camera={[0, 0, 10.4]} caption={() => (atomic ? 'Temp file, fsync, os.replace: always whole' : 'In-place overwrite: crash truncates JSON')}
       controls={<div className="lsn-pills" role="group" aria-label="Write method">{[['direct overwrite', false], ['temp + rename', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={atomic === v} onClick={() => setAtomic(v as boolean)}>{String(l)}</button>)}</div>}>
       <CrashScene atomic={atomic} />
     </Movie3D>
@@ -84,7 +84,7 @@ function ResumeScene() {
 }
 export function ResumeMovie() {
   return (
-    <Movie3D duration={4} camera={[0, 0.2, 9.6]} caption={() => 'The file, not a summary, says what is done: nothing redone, nothing reverted'}>
+    <Movie3D duration={4} camera={[0, 0, 10.4]} caption={() => 'The file says what is done: nothing redone'}>
       <ResumeScene />
     </Movie3D>
   );

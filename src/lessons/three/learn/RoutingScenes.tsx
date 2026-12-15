@@ -33,7 +33,7 @@ function RouterScene({ i }: { i: number }) {
 export function RouterMovie() {
   const [i, setI] = useState(6);
   return (
-    <Movie3D key={i} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Cosine similarity to each route\'s example centroid (toy character-trigram vectors)'}
+    <Movie3D key={i} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Cosine similarity to each route centroid'}
       controls={<div className="lsn-pills" role="group" aria-label="Request">{ROUTED.map((r, k) => <button key={r.text} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`#${k + 1}`}</button>)}</div>}>
       <RouterScene i={i} />
     </Movie3D>
@@ -66,7 +66,7 @@ function SupervisorScene() {
 }
 export function SupervisorMovie() {
   return (
-    <Movie3D duration={7} camera={[0, 0.2, 9.6]} caption={(t) => (t < 6.4 ? 'Each specialist\'s result goes back to the supervisor, which chooses the next step' : 'Nothing left unanswered: the supervisor finishes')}>
+    <Movie3D duration={7} camera={[0, 0, 10.4]} caption={(t) => (t < 6.4 ? 'Results return; supervisor picks the next step' : 'Nothing left unanswered: the supervisor finishes')}>
       <SupervisorScene />
     </Movie3D>
   );
@@ -89,7 +89,7 @@ function ModelScene() {
 }
 export function ModelMovie() {
   return (
-    <Movie3D duration={1.6} camera={[0, 0.2, 9.6]} caption={() => `Cascade: small model first, escalate when a check rejects (${(MODEL_ROUTING.cascade.escalated * 100).toFixed(1)}% escalated, 10,000 simulated requests)`}>
+    <Movie3D duration={1.6} camera={[0, 0, 10.4]} caption={() => `Cascade: small first, ${(MODEL_ROUTING.cascade.escalated * 100).toFixed(1)}% escalated`}>
       <ModelScene />
     </Movie3D>
   );

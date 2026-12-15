@@ -26,7 +26,7 @@ function SobelScene({ kind }: { kind: EdgeImg }) {
 export function SobelMovie() {
   const [kind, setKind] = useState<EdgeImg>('vertical edge');
   return (
-    <Movie3D key={kind} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => 'A 3×3 kernel slides over the image; each output is a weighted sum'}
+    <Movie3D key={kind} duration={4.2} camera={[0, 0, 10.4]} caption={() => 'A 3×3 kernel slides; each output is a sum'}
       controls={<Pills label="Image" options={['vertical edge', 'horizontal edge'] as EdgeImg[]} value={kind} onChange={setKind} />}>
       <SobelScene kind={kind} />
     </Movie3D>
@@ -54,7 +54,7 @@ function MorphScene({ op }: { op: Morph }) {
 export function MorphMovie() {
   const [op, setOp] = useState<Morph>('open');
   return (
-    <Movie3D key={op} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'A 4×4 object and two one-pixel specks, cleaned with morphology'}
+    <Movie3D key={op} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Morphology cleans specks off an object'}
       controls={<Pills label="Operation" options={['erode', 'open', 'close'] as Morph[]} value={op} onChange={setOp} />}>
       <MorphScene op={op} />
     </Movie3D>
@@ -92,7 +92,7 @@ function PrepScene({ p }: { p: Prep }) {
 export function PrepMovie() {
   const [p, setP] = useState<Prep>('RGB (correct)');
   return (
-    <Movie3D key={p} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'Preprocessing an orange pixel (200, 120, 30) for an ImageNet model'}
+    <Movie3D key={p} duration={1.2} camera={[0, 0, 10.4]} caption={() => 'Preprocessing one pixel for a CNN'}
       controls={<Pills label="Input" options={['RGB (correct)', 'BGR by mistake', 'CutMix 4×4 patch'] as Prep[]} value={p} onChange={setP} />}>
       <PrepScene p={p} />
     </Movie3D>

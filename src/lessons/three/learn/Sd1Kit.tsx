@@ -43,7 +43,7 @@ function ZoneScene({ n }: { n: number }) {
 export function ZoneMovie() {
   const [n, setN] = useState(10);
   return (
-    <Movie3D key={n} duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'Spread instances over three zones, then lose the largest zone'}
+    <Movie3D key={n} duration={3.5} camera={[0, 0, 10.4]} caption={() => 'Three zones, then lose the largest'}
       controls={<Pills label="Instances" options={[10, 13, 14]} value={n} onChange={setN} fmt={(v) => `${v} instances`} />}>
       <ZoneScene n={n} />
     </Movie3D>
@@ -70,7 +70,7 @@ function BacklogScene({ delay }: { delay: number }) {
 export function BacklogMovie() {
   const [d, setD] = useState(90);
   return (
-    <Movie3D key={d} duration={5.2} camera={[0, 0.2, 9.6]} caption={() => 'Backlog integrates arrivals minus completions while new capacity is still starting'}
+    <Movie3D key={d} duration={5.2} camera={[0, 0, 10.4]} caption={() => 'Backlog grows while capacity starts'}
       controls={<Pills label="Startup delay" options={[90, 30]} value={d} onChange={setD} fmt={(v) => `${v} s startup`} />}>
       <BacklogScene delay={d} />
     </Movie3D>
@@ -106,7 +106,7 @@ function BucketScene({ algo }: { algo: Algo }) {
 export function BucketMovie() {
   const [a, setA] = useState<Algo>('fixed window');
   return (
-    <Movie3D key={a} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Ten requests in 0.18 s around a window boundary, run through each algorithm'}
+    <Movie3D key={a} duration={5} camera={[0, 0, 10.4]} caption={() => 'Ten requests across a window boundary'}
       controls={<Pills label="Algorithm" options={['fixed window', 'token bucket'] as Algo[]} value={a} onChange={setA} />}>
       <BucketScene algo={a} />
     </Movie3D>

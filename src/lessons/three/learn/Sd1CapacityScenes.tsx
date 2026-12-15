@@ -25,7 +25,7 @@ function LittleScene({ ms }: { ms: number }) {
 export function LittleMovie() {
   const [ms, setMs] = useState(80);
   return (
-    <Movie3D key={ms} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => "Little's law: average in-flight work = arrival rate × average time in system"}
+    <Movie3D key={ms} duration={2.4} camera={[0, 0, 10.4]} caption={() => "Little's law: in-flight = rate × time"}
       controls={<Pills label="Average latency" options={[80, 800]} value={ms} onChange={setMs} fmt={(v) => `${v} ms`} />}>
       <LittleScene ms={ms} />
     </Movie3D>
@@ -53,7 +53,7 @@ export function StorageMovie() {
   const [k, setK] = useState('365 d, 800 B');
   const [days, resp] = k === '365 d, 800 B' ? [365, 800] : k === '365 d, 1600 B' ? [365, 1600] : [30, 800];
   return (
-    <Movie3D key={k} duration={1.5} camera={[0, 0.2, 9.6]} caption={() => 'Storage follows retention; bandwidth follows response size and rate'}
+    <Movie3D key={k} duration={1.5} camera={[0, 0, 10.4]} caption={() => 'Storage ∝ retention; bandwidth ∝ traffic'}
       controls={<Pills label="Assumptions" options={['365 d, 800 B', '365 d, 1600 B', '30 d, 800 B']} value={k} onChange={setK} />}>
       <BudgetScene resp={resp} days={days} />
     </Movie3D>

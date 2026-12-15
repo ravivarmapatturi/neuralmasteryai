@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { LaunchMovie, SoftmaxMovie, TrafficMovie } from '../three/learn/OpsKernelScenes';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const O = onlineSoftmax(X, 3);
 const E = launchSim('eager'), F = launchSim('fused'), G = launchSim('CUDA graph');
 
+const FLOW = ['Memory hierarchy', 'Online softmax', 'FlashAttention', 'Triton', 'Launch overhead', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="hardware acceleration and kernels flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The memory hierarchy decides speed',
     body: (
       <>
         <p className="lsn-definition"><b>Hardware acceleration</b> runs ML on specialized processors (GPUs, TPUs, NPUs). A <b>kernel</b> is a function that runs on the accelerator; optimized kernels (fused operations, FlashAttention, Triton or CUDA code) minimize slow memory traffic to make models run faster.</p>
+        <p><b>In plain words:</b> speed mostly comes from moving less data between slow and fast memory on the chip.</p>
         <p>An H100 does 989 TFLOP/s of BF16 math but reads HBM at only 3.35 TB/s, so a kernel must do about 300 operations per byte loaded to keep the tensor cores busy. Most deep-learning ops do far fewer.</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Registers</b>~256 KB per SM, ~1 cycle.</li>
@@ -24,7 +35,7 @@ const STEPS: LessonStep[] = [
         <p>Fast kernels keep intermediates on chip and touch HBM once.</p>
       </>
     ),
-    stage: <TrafficMovie />,
+    stage: at(0, <TrafficMovie />),
     takeaway: 'SRAM is ~10× faster than HBM; good kernels avoid round trips.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`With x = [${X.join(', ')}] and a 3-element SRAM: tile 1 gives m = 3.4, d = ${O.steps[0].d.toFixed(4)}; tile 2 raises m to 4.5, rescales by ${O.steps[1].rescale.toFixed(4)} and gives d = ${O.steps[1].d.toFixed(4)}. The result matches full softmax to ${O.maxErr.toExponential(0)}.`}</p>
       </>
     ),
-    stage: <SoftmaxMovie />,
+    stage: at(1, <SoftmaxMovie />),
     takeaway: 'Running max + rescaled running sum = exact softmax in tiles.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>{`In the traffic model (head dim 128, BF16): at N = 4K the standard path moves bytes for ${hbmUs(stdBytes(4096)).toFixed(0)} µs per head vs ${hbmUs(flashBytes(4096)).toFixed(1)} µs; at 16K, ${hbmUs(stdBytes(16384)).toFixed(0)} vs ${hbmUs(flashBytes(16384)).toFixed(1)} µs, ${(stdBytes(16384) / flashBytes(16384)).toFixed(0)}× less. Memory also drops from O(N²) to O(N).`}</p>
       </>
     ),
-    stage: <TrafficMovie />,
+    stage: at(2, <TrafficMovie />),
     takeaway: 'Fewer HBM bytes beat fewer FLOPs.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <SoftmaxMovie />,
+    stage: at(3, <SoftmaxMovie />),
     takeaway: 'Fuse elementwise chains; one load, one store.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>CUDA graphs need static shapes and addresses, so engines capture one graph per batch size. TensorRT-LLM goes further: it compiles the model into an engine with fused kernels, chosen precisions and in-flight batching for a specific GPU.</p>
       </>
     ),
-    stage: <LaunchMovie />,
+    stage: at(4, <LaunchMovie />),
     takeaway: 'Small kernels are launch-bound: fuse them, then capture a graph.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is occupancy?</dt><dd>Active warps per SM over the maximum; too many registers or too much shared memory per block lowers it.</dd></dl>
       </>
     ),
-    stage: <LaunchMovie />,
+    stage: at(5, <LaunchMovie />),
     takeaway: 'Hierarchy, online softmax, tiling, fusion, graphs.',
   },
 ];

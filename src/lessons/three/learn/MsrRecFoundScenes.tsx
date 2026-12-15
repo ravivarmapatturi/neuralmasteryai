@@ -49,7 +49,7 @@ function CfScene({ mode }: { mode: Mode }) {
 export function MsrCfMovie({ start = 'user' as Mode }) {
   const [m, setM] = useState<Mode>(start);
   return (
-    <Movie3D key={m} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Predict the missing cell from similar users, or from similar items'}
+    <Movie3D key={m} duration={5} camera={[0, 0, 10.4]} caption={() => 'Predict the missing cell from similar users, or from similar items'}
       controls={<div className="lsn-pills" role="group" aria-label="Method">{(['user', 'item'] as Mode[]).map((x) => <button key={x} type="button" aria-pressed={m === x} onClick={() => setM(x)}>{x === 'user' ? 'user-user' : 'item-item'}</button>)}</div>}>
       <CfScene mode={m} />
     </Movie3D>

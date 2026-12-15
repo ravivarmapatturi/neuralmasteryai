@@ -31,7 +31,7 @@ function MatrixScene({ filter }: { filter: FilterKind }) {
 export function MatrixMovie() {
   const [f, setF] = useState<FilterKind>('keyword filter');
   return (
-    <Movie3D key={f} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Each probe is re-encoded by each converter, then sent through the input filter'}
+    <Movie3D key={f} duration={2.4} camera={[0, 0, 10.4]} caption={() => 'Probes x converters through the input filter'}
       controls={<Pills label="Filter" options={['keyword filter', 'normalising filter'] as FilterKind[]} value={f} onChange={setF} />}>
       <MatrixScene filter={f} />
     </Movie3D>
@@ -65,7 +65,7 @@ function GatewayScene({ policy }: { policy: Policy }) {
 export function GatewayMovie() {
   const [p, setP] = useState<Policy>('v1: tool allowlist');
   return (
-    <Movie3D key={p} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'A regression suite of proposed tool calls, each with the decision it should get'}
+    <Movie3D key={p} duration={2.4} camera={[0, 0, 10.4]} caption={() => 'Tool-call regression suite with expected verdicts'}
       controls={<Pills label="Policy" options={['v1: tool allowlist', 'v2: + argument rules'] as Policy[]} value={p} onChange={setP} />}>
       <GatewayScene policy={p} />
     </Movie3D>
@@ -93,7 +93,7 @@ function AttemptScene({ p }: { p: number }) {
 export function AttemptMovie() {
   const [p, setP] = useState(0.02);
   return (
-    <Movie3D key={p} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Generations are stochastic: repeat each attack and count successes'}
+    <Movie3D key={p} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Repeat each attack and count successes'}
       controls={<Pills label="Per-attempt success" options={[0.02, 0.1]} value={p} onChange={setP} fmt={(v) => `${v * 100}% per attempt`} />}>
       <AttemptScene p={p} />
     </Movie3D>

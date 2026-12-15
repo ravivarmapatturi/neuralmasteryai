@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_TABLE, msrIdf } from '../three/learn/MsrTfIdfMath';
@@ -9,18 +9,29 @@ const [ML, L, DL] = MSR_TABLE;
 const f4 = (v: number) => v.toFixed(4);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Term frequency', 'Rarity', 'Query score', 'Cosine', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="tf idf flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Term frequency',
     body: (
       <>
         <p className="lsn-definition"><b>TF-IDF</b> (term frequency–inverse document frequency) weights a word by how often it appears in a document times how rare it is across all documents, so distinctive words get high weight and common words low weight; documents become sparse vectors for search and classification.</p>
+        <p><b>In plain words:</b> a word counts more when it appears often in a document but rarely across all documents.</p>
         <p>Four documents: D1 "machine learning is powerful", D2 "deep learning is part of machine learning", D3 "machine learning improves search", D4 "cooking food is fun". A document that uses a search word more is probably more about it, but a longer document uses every word more, so count the share:</p>
         <Tex block>{String.raw`\text{tf}(t, d) = \frac{\text{count of } t \text{ in } d}{\text{words in } d}`}</Tex>
         <p>"machine" is 1/4 = 0.25 of D1 but only 1/7 ≈ 0.143 of D2.</p>
       </>
     ),
-    stage: <MsrTfScoreMovie start={0} />,
+    stage: at(0, <MsrTfScoreMovie start={0} />),
     takeaway: 'TF = how much of the document is this word.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`"machine", "learning" and "is" each appear in 3 of 4 documents: idf = ln(4/3) = ${f4(msrIdf('machine'))}. "deep" appears once: idf = ln 4 = ${f4(msrIdf('deep'))}, almost five times heavier. A word in every document gets idf 0 and is effectively a stop word.`}</p>
       </>
     ),
-    stage: <MsrTfArrowMovie />,
+    stage: at(1, <MsrTfArrowMovie />),
     takeaway: 'IDF = log(N / df): rare words count, common words fade.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`Change the query to "learning": D2 now wins with ${f4(L.score[1])}, because it says "learning" twice. With "deep learning", the rare word dominates: D2 jumps to ${f4(DL.score[1])}.`}</p>
       </>
     ),
-    stage: <MsrTfScoreMovie start={0} />,
+    stage: at(2, <MsrTfScoreMovie start={0} />),
     takeaway: 'Score = Σ tf × idf over query words.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrTfArrowMovie />,
+    stage: at(3, <MsrTfArrowMovie />),
     takeaway: 'Cosine compares directions; off-topic rare words lower it.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What is the main weakness BM25 fixes?</dt><dd>TF grows without limit (10 mentions count 10×), and length normalisation is crude.</dd></dl>
       </>
     ),
-    stage: <MsrTfScoreMovie start={2} />,
+    stage: at(4, <MsrTfScoreMovie start={2} />),
     takeaway: 'TF, IDF, Σ tf·idf, cosine, and their limits.',
   },
 ];

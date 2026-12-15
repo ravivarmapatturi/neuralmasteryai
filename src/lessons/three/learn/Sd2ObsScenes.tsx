@@ -27,7 +27,7 @@ function PopulationScene({ filtered }: { filtered: boolean }) {
 export function Sd2PopulationMovie() {
   const [f, setF] = useState(false);
   return (
-    <Movie3D key={String(f)} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Every square is one user attempt; the denominator decides what the dashboard can see'}
+    <Movie3D key={String(f)} duration={2.2} camera={[0, 0, 10.4]} caption={() => 'One square = one user attempt'}
       controls={<Sd2Pills label="Denominator" options={['all', 'ok']} value={f ? 'ok' : 'all'} onChange={(o) => setF(o === 'ok')} names={(o) => (o === 'all' ? 'all eligible attempts' : 'successes only')} />}>
       <PopulationScene filtered={f} />
     </Movie3D>
@@ -63,7 +63,7 @@ function LatencyScene({ all }: { all: boolean }) {
 export function Sd2LatencyHistMovie() {
   const [all, setAll] = useState(true);
   return (
-    <Movie3D key={String(all)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'A histogram keeps the slow tail a mean hides; dropping timeouts makes everything look fast'}
+    <Movie3D key={String(all)} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'A histogram keeps the slow tail'}
       controls={<Sd2Pills label="Population" options={['all', 'ok']} value={all ? 'all' : 'ok'} onChange={(o) => setAll(o === 'all')} names={(o) => (o === 'all' ? 'all attempts' : 'drop failed attempts')} />}>
       <LatencyScene all={all} />
     </Movie3D>
@@ -94,7 +94,7 @@ function SampleScene({ p }: { p: number }) {
 export function Sd2SamplingMovie() {
   const [p, setP] = useState(0.01);
   return (
-    <Movie3D key={p} duration={3.8} camera={[0, 0.2, 9.6]} caption={() => 'Head sampling: “no error trace” is weak evidence of “no errors”'}
+    <Movie3D key={p} duration={3.8} camera={[0, 0, 10.4]} caption={() => 'No error trace ≠ no errors'}
       controls={<Sd2Pills label="Sampling probability" options={[0.01, 0.1]} value={p} onChange={setP} names={(v) => `sample ${v * 100}%`} />}>
       <SampleScene p={p} />
     </Movie3D>

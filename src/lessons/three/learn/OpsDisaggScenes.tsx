@@ -31,7 +31,7 @@ function RadixScene() {
 }
 export function RadixMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Each edge holds a run of tokens; a new request walks the longest matching path and splits an edge where it diverges'}>
+    <Movie3D duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Walk the longest match; split where it differs'}>
       <RadixScene />
     </Movie3D>
   );
@@ -57,7 +57,7 @@ function ServeScene({ mode }: { mode: 'colocated' | 'disaggregated' }) {
 export function ServeMovie() {
   const [m, setM] = useState<'colocated' | 'disaggregated'>('colocated');
   return (
-    <Movie3D key={m} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'Streaming users decode in 20 ms steps while long prompts keep arriving (~1 per second)'}
+    <Movie3D key={m} duration={5} camera={[0, 0, 10.4]} caption={() => '20 ms decode steps; long prompts ~1 per second'}
       controls={<Pills label="Placement" options={['colocated', 'disaggregated'] as const} value={m} onChange={setM} />}>
       <ServeScene mode={m} />
     </Movie3D>

@@ -40,7 +40,7 @@ function MemoryScene({ c }: { c: CaseName }) {
 export function MemoryMovie() {
   const [c, setC] = useState<CaseName>('72B FP8 ×2');
   return (
-    <Movie3D key={c} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Usable H100 memory: weights first, then KV cache slots for conversations'}
+    <Movie3D key={c} duration={2.2} camera={[0, 0, 10.4]} caption={() => 'GPU memory: weights, then KV cache slots'}
       controls={<Pills label="Deployment" options={CASE_NAMES} value={c} onChange={setC} />}>
       <MemoryScene c={c} />
     </Movie3D>
@@ -69,7 +69,7 @@ function BatchScene() {
 }
 export function BatchMovie() {
   return (
-    <Movie3D duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Each decode step reads all weights plus every KV cache in the batch'}>
+    <Movie3D duration={3.4} camera={[0, 0, 10.4]} caption={() => 'Each decode step reads weights + KV caches'}>
       <BatchScene />
     </Movie3D>
   );
@@ -97,7 +97,7 @@ function TimelineScene({ load }: { load: 'alone' | 'full load' }) {
 export function TimelineMovie() {
   const [load, setLoad] = useState<'alone' | 'full load'>('alone');
   return (
-    <Movie3D key={load} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'One support request on 72B FP8: prefill, then decode'}
+    <Movie3D key={load} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'One request: prefill, then decode'}
       controls={<Pills label="Server" options={['alone', 'full load'] as const} value={load} onChange={setLoad} fmt={(v) => (v === 'alone' ? 'only user' : 'batch of 94')} />}>
       <TimelineScene load={load} />
     </Movie3D>

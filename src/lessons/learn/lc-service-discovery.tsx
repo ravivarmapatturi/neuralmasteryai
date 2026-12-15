@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { Sd2DiscoveryCacheMovie, Sd2DrainMovie } from '../three/learn/Sd2DiscoveryScenes';
 import { drain, staleFailures } from '../three/learn/Sd2DiscoveryModel';
@@ -6,12 +6,23 @@ import { drain, staleFailures } from '../three/learn/Sd2DiscoveryModel';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const D0 = drain(0), D5 = drain(5), D30 = drain(30), D90 = drain(90);
 
+const FLOW = ['Name vs address', 'Stale caches', 'Readiness', 'Draining', 'Recovery', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="service discovery flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Logical identity vs network location',
     body: (
       <>
         <p className="lsn-definition"><b>Service discovery</b> is how services find the current network addresses of other services as instances start, stop and move, via a registry (such as Consul or etcd), DNS, or the platform (Kubernetes services), with health checks keeping the endpoint list fresh.</p>
+        <p><b>In plain words:</b> services look each other up by name, and the address book must be kept fresh as machines come and go.</p>
         <p>Service discovery maps a stable name (<code>catalogue</code>) to the endpoints that can serve it right now. Instances restart, scale and move; callers keep the name.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Client-side</b>The client fetches the endpoint list and picks one (it can use request context, but every client has a cache).</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <Sd2DiscoveryCacheMovie />,
+    stage: at(0, <Sd2DiscoveryCacheMovie />),
     takeaway: 'Names are stable; endpoint lists are snapshots with an age.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>So clients need a freshness policy (TTL or watch), a fast reaction to connection errors, and safe retries that preserve the request's semantics.</p>
       </>
     ),
-    stage: <Sd2DiscoveryCacheMovie />,
+    stage: at(1, <Sd2DiscoveryCacheMovie />),
     takeaway: 'Staleness window ≈ cache age; plan for requests to dead endpoints.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>Heartbeats and leases detect silence, but silence does not prove the old process stopped. A registry is not a writer-election protocol: fence writers with the store's own consensus or epochs.</p>
       </>
     ),
-    stage: <Sd2DiscoveryCacheMovie />,
+    stage: at(2, <Sd2DiscoveryCacheMovie />),
     takeaway: 'Registered ≠ ready ≠ live; and none of them grants write authority.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>Long-lived streams and WebSockets need a maximum age and a reconnect-with-cursor contract rather than an ever longer grace period.</p>
       </>
     ),
-    stage: <Sd2DrainMovie />,
+    stage: at(3, <Sd2DrainMovie />),
     takeaway: 'Not-ready first, wait for in-flight work, then terminate; streams need reconnect.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <Sd2DrainMovie />,
+    stage: at(4, <Sd2DrainMovie />),
     takeaway: 'Keep last-known state with an age limit; refresh with jittered backoff.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What should a client do if discovery is down?</dt><dd>Use last-known endpoints within an age limit, and retry discovery with backoff and jitter.</dd></dl>
       </>
     ),
-    stage: <Sd2DiscoveryCacheMovie />,
+    stage: at(5, <Sd2DiscoveryCacheMovie />),
     takeaway: 'Freshness, readiness, draining, bounded recovery.',
   },
 ];

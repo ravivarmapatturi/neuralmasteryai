@@ -33,7 +33,7 @@ function GenScene({ mode }: { mode: 'list' | 'generator' }) {
 export function GenMovie() {
   const [m, setM] = useState<'list' | 'generator'>('generator');
   return (
-    <Movie3D key={m} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'The same 3-stage pipeline over 6 examples, executed for real'}
+    <Movie3D key={m} duration={5.5} camera={[0, 0, 10.4]} caption={() => '3-stage pipeline over 6 examples, run for real'}
       controls={<Pills label="Pipeline" options={['list', 'generator'] as const} value={m} onChange={setM} />}>
       <GenScene mode={m} />
     </Movie3D>
@@ -58,7 +58,7 @@ function MroScene() {
 }
 export function MroMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'class Model(Logging, Checkpointing): C3 linearization visits Base once, after both mixins'}>
+    <Movie3D duration={4.5} camera={[0, 0, 10.4]} caption={() => 'C3 MRO visits Base once, after both mixins'}>
       <MroScene />
     </Movie3D>
   );
@@ -79,7 +79,7 @@ function MemoScene({ n }: { n: number }) {
 export function MemoMovie() {
   const [n, setN] = useState(25);
   return (
-    <Movie3D key={n} duration={2} camera={[0, 0.2, 9.6]} caption={() => '@lru_cache is just fib = lru_cache(fib): a wrapper that checks a dict before calling the original'}
+    <Movie3D key={n} duration={2} camera={[0, 0, 10.4]} caption={() => '@lru_cache: a wrapper that checks a dict first'}
       controls={<Pills label="n" options={[10, 20, 25]} value={n} onChange={setN} fmt={(v) => `fib(${v})`} />}>
       <MemoScene n={n} />
     </Movie3D>

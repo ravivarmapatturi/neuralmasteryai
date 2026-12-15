@@ -34,7 +34,7 @@ function FunnelScene({ cheap }: { cheap: boolean }) {
 export function FunnelMovie() {
   const [cheap, setCheap] = useState(true);
   return (
-    <Movie3D key={String(cheap)} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (cheap ? 'Cheapest layer first, halt at the first failure' : 'Slow behavioural probe first: every broken patch pays 8 s before failing')}
+    <Movie3D key={String(cheap)} duration={2.2} camera={[0, 0, 10.4]} caption={() => (cheap ? 'Cheapest first, halt at the first failure' : 'Slow probe first: each bad patch pays 8 s')}
       controls={<div className="lsn-pills" role="group" aria-label="Order">{[['cheap first', true], ['expensive first', false]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={cheap === v} onClick={() => setCheap(v as boolean)}>{String(l)}</button>)}</div>}>
       <FunnelScene cheap={cheap} />
     </Movie3D>
@@ -63,7 +63,7 @@ function MutationScene({ i }: { i: number }) {
 export function MutationMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'Plant a fault; if the tests still pass, they were not testing it'}
+    <Movie3D key={i} duration={3.2} camera={[0, 0, 10.4]} caption={() => 'Plant a fault; passing tests missed it'}
       controls={<div className="lsn-pills" role="group" aria-label="Test suite">{MUTATION.map((m, k) => <button key={m.suite} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{m.suite}</button>)}</div>}>
       <MutationScene i={i} />
     </Movie3D>
@@ -88,7 +88,7 @@ function EnvelopeScene() {
 }
 export function EnvelopeMovie() {
   return (
-    <Movie3D duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Parse the failure into test, location and error; drop the terminal noise'}>
+    <Movie3D duration={2.4} camera={[0, 0, 10.4]} caption={() => 'Parse into test, location, error; drop noise'}>
       <EnvelopeScene />
     </Movie3D>
   );

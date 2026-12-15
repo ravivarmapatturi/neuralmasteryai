@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { LimeMovie, PermMovie, ShapMovie } from '../three/learn/CsxInterpScenes';
@@ -13,18 +13,29 @@ const l20 = limeSpread(20), l500 = limeSpread(500);
 const g = trueGrad();
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Global vs local', 'Permutation', 'Shapley', 'Waterfall', 'LIME', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="classical interpretability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two questions: global and local',
     body: (
       <>
         <p className="lsn-definition"><b>Interpretability</b> methods explain a model's predictions: <b>permutation importance</b> (shuffle a feature and measure the drop), <b>SHAP</b> (split a prediction into fair per-feature contributions using coalitions), and <b>LIME</b> (fit a simple local model around one prediction).</p>
+        <p><b>In plain words:</b> these methods tell you which inputs a model leaned on, both overall and for one single prediction.</p>
         <p>"Which features matter to this model overall?" is a global question. "Why did it give this applicant this score?" is a local one. Built-in tree importance and permutation importance answer the first; SHAP and LIME answer the second.</p>
         <p>Tree importance sums the Gini impurity reduction of every split on a feature, weighted by how many samples reach that split. Root splits see every sample, so their features dominate, and high-cardinality features get extra chances to split: the bias permutation importance fixes.</p>
         <Tex block>{String.raw`\text{Gini}(p) = 1 - \sum_k p_k^2`}</Tex>
       </>
     ),
-    stage: <PermMovie />,
+    stage: at(0, <PermMovie />),
     takeaway: 'Decide whether you are explaining the model or one prediction.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>It is model-agnostic, but correlated features share credit: shuffle one and the other still carries the signal.</p>
       </>
     ),
-    stage: <PermMovie />,
+    stage: at(1, <PermMovie />),
     takeaway: 'Importance is how much the score falls when a feature stops carrying information.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>{`Averaging all 3! = 6 orderings gives income ${f3(sh.phi.income)}, credit ${f3(sh.phi.credit)}, debt ${f3(sh.phi.debt)}. The interaction's credit is split fairly between the two features that create it.`}</p>
       </>
     ),
-    stage: <ShapMovie />,
+    stage: at(2, <ShapMovie />),
     takeaway: 'No single ordering defines how much a feature mattered; the average does.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ShapMovie />,
+    stage: at(3, <ShapMovie />),
     takeaway: 'A waterfall is the Shapley values drawn from baseline to prediction.',
   },
   {
@@ -75,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p>{`Near a circular boundary, five runs with 20 samples each give income slopes from ${l20.min.toFixed(2)} to ${l20.max.toFixed(2)} (sd ${l20.sd.toFixed(3)}); with 500 samples the sd drops to ${l500.sd.toFixed(3)}. Even stable, the slope (about ${l500.fits[0].bx.toFixed(2)}) is shallower than the true gradient ${g.gx.toFixed(2)}, because the kernel averages over the curve.`}</p>
       </>
     ),
-    stage: <LimeMovie />,
+    stage: at(4, <LimeMovie />),
     takeaway: 'LIME is cheap and local but varies by seed; use enough samples and report the spread.',
   },
   {
@@ -89,7 +100,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Do correlated features break these methods?</dt><dd>They split or hide credit, and shuffling creates impossible rows; group correlated features or use conditional variants.</dd></dl>
       </>
     ),
-    stage: <ShapMovie />,
+    stage: at(5, <ShapMovie />),
     takeaway: 'Global: permutation. Local: SHAP for rigour, LIME for speed.',
   },
 ];

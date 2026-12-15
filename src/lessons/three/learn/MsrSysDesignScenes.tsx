@@ -55,7 +55,7 @@ function TimelineScene({ mode }: { mode: MsrMode }) {
 export function MsrTimelineMovie({ start = 'seq' as MsrMode }) {
   const [m, setM] = useState<MsrMode>(start);
   return (
-    <Movie3D key={m} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Median latency per stage, left to right; the candidate channels decide whether p99 fits'}
+    <Movie3D key={m} duration={4.5} camera={[0, 0, 10.4]} caption={() => 'Median latency per stage; does p99 fit?'}
       controls={<Pills label="Channels" opts={['seq', 'par'] as MsrMode[]} value={m} set={setM} name={(v) => (v === 'seq' ? 'channels one after another' : 'channels in parallel')} />}>
       <TimelineScene mode={m} />
     </Movie3D>
@@ -80,7 +80,7 @@ function LadderScene({ li }: { li: number }) {
 export function MsrLadderMovie() {
   const [li, setLi] = useState(1);
   return (
-    <Movie3D key={li} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Under load, step down the ladder instead of timing out'}
+    <Movie3D key={li} duration={3} camera={[0, 0, 10.4]} caption={() => 'Under load, step down instead of timing out'}
       controls={<Pills label="Utilisation" opts={MSR_LADDER.map((_, i) => i)} value={li} set={setLi} name={(v) => `ρ = ${MSR_LADDER[v].rho}`} />}>
       <LadderScene li={li} />
     </Movie3D>

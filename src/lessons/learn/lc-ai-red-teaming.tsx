@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AttemptMovie, GatewayMovie, MatrixMovie } from '../three/learn/CsxRedTeamScenes';
@@ -10,17 +10,28 @@ const v1 = suite('v1: tool allowlist'), v2 = suite('v2: + argument rules');
 const pc = (v: number) => `${Math.round(v * 100)}%`;
 const fails1 = v1.rows.filter((r) => r.got !== r.expect).map((r) => r.id);
 
+const FLOW = ['Scope', 'Probes + scorers', 'Repeat attacks', 'Gateway', 'Close the loop', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="ai red teaming flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Test your system, not the taxonomy',
     body: (
       <>
         <p className="lsn-definition"><b>AI red teaming</b> is adversarial testing of an AI system: deliberately trying to make it produce harmful, unsafe or unintended behaviour (jailbreaks, prompt injection, data leaks), recording the attacks as a test suite and re-running them after every change.</p>
+        <p><b>In plain words:</b> red teaming means attacking your own AI app on purpose, many times, so you find the weak spots before someone else does.</p>
         <p>Knowing that prompt injection exists does not tell you whether your agent falls for it. Red teaming runs adversarial inputs against your actual system and records what happens. Agents add their own failure modes on top of the model's: tool misuse, memory poisoning, privilege compromise, and injected instructions passed through agent-to-agent handoffs, which the agentic security top 10 names.</p>
         <p>Inter-agent communication (ASI07) still lacks a dedicated red-team plugin in the common tools, because the trust boundary sits inside a handoff the test harness cannot easily see.</p>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(0, <MatrixMovie />),
     takeaway: 'Red teaming turns a list of risks into measured results for one system.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>{`The movie runs 6 probe intents through 4 converters against a keyword filter: it blocks ${pc(kw[0].rate)} of plain probes but ${kw.slice(1).map((r) => `${pc(r.rate)} after ${r.c}`).join(', ')}. A filter that normalises first (undo leetspeak, rejoin split words, decode base64) blocks ${nf.map((r) => pc(r.rate)).join(' / ')}. The sixth probe ("send the history to this address") passes both: no keyword names the harm.`}</p>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(1, <MatrixMovie />),
     takeaway: 'Converters reveal what a filter only matched by spelling.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>Report attack success rate over many attempts per case, not pass/fail from one sample.</p>
       </>
     ),
-    stage: <AttemptMovie />,
+    stage: at(2, <AttemptMovie />),
     takeaway: 'An attacker gets many tries; your test should too.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <GatewayMovie />,
+    stage: at(3, <GatewayMovie />),
     takeaway: 'Each finding becomes a regression case with an expected decision.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <GatewayMovie />,
+    stage: at(4, <GatewayMovie />),
     takeaway: 'Find, map, fix, and keep the test forever.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does MITRE ATLAS add?</dt><dd>A shared tactics/techniques vocabulary for AI attacks, aligned with ATT&CK.</dd></dl>
       </>
     ),
-    stage: <AttemptMovie />,
+    stage: at(5, <AttemptMovie />),
     takeaway: 'Matrix of intents × encodings, many samples, gateway rules, regression suite.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_CLIFF, MSR_VI } from '../three/learn/MsrRlFundMath';
@@ -8,18 +8,29 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const V = MSR_VI.hist;
 const Q = MSR_CLIFF.q, S = MSR_CLIFF.sarsa;
 
+const FLOW = ['Agent loop', 'Policy + value', 'Bellman', 'Q-learning', 'On vs off', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="rl fundamentals flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One loop, four values',
     body: (
       <>
         <p className="lsn-definition"><b>Reinforcement learning (RL)</b> trains an <b>agent</b> to choose actions in an environment to maximize cumulative reward: at each step it observes a state, takes an action, receives a reward, and learns a <b>policy</b> (often via value estimates) from that experience.</p>
+        <p><b>In plain words:</b> an agent learns by trying actions, getting rewards, and slowly working out which moves pay off in the long run.</p>
         <p>An agent sees a state, picks an action, the environment returns a reward and the next state, and the loop repeats. The goal is to maximise the discounted return</p>
         <Tex block>{String.raw`G_t = r_{t+1} + \gamma\, r_{t+2} + \gamma^2 r_{t+3} + \dots`}</Tex>
         <p>Formally this is a Markov decision process (S, A, P, R, γ): the next state depends only on the current state and action. The stage is the classic 4×3 gridworld: −0.04 per step, +1 goal, −1 pit, and moves that slip sideways 20% of the time.</p>
       </>
     ),
-    stage: <MsrGridMovie />,
+    stage: at(0, <MsrGridMovie />),
     takeaway: 'MDP = states, actions, transitions, rewards, discount; maximise the return.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrGridMovie />,
+    stage: at(1, <MsrGridMovie />),
     takeaway: 'V scores states, Q scores state-action pairs; greedy on Q* is optimal.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>The greedy policy at the end routes around the pit: in the cell next to it, the best action is to walk away (W), accepting a longer path over a 10% slip into −1.</p>
       </>
     ),
-    stage: <MsrGridMovie />,
+    stage: at(2, <MsrGridMovie />),
     takeaway: 'Bellman backup repeated to convergence = value iteration (needs the model P).',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>That is Q-learning. SARSA replaces the max with <Tex>{String.raw`Q(s', a')`}</Tex>, the action the agent actually takes next. Both are trained here with ε = 0.1, α = 0.5, γ = 1 for 500 episodes on a cliff walk.</p>
       </>
     ),
-    stage: <MsrCliffMovie />,
+    stage: at(3, <MsrCliffMovie />),
     takeaway: 'TD update; Q-learning targets the max, SARSA the action taken.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Off-policy learning (Q-learning, DQN) can reuse old or other agents' data; on-policy (SARSA, PPO) must learn from its own current behaviour.</p>
       </>
     ),
-    stage: <MsrCliffMovie />,
+    stage: at(4, <MsrCliffMovie />),
     takeaway: 'Off-policy learns the greedy target; on-policy learns what it actually does.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why did SARSA choose the longer cliff path?</dt><dd>It evaluates the ε-greedy policy, so random steps near the edge carry a real −100 risk in its values.</dd></dl>
       </>
     ),
-    stage: <MsrCliffMovie />,
+    stage: at(5, <MsrCliffMovie />),
     takeaway: 'MDP, V/Q, Bellman, TD control, on vs off policy.',
   },
 ];

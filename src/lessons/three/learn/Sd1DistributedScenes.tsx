@@ -30,7 +30,7 @@ function QuorumScene({ split }: { split: Split }) {
 export function QuorumMovie() {
   const [s, setS] = useState<Split>('5 nodes: 3 | 2');
   return (
-    <Movie3D key={s} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Consensus commits only with a majority: split the cluster and see who can still write'}
+    <Movie3D key={s} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Only a majority can commit'}
       controls={<Pills label="Split" options={[...SPLITS]} value={s} onChange={setS} />}>
       <QuorumScene split={s} />
     </Movie3D>
@@ -61,7 +61,7 @@ function SagaScene({ fail }: { fail: Fail }) {
 export function SagaMovie() {
   const [f, setF] = useState<Fail>('ticket fails');
   return (
-    <Movie3D key={f} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'A saga is a chain of local transactions, each with a compensating action'}
+    <Movie3D key={f} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'Local steps, each with a compensation'}
       controls={<Pills label="Failure" options={[...FAILS]} value={f} onChange={setF} />}>
       <SagaScene fail={f} />
     </Movie3D>
@@ -81,7 +81,7 @@ function RetryScene({ attempts }: { attempts: number }) {
 export function RetryMovie() {
   const [a, setA] = useState(3);
   return (
-    <Movie3D key={a} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Retries at every layer multiply: attempts^depth'}
+    <Movie3D key={a} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Retries at every layer multiply: attempts^depth'}
       controls={<Pills label="Attempts per layer" options={[2, 3]} value={a} onChange={setA} fmt={(v) => `${v} attempts`} />}>
       <RetryScene attempts={a} />
     </Movie3D>

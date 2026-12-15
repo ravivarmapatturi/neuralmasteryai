@@ -37,7 +37,7 @@ function CrashScene({ order }: { order: Order }) {
 export function CrashMovie() {
   const [o, setO] = useState<Order>('effect-first');
   return (
-    <Movie3D key={o} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'The crash window moves when acknowledgement moves'}
+    <Movie3D key={o} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'The crash window moves when acknowledgement moves'}
       controls={<Pills label="Order" options={ORDERS} value={o} onChange={setO} />}>
       <CrashScene order={o} />
     </Movie3D>
@@ -67,7 +67,7 @@ function MatrixScene() {
 }
 export function MatrixMovie() {
   return (
-    <Movie3D duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'A failure matrix: every ordering × every crash point, run for real'}>
+    <Movie3D duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Every ordering × every crash point'}>
       <MatrixScene />
     </Movie3D>
   );

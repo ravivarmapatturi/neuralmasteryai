@@ -43,7 +43,7 @@ function TrackScene({ f }: { f: Frame }) {
 export function TrackMovie() {
   const [f, setF] = useState<Frame>('normal motion');
   return (
-    <Movie3D key={f} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'SORT-style association: IoU between every track and detection, best one-to-one assignment'}
+    <Movie3D key={f} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Match tracks to detections by IoU'}
       controls={<Pills label="Motion" options={['normal motion', 'car_7 moves fast'] as Frame[]} value={f} onChange={setF} />}>
       <TrackScene f={f} />
     </Movie3D>
@@ -75,7 +75,7 @@ function AssignScene({ algo }: { algo: Algo }) {
 export function AssignMovie() {
   const [a, setA] = useState<Algo>('greedy');
   return (
-    <Movie3D key={a} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Two tracks, two detections: the highest single IoU is not the best assignment'}
+    <Movie3D key={a} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Highest single IoU is not the best match'}
       controls={<Pills label="Matcher" options={['greedy', 'optimal (Hungarian)'] as Algo[]} value={a} onChange={setA} />}>
       <AssignScene algo={a} />
     </Movie3D>
@@ -99,7 +99,7 @@ function DepthScene({ B }: { B: number }) {
 export function DepthMovie() {
   const [B, setB] = useState(0.12);
   return (
-    <Movie3D key={B} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Stereo depth error grows with the square of distance'}
+    <Movie3D key={B} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Stereo depth error grows with distance²'}
       controls={<Pills label="Baseline" options={[0.12, 0.24]} value={B} onChange={setB} fmt={(v) => `baseline ${v} m`} />}>
       <DepthScene B={B} />
     </Movie3D>

@@ -38,7 +38,7 @@ function SoftScene({ tile }: { tile: number }) {
 export function SoftmaxMovie() {
   const [tile, setTile] = useState(3);
   return (
-    <Movie3D key={tile} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => 'Softmax without ever holding the whole row: keep a running max m and running sum d'}
+    <Movie3D key={tile} duration={4.8} camera={[0, 0, 10.4]} caption={() => 'Online softmax: running max m, running sum d'}
       controls={<Pills label="SRAM tile" options={[2, 3, 6]} value={tile} onChange={setTile} fmt={(v) => `tile of ${v}`} />}>
       <SoftScene tile={tile} />
     </Movie3D>
@@ -63,7 +63,7 @@ function TrafficScene() {
 }
 export function TrafficMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'HBM at 3.35 TB/s, head dim 128, BF16, 228 KB SRAM per SM'}>
+    <Movie3D duration={3.5} camera={[0, 0, 10.4]} caption={() => 'HBM 3.35 TB/s, 228 KB SRAM per SM'}>
       <TrafficScene />
     </Movie3D>
   );
@@ -94,7 +94,7 @@ function LaunchScene({ mode }: { mode: Mode }) {
 export function LaunchMovie() {
   const [m, setM] = useState<Mode>('eager');
   return (
-    <Movie3D key={m} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'One batch-1 decode step: 80 small kernels, 3 µs of CPU per launch'}
+    <Movie3D key={m} duration={4} camera={[0, 0, 10.4]} caption={() => 'One decode step: 80 kernels, 3 µs per launch'}
       controls={<Pills label="Mode" options={['eager', 'fused', 'CUDA graph'] as const} value={m} onChange={setM} />}>
       <LaunchScene mode={m} />
     </Movie3D>

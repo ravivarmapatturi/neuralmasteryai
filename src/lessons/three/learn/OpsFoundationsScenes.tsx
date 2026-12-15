@@ -38,7 +38,7 @@ function NotebookScene({ mode }: { mode: keyof typeof ORDERS }) {
 export function NotebookMovie() {
   const [m, setM] = useState<keyof typeof ORDERS>('rerun');
   return (
-    <Movie3D key={m} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Three real cells executed against one shared namespace'}
+    <Movie3D key={m} duration={4.5} camera={[0, 0, 10.4]} caption={() => 'Three cells, one shared namespace'}
       controls={<Pills label="Run order" options={['fresh', 'rerun'] as const} value={m} onChange={setM} fmt={(v) => (v === 'fresh' ? 'restart and run all' : 'cell 2 re-run by hand')} />}>
       <NotebookScene mode={m} />
     </Movie3D>
@@ -79,7 +79,7 @@ function LockScene({ locked }: { locked: boolean }) {
 export function LockMovie() {
   const [l, setL] = useState(false);
   return (
-    <Movie3D key={String(l)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'A resolver picks the newest allowed version as of the install date'}
+    <Movie3D key={String(l)} duration={4} camera={[0, 0, 10.4]} caption={() => 'Resolver picks newest allowed on install day'}
       controls={<Pills label="Install from" options={[false, true]} value={l} onChange={setL} fmt={(v) => (v ? 'lock file' : 'ranges only')} />}>
       <LockScene locked={l} />
     </Movie3D>
@@ -112,7 +112,7 @@ function FuzzScene({ checked }: { checked: boolean }) {
 export function FuzzMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Property test: for every float, risk_band must either return a band for [0, 1] or raise'}
+    <Movie3D key={String(c)} duration={4.5} camera={[0, 0, 10.4]} caption={() => 'Property: risk_band returns a band or raises'}
       controls={<Pills label="Version" options={[false, true]} value={c} onChange={setC} fmt={(v) => (v ? 'with range check' : 'no range check')} />}>
       <FuzzScene checked={c} />
     </Movie3D>
@@ -138,7 +138,7 @@ function LoadScene({ u }: { u: number }) {
 export function LoadMovie() {
   const [u, setU] = useState<(typeof LOAD_USERS)[number]>(50);
   return (
-    <Movie3D key={u} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Simulated closed-loop load test: users wait 50–200 ms between requests'}
+    <Movie3D key={u} duration={2} camera={[0, 0, 10.4]} caption={() => 'Closed-loop load: 50–200 ms think time'}
       controls={<Pills label="Users" options={LOAD_USERS} value={u} onChange={setU} fmt={(v) => `${v} users`} />}>
       <LoadScene u={u} />
     </Movie3D>

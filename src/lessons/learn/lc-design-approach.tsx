@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { RaceMovie, RevocationMovie, refillRace } from '../three/learn/Sd1DesignApproachScenes';
@@ -7,12 +7,23 @@ import { firstViolation, minInstances, perSecond } from '../three/learn/Sd1Sim';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
+const FLOW = ['One action', 'Trace state', 'Invalidation', 'Estimates', 'Reversible', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="design approach flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Begin with one user action',
     body: (
       <>
         <p className="lsn-definition">A <b>system design approach</b> is a repeatable method for designing a system: clarify requirements, estimate scale, define APIs and data, sketch the high-level architecture, then deepen the critical components and discuss the trade-offs.</p>
+        <p><b>In plain words:</b> start from one thing a user does, follow where its data lives, and only then pick the boxes to draw.</p>
         <p>Pick a concrete action and write its promise: an owner revokes a public short link, and public redirects stop within 60 seconds of a successful revocation response. That one sentence constrains every copy of the link: database, edge cache and browser.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Write path</b>Authenticate the owner, check permission, commit the revocation, arrange invalidation, respond.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RevocationMovie />,
+    stage: at(0, <RevocationMovie />),
     takeaway: 'Write the action, its observable promise, and both paths that share the invariant.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{violation at } s \iff s \ge \text{deadline} \;\land\; s < \text{lifetime}`}</Tex>
       </>
     ),
-    stage: <RevocationMovie />,
+    stage: at(1, <RevocationMovie />),
     takeaway: 'A cache lifetime longer than the promise is a guaranteed breach if a purge is lost.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`In the stage, without versions the late fill is ${refillRace('no version').accepted ? 'accepted and the edge serves a revoked link' : 'rejected'}. With a version check the fill carries v1, the origin is at v${refillRace('version check').origin.v}, and the fill is ${refillRace('version check').accepted ? 'accepted' : 'rejected'}.`}</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(2, <RaceMovie />),
     takeaway: 'Purge plus a version (or revocation marker) closes the refill race.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>{`At an assumed 6,000 req/s peak and 1,000 req/s per instance, surviving the loss of the largest of three zones at ≤70% needs ${minInstances()} instances. The 1,000 req/s figure is a placeholder until a load test with the real cache-miss mix replaces it.`}</p>
       </>
     ),
-    stage: <ZoneMovie />,
+    stage: at(3, <ZoneMovie />),
     takeaway: 'An estimate is useful only when it changes a decision.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Record each choice in a <b>decision record</b>: requirement, mechanism, alternative, and the evidence that would make you change it. Keep public contracts (the short-code format) separate from internal placement so shards can change without clients noticing.</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(4, <RaceMovie />),
     takeaway: 'Safety (never redirect after revoke) and progress (valid writes eventually commit) are both required.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What goes in a decision record?</dt><dd>Requirement, chosen mechanism, rejected alternative, and the measurement that would reverse the choice.</dd></dl>
       </>
     ),
-    stage: <RevocationMovie />,
+    stage: at(5, <RevocationMovie />),
     takeaway: 'Action → state trace → estimates → failure review → reversible decisions.',
   },
 ];

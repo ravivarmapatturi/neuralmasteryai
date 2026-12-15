@@ -47,7 +47,7 @@ function LatentScene({ v }: { v: View }) {
 export function MsrLatentMovie() {
   const [v, setV] = useState<View>('als');
   return (
-    <Movie3D key={v} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'ALS: fix items, solve every user exactly; fix users, solve every item; repeat'}
+    <Movie3D key={v} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'ALS: fix items, solve users; then swap'}
       controls={<Pills label="View" opts={['als', 'rot'] as View[]} value={v} set={setV} name={(x) => (x === 'als' ? 'ALS iterations' : 'rotate by 40°')} />}>
       <LatentScene v={v} />
     </Movie3D>
@@ -72,7 +72,7 @@ function LossScene() {
 }
 export function MsrMfLossMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'ALS never increases the loss; SGD needs a learning rate and many passes'}>
+    <Movie3D duration={6} camera={[0, 0, 10.4]} caption={() => 'ALS never raises loss; SGD needs many passes'}>
       <LossScene />
     </Movie3D>
   );

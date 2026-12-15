@@ -30,7 +30,7 @@ function RegretScene({ alg }: { alg: MsrAlg }) {
 export function MsrRegretMovie({ start = 'eps' as MsrAlg }) {
   const [a, setA] = useState<MsrAlg>(start);
   return (
-    <Movie3D key={a} duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Regret = reward lost vs always pulling the best arm (p = 0.6); flatter is better'}
+    <Movie3D key={a} duration={6} camera={[0, 0, 10.4]} caption={() => 'Regret vs the best arm; flatter is better'}
       controls={<Pills label="Algorithm" opts={['greedy', 'eps', 'ucb', 'ts'] as MsrAlg[]} value={a} set={setA} name={(v) => MSR_ALG_NAME[v]} />}>
       <RegretScene alg={a} />
     </Movie3D>
@@ -55,7 +55,7 @@ function IpsScene() {
 }
 export function MsrIpsMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0.2, 9.6]} caption={() => 'Off-policy evaluation: score a policy you never deployed, using logged propensities'}>
+    <Movie3D duration={3.5} camera={[0, 0, 10.4]} caption={() => 'Score an undeployed policy from logs'}>
       <IpsScene />
     </Movie3D>
   );

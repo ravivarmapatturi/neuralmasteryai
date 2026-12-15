@@ -44,7 +44,7 @@ function GridScene() {
 }
 export function MsrGridMovie() {
   return (
-    <Movie3D duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Each sweep applies the Bellman optimality backup to every state; values spread out from the goal'}>
+    <Movie3D duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Each sweep spreads value out from the goal'}>
       <GridScene />
     </Movie3D>
   );
@@ -79,7 +79,7 @@ function CliffScene({ kind }: { kind: MsrTd }) {
 export function MsrCliffMovie() {
   const [k, setK] = useState<MsrTd>('q');
   return (
-    <Movie3D key={k} duration={7} camera={[0, 0.2, 9.6]} caption={() => 'Both learn with ε = 0.1 exploration; only the update target differs'}
+    <Movie3D key={k} duration={7} camera={[0, 0, 10.4]} caption={() => 'Same ε = 0.1; only the update target differs'}
       controls={<Pills label="Algorithm" opts={['q', 'sarsa'] as MsrTd[]} value={k} set={setK} name={(v) => (v === 'q' ? 'Q-learning (off-policy)' : 'SARSA (on-policy)')} />}>
       <CliffScene kind={k} />
     </Movie3D>

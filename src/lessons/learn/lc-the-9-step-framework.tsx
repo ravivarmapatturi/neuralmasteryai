@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AbMovie, LatencyMovie, MonitorMovie, SplitMovie } from '../three/learn/CsxNineStepScenes';
@@ -11,12 +11,23 @@ const ab5 = abTest(5000), ab20 = abTest(20000), ab100 = abTest(100000);
 const never = monitor(false), every = monitor(true);
 const f2 = (v: number) => v.toFixed(2);
 
+const FLOW = ['Problem + metrics', 'Data + features', 'Serving budget', 'Online test', 'Monitoring', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="the 9 step framework flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Steps 1-2: formulate the problem, pick two kinds of metric',
     body: (
       <>
         <p className="lsn-definition">The <b>ML system design framework</b> is a structured way to design a machine-learning system: clarify the requirements, frame the ML task, plan the data, choose features and a model, define offline and online evaluation, then design serving and monitoring.</p>
+        <p><b>In plain words:</b> a machine-learning interview answer is a checklist of nine steps, from what the problem is to how you keep the model healthy after launch.</p>
         <p>"Increase engagement" becomes "predict the probability a user clicks this post, then rank by it." That sentence fixes the label, the unit of prediction and how the output is used. This lesson carries one toy feed of 6 items through all nine steps.</p>
         <ul className="lsn-defs">
           <li style={def('#3b82f6')}><b>Offline metric</b>Measured during development: precision, RMSE, NDCG. Here: mean absolute error on predicted CTR.</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         <p>The movie shows why the proxy can lie: the item CTRs drift over 40 days, and the model will be judged on days it has never seen.</p>
       </>
     ),
-    stage: <SplitMovie />,
+    stage: at(0, <SplitMovie />),
     takeaway: 'A precise ML problem plus an offline proxy and an online truth.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`Start with a strong simple baseline: here, each item's mean CTR over its training days. Validate it the way it will be used. A random split mixes future days into training and reports error ${f2(rs.offline)}; in production on days 30-39 the same model gets ${f2(rs.online)}, ${(rs.online / rs.offline).toFixed(1)}x worse. A time split (train days 0-23, test 24-29) reports ${f2(ts.offline)}, much closer to its live ${f2(ts.online)}.`}</p>
       </>
     ),
-    stage: <SplitMovie />,
+    stage: at(1, <SplitMovie />),
     takeaway: 'If the model predicts the future, split by time.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`t = t_{\text{fixed}} + N_{\text{cand}} \cdot t_{\text{item}} \le 100\ \text{ms}`}</Tex>
       </>
     ),
-    stage: <LatencyMovie />,
+    stage: at(2, <LatencyMovie />),
     takeaway: 'The latency budget picks the model size and candidate count.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <AbMovie />,
+    stage: at(3, <AbMovie />),
     takeaway: 'Small lifts need large samples; size the test before running it.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>Monitoring is what tells you when to retrain; a rollback plan is what you use when a new version underperforms.</p>
       </>
     ),
-    stage: <MonitorMovie />,
+    stage: at(4, <MonitorMovie />),
     takeaway: 'Launch is the start of the model\'s life, not the end.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What runs after launch?</dt><dd>Drift monitoring, a retraining cadence and a rollback plan.</dd></dl>
       </>
     ),
-    stage: <LatencyMovie />,
+    stage: at(5, <LatencyMovie />),
     takeaway: 'Formulate, measure honestly, fit the budget, test with power, keep watching.',
   },
 ];

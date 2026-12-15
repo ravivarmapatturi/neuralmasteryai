@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2BalanceMovie, Sd2DeadlineMovie, Sd2StreamMovie } from '../three/learn/Sd2GrpcScenes';
@@ -8,12 +9,23 @@ const fresh = deadlineChain(250, false), prop = deadlineChain(250, true);
 const bounded = streamQueue(120), unbounded = streamQueue(Infinity);
 const conn = balance(false);
 
+const FLOW = ['Contract', 'Deadlines', 'Cancellation', 'Streams', 'Balancing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="grpc flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A service definition is a compatibility boundary',
     body: (
       <>
         <p className="lsn-definition"><b>gRPC</b> is a high-performance remote procedure call framework that defines service contracts in Protocol Buffers, sends binary messages over HTTP/2, and supports streaming, deadlines (timeouts carried across calls) and flow control.</p>
+        <p><b>In plain words:</b> one program calls another over the network as if it were a normal function, with a shared contract and a time limit.</p>
         <p>gRPC names each operation with typed request and response messages in a <code>.proto</code> file and generates client and server stubs:</p>
         <pre><code>{`service Catalogue {
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
@@ -26,7 +38,7 @@ message GetProductResponse {
         <p>Field <b>numbers</b> identify fields on the wire. Never reuse a retired number for a new meaning (<code>reserved 4;</code>), and test old clients against new servers in both directions. Stubs do not authorize the caller or validate business meaning.</p>
       </>
     ),
-    stage: <Sd2DeadlineMovie />,
+    stage: at(0, <Sd2DeadlineMovie />),
     takeaway: 'Field numbers are the contract; reserve removed ones.',
   },
   {
@@ -38,7 +50,7 @@ message GetProductResponse {
         <p>{`Now the downstream needs 250 ms. With a fresh 200 ms timeout it runs until ${fresh.stopsAt} ms: ${fresh.wastedMs} ms of work after the client already gave up. Propagating the deadline gives it ${prop.allowance} ms and cancels it at ${prop.stopsAt} ms: ${prop.wastedMs} ms wasted. A fresh timeout at every hop can let the whole chain run to 280 ms on a 200 ms promise.`}</p>
       </>
     ),
-    stage: <Sd2DeadlineMovie />,
+    stage: at(1, <Sd2DeadlineMovie />),
     takeaway: 'Pass the remaining deadline downstream; never restart the clock at each hop.',
   },
   {
@@ -49,7 +61,7 @@ message GetProductResponse {
         <p>So: give retryable mutations an operation ID (idempotency key), and use precise status codes (<code>INVALID_ARGUMENT</code>, <code>NOT_FOUND</code>, <code>PERMISSION_DENIED</code>, <code>RESOURCE_EXHAUSTED</code>, <code>UNAVAILABLE</code>) instead of one opaque <code>INTERNAL</code>.</p>
       </>
     ),
-    stage: <Sd2DeadlineMovie />,
+    stage: at(2, <Sd2DeadlineMovie />),
     takeaway: 'DEADLINE_EXCEEDED means “unknown outcome”; retry only with an idempotency key.',
   },
   {
@@ -60,7 +72,7 @@ message GetProductResponse {
         <p>HTTP/2 flow control limits bytes in flight, but your application queue in front of it can still grow. A stream is a transport conversation, not durable history: reconnects need a cursor.</p>
       </>
     ),
-    stage: <Sd2StreamMovie />,
+    stage: at(3, <Sd2StreamMovie />),
     takeaway: 'Bound queued messages and bytes; make overload visible to the producer.',
   },
   {
@@ -71,7 +83,7 @@ message GetProductResponse {
         <p>During deploys, removed backends keep existing streams: set a maximum connection age so clients reconnect and rebalance.</p>
       </>
     ),
-    stage: <Sd2BalanceMovie />,
+    stage: at(4, <Sd2BalanceMovie />),
     takeaway: 'Balance per RPC, not per connection; cap connection age.',
   },
   {
@@ -85,7 +97,7 @@ message GetProductResponse {
         <dl className="lsn-qa"><dt>Producer faster than consumer on a stream: what happens?</dt><dd>Backlog grows by the rate difference (40 msg/s here) unless you bound the queue and push back or shed.</dd></dl>
       </>
     ),
-    stage: <Sd2StreamMovie />,
+    stage: at(5, <Sd2StreamMovie />),
     takeaway: 'Contracts, propagated deadlines, cancellation, bounded streams, per-RPC balancing.',
   },
 ];

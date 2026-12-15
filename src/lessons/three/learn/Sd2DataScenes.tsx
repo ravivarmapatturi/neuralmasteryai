@@ -40,7 +40,7 @@ function ReplicaScene({ lag }: { lag: number }) {
 export function Sd2ReplicaMovie() {
   const [lag, setLag] = useState(150);
   return (
-    <Movie3D key={lag} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Replication copies state; the replica answers with whatever it has replayed so far'}
+    <Movie3D key={lag} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'A replica answers with what it has replayed'}
       controls={<Sd2Pills label="Replica lag" options={[0, 50, 150, 400]} value={lag} onChange={setLag} names={(v) => `lag ${v} ms`} />}>
       <ReplicaScene lag={lag} />
     </Movie3D>
@@ -67,7 +67,7 @@ function ShardScene({ view }: { view: 'keys' | 'load' }) {
 export function Sd2ShardMovie() {
   const [v, setV] = useState<'keys' | 'load'>('keys');
   return (
-    <Movie3D key={v} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Sharding divides ownership; it balances keys, not necessarily traffic'}
+    <Movie3D key={v} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'Shards balance keys, not traffic'}
       controls={<Sd2Pills label="Measure" options={['keys', 'load'] as ('keys' | 'load')[]} value={v} onChange={setV} names={(o) => (o === 'keys' ? 'count keys' : 'count requests')} />}>
       <ShardScene view={v} />
     </Movie3D>
@@ -97,7 +97,7 @@ function CacheScene({ fenced }: { fenced: boolean }) {
 export function Sd2CacheMovie() {
   const [f, setF] = useState(false);
   return (
-    <Movie3D key={String(f)} duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Delete-on-write is not enough: a read that started earlier can refill the old value'}
+    <Movie3D key={String(f)} duration={6} camera={[0, 0, 10.4]} caption={() => 'An earlier read can refill the old value'}
       controls={<Sd2Pills label="Cache write rule" options={['plain', 'fenced']} value={f ? 'fenced' : 'plain'} onChange={(o) => setF(o === 'fenced')} names={(o) => (o === 'plain' ? 'plain set' : 'versioned set')} />}>
       <CacheScene fenced={f} />
     </Movie3D>

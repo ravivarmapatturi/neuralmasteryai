@@ -39,7 +39,7 @@ function LatencyScene({ oneWay }: { oneWay: number }) {
 export function Sd2LatencyMovie() {
   const [o, setO] = useState(20);
   return (
-    <Movie3D key={o} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => 'Synchronous remote acknowledgement = max(local work, 2 × one-way + remote flush)'}
+    <Movie3D key={o} duration={4.8} camera={[0, 0, 10.4]} caption={() => 'Sync ack waits for the remote round trip'}
       controls={<Sd2Pills label="One-way delay" options={[5, 20, 40]} value={o} onChange={setO} names={(v) => `one-way ${v} ms`} />}>
       <LatencyScene oneWay={o} />
     </Movie3D>
@@ -69,7 +69,7 @@ export function Sd2QuorumMovie() {
   const [pi, setPi] = useState(0);
   const [lost, setLost] = useState<string>('none');
   return (
-    <Movie3D key={`${pi}-${lost}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'Count voters per failure domain: two regions do not make the tolerance symmetric'}
+    <Movie3D key={`${pi}-${lost}`} duration={1} camera={[0, 0, 10.4]} caption={() => 'Count voters per failure domain'}
       controls={<>
         <Sd2Pills label="Placement" options={[0, 1]} value={pi} onChange={setPi} names={(v) => (v === 0 ? 'A:2, B:1' : 'A:1, B:1, C:1')} />
         <Sd2Pills label="Lose region" options={['none', 'A', 'B', 'C']} value={lost} onChange={setLost} names={(v) => (v === 'none' ? 'no loss' : `lose ${v}`)} />
@@ -103,7 +103,7 @@ function AsyncScene({ lag }: { lag: number }) {
 export function Sd2AsyncMovie() {
   const [lag, setLag] = useState(50);
   return (
-    <Movie3D key={lag} duration={5.4} camera={[0, 0.2, 9.6]} caption={() => 'Asynchronous replication: a shorter write path in exchange for recovery exposure'}
+    <Movie3D key={lag} duration={5.4} camera={[0, 0, 10.4]} caption={() => 'Async: faster writes, recovery exposure'}
       controls={<Sd2Pills label="Replication lag" options={[0, 50, 200]} value={lag} onChange={setLag} names={(v) => `lag ${v} ms`} />}>
       <AsyncScene lag={lag} />
     </Movie3D>

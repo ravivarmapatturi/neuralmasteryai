@@ -33,7 +33,7 @@ function TrainScene({ k }: { k: MsrLtrKind }) {
 export function MsrLtrTrainMovie({ start = 'point' as MsrLtrKind }) {
   const [k, setK] = useState<MsrLtrKind>(start);
   return (
-    <Movie3D key={k} duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Same model, same data, three losses: only the pairwise ones ignore the query offset'}
+    <Movie3D key={k} duration={6} camera={[0, 0, 10.4]} caption={() => 'Only pairwise losses ignore query offset'}
       controls={<Pills label="Loss" opts={['point', 'pair', 'lambda'] as MsrLtrKind[]} value={k} set={setK} name={(v) => NAME[v]} />}>
       <TrainScene k={k} />
     </Movie3D>
@@ -61,7 +61,7 @@ function SwapScene() {
 }
 export function MsrSwapMovie() {
   return (
-    <Movie3D duration={3.5} camera={[0, 0.2, 9.6]} caption={() => "LambdaRank weights each pair's gradient by how much swapping it would change NDCG"}>
+    <Movie3D duration={3.5} camera={[0, 0, 10.4]} caption={() => "Each pair's gradient weighted by its ΔNDCG"}>
       <SwapScene />
     </Movie3D>
   );

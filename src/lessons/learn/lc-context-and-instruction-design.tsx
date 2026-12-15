@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CACHE_CASES, CacheMovie, COMPACT_12, CUM, MapMovie, NAIVE_12, RAW_BYTES, REDUCTION, SKEL_BYTES, TurnsMovie } from '../three/learn/InstructionDesignScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 const pct = (c: (typeof CACHE_CASES)[number]) => `${((c.billed / c.sent) * 100).toFixed(0)}%`;
 
+const FLOW = ['Bigger windows', 'Map vs manual', 'Compaction', 'Cache alignment', 'AGENTS.md', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="context and instruction design flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Bigger windows, worse prompts',
     body: (
       <>
         <p className="lsn-definition"><b>Instruction architecture</b> is how an agent's guidance is organized: stable rules in a system prompt, task-specific instructions, and on-demand reference material loaded only when needed, so the model gets the right instructions without crowding its context.</p>
+        <p><b>In plain words:</b> short, well-organised instructions help the model more than a huge pile of text.</p>
         <p>As windows grew from 8K to 200K+, teams started inlining whole repositories into the system prompt. Four problems follow:</p>
         <ul className="lsn-defs">
           <li style={def('#dc2626')}><b>Lost in the middle</b>Facts mid-context are used less reliably (Liu et al., 2023).</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TurnsMovie />,
+    stage: at(0, <TurnsMovie />),
     takeaway: 'Keep the workbench clean: give a map, fetch manuals on demand.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`The same idea applies to code. The page reduces a sample Python file to class names, signatures and docstrings with Python's ast; the stage does it with a regex stand-in: ${n(RAW_BYTES)} bytes → ${SKEL_BYTES} bytes (${((1 - SKEL_BYTES / RAW_BYTES) * 100).toFixed(1)}% smaller). The skeleton matches the page's 364 bytes; the raw file measures ${n(RAW_BYTES)} here vs 1,394 on the page because of whitespace handling.`}</p>
       </>
     ),
-    stage: <MapMovie />,
+    stage: at(1, <MapMovie />),
     takeaway: 'Map at startup, manuals on demand, signatures instead of whole files.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>Practitioners report "context anxiety" past roughly 60–70% of the window: rushing to finish and skipping checks. Compaction keeps the run well below it.</p>
       </>
     ),
-    stage: <TurnsMovie />,
+    stage: at(2, <TurnsMovie />),
     takeaway: `${n(NAIVE_12)} → ${n(COMPACT_12)} tokens at turn 12 (${(REDUCTION * 100).toFixed(1)}% less).`,
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Put stable content first, anything that changes last.</p>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(3, <CacheMovie />),
     takeaway: 'Prefix ≥ 1,024 tokens, byte-stable; dynamic values at the end.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>Short on purpose: it is read on every call, so every line costs tokens and attention. Everything else is a manual.</p>
       </>
     ),
-    stage: <MapMovie />,
+    stage: at(4, <MapMovie />),
     takeaway: 'Environment, ordered gate, hard prohibitions; nothing more.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you give an agent a large file cheaply?</dt><dd>A skeleton of classes and signatures (ast), then read the specific function when needed.</dd></dl>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(5, <CacheMovie />),
     takeaway: 'Map first, compact to state, cache a stable prefix.',
   },
 ];

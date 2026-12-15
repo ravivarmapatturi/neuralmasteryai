@@ -33,7 +33,7 @@ function SatScene({ k }: { k: number }) {
 export function MsrSatMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D key={k} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'BM25 saturates: the 20th mention adds almost nothing, and long documents need more mentions'}
+    <Movie3D key={k} duration={5.5} camera={[0, 0, 10.4]} caption={() => 'BM25 saturates; long docs need more mentions'}
       controls={<Pills label="k1" opts={[0, 1, 2] as number[]} value={k} set={setK} name={(v) => `k₁ = ${K1S[v]}`} />}>
       <SatScene k={k} />
     </Movie3D>
@@ -62,7 +62,7 @@ function RankScene({ s }: { s: Sc }) {
 export function MsrBmRankMovie({ start = 'tfidf' as Sc }) {
   const [s, setS] = useState<Sc>(start);
   return (
-    <Movie3D key={s} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'Same four documents, three scoring functions, three different winners'}
+    <Movie3D key={s} duration={3} camera={[0, 0, 10.4]} caption={() => 'Three scoring functions, three winners'}
       controls={<Pills label="Scoring" opts={['tfidf', 'bm25', 'bm25b0'] as Sc[]} value={s} set={setS} name={(v) => NAME[v]} />}>
       <RankScene s={s} />
     </Movie3D>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { QuorumMovie, RetryMovie, SagaMovie } from '../three/learn/Sd1DistributedScenes';
@@ -7,12 +7,23 @@ import { majority, retryAmplification, sagaRun } from '../three/learn/Sd1Sim';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const failRun = sagaRun(2).map((e) => e.step).join(' → ');
 
+const FLOW = ['Monolith first', 'Consensus', 'Fencing + outbox', 'Sagas', 'Retries', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="distributed systems flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Start with a modular monolith',
     body: (
       <>
         <p className="lsn-definition"><b>Coordination in distributed systems</b> uses building blocks such as leader election, consensus (Raft, Paxos), distributed locks, membership and failure detection, so independent machines can agree on shared state despite crashes and network delays.</p>
+        <p><b>In plain words:</b> many computers working together must agree on what happened even when messages get lost or machines crash.</p>
         <p>Every network hop between your own components adds partial failure, retries, and ordering questions that a function call inside one process does not have. Start with one deployable split into modules with clear ownership of data; extract a service only when a boundary needs independent scaling, deployment or ownership.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Consensus</b>One committed history across replicas.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <QuorumMovie />,
+    stage: at(0, <QuorumMovie />),
     takeaway: 'Distribute only where a boundary earns its coordination cost.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`With 5 nodes the majority is ${majority(5)}: a 3|2 split leaves the 3-side writable. With 4 nodes the majority is ${majority(4)}, so a 2|2 split stops writes on both sides; a fourth node adds cost without adding tolerance. That is why clusters use odd sizes.`}</p>
       </>
     ),
-    stage: <QuorumMovie />,
+    stage: at(1, <QuorumMovie />),
     takeaway: '2f+1 nodes tolerate f failures; even sizes waste a node.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Writing to your database and then publishing to a broker is two commits: a crash between them loses or duplicates the event. The <b>transactional outbox</b> writes the event row in the same transaction as the state change; a relay publishes it afterwards, at least once, so consumers must deduplicate.</p>
       </>
     ),
-    stage: <QuorumMovie />,
+    stage: at(2, <QuorumMovie />),
     takeaway: 'Fence at the resource; put the event in the same transaction as the state.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>{`If issuing the ticket fails, the run is: ${failRun}. Compensation is a new business action: a refund does not erase the charge, and the customer may see both.`}</p>
       </>
     ),
-    stage: <SagaMovie />,
+    stage: at(3, <SagaMovie />),
     takeaway: 'Sagas give eventual business consistency, not isolation.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p>{`Three attempts through four layers is ${retryAmplification(3, 4)}× the original traffic, exactly when the bottom service is already struggling. Retry at one layer, with exponential backoff, jitter and a retry budget; a circuit breaker stops calling a dependency that keeps failing and probes it before reopening.`}</p>
       </>
     ),
-    stage: <RetryMovie />,
+    stage: at(4, <RetryMovie />),
     takeaway: `3 attempts × 4 layers = ${retryAmplification(3, 4)}× load: retry in one place only.`,
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Retry storm math?</dt><dd>{`attempts^depth: 3 attempts across 4 layers = ${retryAmplification(3, 4)}×.`}</dd></dl>
       </>
     ),
-    stage: <SagaMovie />,
+    stage: at(5, <SagaMovie />),
     takeaway: 'Quorum, fencing, outbox, saga, bounded retries.',
   },
 ];

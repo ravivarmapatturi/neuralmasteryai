@@ -29,7 +29,7 @@ function SplitScene({ split }: { split: Split }) {
 export function SplitMovie() {
   const [s, setS] = useState<Split>('random split');
   return (
-    <Movie3D key={s} duration={2.4} camera={[0, 0.2, 9.6]} caption={() => 'Item CTRs drift; the model predicts each item\'s mean CTR from its training days'}
+    <Movie3D key={s} duration={2.4} camera={[0, 0, 10.4]} caption={() => 'Item CTRs drift away from training means'}
       controls={<Pills label="Split" options={['random split', 'time split'] as Split[]} value={s} onChange={setS} />}>
       <SplitScene split={s} />
     </Movie3D>
@@ -65,7 +65,7 @@ export function LatencyMovie() {
   const [model, setModel] = useState<RankModel>('GBDT');
   const [cands, setCands] = useState(200);
   return (
-    <Movie3D key={model + cands} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'One online request, stage by stage, against a 100 ms budget'}
+    <Movie3D key={model + cands} duration={2} camera={[0, 0, 10.4]} caption={() => 'One request against a 100 ms budget'}
       controls={<><Pills label="Ranker" options={['GBDT', 'small transformer'] as RankModel[]} value={model} onChange={setModel} /><Pills label="Candidates" options={[200, 1000]} value={cands} onChange={setCands} /></>}>
       <LatencyScene model={model} cands={cands} />
     </Movie3D>
@@ -94,7 +94,7 @@ function AbScene({ n }: { n: number }) {
 export function AbMovie() {
   const [n, setN] = useState(5000);
   return (
-    <Movie3D key={n} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'The same true lift, judged with more or fewer users'}
+    <Movie3D key={n} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'The same true lift, judged with more or fewer users'}
       controls={<Pills label="Users per arm" options={[5000, 20000, 100000]} value={n} onChange={setN} fmt={(v) => v.toLocaleString('en-US')} />}>
       <AbScene n={n} />
     </Movie3D>
@@ -123,7 +123,7 @@ function MonitorScene({ re }: { re: boolean }) {
 export function MonitorMovie() {
   const [re, setRe] = useState(false);
   return (
-    <Movie3D key={String(re)} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => 'After launch the CTRs keep drifting; watch the daily error'}
+    <Movie3D key={String(re)} duration={4.4} camera={[0, 0, 10.4]} caption={() => 'After launch, watch the daily error grow'}
       controls={<Pills label="Policy" options={['never retrain', 'retrain every 4 days']} value={re ? 'retrain every 4 days' : 'never retrain'} onChange={(v) => setRe(v !== 'never retrain')} />}>
       <MonitorScene re={re} />
     </Movie3D>

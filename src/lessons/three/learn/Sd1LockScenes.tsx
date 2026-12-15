@@ -41,7 +41,7 @@ function FenceScene({ mode }: { mode: Mode }) {
 export function FenceMovie() {
   const [m, setM] = useState<Mode>('no fence');
   return (
-    <Movie3D key={m} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Lease expiry and worker lifetime are different clocks'}
+    <Movie3D key={m} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'Lease expiry vs worker lifetime'}
       controls={<Pills label="Protection" options={['no fence', 'fence at storage'] as Mode[]} value={m} onChange={setM} />}>
       <FenceScene mode={m} />
     </Movie3D>
@@ -67,7 +67,7 @@ function ReleaseScene({ rel }: { rel: Rel }) {
 export function ReleaseMovie() {
   const [r, setR] = useState<Rel>('DEL nm:lock');
   return (
-    <Movie3D key={r} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'Release must check ownership: only the token holder may delete'}
+    <Movie3D key={r} duration={2.8} camera={[0, 0, 10.4]} caption={() => 'Only the token holder may release'}
       controls={<Pills label="Release" options={['DEL nm:lock', 'compare token, then delete'] as Rel[]} value={r} onChange={setR} />}>
       <ReleaseScene rel={r} />
     </Movie3D>

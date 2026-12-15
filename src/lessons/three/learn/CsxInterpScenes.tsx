@@ -33,7 +33,7 @@ function PermScene({ feat }: { feat: Feat | 'none' }) {
 export function PermMovie() {
   const [f, setF] = useState<Feat | 'none'>('none');
   return (
-    <Movie3D key={f} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Shuffle one column, re-score the same model, average the accuracy drop'}
+    <Movie3D key={f} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Shuffle one column, measure accuracy drop'}
       controls={<Pills label="Shuffle" options={['none', ...FEATS] as (Feat | 'none')[]} value={f} onChange={setF} fmt={(v) => (v === 'none' ? 'original' : `shuffle ${v}`)} />}>
       <PermScene feat={f} />
     </Movie3D>
@@ -75,7 +75,7 @@ function ShapScene({ which }: { which: number }) {
 export function ShapMovie() {
   const [w, setW] = useState(6);
   return (
-    <Movie3D key={w} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Features join one at a time; each gets the change in v(S) it causes'}
+    <Movie3D key={w} duration={2} camera={[0, 0, 10.4]} caption={() => 'Features join one by one; each gets its gain'}
       controls={<Pills label="Ordering" options={[0, 2, 6]} value={w} onChange={setW} fmt={(o) => (o === 6 ? 'average (SHAP)' : ORDERINGS[o].join('→'))} />}>
       <ShapScene which={w} />
     </Movie3D>
@@ -111,7 +111,7 @@ function LimeScene({ n }: { n: number }) {
 export function LimeMovie() {
   const [n, setN] = useState(20);
   return (
-    <Movie3D key={n} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'LIME: perturb around one instance, weight by distance, fit a line; repeat with new seeds'}
+    <Movie3D key={n} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'LIME: perturb, weight, fit a local line'}
       controls={<Pills label="Samples" options={[20, 500]} value={n} onChange={setN} fmt={(v) => `${v} samples`} />}>
       <LimeScene n={n} />
     </Movie3D>

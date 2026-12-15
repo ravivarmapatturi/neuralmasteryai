@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CACHE, CacheMovie, SESSIONS, SessionMovie, SKILL_N, SkillsMovie } from '../three/learn/ContextEngScenes';
@@ -8,18 +8,29 @@ const M = (v: number) => `${(v / 1e6).toFixed(2)}M`;
 const { none, trim, compact } = SESSIONS;
 const s50 = SKILL_N[2];
 
+const FLOW = ['Fuller is worse', 'Four strategies', 'Compress', 'Skills', 'Isolate + cache', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="context engineering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A fuller context is a worse context',
     body: (
       <>
         <p className="lsn-definition"><b>Context engineering</b> is the practice of deciding what information enters a model's context window at each step (instructions, retrieved knowledge, tool results, memory and history) and in what form and order, within the token budget.</p>
+        <p><b>In plain words:</b> the model can only read so much at once, so we choose carefully what goes in front of it.</p>
         <p>Windows grew from 4K to hundreds of thousands of tokens, but "include everything" fails twice. <b>Context rot</b>: as tokens grow, the model's ability to find and use any one fact declines (lost in the middle, Liu et al. 2023). <b>Cost</b>: every call re-sends the whole context, so input grows with the square of the step count.</p>
         <p>The target is the <b>smallest set of high-signal tokens</b> that makes the right next step most likely.</p>
         <p>{`The stage: a 30-call session where each call reads a 5K file, on top of a 3K system prompt and 40 tools × 300 = 12K of tool definitions. Keeping everything reaches ${none.peak / 1000}K and sends ${M(none.total)} input tokens.`}</p>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(0, <SessionMovie />),
     takeaway: 'Smallest high-signal context, not the largest that fits.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(1, <SessionMovie />),
     takeaway: 'Write, select, compress, isolate: a toolbox, used together.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Tune the compaction prompt for recall first (everything that might matter survives), then for precision.</p>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(2, <SessionMovie />),
     takeaway: `30 calls: ${M(none.total)} kept, ${M(compact.total)} compacted, ${M(trim.total)} trimmed.`,
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>The model matches by reading descriptions, so "Report helper" never fires for "put together the Q3 numbers deck". Skills are know-how; MCP connects external systems.</p>
       </>
     ),
-    stage: <SkillsMovie />,
+    stage: at(3, <SkillsMovie />),
     takeaway: 'Descriptions decide activation: say what and when, in users\' words.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>{`Toy: 20 calls, 15K stable prefix, 1.5K per turn. Stable-first bills ${(CACHE.stable.billed / 1000).toFixed(0)}K-token equivalents for ${(CACHE.stable.raw / 1000).toFixed(0)}K sent (${(CACHE.stable.ratio * 100).toFixed(1)}%). A timestamp at the top bills all ${(CACHE.broken.raw / 1000).toFixed(0)}K.`}</p>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(4, <CacheMovie />),
     takeaway: `A date at the top of the prompt cost ${(1 / CACHE.stable.ratio).toFixed(1)}× here.`,
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Name the four strategies.</dt><dd>Write, select, compress, isolate.</dd></dl>
       </>
     ),
-    stage: <SkillsMovie />,
+    stage: at(5, <SkillsMovie />),
     takeaway: 'Smallest high-signal context; write, select, compress, isolate; cache the prefix.',
   },
 ];

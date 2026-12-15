@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { IgMovie, ProbeMovie, SaeMovie } from '../three/learn/CsxDlInterpScenes';
@@ -11,12 +11,23 @@ const nr = neuronResponds();
 const s0 = trainSae(0), s1 = trainSae(600);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Rigor ladder', 'Integrated grads', 'Activations', 'Probes + ablation', 'Sparse autoencoders', 'Circuits', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="deep learning and llm interpretability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A rigor ladder, not a toolbox of equals',
     body: (
       <>
         <p className="lsn-definition"><b>Neural-network interpretability</b> asks which inputs and internal components cause a model's output: <b>saliency</b> and gradient attributions highlight influential input parts, while <b>causal methods</b> (activation patching, probing, sparse features) test what internal activations actually do.</p>
+        <p><b>In plain words:</b> these tools look inside a neural network to see what it noticed and which inner parts actually did the work.</p>
         <p>Tools for looking inside a network differ in the strength of evidence they give. Saliency maps are cheap and correlational. Probes show information is present. Ablations and patching show it is used. A verified circuit names the mechanism. Match the method to the claim you want to make.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Correlational</b>Saliency, attention maps, activation visualization.</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <IgMovie />,
+    stage: at(0, <IgMovie />),
     takeaway: 'A saliency map is not a circuit-level explanation.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{IG}_i(x) = (x_i - x_i') \int_0^1 \frac{\partial F(x' + \alpha (x - x'))}{\partial x_i}\, d\alpha`}</Tex>
       </>
     ),
-    stage: <IgMovie />,
+    stage: at(1, <IgMovie />),
     takeaway: 'Integrate along the path when the endpoint gradient is flat.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Attention weights are already a softmax distribution, so they can be read as a heatmap with no gradients. Patterns such as previous-token heads and induction heads show up directly. But high attention does not prove causal importance: attention is one signal the model combines with others, so a claim needs an intervention to back it.</p>
       </>
     ),
-    stage: <IgMovie />,
+    stage: at(2, <IgMovie />),
     takeaway: 'Attention maps show where a head looks, not what the model relied on.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>{`To test use, zero a direction and watch the output. Zeroing the plural direction flips ${abP.flips} of ${TOKENS.length} outputs: the output head never reads it. Zeroing the sentiment direction flips ${abS.flips}. Same probe-friendly representation, opposite causal answers.`}</p>
       </>
     ),
-    stage: <ProbeMovie />,
+    stage: at(3, <ProbeMovie />),
     takeaway: 'Information can be decodable and still unused.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\mathcal{L} = \lVert h - D\,\mathrm{ReLU}(E h + c) \rVert^2 + \lambda \lVert \mathrm{ReLU}(E h + c) \rVert_1`}</Tex>
       </>
     ),
-    stage: <SaeMovie />,
+    stage: at(4, <SaeMovie />),
     takeaway: 'SAE features are often cleaner units of analysis than neurons.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <p>Mechanistic interpretability is the programme that ties these together: decompiling a trained network into algorithms people can read.</p>
       </>
     ),
-    stage: <ProbeMovie />,
+    stage: at(5, <ProbeMovie />),
     takeaway: 'A circuit claim stands on interventions that replicate.',
   },
   {
@@ -101,7 +112,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Are attention weights explanations?</dt><dd>No, they are one correlational signal; test with patching or ablation.</dd></dl>
       </>
     ),
-    stage: <SaeMovie />,
+    stage: at(6, <SaeMovie />),
     takeaway: 'Climb the ladder only as far as your claim requires, and no less.',
   },
 ];

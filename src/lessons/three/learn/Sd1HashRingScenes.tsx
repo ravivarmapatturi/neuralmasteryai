@@ -50,7 +50,7 @@ function RingScene({ withD }: { withD: boolean }) {
 export function RingMovie() {
   const [d, setD] = useState(false);
   return (
-    <Movie3D key={String(d)} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Each key belongs to the first owner token at or after it, clockwise'}
+    <Movie3D key={String(d)} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Each key goes to the next token clockwise'}
       controls={<Pills label="Membership" options={['A, B, C', 'add D at 35']} value={d ? 'add D at 35' : 'A, B, C'} onChange={(v) => setD(v !== 'A, B, C')} />}>
       <RingScene withD={d} />
     </Movie3D>
@@ -72,7 +72,7 @@ function VnodeScene({ per }: { per: number }) {
 export function VnodeMovie() {
   const [per, setPer] = useState(1);
   return (
-    <Movie3D key={per} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => '3,000 keys hashed onto the ring; each owner gets 1 or 50 virtual tokens'}
+    <Movie3D key={per} duration={1.4} camera={[0, 0, 10.4]} caption={() => '3,000 keys; 1 or 50 tokens per owner'}
       controls={<Pills label="Tokens per owner" options={[1, 50]} value={per} onChange={setPer} fmt={(v) => `${v} token${v > 1 ? 's' : ''} each`} />}>
       <VnodeScene per={per} />
     </Movie3D>

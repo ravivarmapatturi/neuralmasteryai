@@ -40,7 +40,7 @@ function CacheScene({ ttl }: { ttl: number }) {
 export function Sd2DiscoveryCacheMovie() {
   const [ttl, setTtl] = useState(30);
   return (
-    <Movie3D key={ttl} duration={5.6} camera={[0, 0.2, 9.6]} caption={() => 'Deleting A from the registry does not delete it from every client cache'}
+    <Movie3D key={ttl} duration={5.6} camera={[0, 0, 10.4]} caption={() => 'Registry delete ≠ client caches cleared'}
       controls={<Sd2Pills label="Cache TTL" options={[10, 30, 60]} value={ttl} onChange={setTtl} names={(v) => `cache ${v} s`} />}>
       <CacheScene ttl={ttl} />
     </Movie3D>
@@ -79,7 +79,7 @@ function DrainScene({ grace }: { grace: number }) {
 export function Sd2DrainMovie() {
   const [g, setG] = useState(5);
   return (
-    <Movie3D key={g} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Draining: stop new assignments, let in-flight work finish, then terminate'}
+    <Movie3D key={g} duration={3.4} camera={[0, 0, 10.4]} caption={() => 'Stop new work, finish in-flight, stop'}
       controls={<Sd2Pills label="Grace period" options={[0, 5, 30, 90]} value={g} onChange={setG} names={(v) => `grace ${v} s`} />}>
       <DrainScene grace={g} />
     </Movie3D>

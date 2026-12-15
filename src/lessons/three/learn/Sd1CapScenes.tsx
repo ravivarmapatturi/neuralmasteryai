@@ -34,7 +34,7 @@ function PartitionScene({ policy }: { policy: Policy }) {
 export function PartitionMovie() {
   const [p, setP] = useState<Policy>('progress');
   return (
-    <Movie3D key={p} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'A write completes on one side of a cut; a later read starts on the other side'}
+    <Movie3D key={p} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'Write on one side, read on the other'}
       controls={<Pills label="B's policy" options={['progress', 'linearizable'] as Policy[]} value={p} onChange={setP} fmt={(v) => (v === 'progress' ? 'answer anyway' : 'linearizable')} />}>
       <PartitionScene policy={p} />
     </Movie3D>
@@ -59,7 +59,7 @@ function PacelcScene({ oneWay }: { oneWay: number }) {
 export function PacelcMovie() {
   const [ow, setOw] = useState(20);
   return (
-    <Movie3D key={ow} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Else (no partition): latency or consistency? Every synchronous copy pays a round trip'}
+    <Movie3D key={ow} duration={2} camera={[0, 0, 10.4]} caption={() => 'No partition: latency or consistency?'}
       controls={<Pills label="One-way latency" options={[20, 50, 80]} value={ow} onChange={setOw} fmt={(v) => `${v} ms one way`} />}>
       <PacelcScene oneWay={ow} />
     </Movie3D>

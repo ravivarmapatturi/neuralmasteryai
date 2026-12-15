@@ -24,7 +24,7 @@ function IdemScene({ mode }: { mode: 'append' | 'overwrite' }) {
 export function IdemMovie() {
   const [m, setM] = useState<'append' | 'overwrite'>('append');
   return (
-    <Movie3D key={m} duration={3.8} camera={[0, 0.2, 9.6]} caption={() => 'The same task for logical date 2026-10-22 runs three times'}
+    <Movie3D key={m} duration={3.8} camera={[0, 0, 10.4]} caption={() => 'One logical date, run three times'}
       controls={<Pills label="Write mode" options={['append', 'overwrite'] as const} value={m} onChange={setM} fmt={(v) => (v === 'append' ? 'INSERT (append)' : 'overwrite partition')} />}>
       <IdemScene mode={m} />
     </Movie3D>
@@ -52,7 +52,7 @@ function StormScene({ jitter }: { jitter: boolean }) {
 export function StormMovie() {
   const [j, setJ] = useState(false);
   return (
-    <Movie3D key={String(j)} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'delay = min(300 s, 30 s · 2ⁿ); jitter waits a random time up to that delay'}
+    <Movie3D key={String(j)} duration={5} camera={[0, 0, 10.4]} caption={() => 'delay = min(300 s, 30 s·2ⁿ), plus jitter'}
       controls={<Pills label="Jitter" options={[false, true]} value={j} onChange={setJ} fmt={(v) => (v ? 'full jitter' : 'no jitter')} />}>
       <StormScene jitter={j} />
     </Movie3D>
@@ -83,7 +83,7 @@ function CacheScene({ change }: { change: Change }) {
 export function CacheMovie() {
   const [c, setC] = useState<Change>('feature code');
   return (
-    <Movie3D key={c} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => `Changed: ${c}`}
+    <Movie3D key={c} duration={3.6} camera={[0, 0, 10.4]} caption={() => `Changed: ${c}`}
       controls={<Pills label="Change" options={['nothing', 'new data', 'feature code', 'train params'] as const} value={c} onChange={setC} />}>
       <CacheScene change={c} />
     </Movie3D>

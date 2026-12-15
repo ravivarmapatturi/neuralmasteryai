@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { KvMovie, RooflineMovie, SpecMovie } from '../three/learn/OpsInferOptScenes';
@@ -9,12 +9,23 @@ const d1 = decodeStep(1), d256 = decodeStep(256), d512 = decodeStep(512), q1 = d
 const kib = (i: number) => kvBytesPerToken(VARIANTS[i].kv, VARIANTS[i].bytes) / 1024;
 const gib = (i: number) => kvGiB(VARIANTS[i].kv, VARIANTS[i].bytes, 32 * 8192).toFixed(0);
 
+const FLOW = ['Prefill/decode', 'Roofline', 'KV cache', 'Scheduling', 'Speculative', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="llm inference optimization flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Prefill and decode',
     body: (
       <>
         <p className="lsn-definition"><b>LLM inference optimization</b> makes generation faster and cheaper: KV caching, continuous batching, quantization, FlashAttention, speculative decoding and paged attention reduce latency and raise throughput per GPU.</p>
+        <p><b>In plain words:</b> making a language model answer faster and cheaper without changing what it says.</p>
         <p>Serving an LLM has two phases. <b>Prefill</b> processes the whole prompt at once as big matrix multiplies: compute-heavy, and it sets the <b>time to first token</b> (TTFT). <b>Decode</b> produces one token per step, each step reading all the weights and the growing KV cache: it sets the <b>time per output token</b> (TPOT).</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>TTFT</b>Queueing + prefill: how long until the answer starts.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RooflineMovie />,
+    stage: at(0, <RooflineMovie />),
     takeaway: 'Prefill sets TTFT, decode sets TPOT; they have different bottlenecks.',
   },
   {
@@ -35,7 +46,7 @@ const STEPS: LessonStep[] = [
         <p>{`Two levers follow. Batching is almost free throughput. Fewer bytes per weight speed up every step: 8-bit weights cut batch-1 decode to ${q1.ms.toFixed(2)} ms.`}</p>
       </>
     ),
-    stage: <RooflineMovie />,
+    stage: at(1, <RooflineMovie />),
     takeaway: 'Below the ridge, extra sequences are free and fewer weight bytes are pure speed.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Paging (PagedAttention) allocates the cache in blocks so almost nothing is wasted; prefix caching reuses the cache of shared prompt prefixes; offloading parks idle conversations in CPU memory.</p>
       </>
     ),
-    stage: <KvMovie />,
+    stage: at(2, <KvMovie />),
     takeaway: 'GQA, FP8 KV and paging decide how many sequences fit, hence throughput.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Quantization: 8-bit weights are nearly free in quality; at 4 bits the scale granularity matters (per-group scales, GPTQ, AWQ). W8A8 / FP8 also speeds prefill. GGUF levels (Q8_0, Q4_K_M) serve CPUs and consumer GPUs.</p>
       </>
     ),
-    stage: <RooflineMovie />,
+    stage: at(3, <RooflineMovie />),
     takeaway: 'Keep the batch full without stalling decode; quantize weights first, then activations and KV.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>{`With γ = 4: α = 0.8 gives ${expectedTokens(0.8, 4).toFixed(2)} tokens per pass (400 simulated passes: ${simulateSpec(0.8, 4).mean.toFixed(2)}) and a ${speedup(0.8, 4, 0.05).toFixed(2)}× speedup with a draft costing 5% of the target; α = 0.6 gives ${expectedTokens(0.6, 4).toFixed(2)} and ${speedup(0.6, 4, 0.05).toFixed(2)}×. The output distribution is unchanged: rejected tokens are resampled from the target.`}</p>
       </>
     ),
-    stage: <SpecMovie />,
+    stage: at(4, <SpecMovie />),
     takeaway: 'Speculation trades spare compute for fewer memory-bound passes; acceptance rate is everything.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which metrics do you report?</dt><dd>TTFT and TPOT percentiles, throughput, and goodput (requests meeting both SLOs).</dd></dl>
       </>
     ),
-    stage: <KvMovie />,
+    stage: at(5, <KvMovie />),
     takeaway: 'Roofline, KV maths, GQA, speculation, TTFT/TPOT.',
   },
 ];

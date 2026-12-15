@@ -32,7 +32,7 @@ function DebitScene({ mode }: { mode: Mode }) {
 export function DebitMovie() {
   const [m, setM] = useState<Mode>('apply every request');
   return (
-    <Movie3D key={m} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'Start at 100; each new intent debits 10; a retry must not debit again'}
+    <Movie3D key={m} duration={3.4} camera={[0, 0, 10.4]} caption={() => 'Each intent debits 10; retries must not'}
       controls={<Pills label="Server" options={['apply every request', 'durable key check'] as Mode[]} value={m} onChange={setM} />}>
       <DebitScene mode={m} />
     </Movie3D>
@@ -54,7 +54,7 @@ function RetentionScene() {
 }
 export function RetentionMovie() {
   return (
-    <Movie3D duration={1.2} camera={[0, 0.2, 9.6]} caption={() => '40 client retries with a long-tailed delay (median about 2 minutes, some hours later)'}>
+    <Movie3D duration={1.2} camera={[0, 0, 10.4]} caption={() => '40 retries with long-tailed delays'}>
       <RetentionScene />
     </Movie3D>
   );

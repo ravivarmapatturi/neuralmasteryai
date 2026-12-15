@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ArenaMovie, MacMovie, QuantMovie } from '../three/learn/OpsTinyScenes';
@@ -7,12 +7,23 @@ import { convMacs, flashKB, naiveKB, planArena, quantize } from '../three/learn/
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const P = planArena(), Q = quantize();
 
+const FLOW = ['MCU envelope', 'Tensor arena', 'INT8', 'Co-design', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="edge and tinyml architecture flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The microcontroller envelope',
     body: (
       <>
         <p className="lsn-definition"><b>Edge AI</b> runs models on devices near the data, such as phones and cameras, instead of in the cloud. <b>TinyML</b> targets microcontrollers with kilobytes of memory, using quantized, pruned models to meet tight power, memory and latency limits.</p>
+        <p><b>In plain words:</b> squeezing a model small enough to run on a tiny, cheap chip with almost no memory.</p>
         <p>TinyML runs neural networks on chips with 64–256 KB of SRAM and 0.5–2 MB of Flash, no operating system, no virtual memory and milliwatt power budgets.</p>
         <ul className="lsn-defs">
           <li style={def('#7c3aed')}><b>Flash</b>Read-only, large-ish: weights and code live here and are read in place (execute-in-place).</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <ArenaMovie />,
+    stage: at(0, <ArenaMovie />),
     takeaway: 'Weights in Flash, activations in a fixed SRAM arena, no dynamic allocation.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`The page’s 5-layer classifier: weights total ${flashKB()} KB in Flash. Giving each activation its own space needs ${naiveKB()} KB of SRAM. Placing tensors greedily by size at the lowest offset free during their lifetime needs ${P.peak} KB, the classic ping-pong of two 24 KB buffers, a ${(((naiveKB() - P.peak) / naiveKB()) * 100).toFixed(1)}% saving that leaves 80 KB for the RTOS and networking.`}</p>
       </>
     ),
-    stage: <ArenaMovie />,
+    stage: at(1, <ArenaMovie />),
     takeaway: 'Peak arena = maximum over time of live tensors, packed by lifetime.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`For 1,000 Gaussian weights the scale is ${Q.scale.toExponential(2)}, the worst error ${Q.maxErr.toExponential(2)} (half a step), and the RMS error ${((Q.rmsErr / Q.rms) * 100).toFixed(2)}% of the weights’ RMS, while storage drops 4× from float32. Per-channel scales and quantization-aware training recover what per-tensor scaling loses on outlier-heavy layers.`}</p>
       </>
     ),
-    stage: <QuantMovie />,
+    stage: at(2, <QuantMovie />),
     takeaway: 'INT8 is 4× smaller and runs on integer SIMD; error is bounded by half a step.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>MCUNet searches the architecture and the inference schedule together so the peak arena fits the chip; CMSIS-NN kernels run 2 INT8 MACs per cycle on Cortex-M SIMD.</p>
       </>
     ),
-    stage: <MacMovie />,
+    stage: at(3, <MacMovie />),
     takeaway: 'Design the network for the memory planner and integer kernels, not the other way round.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does INT8 cost in accuracy?</dt><dd>Usually little; error per weight is at most half the scale step; use per-channel scales or QAT if a layer suffers.</dd></dl>
       </>
     ),
-    stage: <QuantMovie />,
+    stage: at(4, <QuantMovie />),
     takeaway: 'Flash vs SRAM, static arena, lifetime packing, INT8, separable convs.',
   },
 ];

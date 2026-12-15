@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BucketMovie } from '../three/learn/Sd1Kit';
@@ -8,18 +8,29 @@ import { BOUNDARY_TIMES, fixedWindow, sprayAdmitted, tokenBucket } from '../thre
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const okCount = (d: { ok: boolean }[]) => d.filter((x) => x.ok).length;
 
+const FLOW = ['Requirements', 'Algorithm', 'Gateway', 'Failure policy', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="rate limiter flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Requirements and estimates',
     body: (
       <>
         <p className="lsn-definition">A <b>rate limiter</b> caps how many requests a client may make in a time window to protect a service from overload and abuse, using algorithms such as token bucket, leaky bucket or sliding window; a <b>distributed</b> rate limiter shares counters across servers, often in Redis.</p>
+        <p><b>In plain words:</b> count how many requests each user sends and turn away the extra ones before they overload the system.</p>
         <p>A gateway fleet sees 100,000 req/s across 100,000 active tenants. Each tenant may sustain 2 req/s with a burst of 5. Per-tenant limits protect fairness; an aggregate limit must still protect the backends.</p>
         <p>{`At 64 bytes of bucket state per key, 100,000 keys need ${(100000 * 64) / 1e6} MB. State is small; update rate and hot-key contention dominate.`}</p>
         <p>{`The classic mistake: give every gateway its own 2/s bucket. In the stage one tenant spreads 100 requests over 10 gateways; local buckets admit ${sprayAdmitted(10, false)} (${perGateway()[0]} per gateway), one owner admits ${sprayAdmitted(10, true)}.`}</p>
       </>
     ),
-    stage: <SprayMovie />,
+    stage: at(0, <SprayMovie />),
     takeaway: 'N independent buckets = N× the quota. One authority must own the key.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <BucketMovie />,
+    stage: at(1, <BucketMovie />),
     takeaway: 'Atomic refill+spend at one owner; use the server\'s monotonic clock.',
   },
   {
@@ -51,7 +62,7 @@ const STEPS: LessonStep[] = [
         <p>Keys are partitioned across limiter shards; a hot key stays on one shard unless you split its quota. Leasing tokens locally cuts store calls but strands unused tokens and can overshoot on failover. Policy changes need a version so old gateways stop applying the old capacity.</p>
       </>
     ),
-    stage: <SprayMovie />,
+    stage: at(2, <SprayMovie />),
     takeaway: 'Partition by key; version the policy; 429 only for real denials.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>A rate limiter is not a full overload controller: a 2 s request holds 100× the concurrency of a 20 ms request at the same rate. Pair it with concurrency limits, payload limits and bounded queues. Do not use tenant ID as an unbounded metric label.</p>
       </>
     ),
-    stage: <BucketMovie />,
+    stage: at(3, <BucketMovie />),
     takeaway: 'Fail open or closed by the cost of a wrong admit.',
   },
   {
@@ -76,7 +87,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How big is the state for 100k tenants?</dt><dd>About 6.4 MB at 64 B per key before overhead; throughput and hot keys are the real limits.</dd></dl>
       </>
     ),
-    stage: <SprayMovie />,
+    stage: at(4, <SprayMovie />),
     takeaway: 'Ownership, atomicity, failure policy.',
   },
 ];

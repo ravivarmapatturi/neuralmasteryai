@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_LADDER, MSR_LAT, MSR_LEVELS } from '../three/learn/MsrSysDesignMath';
@@ -9,17 +9,28 @@ const S = MSR_LAT.seq, P = MSR_LAT.par;
 const f1 = (v: number) => v.toFixed(1);
 const at = (rho: number) => MSR_LADDER.find((l) => l.rho === rho)!;
 
+const FLOW = ['Scenario', '100 ms budget', 'Parallel retrieval', 'Feature stores', 'Degradation', 'Check'];
+const railAt = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="search recommendation system design flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The interview scenario',
     body: (
       <>
         <p className="lsn-definition"><b>Search and recommendation system design</b> is designing the end-to-end architecture: indexing and candidate retrieval, multi-stage ranking, feature stores, real-time signals, evaluation offline and with online A/B tests, and serving within a latency budget.</p>
+        <p><b>In plain words:</b> a real search or feed system must answer in a tenth of a second and keep working, more simply, when parts break.</p>
         <p>"Design the search and recommendation backend for a large catalogue: personalised results for every request, p99 under 100 ms." The answer is a pipeline: query understanding, several candidate-generation channels, feature fetch, a heavy ranker, a re-ranker for rules and diversity, with logging feeding training.</p>
         <p>Start from the latency budget, because it decides what each stage may cost.</p>
       </>
     ),
-    stage: <MsrTimelineMovie start="seq" />,
+    stage: railAt(0, <MsrTimelineMovie start="seq" />),
     takeaway: 'Pipeline: understand → retrieve (many channels) → features → rank → re-rank.',
   },
   {
@@ -30,7 +41,7 @@ const STEPS: LessonStep[] = [
         <p>{`Running the four candidate channels one after another: p50 ${f1(S.p50)} ms, p99 ${f1(S.p99)} ms, and ${(S.over * 100).toFixed(1)}% of requests blow the budget. The candidate stage alone has p99 ${f1(S.p99Parts[1])} ms.`}</p>
       </>
     ),
-    stage: <MsrTimelineMovie start="seq" />,
+    stage: railAt(1, <MsrTimelineMovie start="seq" />),
     takeaway: 'Budget the p99, not the median; tails add up.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>{`In parallel the candidate stage drops to median ${f1(P.medParts[1])} ms, p99 ${f1(P.p99Parts[1])} ms; the whole request to p50 ${f1(P.p50)} ms, p99 ${f1(P.p99)} ms, with ${(P.over * 100).toFixed(1)}% over budget.`} Now the slowest channel sets the pace, so give each a timeout and merge whatever has arrived: a missing channel costs some recall, not the request.</p>
       </>
     ),
-    stage: <MsrTimelineMovie start="par" />,
+    stage: railAt(2, <MsrTimelineMovie start="par" />),
     takeaway: 'Fan out channels; latency = slowest channel, so add per-channel timeouts.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrTimelineMovie start="par" />,
+    stage: railAt(3, <MsrTimelineMovie start="par" />),
     takeaway: 'Same feature code online and offline; train on served-feature logs.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p>Each level is pre-built and tested, switched by load signals, and visible in dashboards; quality drops gracefully instead of availability.</p>
       </>
     ),
-    stage: <MsrLadderMovie />,
+    stage: railAt(4, <MsrLadderMovie />),
     takeaway: 'Degrade quality in planned steps rather than fail requests.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Where does exploration and logging fit?</dt><dd>The re-ranker reserves exploration slots and every impression is logged with features and propensity for training and off-policy evaluation.</dd></dl>
       </>
     ),
-    stage: <MsrLadderMovie />,
+    stage: railAt(5, <MsrLadderMovie />),
     takeaway: 'Latency budget, parallel channels, feature stores, degradation ladder.',
   },
 ];

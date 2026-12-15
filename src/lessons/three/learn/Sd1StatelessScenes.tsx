@@ -44,7 +44,7 @@ export function SessionMovie() {
   const [store, setStore] = useState<Store>('local');
   const [route, setRoute] = useState<Route>('route to B');
   return (
-    <Movie3D key={`${store}-${route}`} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Does the request still work when it lands on a different or replaced instance?'}
+    <Movie3D key={`${store}-${route}`} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Does it work on a different instance?'}
       controls={<>
         <Pills label="Session store" options={['local', 'shared'] as Store[]} value={store} onChange={setStore} fmt={(v) => (v === 'local' ? 'in instance memory' : 'shared store')} />
         <Pills label="Routing" options={['route to A', 'route to B', 'restart A, route to A'] as Route[]} value={route} onChange={setRoute} />
@@ -86,7 +86,7 @@ function VersionScene({ mode }: { mode: Mode }) {
 export function VersionMovie() {
   const [m, setM] = useState<Mode>('blind write');
   return (
-    <Movie3D key={m} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'Two replicas update the same session record from the same snapshot'}
+    <Movie3D key={m} duration={3.2} camera={[0, 0, 10.4]} caption={() => 'Two replicas update one session record'}
       controls={<Pills label="Write rule" options={['blind write', 'version check'] as Mode[]} value={m} onChange={setM} />}>
       <VersionScene mode={m} />
     </Movie3D>

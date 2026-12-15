@@ -34,7 +34,7 @@ function MembershipScene({ k }: { k: number }) {
 export function MembershipMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D key={k} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Confidence on 60 training points vs 60 points the model never saw'}
+    <Movie3D key={k} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Confidence: training vs unseen points'}
       controls={<Pills label="Model" options={[1, 15]} value={k} onChange={setK} fmt={(v) => (v === 1 ? '1-NN (memorises)' : '15-NN (smoother)')} />}>
       <MembershipScene k={k} />
     </Movie3D>
@@ -68,7 +68,7 @@ function FgsmScene({ eps }: { eps: number }) {
 export function FgsmMovie() {
   const [e, setE] = useState(0.1);
   return (
-    <Movie3D key={e} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'One gradient-sign step moves the input straight toward the decision boundary'}
+    <Movie3D key={e} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'One gradient-sign step toward the boundary'}
       controls={<Pills label="Budget" options={[0.1, 0.3]} value={e} onChange={setE} fmt={(v) => `ε = ${v}`} />}>
       <FgsmScene eps={e} />
     </Movie3D>
@@ -92,7 +92,7 @@ function WatermarkScene({ c }: { c: WmCase }) {
 export function WatermarkMovie() {
   const [c, setC] = useState<WmCase>('watermarked');
   return (
-    <Movie3D key={c} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'Four 200-token texts from a toy model, scored by the watermark detector'}
+    <Movie3D key={c} duration={1.2} camera={[0, 0, 10.4]} caption={() => 'Four texts scored by the watermark detector'}
       controls={<Pills label="Text" options={['plain', 'watermarked', '25% edited', '50% edited'] as WmCase[]} value={c} onChange={setC} />}>
       <WatermarkScene c={c} />
     </Movie3D>

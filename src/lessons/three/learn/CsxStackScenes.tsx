@@ -38,7 +38,7 @@ function StackScene({ path }: { path: Path }) {
 export function StackMovie() {
   const [p, setP] = useState<Path>('full RAG answer');
   return (
-    <Movie3D key={p} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => 'One chat request descends the stack; each layer adds its time'}
+    <Movie3D key={p} duration={4.2} camera={[0, 0, 10.4]} caption={() => 'One request descends; each layer adds time'}
       controls={<Pills label="Request" options={['full RAG answer', 'cache hit'] as Path[]} value={p} onChange={setP} />}>
       <StackScene path={p} />
     </Movie3D>
@@ -72,7 +72,7 @@ function AvailScene({ red }: { red: boolean }) {
 export function AvailMovie() {
   const [red, setRed] = useState(false);
   return (
-    <Movie3D key={String(red)} duration={3} camera={[0, 0.2, 9.6]} caption={() => 'A request succeeds only if every layer on its path is up'}
+    <Movie3D key={String(red)} duration={3} camera={[0, 0, 10.4]} caption={() => 'Success needs every layer on the path up'}
       controls={<Pills label="Replicas" options={['1 per layer', '2 per layer']} value={red ? '2 per layer' : '1 per layer'} onChange={(v) => setRed(v === '2 per layer')} />}>
       <AvailScene red={red} />
     </Movie3D>
@@ -109,7 +109,7 @@ function QueueScene({ mode }: { mode: Mode }) {
 export function QueueMovie() {
   const [m, setM] = useState<Mode>('synchronous');
   return (
-    <Movie3D key={m} duration={4.2} camera={[0, 0.2, 9.6]} caption={() => 'A burst hits the backend: wait in line on the call, or in a message queue'}
+    <Movie3D key={m} duration={4.2} camera={[0, 0, 10.4]} caption={() => 'A burst: wait on the call or in a queue'}
       controls={<Pills label="Backend" options={['synchronous', 'queue'] as Mode[]} value={m} onChange={setM} />}>
       <QueueScene mode={m} />
     </Movie3D>

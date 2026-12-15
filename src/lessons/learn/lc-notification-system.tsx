@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2DispatchMovie, Sd2ReceiptMovie } from '../three/learn/Sd2NotifyScenes';
@@ -9,18 +9,29 @@ const E = estimates();
 const shared = dispatch(false, 600), sep600 = dispatch(true, 600), sep900 = dispatch(true, 900);
 const plans = planIntents(PLAN_REQUESTS);
 
+const FLOW = ['Requirements', 'Planning', 'Dispatch', 'Receipts', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="notification system flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Requirements and estimates',
     body: (
       <>
         <p className="lsn-definition">A <b>notification system</b> delivers messages to users across channels (push, email, SMS, in-app): it accepts events, applies user preferences and rate limits, queues work, sends through each channel's provider with retries, and tracks delivery.</p>
+        <p><b>In plain words:</b> send each message to each person once, at a pace the email and phone providers allow.</p>
         <p>{`50 million notification intents a day is ${E.avg.toFixed(0)}/s on average; plan for a tenfold peak of ${E.peak.toFixed(0)}/s. At 400 bytes of log per intent that is ${E.gbPerDay} GB/day before deliveries, receipts and replicas.`}</p>
         <Tex block>{String.raw`\frac{50{,}000{,}000}{86{,}400} \approx 579\ /\text{s}, \qquad \times 10 \approx 5{,}787\ /\text{s}`}</Tex>
         <p>Transactional messages (password resets) and marketing campaigns get separate queue-age objectives. And the key misconception: a provider accepting the API call does not mean the person received the message.</p>
       </>
     ),
-    stage: <Sd2DispatchMovie />,
+    stage: at(0, <Sd2DispatchMovie />),
     takeaway: '579/s average, 5,787/s peak; acceptance ≠ delivery.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`Planning (e17, u3, email, 2) twice gives ${plans.filter(Boolean).length === 2 ? 'one new intent and one existing' : '?'}; (e17, u3, push, 2) is a legitimately new intent. Versioned templates keep a retry from rendering an edited template. Preferences are checked at planning and again just before dispatch, so an unsubscribe today stops yesterday's campaign.`}</p>
       </>
     ),
-    stage: <Sd2ReceiptMovie />,
+    stage: at(1, <Sd2ReceiptMovie />),
     takeaway: 'Deduplicate on (event, recipient, channel, template version).',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <Sd2DispatchMovie />,
+    stage: at(2, <Sd2DispatchMovie />),
     takeaway: 'Drain time = backlog ÷ spare quota; separate queues by priority and channel.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>Verify webhook signatures, store receipt IDs, and stop retrying expired messages: a reset code that expired should not arrive just because the queue recovered.</p>
       </>
     ),
-    stage: <Sd2ReceiptMovie />,
+    stage: at(3, <Sd2ReceiptMovie />),
     takeaway: 'Timeout = unknown; receipts only move state forward.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>A late “accepted” webhook arrives after “delivered”. What happens?</dt><dd>Nothing: delivery states only move forward, so stale callbacks cannot regress them.</dd></dl>
       </>
     ),
-    stage: <Sd2DispatchMovie />,
+    stage: at(4, <Sd2DispatchMovie />),
     takeaway: 'Durable intents, quota-aware priority queues, forward-only receipts.',
   },
 ];

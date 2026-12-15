@@ -29,7 +29,7 @@ function IgScene({ m }: { m: Method }) {
 export function IgMovie() {
   const [m, setM] = useState<Method>('gradient × input');
   return (
-    <Movie3D key={m} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'F(x) = sigmoid(3x1 + 2x2 + 0.5x3 − 2) at a saturated input'}
+    <Movie3D key={m} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'F(x) = sigmoid(3x1 + 2x2 + 0.5x3 − 2) at a saturated input'}
       controls={<Pills label="Attribution" options={['gradient × input', 'integrated gradients'] as Method[]} value={m} onChange={setM} />}>
       <IgScene m={m} />
     </Movie3D>
@@ -77,7 +77,7 @@ function ProbeScene({ view }: { view: ProbeView }) {
 export function ProbeMovie() {
   const [v, setV] = useState<ProbeView>('probe plural');
   return (
-    <Movie3D key={v} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => '60 token activations; the output head reads only the sentiment direction'}
+    <Movie3D key={v} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'The head reads only the sentiment direction'}
       controls={<Pills label="Experiment" options={['probe plural', 'plural direction', 'sentiment direction'] as ProbeView[]} value={v} onChange={setV} fmt={(o) => (o === 'probe plural' ? 'probe plural' : `ablate ${o.split(' ')[0]}`)} />}>
       <ProbeScene view={v} />
     </Movie3D>
@@ -116,7 +116,7 @@ function SaeScene({ trained }: { trained: boolean }) {
 export function SaeMovie() {
   const [tr, setTr] = useState(false);
   return (
-    <Movie3D key={String(tr)} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'Superposition: three sparse features packed into two neurons'}
+    <Movie3D key={String(tr)} duration={1.4} camera={[0, 0, 10.4]} caption={() => 'Three sparse features in two neurons'}
       controls={<Pills label="SAE" options={['before training', 'after training']} value={tr ? 'after training' : 'before training'} onChange={(v) => setTr(v === 'after training')} />}>
       <SaeScene trained={tr} />
     </Movie3D>

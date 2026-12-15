@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { GenMovie, MemoMovie, MroMovie } from '../three/learn/OpsPyLangScenes';
 import { fibCalls, generatorPipeline, listPipeline, mro, peak } from '../three/learn/OpsPyLangSim';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const N = 100_000;
 const F0 = fibCalls(25, false), F1 = fibCalls(25, true);
 
+const FLOW = ['Classes', 'MRO', 'Pure functions', 'Generators', 'Decorators', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="language fundamentals and oop flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Classes, inheritance and magic methods',
     body: (
       <>
         <p className="lsn-definition"><b>Python fundamentals</b> are its data model (everything is an object), core types, functions and scope. <b>Object-oriented programming (OOP)</b> organizes code into classes that bundle data and behaviour, using encapsulation, inheritance and polymorphism.</p>
+        <p><b>In plain words:</b> the core building blocks of Python that every larger program is made from.</p>
         <p>A class bundles state with behaviour. In ML code that is everywhere: a <code>Dataset</code> bundles “how to get item i” with its file paths and labels; an <code>nn.Module</code> bundles layers with their forward pass.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Inheritance</b><code>class MyModel(nn.Module)</code> inherits parameter tracking, <code>.to(device)</code> and train/eval modes; you override <code>forward</code>.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MroMovie />,
+    stage: at(0, <MroMovie />),
     takeaway: 'Inherit framework behaviour, compose your own parts, speak Python through dunder methods.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>So <code>super().save()</code> inside Logging calls <b>Checkpointing</b>.save, not Base: <code>super()</code> means “next in the MRO of the instance”, which is why cooperative mixins all call <code>super()</code> and Base runs exactly once.</p>
       </>
     ),
-    stage: <MroMovie />,
+    stage: at(1, <MroMovie />),
     takeaway: 'super() follows the instance’s MRO, not the class’s parent.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>Purity is also what makes the decorator in step 5 correct: you can only cache a function whose answer never changes for the same input.</p>
       </>
     ),
-    stage: <MemoMovie />,
+    stage: at(2, <MemoMovie />),
     takeaway: 'Pure + immutable = testable, parallelisable, cacheable.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs both pipelines for real. The list version reads all examples, then transforms all, then trains: for ${N.toLocaleString('en-US')} examples it holds ${peak(listPipeline(N)).toLocaleString('en-US')} objects at peak. The generator version interleaves read → transform → train per example and holds ${peak(generatorPipeline(N))}, whatever the dataset size.`}</p>
       </>
     ),
-    stage: <GenMovie />,
+    stage: at(3, <GenMovie />),
     takeaway: 'Generators give constant memory and lazy, interleaved execution.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MemoMovie />,
+    stage: at(4, <MemoMovie />),
     takeaway: 'Decorators wrap, with-blocks guarantee cleanup, hints and dataclasses document.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Do type hints make Python statically typed?</dt><dd>No; they are checked by tools like mypy, not enforced at runtime.</dd></dl>
       </>
     ),
-    stage: <GenMovie />,
+    stage: at(5, <GenMovie />),
     takeaway: 'Dunder contracts, MRO, generators, decorators, context managers.',
   },
 ];

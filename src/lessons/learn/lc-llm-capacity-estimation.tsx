@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BatchMovie, MemoryMovie, TimelineMovie } from '../three/learn/CsxCapacityScenes';
@@ -11,18 +11,29 @@ const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
 const f8 = fp8.p.fits ? fp8.p : undefined;
 const pre72 = prefillSeconds(QWEN_72B, 2, TRAFFIC.prompt);
 
+const FLOW = ['Tokens', 'Weights', 'KV cache', 'Decode', 'Prefill', 'GPUs + cost', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="llm capacity estimation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Start from tokens',
     body: (
       <>
         <p className="lsn-definition"><b>LLM capacity estimation</b> calculates the hardware a model needs: weight memory (parameters × bytes per parameter), KV-cache memory (layers × KV heads × head dimension × tokens × bytes × 2), and the GPUs required to hit a target throughput and latency.</p>
+        <p><b>In plain words:</b> to know how many graphics cards a chatbot needs, you count the words it reads and writes and check memory and speed limits.</p>
         <p>{`Everything in an LLM system is priced and limited in tokens. A support assistant gets ${TRAFFIC.perDay.toLocaleString('en-US')} requests a day, each a ${TRAFFIC.prompt.toLocaleString('en-US')}-token prompt and a ${TRAFFIC.output}-token answer. With a peak hour 3x the average, that is ${peakReqS.toFixed(1)} requests/s and ${n0(peakOutTokS)} output tokens/s, plus about ${n0(peakReqS * TRAFFIC.prompt)} prompt tokens/s.`}</p>
         <Tex block>{String.raw`\frac{200{,}000}{86{,}400} \times 3 \approx 6.9\ \text{req/s}, \qquad 6.9 \times 300 \approx 2{,}083\ \text{tok/s}`}</Tex>
         <p>Input and output are kept apart because prefill and decode are limited by different hardware. Check the largest request you accept too: one 30,000-token document needs as much memory as many ordinary chats.</p>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(0, <MemoryMovie />),
     takeaway: 'Turn traffic into peak prompt and output tokens per second first.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{weight bytes} = N_{\text{params}} \times \text{bytes/param}`}</Tex>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(1, <MemoryMovie />),
     takeaway: 'Fitting the weights is the entry ticket, not the plan.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Grouped-query attention (8 KV heads for 64 query heads) makes this 8x smaller than it would be. Paged allocation in vLLM usually fits more than this worst case.</p>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(2, <MemoryMovie />),
     takeaway: 'Free memory ÷ KV per conversation = how many users at once.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>{`At full memory each step reads about 72 GB per GPU, roughly 21 ms whatever the model: every full case here gives about ${f8?.perUser.toFixed(0)} tok/s per user. These are ceilings; real kernels reach 60 to 80% of peak bandwidth.`}</p>
       </>
     ),
-    stage: <BatchMovie />,
+    stage: at(3, <BatchMovie />),
     takeaway: 'Batching buys throughput with per-user speed; a full GPU decodes at about the same per-user rate.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>This is why engines chunk long prefills and sometimes run prefill and decode on separate GPUs. Past tens of thousands of tokens, attention's quadratic cost breaks the 2-FLOPs rule.</p>
       </>
     ),
-    stage: <TimelineMovie />,
+    stage: at(4, <TimelineMovie />),
     takeaway: 'TTFT is compute-bound prefill; tokens/s is bandwidth-bound decode.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <p>{`Peak demand of ${n0(peakOutTokS)} output tok/s fits in ${fp8.replicas} FP8 replica with headroom. GPU price is an assumption ($2.50/hour); check your provider.`}</p>
       </>
     ),
-    stage: <MemoryMovie />,
+    stage: at(5, <MemoryMovie />),
     takeaway: 'Replicas = peak tokens ÷ tokens per replica; cost follows.',
   },
   {
@@ -99,7 +110,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How many GPUs for 2,083 output tok/s?</dt><dd>{`Two (one FP8 72B replica, ${n0(f8?.total ?? 0)} tok/s ceiling); add headroom for real kernel efficiency and the tail.`}</dd></dl>
       </>
     ),
-    stage: <BatchMovie />,
+    stage: at(6, <BatchMovie />),
     takeaway: 'Tokens, weights, KV cache, bandwidth, compute, replicas.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { GateMovie, MatrixMovie, PctMovie } from '../three/learn/CsxBenchScenes';
@@ -12,12 +12,23 @@ const keep = latencies(false), drop = latencies(true);
 const d87 = decide(0.87), d89 = decide(0.89);
 const ms = (v: number) => `${Math.round(v)} ms`;
 
+const FLOW = ['Model card', 'Dimensions', 'Freeze workload', 'Percentiles', 'Gates + cost', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="model catalog and benchmarking flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Categories and the model-card checklist',
     body: (
       <>
         <p className="lsn-definition"><b>Benchmarking</b> compares models on fixed test sets and metrics. Doing it honestly means using held-out data, matching prompts and settings, reporting variance, and testing on your own task, because public benchmark scores can be contaminated or unrepresentative.</p>
+        <p><b>In plain words:</b> to pick a model fairly, test every candidate on the same fixed work, look at the slow cases too, then compare price.</p>
         <p>Scores and names go stale in months; the questions do not. First pick the category: LLM, vision-language model, embedding model, reranker, speech, image, video or audio generation, reasoning model. Then read every candidate against the same model-card checklist.</p>
         <ul className="lsn-defs">
           <li style={def('#3b82f6')}><b>Architecture and parameters</b>For MoE models, active parameters set per-token compute, not the total.</li>
@@ -27,7 +38,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(0, <MatrixMovie />),
     takeaway: 'A durable checklist beats a leaderboard that will be stale next quarter.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{e2e} = \text{TTFT} + N_{\text{out}} \times \text{TPOT}`}</Tex>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(1, <MatrixMovie />),
     takeaway: 'Name the dimension and its unit before quoting any number.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>{`Run both on one matrix: 2 input lengths × 2 output lengths × 3 concurrencies = 12 cells. In this toy serving model small-int8 wins every cell, but the margin moves from ${Math.max(...ratios).toFixed(2)}x to ${Math.min(...ratios).toFixed(2)}x depending on the cell. Fix model revision, precision, lengths, load, warm-up, repeats, percentiles, hardware and units in the plan.`}</p>
       </>
     ),
-    stage: <MatrixMovie />,
+    stage: at(2, <MatrixMovie />),
     takeaway: 'Same lengths, same load, same hardware, or it is not a comparison.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         <p>The mean hides the stalls users feel, and warm-up pollutes the tail more than the median. Record p50, p95 and p99, discard a declared warm-up, and run enough repeats per cell that the p99 rests on more than one request.</p>
       </>
     ),
-    stage: <PctMovie />,
+    stage: at(3, <PctMovie />),
     takeaway: 'Report percentiles after a declared warm-up.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>The record also names what would overturn it, so the next benchmark run has a clear question to answer. These candidate numbers are illustrative; replace them with one controlled run.</p>
       </>
     ),
-    stage: <GateMovie />,
+    stage: at(4, <GateMovie />),
     takeaway: 'Hard limits filter; cost ranks what survives.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you pick between two passing models?</dt><dd>Cheapest that clears every hard gate, with the overturn conditions written down.</dd></dl>
       </>
     ),
-    stage: <PctMovie />,
+    stage: at(5, <PctMovie />),
     takeaway: 'Checklist, frozen workload, percentiles, gates, cost.',
   },
 ];

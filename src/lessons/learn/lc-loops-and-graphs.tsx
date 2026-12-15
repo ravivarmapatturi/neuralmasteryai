@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { DAG, EdgesMovie, GRAPH_RUN, GraphRunMovie, RETRY, RetryMovie, SEQ } from '../three/learn/LoopsGraphsScenes';
@@ -6,17 +6,28 @@ import { DAG, EdgesMovie, GRAPH_RUN, GraphRunMovie, RETRY, RetryMovie, SEQ } fro
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const r30 = RETRY[1], r50 = RETRY[2];
 
+const FLOW = ['Loop vs graph', 'Node types', 'Real edges', 'Return unit', 'Gate actions', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="loops and graphs flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'A loop makes one unit correct; a graph coordinates units',
     body: (
       <>
         <p className="lsn-definition">An <b>agent graph</b> models an agent workflow as nodes (model calls, tools, checks) connected by edges, including loops and conditional branches, so control flow is explicit, inspectable and resumable, as in LangGraph.</p>
+        <p><b>In plain words:</b> a loop keeps fixing one piece of work until it is right, and a graph decides which piece runs next.</p>
         <p>A <b>loop</b> is produce → check → correct → repeat, until a <i>real</i> pass/fail condition holds: a test, a schema, a citation that resolves. "Looks good" is not a check, and "no error was raised" is not evidence either.</p>
         <p>A <b>graph</b> sits above the loop. It decides which units of work exist, in what order they run, and which run in parallel. Loops live inside nodes; graphs live between them. A graph with no real loop inside its nodes just ships unverified work faster.</p>
       </>
     ),
-    stage: <GraphRunMovie />,
+    stage: at(0, <GraphRunMovie />),
     takeaway: 'Loop = one unit made correct by a real check. Graph = which units, what order, what runs in parallel.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage replays the page's LangGraph run: three sections go out, the gate rule is "every section cites a source", pricing forgets its citation once. Total: ${GRAPH_RUN.calls} worker calls (overview ${GRAPH_RUN.attempts.overview}, pricing ${GRAPH_RUN.attempts.pricing}, risks ${GRAPH_RUN.attempts.risks}).`}</p>
       </>
     ),
-    stage: <GraphRunMovie />,
+    stage: at(1, <GraphRunMovie />),
     takeaway: 'Splitter, worker, code node, gate; the gate is a program-checkable rule.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage schedules the same five tasks twice. Following the typed order, the run ends at t = ${SEQ.makespan}. Keeping only real edges (both summaries need the docs, the compare needs both summaries; the header needs nothing), it ends at t = ${DAG.makespan}: the length of the longest dependency chain.`}</p>
       </>
     ),
-    stage: <EdgesMovie />,
+    stage: at(2, <EdgesMovie />),
     takeaway: `Remove fake edges: ${SEQ.makespan} → ${DAG.makespan} time units on this toy, same work.`,
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>{`At p = 30% and n = 3 that is ${r30.unit.toFixed(2)} vs ${r30.batch.toFixed(2)} calls in simulation; at 50% it is ${r50.unit.toFixed(2)} vs ${r50.batch.toFixed(2)}. Batch retry grows exponentially because every redo is another chance for a unit that had passed to fail.`}</p>
       </>
     ),
-    stage: <RetryMovie />,
+    stage: at(3, <RetryMovie />),
     takeaway: 'Batch retry costs n/(1−p)^n; unit retry costs n/(1−p).',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Also know which graph you mean: LangGraph usually models one agent's internals (micro); a macro graph has whole agents as nodes. And every loop needs an exit bound: a maximum number of attempts, then escalate.</p>
       </>
     ),
-    stage: <GraphRunMovie />,
+    stage: at(4, <GraphRunMovie />),
     takeaway: 'Human approval belongs at the irreversible step only.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Short vs long return edge?</dt><dd>Short sends the unit back with the reason (fixes this run); long feeds a constraint back to the splitter (fixes future runs).</dd></dl>
       </>
     ),
-    stage: <RetryMovie />,
+    stage: at(5, <RetryMovie />),
     takeaway: 'Real checks, real edges, unit retries, reversibility gates.',
   },
 ];

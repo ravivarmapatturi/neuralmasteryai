@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { HTML_TOKENS, InjectMovie, LoopMovie, OBS_TOKENS, RELIABILITY, ReliabilityMovie, RUN_GATED, RUN_OPEN } from '../three/learn/BrowserScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 const r95 = RELIABILITY[0].rows, r99 = RELIABILITY[2].rows;
 
+const FLOW = ['Show the page', 'Act loop', 'Hostile pages', 'Defences', 'Reliability', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="browser automation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'How to show a web page to a model',
     body: (
       <>
         <p className="lsn-definition">A <b>browser automation agent</b> is an agent that completes tasks on websites by reading the page (DOM, accessibility tree or screenshots) and issuing browser actions such as navigate, click, type and scroll, in a loop until the task is done.</p>
+        <p><b>In plain words:</b> the model looks at a web page, picks one button or box, acts, and looks again.</p>
         <ul className="lsn-defs">
           <li style={def('#f59e0b')}><b>Screenshot</b>Works on anything, but costs many tokens, misreads small text, and a coordinate breaks when layout shifts.</li>
           <li style={def('#dc2626')}><b>Raw HTML</b>Complete but enormous: tens to hundreds of thousands of tokens, almost all irrelevant.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the page's tiny shop, the numbered observation is about ${OBS_TOKENS} tokens (chars/4) against about ${HTML_TOKENS} for the HTML; a real site's HTML is thousands. browser-use extracts a numbered element list; Playwright MCP gives the accessibility tree.`}</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(0, <LoopMovie />),
     takeaway: 'Most agents show a numbered list of interactive elements, sometimes plus a screenshot.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs it: fill(1, "laptop"), click(2), and the page answers "${RUN_OPEN.out}". Acting by index survives layout shifts that break pixel coordinates.`}</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(1, <LoopMovie />),
     takeaway: 'click(2), not click(640, 460): the library resolves the element.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>An API tool's schema lists everything it can do; a browser agent can do anything a logged-in user can, on any site it reaches, steered by text written by anyone.</p>
       </>
     ),
-    stage: <InjectMovie />,
+    stage: at(2, <InjectMovie />),
     takeaway: 'Page text can carry instructions; the model cannot reliably tell them apart.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>{`Switch the stage to "confirm in code": the same model emits the same click(3), and the gate returns "${RUN_GATED.log[2].status}". Account deleted: ${RUN_GATED.deleted}.`}</p>
       </>
     ),
-    stage: <InjectMovie />,
+    stage: at(3, <InjectMovie />),
     takeaway: 'The control that holds is outside the model: sessions, allow-lists, code gates.',
   },
   {
@@ -78,7 +89,7 @@ const STEPS: LessonStep[] = [
         <p>Mitigate: precise tasks with success criteria, short runs, re-observe after every action, log every step, and use the site's API or a fixed script for any step that never changes. Prefer an API over a browser when one exists.</p>
       </>
     ),
-    stage: <ReliabilityMovie />,
+    stage: at(4, <ReliabilityMovie />),
     takeaway: `0.95^40 ≈ ${pc(r95[3].ok)}: keep runs short and scripted where possible.`,
   },
   {
@@ -92,7 +103,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why do long web tasks fail?</dt><dd>Per-step errors compound (p^n), plus dynamic pages, pop-ups and bot detection.</dd></dl>
       </>
     ),
-    stage: <ReliabilityMovie />,
+    stage: at(5, <ReliabilityMovie />),
     takeaway: 'Indexed observation, act by index, gate in code, keep runs short.',
   },
 ];

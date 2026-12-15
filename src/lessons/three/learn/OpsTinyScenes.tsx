@@ -42,7 +42,7 @@ function ArenaScene({ planned }: { planned: boolean }) {
 export function ArenaMovie() {
   const [p, setP] = useState(true);
   return (
-    <Movie3D key={String(p)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Activation memory: x = layer step when a tensor is alive, y = its offset in the static arena'}
+    <Movie3D key={String(p)} duration={4} camera={[0, 0, 10.4]} caption={() => 'x = layer step alive, y = arena offset'}
       controls={<Pills label="Layout" options={[false, true]} value={p} onChange={setP} fmt={(v) => (v ? 'lifetime-planned' : 'one buffer per tensor')} />}>
       <ArenaScene planned={p} />
     </Movie3D>
@@ -64,7 +64,7 @@ function MacScene({ c }: { c: number }) {
 export function MacMovie() {
   const [c, setC] = useState(32);
   return (
-    <Movie3D key={c} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Ratio = 1 / (1/C_out + 1/K²): approaches 9× for 3×3 kernels as channels grow'}
+    <Movie3D key={c} duration={2} camera={[0, 0, 10.4]} caption={() => 'Ratio 1/(1/C_out+1/K²) → 9× for 3×3'}
       controls={<Pills label="Channels" options={[8, 32, 128, 512]} value={c} onChange={setC} fmt={(v) => `${v} channels`} />}>
       <MacScene c={c} />
     </Movie3D>
@@ -94,7 +94,7 @@ function QuantScene() {
 }
 export function QuantMovie() {
   return (
-    <Movie3D duration={4} camera={[0, 0.2, 9.6]} caption={() => 'INT8: w ≈ scale × q with q an integer in [−127, 127]'}>
+    <Movie3D duration={4} camera={[0, 0, 10.4]} caption={() => 'INT8: w ≈ scale × q with q an integer in [−127, 127]'}>
       <QuantScene />
     </Movie3D>
   );

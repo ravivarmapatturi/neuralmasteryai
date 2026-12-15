@@ -43,7 +43,7 @@ export function Sd2DeadlineMovie() {
   const [work, setWork] = useState(250);
   const [prop, setProp] = useState(false);
   return (
-    <Movie3D key={`${work}-${prop}`} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'One 200 ms budget for the whole call graph'}
+    <Movie3D key={`${work}-${prop}`} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'One 200 ms budget for the whole call graph'}
       controls={<>
         <Sd2Pills label="Downstream work" options={[100, 250]} value={work} onChange={setWork} names={(v) => `downstream needs ${v} ms`} />
         <Sd2Pills label="Timeout policy" options={['fresh', 'prop']} value={prop ? 'prop' : 'fresh'} onChange={(o) => setProp(o === 'prop')} names={(o) => (o === 'fresh' ? 'fresh 200 ms timeout' : 'propagate deadline')} />
@@ -71,7 +71,7 @@ function QueueScene({ bounded }: { bounded: boolean }) {
 export function Sd2StreamMovie() {
   const [b, setB] = useState(true);
   return (
-    <Movie3D key={String(b)} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'A stream does not remove the queue; it moves it. Bound it.'}
+    <Movie3D key={String(b)} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'A stream moves the queue; bound it'}
       controls={<Sd2Pills label="Queue" options={['bounded', 'unbounded']} value={b ? 'bounded' : 'unbounded'} onChange={(o) => setB(o === 'bounded')} />}>
       <QueueScene bounded={b} />
     </Movie3D>
@@ -94,7 +94,7 @@ function BalanceScene({ perRequest }: { perRequest: boolean }) {
 export function Sd2BalanceMovie() {
   const [p, setP] = useState(false);
   return (
-    <Movie3D key={String(p)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'Multiplexing many RPCs on one connection changes what “load balancing” balances'}
+    <Movie3D key={String(p)} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'One connection, many RPCs: what balances?'}
       controls={<Sd2Pills label="Balancing" options={['conn', 'rpc']} value={p ? 'rpc' : 'conn'} onChange={(o) => setP(o === 'rpc')} names={(o) => (o === 'conn' ? 'per connection' : 'per RPC')} />}>
       <BalanceScene perRequest={p} />
     </Movie3D>

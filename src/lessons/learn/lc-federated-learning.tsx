@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CLIENT_SIZES, FedMovie, SA, SecAggMovie } from '../three/learn/OpsFedScenes';
@@ -9,12 +9,23 @@ const P = pooled(), PL = mse(P.w, P.b);
 const H1 = fedAvg(1), H5 = fedAvg(5), H100 = fedAvg(100);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Move compute', 'FedAvg', 'Client drift', 'Privacy', 'Fine-tuning', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="federated learning flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Move the computation, not the data',
     body: (
       <>
         <p className="lsn-definition"><b>Federated learning</b> trains a shared model across many devices or organizations without collecting their raw data: each client trains locally on its own data and sends only model updates, which a server aggregates (as in FedAvg).</p>
+        <p><b>In plain words:</b> the model travels to each phone or hospital to learn there, so the private data never leaves.</p>
         <p>Federated learning trains one model across many devices or organisations without collecting their data. Each round the server sends the current model, clients train on their own data, and only model updates come back.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Cross-device</b>Millions of phones, few rounds each, many drop out (keyboard prediction).</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <FedMovie />,
+    stage: at(0, <FedMovie />),
     takeaway: 'Data stays put; models travel.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs it for real: 5 clients with ${CLIENT_SIZES.join(', ')} examples, different feature ranges and slightly different slopes, fitting y = wx + b. Training on the pooled data would reach MSE ${f3(PL)}. FedAvg with E = 1 reaches ${f3(H1.at(-1)!.loss)} after 30 rounds, but is still at ${f3(H1[5].loss)} after 5.`}</p>
       </>
     ),
-    stage: <FedMovie />,
+    stage: at(1, <FedMovie />),
     takeaway: 'Local training, weighted averaging, repeat.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>The four defining difficulties: non-IID data, unbalanced client sizes, massive and unreliable participation, and limited communication. FedProx (a proximal term) and SCAFFOLD (control variates) correct the drift.</p>
       </>
     ),
-    stage: <FedMovie />,
+    stage: at(2, <FedMovie />),
     takeaway: 'Tune local steps: too few wastes rounds, too many drifts on non-IID data.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Differential privacy: clip each update to norm C and add Gaussian noise so no single client’s contribution can be inferred, at some accuracy cost.</p>
       </>
     ),
-    stage: <SecAggMovie />,
+    stage: at(3, <SecAggMovie />),
     takeaway: 'Secure aggregation hides individual updates; DP bounds what the sum reveals.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p>Use it when data truly cannot move (law, contracts, bandwidth). If you can centralise, do: it is simpler and more accurate.</p>
       </>
     ),
-    stage: <SecAggMovie />,
+    stage: at(4, <SecAggMovie />),
     takeaway: 'Share adapters, use Flower, and only federate when centralising is impossible.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you federate an LLM fine-tune?</dt><dd>Freeze the base, train and exchange only LoRA adapters each round.</dd></dl>
       </>
     ),
-    stage: <FedMovie />,
+    stage: at(5, <FedMovie />),
     takeaway: 'FedAvg, drift, secure aggregation, DP, adapters.',
   },
 ];

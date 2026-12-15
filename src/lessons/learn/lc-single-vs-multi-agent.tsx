@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CostMovie, GrowthMovie, KS, TopologyMovie } from '../three/learn/SingleMultiScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const M = (v: number) => `${(v / 1e6).toFixed(2)}M`;
 const [k1, k3, k10] = KS;
 
+const FLOW = ['One agent', 'Reasons to split', 'Cost', 'Failures', 'Handoffs', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="single vs multi agent flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The default is one agent',
     body: (
       <>
         <p className="lsn-definition">A <b>single-agent</b> system has one model loop with all the tools; a <b>multi-agent</b> system splits the work across several agents with separate roles and contexts that communicate. Multi-agent buys parallelism and specialization at the cost of coordination overhead and more failure points.</p>
+        <p><b>In plain words:</b> start with one helper doing the whole job, and only add more helpers when one truly cannot cope.</p>
         <p>A single agent with good tools handles more than most designs credit it with:</p>
         <ul className="lsn-defs">
           <li style={def('#7c3aed')}><b>It has all the context</b>Every decision sees the full history; nothing is lost at a handoff.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>Cognition puts it as: share full context, and remember that actions carry implicit decisions. Every agent you add is a place where context is cut.</p>
       </>
     ),
-    stage: <GrowthMovie />,
+    stage: at(0, <GrowthMovie />),
     takeaway: 'Start with one agent; every split is a place where context is cut.',
   },
   {
@@ -38,7 +49,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{tokens}_{\text{single}} = \sum_{i=0}^{8k-1} (P + 2500\,i) \;\propto\; k^2`}</Tex>
       </>
     ),
-    stage: <GrowthMovie />,
+    stage: at(1, <GrowthMovie />),
     takeaway: 'Split for context overload, parallelism, or per-role permissions; otherwise do not.',
   },
   {
@@ -50,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>Two caveats: the model assumes truly independent subtasks with no overlap, and Anthropic measured its real multi-agent research system at about 15× the tokens of a chat. Overlap and coordination eat the gain.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(2, <CostMovie />),
     takeaway: `k=10: ${M(k10.single.tokens)} vs ${M(k10.multi.tokens)} tokens, ${k10.single.time}s vs ${k10.multi.time}s; k=1: splitting loses.`,
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>Fixes: detailed briefs (goal, output format, tools, what not to do), effort limits per sub-agent, a final verification of the integrated result.</p>
       </>
     ),
-    stage: <TopologyMovie />,
+    stage: at(3, <TopologyMovie />),
     takeaway: 'Specification, misalignment, verification; hierarchies degrade least.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>Treat handoffs like tool results: untrusted data. Sub-agents reading untrusted content return structured, narrow outputs; the orchestrator's prompt says reports are data, not instructions; sensitive tools stay with roles that never read untrusted content.</p>
       </>
     ),
-    stage: <TopologyMovie />,
+    stage: at(4, <TopologyMovie />),
     takeaway: 'Sub-agent reports are data, not instructions.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Do Cognition and Anthropic disagree?</dt><dd>Mostly not: both say context is the problem; Anthropic names tasks with shared context or many dependencies, including most coding, as a poor fit.</dd></dl>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(5, <CostMovie />),
     takeaway: 'One agent by default; split for overload, parallelism or permissions.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MODEL_ROUTING, ModelMovie, ROUTED, RouterMovie, SUP, SupervisorMovie, THRESHOLD } from '../three/learn/RoutingScenes';
@@ -11,12 +11,23 @@ const fallbacks = single.filter((r) => r.got === 'fallback').length;
 const mixed = ROUTED[6];
 const M = MODEL_ROUTING;
 
+const FLOW = ['Who handles it', 'Routers', 'Multi-issue', 'Supervisor loop', 'Model routing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="routing and supervisor flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two patterns, one question: who handles this?',
     body: (
       <>
         <p className="lsn-definition"><b>Routing</b> sends each request to the most suitable model, prompt or agent based on its content. The <b>supervisor pattern</b> puts one coordinating agent in charge of several specialist agents: it delegates sub-tasks, collects results and decides what happens next.</p>
+        <p><b>In plain words:</b> a front desk decides which helper should take each request, and a manager checks the work as it goes.</p>
         <p>Once a system has more than one specialist, something must decide who handles each request. The difference between the two patterns is whether anyone reads a result before the system answers.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Router</b>A preprocessing step: classify once, dispatch to one handler, return its answer. A receptionist.</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         <p>A router is not a worse supervisor. It structurally cannot notice a request needs a second specialist, and that is exactly why it is cheap.</p>
       </>
     ),
-    stage: <SupervisorMovie />,
+    stage: at(0, <SupervisorMovie />),
     takeaway: 'Router: classify once. Supervisor: loop over specialists, reading each result.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs the page's three routes on toy character-trigram vectors, not a real sentence model. Honest result: the best-scoring route is right for ${argmaxRight} of 6 single-topic requests and ${fallbacks} fall below τ = ${THRESHOLD}. The page's MiniLM embeddings get all 6, including "subscription renewed" with no shared words: surface-form vectors are why semantic embeddings exist.`}</p>
       </>
     ),
-    stage: <RouterMovie />,
+    stage: at(1, <RouterMovie />),
     takeaway: 'Embedding routers need real semantic embeddings and a fallback threshold.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Two fixes: let the router return several routes and run each specialist, or use a supervisor.</p>
       </>
     ),
-    stage: <RouterMovie />,
+    stage: at(2, <RouterMovie />),
     takeaway: 'Single-label routing drops the second issue of a mixed request.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>{`The cost is visible: ${SUP.supervisorCalls} supervisor decisions plus 2 specialist calls, against one classification plus one specialist for a router. In a tool-calling supervisor each worker is a tool with a name and description; a handoff is the middle option, where the agent in charge transfers control and steps aside.`}</p>
       </>
     ),
-    stage: <SupervisorMovie />,
+    stage: at(3, <SupervisorMovie />),
     takeaway: `Supervisor = ${SUP.supervisorCalls} model decisions for a two-issue request; router = 1.`,
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>The missing quality is the 10% of failures the check misses: a hard request sent to a small model fails quietly. Measure quality per route on an evaluation set.</p>
       </>
     ),
-    stage: <ModelMovie />,
+    stage: at(4, <ModelMovie />),
     takeaway: `Cascade: ${pc(M.cascade.quality)} quality at ${(M.cascade.cost / M.big.cost * 100).toFixed(0)}% of all-big cost on this toy.`,
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Should you default to a supervisor to be safe?</dt><dd>No. Every supervisor step is a model call; measure how often requests need several specialists first.</dd></dl>
       </>
     ),
-    stage: <ModelMovie />,
+    stage: at(5, <ModelMovie />),
     takeaway: 'Route cheaply, supervise when requests span specialists, cascade models.',
   },
 ];

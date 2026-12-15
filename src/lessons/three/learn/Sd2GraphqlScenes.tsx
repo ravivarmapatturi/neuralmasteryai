@@ -44,7 +44,7 @@ export function Sd2ResolverMovie() {
   const [s, setS] = useState<Strategy>('naive');
   const [d, setD] = useState(false);
   return (
-    <Movie3D key={`${s}-${d}`} duration={5.4} camera={[0, 0.2, 9.6]} caption={() => 'One HTTP request, a tree of resolvers, and the backend calls they really make'}
+    <Movie3D key={`${s}-${d}`} duration={5.4} camera={[0, 0, 10.4]} caption={() => 'One request, a resolver tree, real calls'}
       controls={<>
         <Sd2Pills label="Owner loading" options={['naive', 'memo', 'batch'] as Strategy[]} value={s} onChange={setS} names={(o) => (o === 'naive' ? 'one call per order' : o === 'memo' ? 'request-scoped memo' : 'DataLoader batch')} />
         <Sd2Pills label="Owners" options={['two', 'ten']} value={d ? 'ten' : 'two'} onChange={(o) => setD(o === 'ten')} names={(o) => (o === 'two' ? 'owners alternate 1,2' : '10 distinct owners')} />
@@ -78,7 +78,7 @@ function AlignScene({ byKey }: { byKey: boolean }) {
 export function Sd2AlignMovie() {
   const [b, setB] = useState(false);
   return (
-    <Movie3D key={String(b)} duration={3.4} camera={[0, 0.2, 9.6]} caption={() => 'A batch function must return one result per key, in the same order as the keys'}
+    <Movie3D key={String(b)} duration={3.4} camera={[0, 0, 10.4]} caption={() => 'One result per key, in key order'}
       controls={<Sd2Pills label="Batch result" options={['zip', 'key']} value={b ? 'key' : 'zip'} onChange={(o) => setB(o === 'key')} names={(o) => (o === 'zip' ? 'zip rows in DB order' : 'map rows by id')} />}>
       <AlignScene byKey={b} />
     </Movie3D>

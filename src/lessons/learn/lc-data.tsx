@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { SHARD, Sd2CacheMovie, Sd2ReplicaMovie, Sd2ShardMovie } from '../three/learn/Sd2DataScenes';
@@ -9,12 +9,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const hot = SHARD.shards.reduce((a, s) => (s.load > a.load ? s : a));
 const cold = SHARD.shards.reduce((a, s) => (s.load < a.load ? s : a));
 
+const FLOW = ['Four decisions', 'Replication', 'Sharding', 'CAP + txns', 'Caches', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="data flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Four separate storage decisions',
     body: (
       <>
         <p className="lsn-definition"><b>Data ownership</b> assigns each piece of data to one service that is its source of truth. <b>Consistency models</b> define what readers may see after a write, from strong consistency (always the latest value) to eventual consistency (replicas converge over time).</p>
+        <p><b>In plain words:</b> choose where data lives, how many copies you keep, how you split it, and how old a cached copy may be.</p>
         <p>“Which database?” hides several decisions that fail in different ways. For one operation, such as updating a profile or taking a payment, answer four questions separately:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Ownership</b>Who may change the fact, and which state changes together (SQL vs NoSQL starts here, from access and update patterns).</li>
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         <p>The stage starts with visibility, because extra copies are where most surprises come from.</p>
       </>
     ),
-    stage: <Sd2ReplicaMovie />,
+    stage: at(0, <Sd2ReplicaMovie />),
     takeaway: 'Placement, access, visibility and invariants are different properties of the same operation.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>A durable remote log and a current read are different progress points. Whether a stale read is acceptable is a consistency-model decision (read-your-writes, monotonic reads), not a property of “having replicas”.</p>
       </>
     ),
-    stage: <Sd2ReplicaMovie />,
+    stage: at(1, <Sd2ReplicaMovie />),
     takeaway: 'A replica answers with its replayed history; define which reads may tolerate that.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>Equal key counts hide an indivisible hot key. Adding shards cannot split one key; you need key design (salting, splitting the aggregate), caching, or replication for reads. Consistent hashing only limits how many keys move when membership changes; moving data and write authority still needs a migration protocol.</p>
       </>
     ),
-    stage: <Sd2ShardMovie />,
+    stage: at(2, <Sd2ShardMovie />),
     takeaway: 'Balance traffic, not key counts; one hot key stays on one owner.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Transactions protect named invariants. Atomic writes on disjoint rows can still break a rule across rows (two clinicians both leave on-call): that is write skew, the next companion lesson.</p>
       </>
     ),
-    stage: <Sd2ReplicaMovie />,
+    stage: at(3, <Sd2ReplicaMovie />),
     takeaway: 'CAP is about partitions; PACELC adds the everyday latency cost of coordination.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Switch to a versioned set: the cache refuses a value older than the version it knows. That needs extra assumptions (a version on every write, an atomic compare-and-set in the cache), which is exactly what the page means by a staleness contract.</p>
       </>
     ),
-    stage: <Sd2CacheMovie />,
+    stage: at(4, <Sd2CacheMovie />),
     takeaway: 'Bound staleness explicitly: TTL, versioned sets, or a lease on refill.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>CAP vs PACELC in one line?</dt><dd>CAP: during a partition choose availability or consistency. PACELC: otherwise choose latency or consistency.</dd></dl>
       </>
     ),
-    stage: <Sd2ShardMovie />,
+    stage: at(5, <Sd2ShardMovie />),
     takeaway: 'Ownership, access, visibility, invariant: name all four for every operation.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AvailMovie, QueueMovie, StackMovie } from '../three/learn/CsxStackScenes';
@@ -10,17 +10,28 @@ const one = availability(false), two = availability(true);
 const sync = burst('synchronous'), q = burst('queue');
 const ml = full.hops.find((h) => h.name === 'AI / ML layer');
 
+const FLOW = ['One request', 'Front + API', 'Backend', 'Data + AI', 'Infra + ops', 'Read the map', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="technology ecosystem map flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'One request, every layer',
     body: (
       <>
         <p className="lsn-definition">The <b>AI technology stack</b> is the set of layers a request passes through: application and UI, orchestration (agents, RAG), model APIs or self-hosted models, inference engines, data and vector stores, and the GPU and cloud infrastructure underneath.</p>
+        <p><b>In plain words:</b> a single click on a website passes through many layers of software, and this map shows which tool lives at each layer.</p>
         <p>Every production system, AI or not, is built from the same stack: a frontend someone touches, a network that moves bytes, identity and auth, an API contract, backend logic and messaging, a data layer, analytics at scale, the AI/ML layer, the infrastructure that runs it all, and security and operations around everything.</p>
         <p>{`The movie sends one chat request down the stack with illustrative timings. A full RAG answer takes ${full.total} ms, and ${ml?.ms} ms of that is the model. The same question answered from a backend cache takes ${hit.total} ms: the data and model layers are never touched.`}</p>
       </>
     ),
-    stage: <StackMovie />,
+    stage: at(0, <StackMovie />),
     takeaway: 'Each layer exists to get a request to the model and the answer back.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>These four together cost the full request 65 ms here, small next to the model but paid on every call, cached or not.</p>
       </>
     ),
-    stage: <StackMovie />,
+    stage: at(1, <StackMovie />),
     takeaway: 'The top of the stack is cheap per request but never skipped.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Queues and pub/sub trade immediate answers for durability and smoothing, which suits embeddings, document ingestion and batch scoring.</p>
       </>
     ),
-    stage: <QueueMovie />,
+    stage: at(2, <QueueMovie />),
     takeaway: 'A queue turns a burst into a backlog instead of a wall of timeouts.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>{`In the trace, retrieval adds ${full.hops.find((h) => h.name === 'Data layer')?.ms} ms and generation ${ml?.ms} ms. That is why caching, retrieval latency and model choice dominate an AI system's speed, not the API framework.`}</p>
       </>
     ),
-    stage: <StackMovie />,
+    stage: at(3, <StackMovie />),
     takeaway: 'Most of an AI request\'s time sits in retrieval and generation.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Containers, orchestration, infrastructure-as-code and CI/CD make those replicas reproducible; observability, monitoring and deployment strategy catch the failures that remain. Platform engineering (Backstage, Crossplane) is the niche layer past this one.</p>
       </>
     ),
-    stage: <AvailMovie />,
+    stage: at(4, <AvailMovie />),
     takeaway: 'Serial layers multiply failure; redundancy is what infrastructure is for.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <p>Not every system needs every layer at depth. A prototype RAG demo barely touches infrastructure-as-code; a first product may not need a queue yet. Use the map to see which layer a problem lives in and which page covers it, then add a layer when a number (a timeout rate, a downtime budget, a latency target) says you need it.</p>
       </>
     ),
-    stage: <QueueMovie />,
+    stage: at(5, <QueueMovie />),
     takeaway: 'Add layers when measurements demand them, not up front.',
   },
   {
@@ -95,7 +106,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which layer owns streaming tokens to the browser?</dt><dd>The API layer, with SSE or WebSockets.</dd></dl>
       </>
     ),
-    stage: <AvailMovie />,
+    stage: at(6, <AvailMovie />),
     takeaway: 'Trace the request, multiply the availabilities, queue the bursts.',
   },
 ];

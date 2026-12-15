@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_EXP, MSR_EXP_IPS } from '../three/learn/MsrExploreMath';
@@ -9,17 +9,28 @@ const E = MSR_EXP, X = MSR_EXP_IPS;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 const ctr = (v: number) => `${(v * 100).toFixed(2)}%`;
 
+const FLOW = ['Exposure loop', 'Bandits', 'Fresh + fair', 'IPS eval', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="exploration feedback loops flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The exposure feedback problem',
     body: (
       <>
         <p className="lsn-definition">A <b>feedback loop</b> in recommendation arises when a system trains on the interactions its own recommendations produced, narrowing what users see. <b>Exploration</b> deliberately shows some uncertain items to gather unbiased data and avoid this popularity bias.</p>
+        <p><b>In plain words:</b> if you only show what was popular, nothing new gets a chance, so the system must sometimes show fresh items on purpose.</p>
         <p>A recommender trains on the clicks its own recommendations produced. Items it shows collect clicks and look good; items it hides collect nothing and look unknown or bad. The model's beliefs become self-fulfilling, popular items get more popular, and new items starve.</p>
         <p>{`The stage: 8 items, one shown per request. Items #1 to #7 come with 200 logged impressions each; the new item has none and the recommender's prior puts it at about 3%, though its true CTR is 9%, the best. A greedy policy on estimated CTR settles on item #3 (6%) with ${pc(E.greedy.shareHist.at(-1)![2])} of impressions and shows the new item in ${pc(E.greedy.found)} of 40 runs. Realised CTR ${ctr(E.greedy.ctr)}.`}</p>
       </>
     ),
-    stage: <MsrExposureMovie start="greedy" />,
+    stage: at(0, <MsrExposureMovie start="greedy" />),
     takeaway: 'You only learn about what you show; greedy locks the loop.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>In production this is a contextual bandit on top of the ranker: a slice of traffic (or a score bonus for uncertain items) buys information that the greedy ranker would never collect.</p>
       </>
     ),
-    stage: <MsrExposureMovie start="ts" />,
+    stage: at(1, <MsrExposureMovie start="ts" />),
     takeaway: 'Explore in proportion to uncertainty; new items need guaranteed exposure.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>The same loop hurts beyond CTR. Without freshness boosts new content never surfaces; without diversity constraints one genre takes over a user's feed and the model forgets their other interests; without exposure fairness a few creators get all the attention and others leave the platform. These are usually re-ranking rules or constraints traded off against short-term CTR, and measured with long-term metrics (retention, catalogue coverage), not just clicks.</p>
       </>
     ),
-    stage: <MsrExposureMovie start="eps" />,
+    stage: at(2, <MsrExposureMovie start="eps" />),
     takeaway: 'Short-term CTR vs long-term health: freshness, diversity, exposure fairness.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Remedies: log propensities always, keep a minimum exploration rate, clip or self-normalise the weights, or use doubly robust estimators that add a reward model.</p>
       </>
     ),
-    stage: <MsrExpIpsMovie />,
+    stage: at(3, <MsrExpIpsMovie />),
     takeaway: 'IPS is unbiased but high-variance when propensities are small.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which metrics reveal a harmful loop?</dt><dd>Catalogue coverage, concentration of exposure (Gini), new-item time-to-first-click, long-term retention.</dd></dl>
       </>
     ),
-    stage: <MsrExposureMovie start="greedy" />,
+    stage: at(4, <MsrExposureMovie start="greedy" />),
     takeaway: 'Exposure loop, bandit exploration, diversity, IPS.',
   },
 ];

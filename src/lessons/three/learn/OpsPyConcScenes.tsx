@@ -30,7 +30,7 @@ export function SchedMovie() {
   const [e, setE] = useState<Exec>('threads');
   const [w, setW] = useState<Work>('I/O-bound');
   return (
-    <Movie3D key={`${e}${w}`} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => `8 ${w} tasks under ${e}`}
+    <Movie3D key={`${e}${w}`} duration={4.8} camera={[0, 0, 10.4]} caption={() => `8 ${w} tasks under ${e}`}
       controls={<><Pills label="Workload" options={['I/O-bound', 'CPU-bound'] as const} value={w} onChange={setW} /><Pills label="Executor" options={EXECS} value={e} onChange={setE} /></>}>
       <SchedScene exec={e} work={w} />
     </Movie3D>
@@ -62,7 +62,7 @@ function GcScene({ scen }: { scen: string }) {
 export function GcMovie() {
   const [s, setS] = useState('del model too');
   return (
-    <Movie3D key={s} duration={3.6} camera={[0, 0.2, 9.6]} caption={() => 'model and optimizer reference each other: a cycle refcounting alone can never free'}
+    <Movie3D key={s} duration={3.6} camera={[0, 0, 10.4]} caption={() => 'A reference cycle refcounting can never free'}
       controls={<Pills label="Scenario" options={Object.keys(SCEN)} value={s} onChange={setS} />}>
       <GcScene scen={s} />
     </Movie3D>
@@ -83,7 +83,7 @@ function VecScene({ n }: { n: number }) {
 export function VecMovie() {
   const [n, setN] = useState(1_000_000);
   return (
-    <Movie3D key={n} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Cost model: ~50 ns interpreter overhead per loop iteration vs ~5 µs once per vectorized call (illustrative)'}
+    <Movie3D key={n} duration={2} camera={[0, 0, 10.4]} caption={() => '~50 ns per loop step vs ~5 µs per vector call'}
       controls={<Pills label="Size" options={[100, 10_000, 1_000_000]} value={n} onChange={setN} fmt={(v) => v.toLocaleString('en-US')} />}>
       <VecScene n={n} />
     </Movie3D>

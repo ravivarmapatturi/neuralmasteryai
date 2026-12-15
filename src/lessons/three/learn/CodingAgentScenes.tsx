@@ -34,7 +34,7 @@ function LoopScene() {
 }
 export function LoopMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.2, 9.6]} caption={(t) => (t < 3 ? 'Start from the failing test; its message points at the bug' : t < 5.5 ? 'An edit must match exactly once: ambiguous edits are refused' : 'Re-run the test: the agent stops only on a real pass')}>
+    <Movie3D duration={8} camera={[0, 0, 10.4]} caption={(t) => (t < 3 ? 'Start from the failing test' : t < 5.5 ? 'Edits must match exactly once' : 'Re-run: stop only on a real pass')}>
       <LoopScene />
     </Movie3D>
   );
@@ -61,7 +61,7 @@ function PropertyScene({ fix }: { fix: Fix }) {
 export function PropertyMovie() {
   const [fix, setFix] = useState<Fix>('hard-coded');
   return (
-    <Movie3D key={fix} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'A fixed example can be satisfied by a wrong fix; a property is checked on many inputs'}
+    <Movie3D key={fix} duration={4} camera={[0, 0, 10.4]} caption={() => 'An example can pass a wrong fix; a property won\'t'}
       controls={<div className="lsn-pills" role="group" aria-label="Fix">{(Object.keys(FIXES) as Fix[]).map((f) => <button key={f} type="button" aria-pressed={fix === f} onClick={() => setFix(f)}>{`${f} fix`}</button>)}</div>}>
       <PropertyScene fix={fix} />
     </Movie3D>
@@ -82,7 +82,7 @@ function ParallelScene({ i }: { i: number }) {
 export function ParallelMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Independent attempts in parallel, kept only if the tests pass'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Parallel attempts, kept only if tests pass'}
       controls={<div className="lsn-pills" role="group" aria-label="Single-attempt success">{PASS_AT.map((r, k) => <button key={r.p} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`${r.p * 100}% per attempt`}</button>)}</div>}>
       <ParallelScene i={i} />
     </Movie3D>

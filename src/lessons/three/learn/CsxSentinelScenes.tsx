@@ -39,7 +39,7 @@ function TraceScene({ name }: { name: TraceName }) {
 export function TraceMovie() {
   const [n, setN] = useState<TraceName>('death spiral');
   return (
-    <Movie3D key={n} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'The sentinel hashes each tool call and checks the window after every turn'}
+    <Movie3D key={n} duration={3.2} camera={[0, 0, 10.4]} caption={() => 'Hash each tool call, check the window'}
       controls={<Pills label="Trace" options={['death spiral', 'ping-pong', 'healthy'] as TraceName[]} value={n} onChange={setN} />}>
       <TraceScene name={n} />
     </Movie3D>
@@ -76,7 +76,7 @@ function VictoryScene({ at }: { at: number }) {
 export function VictoryMovie() {
   const [at, setAt] = useState(3500);
   return (
-    <Movie3D key={at} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => 'The agent claims victory; the guard checks the trace before COMPLETED is allowed'}
+    <Movie3D key={at} duration={1.6} camera={[0, 0, 10.4]} caption={() => 'The guard checks the trace before COMPLETED'}
       controls={<Pills label="Claim time" options={CLAIMS} value={at} onChange={setAt} fmt={(v) => `claim at ${v / 1000}s`} />}>
       <VictoryScene at={at} />
     </Movie3D>
@@ -104,7 +104,7 @@ function EntropyScene({ text }: { text: Text }) {
 export function EntropyMovie() {
   const [x, setX] = useState<Text>('normal reasoning');
   return (
-    <Movie3D key={x} duration={1.2} camera={[0, 0.2, 9.6]} caption={() => 'Repetition entropy over 4-grams of the reasoning stream'}
+    <Movie3D key={x} duration={1.2} camera={[0, 0, 10.4]} caption={() => 'Repetition entropy over 4-grams'}
       controls={<Pills label="Reasoning text" options={['normal reasoning', '10-token loop', '4-token stutter'] as Text[]} value={x} onChange={setX} />}>
       <EntropyScene text={x} />
     </Movie3D>

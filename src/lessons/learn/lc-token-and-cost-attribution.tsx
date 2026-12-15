@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BurnMovie, LedgerMovie, TtftMovie } from '../three/learn/CsxLedgerScenes';
@@ -11,18 +11,29 @@ const off = burn(false), on = burn(true);
 const d = (v: number, k = 4) => `$${v.toFixed(k)}`;
 const l1 = latency(false, 10), l2 = latency(true, 10);
 
+const FLOW = ['Four prices', 'Ledger', 'Attribution', 'Burn alarms', 'Latency', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="token and cost attribution flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Four prices per turn',
     body: (
       <>
         <p className="lsn-definition"><b>Token and cost attribution</b> records the input and output tokens of every model call in a request or agent run and assigns their cost to the step, feature or user that caused it, so spending can be explained and reduced.</p>
+        <p><b>In plain words:</b> every turn of a chatbot costs money, and this ledger shows where the money went and who caused the spike.</p>
         <p>An input token can be billed three ways: uncached, read from the prompt cache (about 90% off) or written to it (about 25% more). Output tokens cost about five times base input. A cost ledger has to keep all four buckets apart.</p>
         <Tex block>{String.raw`C = T_{\text{raw}} P_{\text{in}} + T_{\text{read}} P_{\text{read}} + T_{\text{write}} P_{\text{write}} + T_{\text{out}} P_{\text{out}}`}</Tex>
         <p>{`At $3 / $0.30 / $3.75 / $15 per million, the page's 10-turn refactoring example costs ${d(ex.cached)} with caching against ${d(ex.base)} without: ${(ex.saving * 100).toFixed(2)}% saved.`}</p>
       </>
     ),
-    stage: <LedgerMovie />,
+    stage: at(0, <LedgerMovie />),
     takeaway: 'Meter raw input, cache reads, cache writes and output separately.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`With incremental caching, each turn reads the prefix it already paid for and writes only the new part: hit ratio ${(inc.hitRatio * 100).toFixed(1)}%, total ${d(inc.total)}, and later turns stay nearly flat.`}</p>
       </>
     ),
-    stage: <LedgerMovie />,
+    stage: at(1, <LedgerMovie />),
     takeaway: 'Agents resend context every turn; caching turns quadratic cost into nearly linear.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <LedgerMovie />,
+    stage: at(2, <LedgerMovie />),
     takeaway: 'Per-tenant hit ratio finds prompt changes that silently break caching.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`V_t = \frac{\Delta \text{tokens}_t}{\Delta t}, \qquad F_t = V_t \cdot \bar P_{\text{eff}} \cdot 60`}</Tex>
       </>
     ),
-    stage: <BurnMovie />,
+    stage: at(3, <BurnMovie />),
     takeaway: 'Trip on rate, not on the monthly bill.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <p>Profile the two phases separately: slow TTFT points at context size and caching, slow decode at output length and serving load.</p>
       </>
     ),
-    stage: <TtftMovie />,
+    stage: at(4, <TtftMovie />),
     takeaway: 'Caching cuts both the bill and the wait before the first token.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What metadata belongs on every span?</dt><dd>Tenant, team, feature, model, the four token buckets and the computed cost.</dd></dl>
       </>
     ),
-    stage: <BurnMovie />,
+    stage: at(5, <BurnMovie />),
     takeaway: 'Four buckets, per-tenant attribution, rate breakers, split latency.',
   },
 ];

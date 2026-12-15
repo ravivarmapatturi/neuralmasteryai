@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AvailMovie, BreakerMovie, FlakyMovie } from '../three/learn/OpsReliabilityScenes';
@@ -10,18 +10,29 @@ const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 const B0 = breaker(false), B1 = breaker(true);
 const down = (i: number) => downMinPerMonth(PATHS[i].a).toFixed(0);
 
+const FLOW = ['Weak chains', 'Timeouts', 'Retry storms', 'Breakers', 'Degrade', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="production reliability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Reliable parts make unreliable systems',
     body: (
       <>
         <p className="lsn-definition"><b>Production reliability</b> keeps an ML service meeting its targets: service-level objectives (SLOs), redundancy, timeouts and retries, fallbacks to a simpler model, graceful degradation, monitoring and alerting, and incident response.</p>
+        <p><b>In plain words:</b> a system made of many good parts can still break, so we plan for parts failing.</p>
         <p>A request that needs every dependency is only as available as their product; a redundant pair fails only if both fail:</p>
         <Tex block>{String.raw`A_{\text{serial}} = \prod_i A_i, \qquad A_{\text{redundant}} = 1-\prod_i (1-A_i)`}</Tex>
         <p>{`An API at 99.9% is down ${down(0)} minutes a month. Add a feature store, a model server (99.9% each) and an LLM provider (99.5%) and it is ${(PATHS[1].a * 100).toFixed(2)}%: ${down(1)} minutes. A fallback LLM provider brings it back to ${down(2)} minutes.`}</p>
       </>
     ),
-    stage: <AvailMovie />,
+    stage: at(0, <AvailMovie />),
     takeaway: 'Every serial dependency multiplies in; redundancy on the weakest link pays most.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>Set timeouts from the latency budget: if the request must finish in 2 s and the model call is one of three steps, its timeout is well under 2 s. Many HTTP clients default to no timeout.</p>
       </>
     ),
-    stage: <FlakyMovie />,
+    stage: at(1, <FlakyMovie />),
     takeaway: 'Timeout from the budget, cap attempts at ~3, back off with jitter.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <FlakyMovie />,
+    stage: at(2, <FlakyMovie />),
     takeaway: 'Retries at every layer multiply; budget them.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>{`Here a dependency is down for 30 s at 10 calls/s and each failing call burns a 0.5 s timeout. Without a breaker ${B0.depCalls} calls hit it and callers waste ${B0.wastedS.toFixed(0)} s. With a breaker (5 failures, 5 s cool-down) only ${B1.depCalls} calls reach it, ${B1.fastFails} fail instantly, and only ${B1.wastedS.toFixed(0)} s are wasted, while the dependency gets room to recover.`}</p>
       </>
     ),
-    stage: <BreakerMovie />,
+    stage: at(3, <BreakerMovie />),
     takeaway: 'Fail fast while a dependency is down; probe with one call to recover.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <AvailMovie />,
+    stage: at(4, <AvailMovie />),
     takeaway: 'Plan the fallback, bound the queue, make writes idempotent, rehearse rollback.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>LLM provider is down. What does the user see?</dt><dd>A degraded answer: fallback provider or smaller model, cached result, or a clear retry message, never a hung request.</dd></dl>
       </>
     ),
-    stage: <BreakerMovie />,
+    stage: at(5, <BreakerMovie />),
     takeaway: 'Multiply availabilities, time out, retry carefully, break the circuit, degrade.',
   },
 ];

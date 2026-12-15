@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BudgetMovie, TailMovie } from '../three/learn/Sd1FoundationsScenes';
@@ -8,12 +8,23 @@ import { burnRate, minInstances, perSecond, tailHit, zoneLoss } from '../three/l
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 
+const FLOW = ['Requirements', 'Units', 'Failure capacity', 'Latency path', 'SLO budget', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="foundations flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Requirements set the boundary',
     body: (
       <>
         <p className="lsn-definition"><b>System design</b> is the process of defining the architecture, components, data and interfaces of a software system to meet functional requirements and qualities such as scalability, latency, availability and cost.</p>
+        <p><b>In plain words:</b> before building, write down what the system must do, how busy it gets, and how often it may fail.</p>
         <p>Every design starts from an actor and an action: a visitor follows a short link, an owner revokes one. From the action we separate two kinds of requirement. A <b>correctness invariant</b> must never be broken (a revoked link must not redirect after its deadline). A <b>statistical objective</b> is allowed to miss sometimes (99.9% of redirects succeed).</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Invariant</b>A rule about every single outcome. One violation is a bug.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>The stage shows why the population matters: a user request that fans out to many backend calls sees the backends' rare failures far more often than any one backend does.</p>
       </>
     ),
-    stage: <TailMovie />,
+    stage: at(0, <TailMovie />),
     takeaway: 'Name the actor, the action and the population before quoting any percentage.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>An average says nothing about the peak, so the design is sized for a named peak (6,000 redirects/s here) and for a named failure. The stage spreads instances over three zones and removes the biggest zone.</p>
       </>
     ),
-    stage: <ZoneMovie />,
+    stage: at(1, <ZoneMovie />),
     takeaway: 'Every number carries units and an assumption; size for the peak, not the average.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>When capacity is short for a while, work piles up. The second stage integrates arrivals minus completions while new instances start.</p>
       </>
     ),
-    stage: <BacklogMovie />,
+    stage: at(2, <BacklogMovie />),
     takeaway: 'Provision so the survivors of the named failure stay under the target utilisation.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         <p>{`With p = 1% (each backend's own p99) and n = 100 that is ${pct(tailHit(0.01, 100))}: the backend's tail becomes the user's median. Even at p = 0.1% it is ${pct(tailHit(0.001, 100))}.`}</p>
       </>
     ),
-    stage: <TailMovie />,
+    stage: at(3, <TailMovie />),
     takeaway: 'Fan-out turns a backend p99 into a common user experience.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         <p>Finally, design reviews follow the user action end to end: a correct durable revocation does not by itself clear an old cache entry. The next lesson walks that trace.</p>
       </>
     ),
-    stage: <BudgetMovie />,
+    stage: at(4, <BudgetMovie />),
     takeaway: 'Burn rate 20× means a month of budget is gone in 1.5 days.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Invariant vs objective?</dt><dd>An invariant must hold for every outcome (revoked links never redirect after the deadline); an objective is a rate over a defined population.</dd></dl>
       </>
     ),
-    stage: <ZoneMovie />,
+    stage: at(5, <ZoneMovie />),
     takeaway: 'Units, failure reserve, tail amplification, burn rate.',
   },
 ];

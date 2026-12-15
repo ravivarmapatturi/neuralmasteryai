@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { COSTS, CostMovie, GRAPH_WAVES, LoopMovie, SERIAL_WAVES, TRACE, WavesMovie } from '../three/learn/PlanExecuteScenes';
@@ -7,12 +7,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const usd = (v: number) => `$${v.toFixed(4)}`;
 const [c3, c5, c10] = COSTS;
 
+const FLOW = ['Plan first', 'Run loop', 'Cost', 'Plan graph', 'Limits', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="plan and execute flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Plan the whole route, then drive',
     body: (
       <>
         <p className="lsn-definition"><b>Plan-and-execute</b> is an agent pattern in which a planner model first writes a step-by-step plan for the whole task, and an executor then carries out the steps one by one, re-planning only when a step fails or new information appears.</p>
+        <p><b>In plain words:</b> the agent writes the whole to-do list first, then works through it step by step.</p>
         <p>ReAct decides the next move after every observation. <b>Plan-and-execute</b> maps the whole route first, then runs it. It has three real components:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Planner</b>One LLM call that reasons about the entire task and writes a full multi-step plan.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(0, <LoopMovie />),
     takeaway: 'Planner once, executor per step, replanner when reality disagrees.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>Note what is kept: the failed attempt stays in the trace. Deleting it would hide an unreliable path behind a successful retry.</p>
       </>
     ),
-    stage: <LoopMovie />,
+    stage: at(1, <LoopMovie />),
     takeaway: 'Splice replacements after the failure; never erase the failed attempt.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>LangChain names three wins: speed (no big call per tool), cost (small executors) and quality (one call reasons over the whole task).</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(2, <CostMovie />),
     takeaway: 'ReAct tokens grow quadratically with steps; P&E keeps big-model calls at two.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the stage, three independent searches, a compare and a report: ${SERIAL_WAVES.length} waves as a list, ${GRAPH_WAVES.length} as a DAG.`}</p>
       </>
     ),
-    stage: <WavesMovie />,
+    stage: at(3, <WavesMovie />),
     takeaway: `Same five steps: ${SERIAL_WAVES.length} sequential waves vs ${GRAPH_WAVES.length} as a DAG.`,
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>Always bound it: a maximum number of retries and total steps.</p>
       </>
     ),
-    stage: <CostMovie />,
+    stage: at(4, <CostMovie />),
     takeaway: 'Use it for predictable-shape tasks; ReAct for tasks whose next step depends on the last result.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When would you not use it?</dt><dd>Exploratory tasks like debugging, very short tasks, or a reasoning model that plans internally with a to-do tool.</dd></dl>
       </>
     ),
-    stage: <WavesMovie />,
+    stage: at(5, <WavesMovie />),
     takeaway: 'Plan once, execute cheaply, replan on evidence, parallelise real DAGs.',
   },
 ];

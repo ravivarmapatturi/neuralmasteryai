@@ -56,7 +56,7 @@ function LoopScene() {
 }
 export function LoopMovie() {
   return (
-    <Movie3D duration={5} camera={[0, 0.2, 9.6]} caption={(t) => (t < 2.2 ? 'Observe: number every link, button and input with its label' : 'Act by index: the library finds that exact element, not a pixel position')}>
+    <Movie3D duration={5} camera={[0, 0, 10.4]} caption={(t) => (t < 2.2 ? 'Observe: number every element with its label' : 'Act by index, not by pixel position')}>
       <LoopScene />
     </Movie3D>
   );
@@ -82,7 +82,7 @@ function InjectScene({ gate }: { gate: boolean }) {
 export function InjectMovie() {
   const [gate, setGate] = useState(false);
   return (
-    <Movie3D key={String(gate)} duration={5} camera={[0, 0.2, 9.6]} caption={() => (gate ? 'A rule in code: destructive elements need a human, whatever the model decides' : 'The 1-pixel white text reaches the model through the same channel as the task')}
+    <Movie3D key={String(gate)} duration={5} camera={[0, 0, 10.4]} caption={() => (gate ? 'Code rule: destructive clicks need a human' : 'Hidden text reaches the model like the task')}
       controls={<div className="lsn-pills" role="group" aria-label="Gate">{[['no gate', false], ['confirm in code', true]].map(([l, v]) => <button key={String(l)} type="button" aria-pressed={gate === v} onClick={() => setGate(v as boolean)}>{String(l)}</button>)}</div>}>
       <InjectScene gate={gate} />
     </Movie3D>
@@ -103,7 +103,7 @@ function ReliabilityScene({ i }: { i: number }) {
 export function ReliabilityMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={1.8} camera={[0, 0.2, 9.6]} caption={() => 'Long web tasks multiply small per-step error rates'}
+    <Movie3D key={i} duration={1.8} camera={[0, 0, 10.4]} caption={() => 'Long web tasks multiply small per-step error rates'}
       controls={<div className="lsn-pills" role="group" aria-label="Per-step success">{RELIABILITY.map((r, k) => <button key={r.p} type="button" aria-pressed={i === k} onClick={() => setI(k)}>{`${r.p * 100}% per step`}</button>)}</div>}>
       <ReliabilityScene i={i} />
     </Movie3D>

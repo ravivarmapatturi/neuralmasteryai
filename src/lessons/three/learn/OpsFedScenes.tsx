@@ -33,7 +33,7 @@ function FedScene({ local }: { local: number }) {
 export function FedMovie() {
   const [e, setE] = useState(5);
   return (
-    <Movie3D key={e} duration={6} camera={[0, 0.2, 9.6]} caption={() => `FedAvg: 5 clients with different data, ${e} local gradient step${e > 1 ? 's' : ''} per round, weighted average on the server`}
+    <Movie3D key={e} duration={6} camera={[0, 0, 10.4]} caption={() => `FedAvg: 5 clients, ${e} local step${e > 1 ? 's' : ''} per round`}
       controls={<Pills label="Local steps" options={[1, 5, 100]} value={e} onChange={setE} fmt={(v) => `E = ${v}`} />}>
       <FedScene local={e} />
     </Movie3D>
@@ -67,7 +67,7 @@ function SecScene() {
 }
 export function SecAggMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Secure aggregation: each pair shares a random mask; one adds it, the other subtracts it'}>
+    <Movie3D duration={4.5} camera={[0, 0, 10.4]} caption={() => 'Paired masks: one adds, the other subtracts'}>
       <SecScene />
     </Movie3D>
   );

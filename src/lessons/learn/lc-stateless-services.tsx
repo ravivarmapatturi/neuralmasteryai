@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { SessionMovie, VersionMovie } from '../three/learn/Sd1StatelessScenes';
 import { lookupSession, versionRace } from '../three/learn/Sd1Sim';
@@ -6,12 +6,23 @@ import { lookupSession, versionRace } from '../three/learn/Sd1Sim';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const blind = versionRace(false), guarded = versionRace(true);
 
+const FLOW = ['Find state', 'Sticky', 'Sessions vs claims', 'Outside state', 'Lifecycle', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="stateless services flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Find state by asking what survives replacement',
     body: (
       <>
         <p className="lsn-definition">A <b>stateless service</b> keeps no client data between requests on its own servers: session and application state live in an external store (a database or cache) or in the request, so any instance can serve any request and instances can be added or removed freely.</p>
+        <p><b>In plain words:</b> keep anything important off the server itself, so any server can be swapped out without losing it.</p>
         <p>A service is stateless when any replica can handle any request: the request carries identifiers, and anything needed to interpret them lives outside the process. The test is replacement: after a restart, does a valid request still work?</p>
         <ul className="lsn-defs">
           <li style={def('#64748b')}><b>Derived cache</b>A compiled template or cached lookup. Losing it costs a miss, not correctness (but staleness still matters).</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(0, <SessionMovie />),
     takeaway: 'Classify state by the consequence of losing it.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>{`Move the record to a shared store and every case returns ${lookupSession('shared', 'B', true)}. The failure boundary moves to a component designed for durability. Use affinity only as a performance hint that a different replica can recover from.`}</p>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(1, <SessionMovie />),
     takeaway: 'If rebalancing logs users out, affinity is acting as ownership.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>A <b>signed token</b> (e.g. a JWT) carries claims any replica can verify with no lookup. A valid signature proves who issued the claims, not that they are still true: revocation needs short expiry, a denylist, or key rotation. Both make handlers stateless; neither is free.</p>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(2, <SessionMovie />),
     takeaway: 'Tokens trade lookup cost for revocation delay.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>The check and the update must be one atomic statement; a SELECT followed by an unconditional UPDATE recreates the race.</p>
       </>
     ),
-    stage: <VersionMovie />,
+    stage: at(3, <VersionMovie />),
     takeaway: 'Optimistic concurrency: write only if the version you read is still current.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <VersionMovie />,
+    stage: at(4, <VersionMovie />),
     takeaway: 'Test kill -9, not just graceful shutdown.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you shut down a worker safely?</dt><dd>Stop admitting, drain in-flight work, release leases; and rely on leases/redelivery for crashes where no hook runs.</dd></dl>
       </>
     ),
-    stage: <SessionMovie />,
+    stage: at(5, <SessionMovie />),
     takeaway: 'External state + conditional writes + replaceable instances.',
   },
 ];

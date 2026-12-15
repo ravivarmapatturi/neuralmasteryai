@@ -23,7 +23,7 @@ function TailScene({ p }: { p: number }) {
 export function TailMovie() {
   const [p, setP] = useState(0.01);
   return (
-    <Movie3D key={p} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => 'A rare slow call becomes common when one request waits for many calls: 1 − (1 − p)ⁿ'}
+    <Movie3D key={p} duration={4.4} camera={[0, 0, 10.4]} caption={() => 'Fan-out turns rare slow calls common'}
       controls={<Pills label="Slow-call rate" options={[0.01, 0.001]} value={p} onChange={setP} fmt={(v) => `${v * 100}% slow`} />}>
       <TailScene p={p} />
     </Movie3D>
@@ -49,7 +49,7 @@ function BudgetScene({ fail }: { fail: number }) {
 export function BudgetMovie() {
   const [f, setF] = useState(0.02);
   return (
-    <Movie3D key={f} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Burn rate = observed failure rate ÷ allowed failure rate (0.1% for 99.9%)'}
+    <Movie3D key={f} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'Burn rate = observed ÷ allowed failures'}
       controls={<Pills label="Failure rate" options={[0.0005, 0.001, 0.02]} value={f} onChange={setF} fmt={(v) => `${(v * 100).toFixed(2)}% failing`} />}>
       <BudgetScene fail={f} />
     </Movie3D>

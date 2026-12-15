@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { RADIX, RadixMovie, ServeMovie } from '../three/learn/OpsDisaggScenes';
@@ -8,17 +8,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const C = serve('colocated'), D = serve('disaggregated');
 const r = (i: number) => RADIX[i];
 
+const FLOW = ['Two regimes', 'Disaggregate', 'Radix cache', 'Cache hits', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="disaggregation prefix caching and production flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Two regimes on one GPU',
     body: (
       <>
         <p className="lsn-definition"><b>Prefill–decode disaggregation</b> runs the compute-heavy prompt-processing phase and the memory-bound token-generation phase on separate GPU pools so each can be scaled and tuned on its own. <b>Prefix caching</b> reuses the KV cache of shared prompt prefixes across requests.</p>
+        <p><b>In plain words:</b> split the reading and writing halves of a model's work, and reuse work for repeated starts of prompts.</p>
         <p>Prefill is compute-bound (TFLOP/s): one big pass over the whole prompt. Decode is memory-bandwidth-bound (GB/s): one token per step for every streaming user. On a shared GPU a long prefill runs inside the same batch as everyone’s decode step.</p>
         <p>{`In the simulation, users decode at 20 ms per token and 8,000-token prompts arrive about once a second, each needing ${C.prefillMs.toFixed(0)} ms of prefill. Colocated, the median gap between tokens is ${C.p50.toFixed(0)} ms but p99 is ${C.p99.toFixed(0)} ms and the worst stall ${C.max.toFixed(0)} ms.`}</p>
       </>
     ),
-    stage: <ServeMovie />,
+    stage: at(0, <ServeMovie />),
     takeaway: 'Long prefills stall every streaming user sharing the GPU.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>Conditional disaggregation keeps short prompts (a few hundred tokens) local, where prefill is cheaper than the transfer. Tune the prefill:decode GPU ratio to the traffic mix.</p>
       </>
     ),
-    stage: <ServeMovie />,
+    stage: at(1, <ServeMovie />),
     takeaway: 'Separate prefill and decode GPUs; pay a KV transfer on TTFT to protect TPOT.',
   },
   {
@@ -47,7 +58,7 @@ const STEPS: LessonStep[] = [
         <p>{`The stage runs a real radix tree. Turn 1 (3,003 tokens) matches nothing: TTFT ≈ ${ttft(3003).toFixed(0)} ms. Turn 2 matches ${r(1).matched.toLocaleString('en-US')} tokens and prefills ${r(1).total - r(1).matched}: ≈ ${ttft(r(1).total - r(1).matched).toFixed(1)} ms. A second user with another document shares only the ${r(2).matched.toLocaleString('en-US')}-token system prompt, splitting the first edge.`}</p>
       </>
     ),
-    stage: <RadixMovie />,
+    stage: at(2, <RadixMovie />),
     takeaway: 'Longest-prefix match on a radix tree turns repeated prefill into a lookup.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>Watch SLOs per phase: TTFT for prefill workers, TPOT for decode workers, and the KV transfer queue in between. Compress KV to FP8 before transfer when the fabric saturates.</p>
       </>
     ),
-    stage: <RadixMovie />,
+    stage: at(3, <RadixMovie />),
     takeaway: 'Order prompts for reuse, route by prefix, monitor each phase’s SLO.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How big is the KV transfer for 8K tokens of an 8B GQA model?</dt><dd>8,000 × 128 KiB ≈ 1 GiB, about 21 ms at 400 Gb/s.</dd></dl>
       </>
     ),
-    stage: <ServeMovie />,
+    stage: at(4, <ServeMovie />),
     takeaway: 'Two regimes, KV transfer maths, radix reuse, prefix-friendly prompts.',
   },
 ];

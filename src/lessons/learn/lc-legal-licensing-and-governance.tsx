@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { ChainMovie, DeletionMovie, LicenceMovie } from '../three/learn/OpsGovScenes';
 import { deletionCost, tampered, verifyChain } from '../three/learn/OpsGovSim';
@@ -6,12 +6,23 @@ import { deletionCost, tampered, verifyChain } from '../three/learn/OpsGovSim';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const k = (v: number) => `${(v / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })}k`;
 
+const FLOW = ['Why care', 'Licence CI', 'Provenance', 'AI Act', 'Audit trail', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="legal licensing and governance flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Why engineers need to care',
     body: (
       <>
         <p className="lsn-definition"><b>AI governance</b> covers the rules around building and deploying AI: model and dataset licences, copyright and data-protection law (such as GDPR), AI regulation (such as the EU AI Act), documentation like model cards, and internal approval and audit processes.</p>
+        <p><b>In plain words:</b> checking that you are allowed to use your data and models, and keeping a record that proves it.</p>
         <p>Whether a system may ship is decided by licences, copyright, privacy law and AI regulation, and most of the evidence lives in the pipeline: which model and data were used, who approved what, and whether a record can be removed. Engineers build that evidence or it does not exist.</p>
         <ul className="lsn-defs">
           <li style={def('#16a34a')}><b>Permissive</b>Apache 2.0, MIT, BSD: commercial use allowed; Apache adds a patent grant.</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <LicenceMovie />,
+    stage: at(0, <LicenceMovie />),
     takeaway: 'Licence, data provenance and approvals are engineering artifacts.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>Terms follow the weights: a fine-tune of a non-commercial base is non-commercial. On the stage, checking only uploader tags approves 4 of 6 models; following lineage approves only 2. The Llama fine-tune inherits the Llama licence, and the merge inherits CC BY-NC from its research parent, even though both are tagged Apache 2.0.</p>
       </>
     ),
-    stage: <LicenceMovie />,
+    stage: at(1, <LicenceMovie />),
     takeaway: 'Gate on the most restrictive licence in a model’s ancestry, not the tag.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>Retrieval is far easier: delete the document from the index. Keep personal and changing facts in retrieval rather than in fine-tuned weights.</p>
       </>
     ),
-    stage: <DeletionMovie />,
+    stage: at(2, <DeletionMovie />),
     takeaway: 'Shard to make erasure cheap; keep personal data in retrieval, not weights.',
   },
   {
@@ -58,7 +69,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <LicenceMovie />,
+    stage: at(3, <LicenceMovie />),
     takeaway: 'High-risk obligations read like good MLOps: provenance, docs, logs, oversight.',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <p>{`An audit trail must show which version decided, who approved it and what changed. A hash chain makes history tamper-evident: each entry stores the previous entry’s hash. Rewrite who approved entry 1 and verification fails at entry ${verifyChain(tampered(false))}; recompute that entry’s hash to hide it and the next entry’s stored “prev” no longer matches, so it fails at entry ${verifyChain(tampered(true))}. Hiding an edit means rewriting every later entry, which an externally anchored copy exposes.`}</p>
       </>
     ),
-    stage: <ChainMovie />,
+    stage: at(4, <ChainMovie />),
     takeaway: 'Hash chains make edits detectable; anchor the head hash somewhere you do not control.',
   },
   {
@@ -83,7 +94,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What goes in a model card?</dt><dd>Intended use, training data, evaluation including subgroups, limitations, owner and version.</dd></dl>
       </>
     ),
-    stage: <ChainMovie />,
+    stage: at(5, <ChainMovie />),
     takeaway: 'Lineage-aware licence gates, erasure design, risk tiers, cards, hash chains.',
   },
 ];

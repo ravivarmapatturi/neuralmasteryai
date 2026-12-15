@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_TD3 } from '../three/learn/MsrAdvRlMath';
@@ -7,17 +7,28 @@ import { MsrOverMovie, MsrPpoMovie } from '../three/learn/MsrAdvRlScenes';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const T = MSR_TD3;
 
+const FLOW = ['Broken assumptions', 'DQN', 'PPO', 'SAC + TD3', 'Beyond online', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="advanced rl flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Each method fixes one broken assumption',
     body: (
       <>
         <p className="lsn-definition"><b>Deep RL algorithms</b> learn policies with neural networks: <b>DQN</b> learns action values, <b>policy-gradient</b> methods such as <b>PPO</b> directly improve the policy with clipped updates, and <b>actor–critic</b> methods combine a policy with a learned value baseline.</p>
+        <p><b>In plain words:</b> each advanced method fixes one weak spot of basic trial-and-error learning, such as overconfidence or unstable steps.</p>
         <p>Tabular Q-learning assumes a small table, its own fresh data and a known reward. Advanced RL is a list of fixes for when those break: too many states (deep RL), continuous actions (actor-critic, SAC, TD3), expensive interaction (model-based, offline RL), no reward (imitation, inverse RL), and a reward that is a human preference (RLHF, GRPO).</p>
         <p>The first thing that breaks when you put a neural net in the Q-learning target is the max.</p>
       </>
     ),
-    stage: <MsrOverMovie />,
+    stage: at(0, <MsrOverMovie />),
     takeaway: 'Advanced RL = one fix per broken tabular assumption.',
   },
   {
@@ -29,7 +40,7 @@ const STEPS: LessonStep[] = [
         <p>{`On the stage every one of 10 actions is truly worth 0 and the critic's error is N(0, 1). Over ${T.single.length} trials the max averages ${T.mSingle.toFixed(3)}, a bias of one and a half standard deviations, which bootstrapping then copies backwards.`}</p>
       </>
     ),
-    stage: <MsrOverMovie />,
+    stage: at(1, <MsrOverMovie />),
     takeaway: 'max over noisy Q = systematic overestimation.',
   },
   {
@@ -42,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>With ε = 0.2 and A = +1, the objective stops rising past r = 1.2: at r = 1.5 it is 1.2, not 1.5. With A = −1 it stops falling below r = 0.8. The min keeps it pessimistic, so being wrong in the other direction is never clipped away.</p>
       </>
     ),
-    stage: <MsrPpoMovie />,
+    stage: at(2, <MsrPpoMovie />),
     takeaway: 'PPO: no gain for moving the ratio beyond 1 ± ε.',
   },
   {
@@ -53,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>SAC adds an entropy bonus to the reward, <Tex>{String.raw`r + \alpha\,\mathcal{H}(\pi(\cdot|s))`}</Tex>, so the policy stays stochastic, explores and is robust; it also uses clipped twin critics.</p>
       </>
     ),
-    stage: <MsrOverMovie />,
+    stage: at(3, <MsrOverMovie />),
     takeaway: 'TD3: min of twin critics; SAC: maximum entropy + twin critics.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrPpoMovie />,
+    stage: at(4, <MsrPpoMovie />),
     takeaway: 'Each family attacks data cost, missing rewards or human-defined rewards.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How does GRPO differ from PPO?</dt><dd>No value network: the advantage is each sample's reward relative to its group of samples for the same prompt.</dd></dl>
       </>
     ),
-    stage: <MsrOverMovie />,
+    stage: at(5, <MsrOverMovie />),
     takeaway: 'Overestimation, twin critics, clipping, offline pessimism.',
   },
 ];

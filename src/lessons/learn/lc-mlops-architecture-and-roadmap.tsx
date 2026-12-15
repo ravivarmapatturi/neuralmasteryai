@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CanaryMovie, DRIFT, DagMovie, DriftMovie } from '../three/learn/OpsArchScenes';
@@ -9,17 +9,28 @@ const BAD = canary(0.03), GOOD = canary(0.01);
 const badLast = BAD.at(-1)!, goodLast = GOOD.at(-1)!;
 const retrains = DRIFT.filter((d) => d.retrain).map((d) => d.week);
 
+const FLOW = ['Graph', 'Lineage', 'Platform', 'Canary', 'Retrain', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="mlops architecture and roadmap flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The end-to-end architecture is a graph',
     body: (
       <>
         <p className="lsn-definition"><b>MLOps</b> is the practice of deploying and maintaining machine-learning models in production reliably: automated pipelines for data, training and deployment, model registries, monitoring for drift and performance, and retraining.</p>
+        <p><b>In plain words:</b> every step from raw data to a live model is connected, so you can trace and update it safely.</p>
         <p>Every MLOps page you have read is one stage of one pipeline: versioned data, features, a tracked training run, the model registry, CI checks, a canary, serving and monitoring. Each arrow means “this stage needs that output”.</p>
         <p>Because it is a directed acyclic graph, a run order always exists: Kahn’s algorithm repeatedly takes a stage whose inputs are all ready. That is what an orchestrator does for you.</p>
       </>
     ),
-    stage: <DagMovie />,
+    stage: at(0, <DagMovie />),
     takeaway: 'Data → features → train → registry → CI → canary → serving → monitoring.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <DagMovie />,
+    stage: at(1, <DagMovie />),
     takeaway: 'Record a version at every stage so lineage is a graph walk, not archaeology.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>Kubeflow is the reference picture of that platform on Kubernetes. The signal you need it: the same pipeline being rebuilt by the third team.</p>
       </>
     ),
-    stage: <DagMovie />,
+    stage: at(2, <DagMovie />),
     takeaway: 'Platforms pay off when many teams repeat the same pipeline.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>{`A candidate with 3% errors is rolled back after ${badLast.req.toLocaleString('en-US')} requests (z = ${badLast.z.toFixed(2)}). A candidate equal to the baseline runs all ${goodLast.req.toLocaleString('en-US')} requests and is promoted (z = ${goodLast.z.toFixed(2)}). Note how slowly evidence arrives: early batches of the bad model looked fine, because 5% of 2,000 is only 100 requests.`}</p>
       </>
     ),
-    stage: <CanaryMovie />,
+    stage: at(3, <CanaryMovie />),
     takeaway: 'A canary is a statistical test on a small traffic slice, with a rollback rule fixed in advance.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <p>The learning order follows the same graph: foundations, data, experimentation, serving v1, automation, scale, LLM serving, hardening. Learn Priority 1 (Git, tests, DVC, MLflow, Docker) before Kubernetes or FSDP.</p>
       </>
     ),
-    stage: <DriftMovie />,
+    stage: at(4, <DriftMovie />),
     takeaway: 'Monitoring feeds back into training; build the stack in priority order.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What would you learn first?</dt><dd>Engineering foundations, data versioning, MLflow and Docker; then serving, orchestration, CI/CD and one cloud.</dd></dl>
       </>
     ),
-    stage: <CanaryMovie />,
+    stage: at(5, <CanaryMovie />),
     takeaway: 'Graph, lineage, canary, feedback loop, priority order.',
   },
 ];

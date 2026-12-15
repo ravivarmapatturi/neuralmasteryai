@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MorphMovie, PrepMovie, SobelMovie } from '../three/learn/CsxVisionScenes';
@@ -9,19 +9,30 @@ const v = sobel('vertical edge'), h = sobel('horizontal edge');
 const o = morph('original'), e = morph('erode'), op = morph('open'), cl = morph('close');
 const nr = normalise([200, 120, 30]).map((x) => x.toFixed(3)), nb = normalise([30, 120, 200]).map((x) => x.toFixed(3));
 
+const FLOW = ['Image arrays', 'Convolution', 'Edges', 'Morphology', 'Features', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="vision fundamentals flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Images are arrays with conventions',
     body: (
       <>
         <p className="lsn-definition"><b>Image processing fundamentals</b> are the operations computer vision builds on: <b>convolution kernels</b> slide a small filter over an image to blur, sharpen or detect edges; <b>masks</b> select pixel regions; <b>preprocessing</b> resizes and normalizes images for a model.</p>
+        <p><b>In plain words:</b> a picture is a grid of numbers, and simple sliding filters can find edges and clean up shapes in it.</p>
         <p>An image is a grid of pixels with one channel (grayscale) or three (RGB), stored as 8-bit integers. OpenCV loads BGR, most libraries RGB; PyTorch wants C×H×W, NumPy and PIL give H×W×C. Both mismatches run silently.</p>
         <p>{`Networks expect floats: divide by 255, then standardise per channel with the training statistics. The orange pixel (200, 120, 30) becomes (${nr.join(', ')}) for an ImageNet model. Fed as BGR by mistake, it becomes (${nb.join(', ')}): no error, wrong colours.`}</p>
         <Tex block>{String.raw`x' = \frac{x/255 - \mu_c}{\sigma_c}`}</Tex>
         <p>HSV separates colour from brightness, so "find red" becomes a hue threshold that survives lighting changes.</p>
       </>
     ),
-    stage: <PrepMovie />,
+    stage: at(0, <PrepMovie />),
     takeaway: 'Copy the exact preprocessing the model was trained with and check one image end to end.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>A CNN's first layer does exactly this with learned kernels, which is why its filters look like edge and colour detectors.</p>
       </>
     ),
-    stage: <SobelMovie />,
+    stage: at(1, <SobelMovie />),
     takeaway: 'An edge is where the weighted difference across the kernel is large.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <SobelMovie />,
+    stage: at(2, <SobelMovie />),
     takeaway: 'Canny = smooth, differentiate, thin, link.',
   },
   {
@@ -63,7 +74,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MorphMovie />,
+    stage: at(3, <MorphMovie />),
     takeaway: 'Pick the structuring element smaller than the objects you must keep.',
   },
   {
@@ -74,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>{`Augmentation adds label-preserving transformations: crops, flips, colour jitter, and mixing. CutMix pastes a patch from one image onto another and mixes the labels by area: a 4×4 patch on an 8×8 image gives ${cutmixLambda(4)} of the first label and ${1 - cutmixLambda(4)} of the second. Flips are wrong for digits and text: they change the label.`}</p>
       </>
     ),
-    stage: <PrepMovie />,
+    stage: at(4, <PrepMovie />),
     takeaway: 'An augmentation is valid only if the label survives it.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>CutMix label for a 25% patch?</dt><dd>0.75 of the base image's class, 0.25 of the patch's class.</dd></dl>
       </>
     ),
-    stage: <MorphMovie />,
+    stage: at(5, <MorphMovie />),
     takeaway: 'Conventions, kernels, morphology, label-safe augmentation.',
   },
 ];

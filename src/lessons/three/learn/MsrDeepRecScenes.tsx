@@ -34,7 +34,7 @@ function SpaceScene({ k }: { k: MsrDr }) {
 export function MsrTowerMovie({ start = 'plain' as MsrDr }) {
   const [k, setK] = useState<MsrDr>(start);
   return (
-    <Movie3D key={k} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => 'Two towers map users and items into one space; retrieval = nearest items by dot product'}
+    <Movie3D key={k} duration={6.5} camera={[0, 0, 10.4]} caption={() => 'Users and items in one space; nearest wins'}
       controls={<Pills label="Loss" opts={['plain', 'logq'] as MsrDr[]} value={k} set={setK} name={(v) => NAME[v]} />}>
       <SpaceScene k={k} />
     </Movie3D>
@@ -62,7 +62,7 @@ function CurveScene() {
 }
 export function MsrTowerCurveMovie() {
   return (
-    <Movie3D duration={5.5} camera={[0, 0.2, 9.6]} caption={() => 'In-batch negatives oversample popular items; without correction the model learns to bury them'}>
+    <Movie3D duration={5.5} camera={[0, 0, 10.4]} caption={() => 'In-batch negatives bury popular items'}>
       <CurveScene />
     </Movie3D>
   );

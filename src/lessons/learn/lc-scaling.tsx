@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BacklogMovie, BucketMovie } from '../three/learn/Sd1Kit';
@@ -8,18 +8,29 @@ import { BOUNDARY_TIMES, backlogPeak, balance, fixedWindow, throughputWithStore,
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const okCount = (d: { ok: boolean }[]) => d.filter((x) => x.ok).length;
 
+const FLOW = ['Grow', 'L4 vs L7', 'Proxies', 'Startup time', 'Admission', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="scaling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Vertical and horizontal growth solve different limits',
     body: (
       <>
         <p className="lsn-definition"><b>Scaling</b> is increasing a system's capacity: <b>vertical scaling</b> uses bigger machines, <b>horizontal scaling</b> adds more machines behind a load balancer. <b>Traffic control</b> (rate limiting, queues, backpressure) protects the system when load exceeds capacity.</p>
+        <p><b>In plain words:</b> when one machine gets too busy, you either buy a bigger one or share the work across many.</p>
         <p>Vertical scaling buys a bigger machine; horizontal scaling adds replicas. Both only help if the thing you grow is the thing that limits completions. Find the bottleneck first.</p>
         <p>{`In the stage each app replica completes 500 req/s, but every request also touches a shared store capped at 2,000/s. Four replicas give ${throughputWithStore(4)}/s; ten replicas still give ${throughputWithStore(10)}/s. The extra six only add queueing in front of the store.`}</p>
         <Tex block>{String.raw`\text{throughput} = \min(n \cdot c_{\text{app}},\; c_{\text{store}})`}</Tex>
       </>
     ),
-    stage: <BottleneckMovie />,
+    stage: at(0, <BottleneckMovie />),
     takeaway: 'Scale the constraint (lock, query, quota), not whatever is easiest to replicate.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>{`Four connections carry 100, 1, 1 and 1 req/s. Balanced by connection, each backend owns two, yet the loads are ${balance('connection').join(' vs ')} req/s. Balanced by request they are ${balance('request').join(' vs ')}.`}</p>
       </>
     ),
-    stage: <BalanceMovie />,
+    stage: at(1, <BalanceMovie />),
     takeaway: 'Equal connection counts can still mean a 50× load imbalance.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>Routing moves traffic; it does not create capacity. That is the next control.</p>
       </>
     ),
-    stage: <BalanceMovie />,
+    stage: at(2, <BalanceMovie />),
     takeaway: 'Each hop is either a trust boundary or a cache boundary; name which.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Baseline headroom, scheduled pre-scaling and bounded queues cover the delay; the autoscaler covers the trend.</p>
       </>
     ),
-    stage: <BacklogMovie />,
+    stage: at(3, <BacklogMovie />),
     takeaway: 'Autoscaling follows demand with a delay; headroom pays for the delay.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>{`Ten requests within 0.18 s across a window boundary: a fixed window of 5 per second admits ${okCount(fixedWindow(BOUNDARY_TIMES))}; a bucket with b = 5, r = 2/s admits ${okCount(tokenBucket(BOUNDARY_TIMES))}.`}</p>
       </>
     ),
-    stage: <BucketMovie />,
+    stage: at(4, <BucketMovie />),
     takeaway: 'Token bucket = explicit burst + sustained rate; fixed windows double at the boundary.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Can a client spoof its IP through a proxy?</dt><dd>Only if backends trust forwarding headers from anyone; trust them only from your own proxy hop.</dd></dl>
       </>
     ),
-    stage: <BottleneckMovie />,
+    stage: at(5, <BottleneckMovie />),
     takeaway: 'Capacity, routing, freshness and admission are separate controls on one path.',
   },
 ];

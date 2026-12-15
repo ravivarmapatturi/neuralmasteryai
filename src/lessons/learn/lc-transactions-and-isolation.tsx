@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { RULE_RESULT, Sd2InterleaveMovie, Sd2ScheduleMovie, SUMMARY } from '../three/learn/Sd2TxnScenes';
@@ -6,12 +6,23 @@ import { RULE_RESULT, Sd2InterleaveMovie, Sd2ScheduleMovie, SUMMARY } from '../t
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const S = SUMMARY.snapshot, Z = SUMMARY.serializable;
 
+const FLOW = ['Invariant', 'Write skew', 'Interleavings', 'Engine names', 'Retry', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="transactions and isolation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'An invariant that spans two rows',
     body: (
       <>
         <p className="lsn-definition">A <b>transaction</b> groups database operations so they succeed or fail together (ACID). <b>Isolation levels</b> (read committed, repeatable read, serializable) define which anomalies concurrent transactions may see, such as <b>write skew</b>, where two transactions each make a valid change that together break a rule.</p>
+        <p><b>In plain words:</b> when two people change data at the same time, the database must stop them from breaking a rule together.</p>
         <p>Alice and Bob are both on call. The rule: at least one stays on call. Each runs the same transaction: read the roster, and if the <i>other</i> person is on call, set <i>my own</i> row to off duty, then commit.</p>
         <Tex block>{String.raw`\text{invariant: } \textstyle\sum_{\text{clinicians}} \text{on\_call} \ge 1`}</Tex>
         <ul className="lsn-defs">
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         <p>A row constraint cannot express this rule; the concurrency protocol must cover the rows used to make the decision.</p>
       </>
     ),
-    stage: <Sd2ScheduleMovie />,
+    stage: at(0, <Sd2ScheduleMovie />),
     takeaway: 'The rule lives across rows, so looking only for overlapping writes misses the conflict.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>No serial order can produce zero: if Alice goes first, Bob must stay; if Bob goes first, Alice must stay. That cycle (Alice before Bob before Alice) is the signature of <b>write skew</b>.</p>
       </>
     ),
-    stage: <Sd2ScheduleMovie initial="snapshot" />,
+    stage: at(1, <Sd2ScheduleMovie initial="snapshot" />),
     takeaway: 'Snapshot isolation is not serializable: disjoint writes from overlapping reads can break a shared rule.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>{`Switch to serializable: ${Z.zero} schedules break the invariant, but ${Z.aborts} of them make one transaction fail with a serialization error and retry. A lock on a shared guard row gets ${SUMMARY.lock.zero} violations by making the second reader wait.`}</p>
       </>
     ),
-    stage: <Sd2InterleaveMovie />,
+    stage: at(2, <Sd2InterleaveMovie />),
     takeaway: 'Under snapshot isolation 18 of 20 interleavings violate the rule; serializable turns them into aborts.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>Do not import another engine's behaviour because it uses the same level name: read that engine's documented anomalies.</p>
       </>
     ),
-    stage: <Sd2InterleaveMovie />,
+    stage: at(3, <Sd2InterleaveMovie />),
     takeaway: 'Check the documented anomalies for your engine and version, not the label.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>Bound retries with a deadline and jitter. Keep external effects (emails, remote charges) out of the retried block, or protect them with an outbox and idempotency keys: a local rollback does not unsend a message.</p>
       </>
     ),
-    stage: <Sd2ScheduleMovie initial="ssi-whole" />,
+    stage: at(4, <Sd2ScheduleMovie initial="ssi-whole" />),
     takeaway: 'Retry the full read-decide-write transaction; a partial retry reuses a stale decision.',
   },
   {
@@ -79,7 +90,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Is serializable the same as running transactions one at a time?</dt><dd>No. The result must be equivalent to some serial order; the engine runs them concurrently and aborts unsafe combinations.</dd></dl>
       </>
     ),
-    stage: <Sd2InterleaveMovie />,
+    stage: at(5, <Sd2InterleaveMovie />),
     takeaway: 'Name the invariant, cover its read set, retry the whole decision.',
   },
 ];

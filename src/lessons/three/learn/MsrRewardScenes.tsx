@@ -33,7 +33,7 @@ function RewardScene({ v }: { v: MsrVer }) {
 export function MsrRewardMovie({ start = 'visible' as MsrVer }) {
   const [v, setV] = useState<MsrVer>(start);
   return (
-    <Movie3D key={v} duration={6.5} camera={[0, 0.2, 9.6]} caption={() => `Verifier: ${MSR_VER_NAME[v]}. The policy learns whatever the verifier pays for`}
+    <Movie3D key={v} duration={6.5} camera={[0, 0, 10.4]} caption={() => `Verifier: ${MSR_VER_NAME[v]}`}
       controls={<Pills label="Verifier" opts={['exit', 'visible', 'hidden'] as MsrVer[]} value={v} set={setV} name={(x) => MSR_VER_NAME[x]} />}>
       <RewardScene v={v} />
     </Movie3D>

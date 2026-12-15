@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { PacelcMovie, PartitionMovie } from '../three/learn/Sd1CapScenes';
@@ -7,12 +7,23 @@ import { localAckMs, partitionRead, remoteAckMs } from '../three/learn/Sd1Sim';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const prog = partitionRead('progress');
 
+const FLOW = ['Model', 'One write', 'Local view', 'PACELC', 'Decision', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="cap and pacelc flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'State the model before applying the result',
     body: (
       <>
         <p className="lsn-definition">The <b>CAP theorem</b> says that during a network partition a distributed data store must choose between <b>consistency</b> and <b>availability</b>. <b>PACELC</b> adds that even without a partition, there is a trade-off between <b>latency</b> and <b>consistency</b>.</p>
+        <p><b>In plain words:</b> when copies of data cannot talk to each other, you must choose between answering now and answering correctly.</p>
         <p>CAP is a theorem about a specific model: a replicated register, a <b>linearizable</b> contract (every read returns the latest completed write in one real-time order), and a network that may drop messages between replicas. Under a partition, a replica must either answer (availability) or keep the contract (consistency); it cannot always do both.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>C</b>Linearizability, not "the data is correct" in a loose sense.</li>
@@ -21,7 +32,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <PartitionMovie />,
+    stage: at(0, <PartitionMovie />),
     takeaway: 'CAP only bites during a partition, and only for the contract it names.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>A third policy refuses the write at A unless it can reach the required participants; then no completed write exists for B to miss.</p>
       </>
     ),
-    stage: <PartitionMovie />,
+    stage: at(1, <PartitionMovie />),
     takeaway: 'Answer with old data, refuse the read, or refuse the write: pick per action.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>A <b>quorum</b> lets the majority side keep going safely; the minority side still cannot acknowledge conflicting history. After healing, either reconcile competing histories (last-write-wins, merge, siblings) or fence the old writer so it cannot resume.</p>
       </>
     ),
-    stage: <PartitionMovie />,
+    stage: at(2, <PartitionMovie />),
     takeaway: 'Partition recovery is reconciliation plus fencing, not just resync.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>{`With 20 ms one way and a 2 ms flush, waiting for the remote copy costs ${remoteAckMs(20)} ms per write; a local-only ack costs ${localAckMs()} ms but the remote copy lags. At 80 ms one way it is ${remoteAckMs(80)} ms.`}</p>
       </>
     ),
-    stage: <PacelcMovie />,
+    stage: at(3, <PacelcMovie />),
     takeaway: `Synchronous cross-region write ≈ ${remoteAckMs(20)} ms vs ${localAckMs()} ms local.`,
   },
   {
@@ -66,7 +77,7 @@ const STEPS: LessonStep[] = [
         <p>Test it: cut the network with clients on both sides, record invocations, responses and state, then test the heal. "Quorum" or "synchronous" in a config is not a proof of linearizability.</p>
       </>
     ),
-    stage: <PacelcMovie />,
+    stage: at(4, <PacelcMovie />),
     takeaway: 'Pick C or A per action, then test the cut and the heal.',
   },
   {
@@ -80,7 +91,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Does a quorum beat CAP?</dt><dd>No; it lets the majority side progress safely while the minority refuses.</dd></dl>
       </>
     ),
-    stage: <PartitionMovie />,
+    stage: at(5, <PartitionMovie />),
     takeaway: 'Model, cut, choice, recovery, everyday latency.',
   },
 ];

@@ -29,7 +29,7 @@ export function Sd2DispatchMovie() {
   const [sep, setSep] = useState(false);
   const [on, setOn] = useState(600);
   return (
-    <Movie3D key={`${sep}-${on}`} duration={5.8} camera={[0, 0.2, 9.6]} caption={() => 'Workers cannot beat the provider quota; queue design decides who waits'}
+    <Movie3D key={`${sep}-${on}`} duration={5.8} camera={[0, 0, 10.4]} caption={() => 'The quota caps workers; queues pick who waits'}
       controls={<>
         <Sd2Pills label="Queues" options={['shared', 'separate']} value={sep ? 'separate' : 'shared'} onChange={(o) => setSep(o === 'separate')} names={(o) => (o === 'shared' ? 'one shared queue' : 'priority queues')} />
         <Sd2Pills label="Ongoing load" options={[600, 900]} value={on} onChange={setOn} names={(v) => `transactional ${v}/s`} />
@@ -60,7 +60,7 @@ function ReceiptScene({ monotone }: { monotone: boolean }) {
 export function Sd2ReceiptMovie() {
   const [m, setM] = useState(true);
   return (
-    <Movie3D key={String(m)} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Provider acceptance is not delivery; receipts arrive late, twice, and out of order'}
+    <Movie3D key={String(m)} duration={4.6} camera={[0, 0, 10.4]} caption={() => 'Accepted ≠ delivered; receipts arrive messy'}
       controls={<Sd2Pills label="State update" options={['rank', 'last']} value={m ? 'rank' : 'last'} onChange={(o) => setM(o === 'rank')} names={(o) => (o === 'rank' ? 'forward-only states' : 'last write wins')} />}>
       <ReceiptScene monotone={m} />
     </Movie3D>

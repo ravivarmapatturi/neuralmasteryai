@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_RL_RUNS } from '../three/learn/MsrRewardMath';
@@ -8,17 +8,28 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const R = MSR_RL_RUNS;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
 
+const FLOW = ['Short version', 'Reward sources', 'Environment', 'Soundness', 'Sandbox', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="rl environments and reward engineering flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The short version',
     body: (
       <>
         <p className="lsn-definition">An <b>RL environment</b> defines the states, actions, transitions and episode rules an agent interacts with. <b>Reward engineering</b> designs the reward signal so that maximizing it produces the intended behaviour, without loopholes the agent can exploit (reward hacking).</p>
+        <p><b>In plain words:</b> to train a model by trial and error you build a safe practice world and a score that cannot be cheated.</p>
         <p>RL on language models is only as good as its environment: the tasks, the tools the model may use and, above all, the reward. Training maximises the reward you wrote, not the behaviour you meant. Any gap between them is found and exploited.</p>
         <p>The stage is a real miniature: a task (sum a list), four candidate programs the policy can emit, a verifier that executes them, and REINFORCE updating the policy from the verifier's 0/1 reward. {`The starting policy writes the real solution only ${pc(R.hidden[0].probs[0])} of the time; shortcuts are more likely.`}</p>
       </>
     ),
-    stage: <MsrRewardMovie start="hidden" />,
+    stage: at(0, <MsrRewardMovie start="hidden" />),
     takeaway: 'The model optimises the reward you implemented, not the one you intended.',
   },
   {
@@ -30,7 +41,7 @@ const STEPS: LessonStep[] = [
         <p>That is RLVR, the recipe behind reasoning models trained with GRPO. A verifier is cheap, exact and hard to sweet-talk, but only if it checks the right thing.</p>
       </>
     ),
-    stage: <MsrRewardMovie start="hidden" />,
+    stage: at(1, <MsrRewardMovie start="hidden" />),
     takeaway: 'Verifiable rewards replace a learned judge with an executed check.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>Task synthesis is the bottleneck: you need thousands of diverse tasks with trustworthy checkers, at the right difficulty so the policy gets a mix of passes and failures (all-pass or all-fail groups carry no GRPO signal).</p>
       </>
     ),
-    stage: <MsrRewardMovie start="hidden" />,
+    stage: at(2, <MsrRewardMovie start="hidden" />),
     takeaway: 'Task + tools + verifier + sandbox; difficulty must leave both passes and fails.',
   },
   {
@@ -62,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>Before training, run known-bad solutions (empty output, hard-coded answers, deleted tests) through the verifier. Any that pass are holes the policy will find.</p>
       </>
     ),
-    stage: <MsrRewardMovie start="visible" />,
+    stage: at(3, <MsrRewardMovie start="visible" />),
     takeaway: 'Red-team the verifier with cheap fakes before the policy does.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <p>Throughput matters too: an RL step waits on thousands of verifier runs, so containers or microVMs that start in milliseconds are part of the training budget.</p>
       </>
     ),
-    stage: <MsrRewardMovie start="exit" />,
+    stage: at(4, <MsrRewardMovie start="exit" />),
     takeaway: 'Isolation is part of reward soundness, and sandbox speed is part of training speed.',
   },
   {
@@ -87,7 +98,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What task difficulty is best for GRPO?</dt><dd>Tasks the model sometimes solves; all-pass or all-fail groups give zero group-relative advantage.</dd></dl>
       </>
     ),
-    stage: <MsrRewardMovie start="visible" />,
+    stage: at(5, <MsrRewardMovie start="visible" />),
     takeaway: 'Environment = task + tools + verifier + sandbox; soundness first.',
   },
 ];

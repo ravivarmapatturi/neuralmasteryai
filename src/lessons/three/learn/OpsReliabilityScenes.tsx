@@ -19,7 +19,7 @@ function AvailScene() {
 }
 export function AvailMovie() {
   return (
-    <Movie3D duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Downtime per 30-day month for three request paths'}>
+    <Movie3D duration={2.2} camera={[0, 0, 10.4]} caption={() => 'Downtime per 30-day month for three request paths'}>
       <AvailScene />
     </Movie3D>
   );
@@ -43,7 +43,7 @@ function FlakyScene({ p }: { p: Policy }) {
 export function FlakyMovie() {
   const [p, setP] = useState<Policy>('no timeout');
   return (
-    <Movie3D key={p} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'Dependency: 78% answer in ~57 ms, 4% fail fast, 18% hang for 10 s'}
+    <Movie3D key={p} duration={4.6} camera={[0, 0, 10.4]} caption={() => '78% in ~57 ms, 4% fail fast, 18% hang 10 s'}
       controls={<Pills label="Policy" options={['no timeout', '1 s timeout', '1 s timeout + 3 attempts'] as const} value={p} onChange={setP} />}>
       <FlakyScene p={p} />
     </Movie3D>
@@ -76,7 +76,7 @@ function BreakerScene({ on }: { on: boolean }) {
 export function BreakerMovie() {
   const [on, setOn] = useState(true);
   return (
-    <Movie3D key={String(on)} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => '10 calls per second to a dependency that goes down for 30 s'}
+    <Movie3D key={String(on)} duration={5.5} camera={[0, 0, 10.4]} caption={() => '10 calls/s; dependency down for 30 s'}
       controls={<Pills label="Breaker" options={[false, true]} value={on} onChange={setOn} fmt={(v) => (v ? 'circuit breaker' : 'no breaker')} />}>
       <BreakerScene on={on} />
     </Movie3D>

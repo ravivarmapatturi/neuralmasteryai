@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_ALS, MSR_ALS_FINAL, MSR_ROT, MSR_SGD, msrPredict } from '../three/learn/MsrMfMath';
@@ -9,18 +9,29 @@ const F = MSR_ALS_FINAL;
 const f2 = (v: number) => v.toFixed(2);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Latent factors', 'Objective', 'ALS', 'Rotation', 'Implicit + BPR', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="matrix factorization embeddings flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Sparse table → dense latent factors',
     body: (
       <>
         <p className="lsn-definition"><b>Matrix factorization</b> approximates the sparse user–item interaction matrix as the product of a user-embedding matrix and an item-embedding matrix, so a user's predicted affinity for an item is the dot product of their vectors.</p>
+        <p><b>In plain words:</b> we fill in a mostly empty table of ratings by giving each user and each item a short list of hidden taste numbers.</p>
         <p>Give every user a vector <Tex>{String.raw`\mathbf{p}_u`}</Tex> and every item a vector <Tex>{String.raw`\mathbf{q}_i`}</Tex> in the same k-dimensional space, and predict a rating as their dot product:</p>
         <Tex block>{String.raw`\hat r_{ui} = \mathbf{p}_u^{\top}\mathbf{q}_i, \qquad R \approx P Q^{\top}`}</Tex>
         <p>The factors are learned from the observed cells only. Similar users end up pointing the same way, and an item scores high for users who point toward it. With k = 2 on the page's 4×4 matrix, the stage plots both sets of vectors directly.</p>
       </>
     ),
-    stage: <MsrLatentMovie />,
+    stage: at(0, <MsrLatentMovie />),
     takeaway: 'Rating ≈ user vector · item vector, learned from observed cells.',
   },
   {
@@ -32,7 +43,7 @@ const STEPS: LessonStep[] = [
         <p>{`After training, all four blanks get about 1.5 stars (Alice → Two-Tower Nets ${f2(msrPredict(F.U, F.V, 0, 2))}): each blank sits in the other taste cluster.`}</p>
       </>
     ),
-    stage: <MsrLatentMovie />,
+    stage: at(1, <MsrLatentMovie />),
     takeaway: 'Fit only observed cells, regularise the factors.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Notice the fit (RMSE) settles at once while the loss keeps falling: the remaining progress is only shifting length between user and item vectors so the λ penalty shrinks. Every row solve is independent, so ALS parallelises across machines; that is why Spark ships it.</p>
       </>
     ),
-    stage: <MsrMfLossMovie />,
+    stage: at(2, <MsrMfLossMovie />),
     takeaway: 'Fix one side, ridge-solve the other, alternate; monotone and parallel.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>So individual latent dimensions mean nothing on their own: "factor 1 = maths fans" is an accident of the initialisation. Only dot products and angles between vectors are meaningful, which is all retrieval needs.</p>
       </>
     ),
-    stage: <MsrLatentMovie />,
+    stage: at(3, <MsrLatentMovie />),
     takeaway: 'Factors are identifiable only up to rotation; use dot products, not axes.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrMfLossMovie />,
+    stage: at(4, <MsrMfLossMovie />),
     takeaway: 'iALS for implicit data, BPR for ranking, SGD for flexibility.',
   },
   {
@@ -84,7 +95,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How are MF embeddings used at serving time?</dt><dd>Item vectors go in an ANN index; the user vector retrieves the top dot-product items as candidates.</dd></dl>
       </>
     ),
-    stage: <MsrLatentMovie />,
+    stage: at(5, <MsrLatentMovie />),
     takeaway: 'Dot-product model, observed-only loss, ALS, rotation, implicit/BPR.',
   },
 ];

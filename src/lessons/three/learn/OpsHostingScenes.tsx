@@ -29,7 +29,7 @@ function MemScene({ ctx }: { ctx: number }) {
 export function HostMemMovie() {
   const [c, setC] = useState(8192);
   return (
-    <Movie3D key={c} duration={3} camera={[0, 0.2, 9.6]} caption={() => '8B model in BF16 with GQA: concurrency, not weights, decides the GPU'}
+    <Movie3D key={c} duration={3} camera={[0, 0, 10.4]} caption={() => '8B BF16: concurrency, not weights, sizes it'}
       controls={<Pills label="Context" options={[2048, 8192, 32768]} value={c} onChange={setC} fmt={(v) => `${v / 1024}K tokens`} />}>
       <MemScene ctx={c} />
     </Movie3D>
@@ -53,7 +53,7 @@ function CostScene() {
 }
 export function HostCostMovie() {
   return (
-    <Movie3D duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'A GPU bills every hour; only busy hours produce tokens'}>
+    <Movie3D duration={4.5} camera={[0, 0, 10.4]} caption={() => 'GPU bills hourly; only busy hours make tokens'}>
       <CostScene />
     </Movie3D>
   );
@@ -79,7 +79,7 @@ function RouteScene({ policy }: { policy: 'round robin' | 'prefix-aware' }) {
 export function RouteMovie() {
   const [p, setP] = useState<'round robin' | 'prefix-aware'>('round robin');
   return (
-    <Movie3D key={p} duration={5} camera={[0, 0.2, 9.6]} caption={() => '8 tenants, 4 replicas, each replica can keep 2 tenants’ system prompts cached'}
+    <Movie3D key={p} duration={5} camera={[0, 0, 10.4]} caption={() => '8 tenants, 4 replicas, 2 cached prompts each'}
       controls={<Pills label="Routing" options={['round robin', 'prefix-aware'] as const} value={p} onChange={setP} />}>
       <RouteScene policy={p} />
     </Movie3D>

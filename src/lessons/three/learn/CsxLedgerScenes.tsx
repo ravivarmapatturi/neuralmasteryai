@@ -50,7 +50,7 @@ function LedgerScene({ mode }: { mode: CacheMode }) {
 export function LedgerMovie() {
   const [m, setM] = useState<CacheMode>('incremental caching');
   return (
-    <Movie3D key={m} duration={2.8} camera={[0, 0.2, 9.6]} caption={() => 'A 10-turn agent session priced bucket by bucket at $3 / $0.30 / $3.75 / $15 per million'}
+    <Movie3D key={m} duration={2.8} camera={[0, 0, 10.4]} caption={() => 'A 10-turn session priced bucket by bucket'}
       controls={<Pills label="Caching" options={['no caching', 'incremental caching', 'timestamp in prompt'] as CacheMode[]} value={m} onChange={setM} />}>
       <LedgerScene mode={m} />
     </Movie3D>
@@ -78,7 +78,7 @@ function BurnScene({ breaker }: { breaker: boolean }) {
 export function BurnMovie() {
   const [br, setBr] = useState(false);
   return (
-    <Movie3D key={String(br)} duration={3.2} camera={[0, 0.2, 9.6]} caption={() => 'From turn 6 the agent loops: 60,000 tokens every 8 seconds'}
+    <Movie3D key={String(br)} duration={3.2} camera={[0, 0, 10.4]} caption={() => 'From turn 6 the agent loops and burns tokens'}
       controls={<Pills label="Breaker" options={['breaker off', 'breaker on']} value={br ? 'breaker on' : 'breaker off'} onChange={(v) => setBr(v === 'breaker on')} />}>
       <BurnScene breaker={br} />
     </Movie3D>
@@ -102,7 +102,7 @@ function TtftScene() {
 }
 export function TtftMovie() {
   return (
-    <Movie3D duration={2} camera={[0, 0.2, 9.6]} caption={() => 'TTFT grows with uncached context; cached prefixes skip prefill'}>
+    <Movie3D duration={2} camera={[0, 0, 10.4]} caption={() => 'TTFT grows with uncached context'}>
       <TtftScene />
     </Movie3D>
   );

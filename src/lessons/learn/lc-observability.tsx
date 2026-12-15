@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2LatencyHistMovie, Sd2PopulationMovie, Sd2SamplingMovie } from '../three/learn/Sd2ObsScenes';
@@ -8,18 +8,29 @@ import { sd2Pct } from '../three/learn/Sd2Util';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const all = latencyStats(true), ok = latencyStats(false), F = fleetP99();
 
+const FLOW = ['Action', 'Three signals', 'Histograms', 'Sampling', 'Incident', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="observability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Start with an action and its population',
     body: (
       <>
         <p className="lsn-definition"><b>Observability</b> is the ability to understand a system's internal state from its outputs: <b>metrics</b> (numbers over time), <b>logs</b> (events) and <b>traces</b> (a request's path across services), tied to user-facing outcomes so problems can be detected and their causes found.</p>
+        <p><b>In plain words:</b> collect numbers, notes and request trails so you can see what users actually experience.</p>
         <p>Observability is the ability to investigate behaviour from evidence. It starts by naming the user action (create an order) and the population of <b>eligible attempts</b>, including the ones that failed or arrived after the client gave up.</p>
         <p>{`Here 1,000 attempts: 980 good, 20 failed. True success rate ${sd2Pct(successRatio(true))}. Count only successful requests and the same system shows ${sd2Pct(successRatio(false))}: a measurement defect, not an improvement.`}</p>
         <Tex block>{String.raw`\text{success} = \frac{\text{good}}{\text{good} + \text{bad}} \ne \frac{\text{good}}{\text{good}}`}</Tex>
       </>
     ),
-    stage: <Sd2PopulationMovie />,
+    stage: at(0, <Sd2PopulationMovie />),
     takeaway: 'The denominator is every eligible attempt, including the failures.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>An error ratio in PromQL: <code>sum(rate(http_requests_total{'{'}outcome="bad"{'}'}[5m])) / sum(rate(http_requests_total[5m]))</code>.</p>
       </>
     ),
-    stage: <Sd2PopulationMovie />,
+    stage: at(1, <Sd2PopulationMovie />),
     takeaway: 'Metrics measure populations; logs and traces explain selected executions.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>{`Aggregate correctly too: one instance has p99 ${F.a} ms on 1,000 requests, another ${F.b} ms on 100. Averaging the p99s gives ${F.averaged} ms; merging the histogram buckets first gives the real fleet p99 of ${F.merged} ms.`}</p>
       </>
     ),
-    stage: <Sd2LatencyHistMovie />,
+    stage: at(2, <Sd2LatencyHistMovie />),
     takeaway: 'Merge histogram buckets, then compute quantiles; never average percentiles.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Use unsampled outcome counters for population questions, and traces to explain a path. Also: correlation (a deploy at the same time as an error spike) is a hypothesis; test it with cohort comparison or a controlled rollback.</p>
       </>
     ),
-    stage: <Sd2SamplingMovie />,
+    stage: at(3, <Sd2SamplingMovie />),
     takeaway: 'Count failures with metrics; sampled traces can easily miss all of them.',
   },
   {
@@ -71,7 +82,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <Sd2SamplingMovie />,
+    stage: at(4, <Sd2SamplingMovie />),
     takeaway: 'Validate telemetry with known outcomes; missing data is not zero failures.',
   },
   {
@@ -85,7 +96,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Metrics vs logs vs traces in one line each?</dt><dd>Metrics: cheap population summaries. Logs: detailed events. Traces: causal path of one request across services.</dd></dl>
       </>
     ),
-    stage: <Sd2LatencyHistMovie />,
+    stage: at(5, <Sd2LatencyHistMovie />),
     takeaway: 'Right population, right aggregation, and evidence that the telemetry itself works.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2ReplyMovie, Sd2TrieMovie } from '../three/learn/Sd2AutoScenes';
@@ -11,18 +11,29 @@ const ca = suggest(T, 'ca', new Set()), caBlocked = suggest(T, 'ca', new Set(['c
 const naive = replies(false), gen = replies(true);
 const fmt = (v: number) => Math.round(v).toLocaleString('en-US');
 
+const FLOW = ['Requirements', 'Trie top-k', 'Versioned index', 'Newest reply', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="search autocomplete flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Requirements and estimates',
     body: (
       <>
         <p className="lsn-definition"><b>Search autocomplete</b> suggests completions as a user types, typically from a <b>trie</b> or prefix index of popular queries, ranked by frequency or personalization, and served from memory within tens of milliseconds per keystroke.</p>
+        <p><b>In plain words:</b> suggest the most popular finishes for what someone is typing, fast enough to keep up with each key.</p>
         <p>{`10 million daily users × 5 searches × 8 prefix requests per search = ${fmt(E.perDay)} requests/day, about ${fmt(E.avg)}/s on average and ${fmt(E.peak)}/s at a tenfold peak. Coalescing keystrokes on the client to 3 requests per search drops the average to ${fmt(E3.avg)}/s.`}</p>
         <Tex block>{String.raw`\frac{10^7 \times 5 \times 8}{86{,}400} \approx 4{,}630\ /\text{s}`}</Tex>
         <p>Goal: up to ten suggestions per normalized prefix with p99 under 50 ms, popularity that refreshes, and immediate removal of blocked terms.</p>
       </>
     ),
-    stage: <Sd2TrieMovie />,
+    stage: at(0, <Sd2TrieMovie />),
     takeaway: '4,630/s average, 46,296/s peak; debounce cuts it.',
   },
   {
@@ -37,7 +48,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <Sd2TrieMovie />,
+    stage: at(1, <Sd2TrieMovie />),
     takeaway: 'Precompute top-k per prefix; pay in memory for one-lookup reads.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>Cache hot prefixes near users: one-letter prefixes are extremely hot, and key hashing alone will not balance them.</p>
       </>
     ),
-    stage: <Sd2TrieMovie />,
+    stage: at(2, <Sd2TrieMovie />),
     takeaway: 'Rebuild for popularity; filter at serve time for safety.',
   },
   {
@@ -59,7 +70,7 @@ const STEPS: LessonStep[] = [
         <p>Cancelling old fetches saves work but does not guarantee ordering. A timeout should show no suggestions, never block submitting the search, and never fall back to raw unfiltered query logs.</p>
       </>
     ),
-    stage: <Sd2ReplyMovie />,
+    stage: at(3, <Sd2ReplyMovie />),
     takeaway: 'Attach a generation to each request; render only the latest.',
   },
   {
@@ -73,7 +84,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you ship a new index safely?</dt><dd>Build an immutable version, load and validate it in parallel, atomically switch the pointer, keep the old version for rollback.</dd></dl>
       </>
     ),
-    stage: <Sd2ReplyMovie />,
+    stage: at(4, <Sd2ReplyMovie />),
     takeaway: 'Top-k trie, versioned swaps, serve-time denylist, generation-checked client.',
   },
 ];

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2AuthMovie, Sd2BudgetMovie, Sd2RpoMovie } from '../three/learn/Sd2ReliabilityScenes';
@@ -8,18 +9,29 @@ const B = INCIDENTS.map(burn);
 const R24 = rpo(24), R6 = rpo(6), RW = rpo(5 / 60);
 const open = access(false);
 
+const FLOW = ['User outcome', 'Burn rate', 'Deploys', 'Restore test', 'Auth', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="reliability flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Observability begins with a user outcome',
     body: (
       <>
         <p className="lsn-definition"><b>Reliability</b> is a system's ability to keep working correctly despite failures, measured against SLOs; it relies on redundancy, timeouts, retries, graceful degradation, security controls, and operational practices such as monitoring and incident response.</p>
+        <p><b>In plain words:</b> keep the service working for users, notice quickly when it is not, and practise getting it back.</p>
         <p>Reliability starts by naming what users need to complete (create an order, open a link) and counting good and bad attempts of <i>that</i> action. An SLO then turns the target into a budget:</p>
         <Tex block>{String.raw`\text{budget} = N_{\text{requests}} \times (1 - \text{SLO}) = 30\text{M} \times 0.001 = 30{,}000`}</Tex>
         <p>{`A 2% error rate for 4 hours spends ${sd2Pct(B[0].share)} of the month's budget; 50% errors for one hour spends ${sd2Pct(B[1].share)}; a quiet 0.5% leak over three days spends ${sd2Pct(B[2].share)}. Budget = ${BUDGET.toLocaleString('en-US')} here.`}</p>
       </>
     ),
-    stage: <Sd2BudgetMovie />,
+    stage: at(0, <Sd2BudgetMovie />),
     takeaway: 'Measure the user action; an SLO makes reliability a budget you can burn.',
   },
   {
@@ -30,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>The observability companion shows why the denominator must include failed attempts; the deployment companion shows why a canary must be compared as its own cohort.</p>
       </>
     ),
-    stage: <Sd2BudgetMovie />,
+    stage: at(1, <Sd2BudgetMovie />),
     takeaway: 'Alert on budget burn rate, not on every noisy metric.',
   },
   {
@@ -41,7 +53,7 @@ const STEPS: LessonStep[] = [
         <p>The deployment-strategies companion simulates this in detail; keep the rule here: <b>exposure, evidence, exit</b>.</p>
       </>
     ),
-    stage: <Sd2BudgetMovie />,
+    stage: at(2, <Sd2BudgetMovie />),
     takeaway: 'Limit exposure, compare cohorts, and keep state compatible so rollback works.',
   },
   {
@@ -52,7 +64,7 @@ const STEPS: LessonStep[] = [
         <p>The mean is half the interval and the worst case is the whole interval. None of this counts unless a restore has been run end to end and timed (that time is the recovery time).</p>
       </>
     ),
-    stage: <Sd2RpoMovie />,
+    stage: at(3, <Sd2RpoMovie />),
     takeaway: 'RPO ≈ backup interval (worst case); only a timed restore proves it.',
   },
   {
@@ -63,7 +75,7 @@ const STEPS: LessonStep[] = [
         <p>Authentication proves identity; authorization decides, per resource, what that identity may do. Multi-region design then moves the consistency decision: see its companion.</p>
       </>
     ),
-    stage: <Sd2AuthMovie />,
+    stage: at(4, <Sd2AuthMovie />),
     takeaway: 'Logged in is not allowed; check ownership where the record lives.',
   },
   {
@@ -77,7 +89,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Authentication vs authorization?</dt><dd>Authentication: who are you. Authorization: may this identity act on this resource. Missing the second leaks other users' records.</dd></dl>
       </>
     ),
-    stage: <Sd2RpoMovie />,
+    stage: at(5, <Sd2RpoMovie />),
     takeaway: 'Outcome SLOs, reversible releases, tested restores, per-resource authorization.',
   },
 ];

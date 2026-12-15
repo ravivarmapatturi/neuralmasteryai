@@ -1,9 +1,19 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { CanvasMovie, DROPPED, OutcomeMovie, OUTCOMES } from '../three/learn/NoCodeScenes';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const orig = OUTCOMES.original;
+
+const FLOW = ['Graph as data', 'Agent node', 'Silent drops', 'Trade-offs', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="no code automation flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
 
 const STEPS: LessonStep[] = [
   {
@@ -11,12 +21,13 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p className="lsn-definition"><b>No-code and low-code agent builders</b> are platforms that let people assemble LLM workflows and agents visually, by connecting triggers, model steps, tools and integrations, instead of writing the orchestration code themselves.</p>
+        <p><b>In plain words:</b> you build an automation by dragging boxes and arrows instead of writing code.</p>
         <p>n8n, Zapier, Make, Copilot Studio and AgentKit all store the same thing under the canvas: a <b>directed graph</b>. Each box is a node with a type (trigger, HTTP request, model call, branch) and settings; each arrow says where the output goes next.</p>
         <p>So a workflow is <i>data</i>, not code, and the engine is an interpreter for that data. The stage runs the page's support-email workflow through the page's twenty-line interpreter.</p>
         <p>The platform provides the rest: hundreds of integrations with managed credentials, triggers, retries, scheduling, run logs and hosting.</p>
       </>
     ),
-    stage: <CanvasMovie />,
+    stage: at(0, <CanvasMovie />),
     takeaway: 'Workflow = nodes + connections as data; the engine walks it.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>Since n8n 1.82.0 every agent node is a single Tools Agent. The limitation: the node hides the loop, so custom checks between steps or automated tests are hard.</p>
       </>
     ),
-    stage: <CanvasMovie />,
+    stage: at(1, <CanvasMovie />),
     takeaway: 'The agent node is a tool-calling loop you configure but cannot step through.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`Now someone adds "refund" to the classifier prompt. The JSON diff is one clean line, but the switch has no refund branch either, so refund emails vanish too: ${DROPPED['refund label added']} of 4 test emails dropped. Adding a default branch to a human inbox brings it to ${DROPPED['with fallback branch']}.`}</p>
       </>
     ),
-    stage: <OutcomeMovie />,
+    stage: at(2, <OutcomeMovie />),
     takeaway: 'Every switch needs a default branch; diffs show text, not behaviour.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Middle paths: code nodes for the one odd step; a visual canvas calling a coded, tested agent over HTTP or MCP; code-first graphs with visual inspection (LangGraph Studio); prototype visually, then graduate to code.</p>
       </>
     ),
-    stage: <CanvasMovie />,
+    stage: at(3, <CanvasMovie />),
     takeaway: 'Visual for plumbing, code for reasoning that needs tests and review.',
   },
   {
@@ -70,7 +81,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>A hybrid you would recommend?</dt><dd>Keep triggers and integrations visual; call a coded, tested agent through an HTTP or MCP node.</dd></dl>
       </>
     ),
-    stage: <OutcomeMovie />,
+    stage: at(4, <OutcomeMovie />),
     takeaway: 'Graph as data; default branches; hybrid for anything needing tests.',
   },
 ];

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { FenceMovie, ReleaseMovie } from '../three/learn/Sd1LockScenes';
@@ -7,12 +7,23 @@ import { fencedWrites, lateRelease } from '../three/learn/Sd1Sim';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const noFence = fencedWrites(false), fence = fencedWrites(true);
 
+const FLOW = ['Why lock', 'Two clocks', 'Fencing', 'Atomic ops', 'Contention', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="distributed locks flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Does the lock protect correctness or efficiency?',
     body: (
       <>
         <p className="lsn-definition">A <b>distributed lock</b> lets one process at a time across many machines perform an operation. It is usually implemented as a <b>lease</b> that expires, with <b>fencing tokens</b> (increasing numbers checked by the resource) so a process whose lease expired cannot corrupt data.</p>
+        <p><b>In plain words:</b> a lock lets only one worker touch something at a time, but the thing itself must still check the worker is current.</p>
         <p>Ask what happens if two workers hold the lock at once. If the worst case is duplicated work (two workers rebuild the same cache), an efficiency lock with a simple lease is fine. If two holders corrupt data or double-charge a customer, the lock protects <b>correctness</b> and needs much stronger guarantees, including protection at the resource itself.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Lease</b>A lock that expires after a TTL, so a crashed holder does not block forever.</li>
@@ -20,7 +31,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <FenceMovie />,
+    stage: at(0, <FenceMovie />),
     takeaway: 'Efficiency locks may fail occasionally; correctness locks need fencing.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>{`Without a fence the storage ends with "${noFence.stored}": A's stale write overwrote B's. A cannot detect this itself; checking "do I still hold the lease?" right before writing has the same gap.`}</p>
       </>
     ),
-    stage: <FenceMovie />,
+    stage: at(1, <FenceMovie />),
     takeaway: 'A paused process cannot know its lease expired.',
   },
   {
@@ -43,7 +54,7 @@ const STEPS: LessonStep[] = [
         <p>{`With the fence, B's epoch-8 write is ${fence.out[0].accepted ? 'accepted' : 'rejected'}, A's epoch-7 write is ${fence.out[1].accepted ? 'accepted' : 'rejected'}, and storage holds "${fence.stored}". The fence orders owners; it does not deduplicate two writes from the same owner, and a restored resource must not forget its fencing floor.`}</p>
       </>
     ),
-    stage: <FenceMovie />,
+    stage: at(2, <FenceMovie />),
     takeaway: 'Only the resource can reject a stale owner; put the check there.',
   },
   {
@@ -54,7 +65,7 @@ const STEPS: LessonStep[] = [
         <p>{`Release must compare ownership. A's lease expired and B now holds the lock. If A releases with a plain DEL, the holder afterwards is ${String(lateRelease(false))}: A deleted B's lock. With compare-and-delete (a Lua script that deletes only if the value is token-A) the holder stays ${lateRelease(true)}.`}</p>
       </>
     ),
-    stage: <ReleaseMovie />,
+    stage: at(3, <ReleaseMovie />),
     takeaway: 'Acquire with SET NX PX; release only if the token matches.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>Monitor wait time, hold time, renewals, failed releases and rejected fenced writes. A rejected stale write is the fence doing its job; keep the evidence so nobody "fixes" it by bypassing the check.</p>
       </>
     ),
-    stage: <ReleaseMovie />,
+    stage: at(4, <ReleaseMovie />),
     takeaway: 'Short critical sections, jittered retries, and alert on fence rejections.',
   },
   {
@@ -79,7 +90,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When is a simple lease lock enough?</dt><dd>When two concurrent holders only waste work rather than corrupt state.</dd></dl>
       </>
     ),
-    stage: <FenceMovie />,
+    stage: at(5, <FenceMovie />),
     takeaway: 'Lease + fencing token checked at the resource + safe release.',
   },
 ];

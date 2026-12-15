@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { DEBIT_KEYS, DebitMovie, RetentionMovie } from '../three/learn/Sd1IdempotencyScenes';
 import { debitRun, duplicatesCharged, retryDelays } from '../three/learn/Sd1Sim';
@@ -8,12 +8,23 @@ const naive2 = debitRun(false, ['k7', 'k7']).balance, guarded2 = debitRun(true, 
 const naive4 = debitRun(false, DEBIT_KEYS).balance, guarded4 = debitRun(true, DEBIT_KEYS).balance;
 const nRetries = retryDelays().length;
 
+const FLOW = ['Identity', 'One boundary', 'Replay', 'Retention', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="idempotency flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Define identity before choosing a cache',
     body: (
       <>
         <p className="lsn-definition">An operation is <b>idempotent</b> if performing it several times has the same effect as performing it once. <b>Idempotency keys</b> attach a unique ID to each request, so a server that receives a retried request returns the stored result instead of acting twice.</p>
+        <p><b>In plain words:</b> if the same request arrives twice, do the work once and give the same answer both times.</p>
         <p>An <b>idempotency key</b> names one logical action within a scope: tenant (or account), operation type, and the key itself. One tenant's key must never replay another tenant's result.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Client rule</b>Keep the key when retrying the same intent; make a new key for a new intent. A new key after a timeout turns uncertainty into a second charge.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>{`k7 sent twice: applying every request leaves ${naive2}; a guarded operation leaves ${guarded2}.`}</p>
       </>
     ),
-    stage: <DebitMovie />,
+    stage: at(0, <DebitMovie />),
     takeaway: 'Key scope = tenant + operation + key, plus a request fingerprint.',
   },
   {
@@ -33,7 +44,7 @@ const STEPS: LessonStep[] = [
         <p>A local transaction cannot include an external payment provider or email service. Pass your key through if the provider accepts one; otherwise you need status queries and reconciliation.</p>
       </>
     ),
-    stage: <DebitMovie />,
+    stage: at(1, <DebitMovie />),
     takeaway: 'Unique constraint + effect in one transaction, or pass the key downstream.',
   },
   {
@@ -44,7 +55,7 @@ const STEPS: LessonStep[] = [
         <p>{`Replay returns the stored outcome without performing anything. In the stage: k7, retry k7, then k8, then a late k7. Guarded, the balance ends at ${guarded4} (two debits, two replays). Unguarded it ends at ${naive4}. The late k7 must describe the original debit, not claim a new one.`}</p>
       </>
     ),
-    stage: <DebitMovie />,
+    stage: at(2, <DebitMovie />),
     takeaway: 'Store the result; a replay reports it and changes nothing.',
   },
   {
@@ -55,7 +66,7 @@ const STEPS: LessonStep[] = [
         <p>Match retention to the longest retry path (client backoff, offline queues, dead-letter redrive). For money, keep a permanent business uniqueness rule (order ID, ledger reference) separate from the shorter response cache. Bound keys with quotas and size limits so they cannot be abused to fill storage.</p>
       </>
     ),
-    stage: <RetentionMovie />,
+    stage: at(3, <RetentionMovie />),
     takeaway: 'A 5-minute cache cannot promise "never charged twice".',
   },
   {
@@ -69,7 +80,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Does deduplicating the DB row make the email send once?</dt><dd>No; each external boundary needs its own idempotency or reconciliation.</dd></dl>
       </>
     ),
-    stage: <RetentionMovie />,
+    stage: at(4, <RetentionMovie />),
     takeaway: 'Scoped key, atomic claim + effect, explicit pending, replay, retention.',
   },
 ];

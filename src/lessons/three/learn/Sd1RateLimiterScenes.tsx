@@ -27,7 +27,7 @@ function SprayScene({ mode }: { mode: Mode }) {
 export function SprayMovie() {
   const [m, setM] = useState<Mode>('bucket per gateway');
   return (
-    <Movie3D key={m} duration={1.4} camera={[0, 0.2, 9.6]} caption={() => 'One tenant, 100 requests in one second, spread round-robin over 10 gateways'}
+    <Movie3D key={m} duration={1.4} camera={[0, 0, 10.4]} caption={() => '100 req/s from one tenant over 10 gateways'}
       controls={<Pills label="Where the bucket lives" options={['bucket per gateway', 'one owner per key'] as Mode[]} value={m} onChange={setM} />}>
       <SprayScene mode={m} />
     </Movie3D>

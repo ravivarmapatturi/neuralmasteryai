@@ -55,7 +55,7 @@ export function Sd2TrieMovie() {
   const [p, setP] = useState('ca');
   const [b, setB] = useState(false);
   return (
-    <Movie3D key={`${p}-${b}`} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'A trie with top-3 completions stored at each prefix: one lookup per keystroke'}
+    <Movie3D key={`${p}-${b}`} duration={2.6} camera={[0, 0, 10.4]} caption={() => 'Top-3 stored at each prefix'}
       controls={<>
         <Sd2Pills label="Prefix" options={['c', 'ca', 'car', 'do']} value={p} onChange={setP} />
         <Sd2Pills label="Denylist" options={['off', 'on']} value={b ? 'on' : 'off'} onChange={(o) => setB(o === 'on')} names={(o) => (o === 'off' ? 'no denylist' : 'block “car”')} />
@@ -101,7 +101,7 @@ function ReplyScene({ check }: { check: boolean }) {
 export function Sd2ReplyMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={5.4} camera={[0, 0.2, 9.6]} caption={() => 'Typing “cat” sends three requests; replies come back in a different order'}
+    <Movie3D key={String(c)} duration={5.4} camera={[0, 0, 10.4]} caption={() => 'Three requests; replies arrive out of order'}
       controls={<Sd2Pills label="Client rule" options={['last', 'gen']} value={c ? 'gen' : 'last'} onChange={(o) => setC(o === 'gen')} names={(o) => (o === 'last' ? 'show last reply' : 'check generation')} />}>
       <ReplyScene check={c} />
     </Movie3D>

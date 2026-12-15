@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MemMovie, PipeMovie, RingMovie } from '../three/learn/OpsGpuScenes';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const gb = (s: Parameters<typeof memPerGpu>[2]) => memPerGpu(7, 8, s).total.toFixed(1);
 const bub = (m: number) => `${(gpipe(4, m).bubble * 100).toFixed(0)}%`;
 
+const FLOW = ['GPU basics', 'Data parallel', 'ZeRO/FSDP', 'Pipe + tensor', 'Efficiency', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="gpu and distributed training flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'GPU fundamentals',
     body: (
       <>
         <p className="lsn-definition"><b>GPU training</b> exploits a GPU's thousands of parallel cores for the matrix multiplications in deep learning. <b>Distributed training</b> spreads training across many GPUs with data parallelism, sharding (FSDP/ZeRO) and model parallelism.</p>
+        <p><b>In plain words:</b> when one graphics card is too slow or too small, we split the training work across many.</p>
         <p>A training job is slow for one of three reasons: compute, memory, or waiting. Know the parts:</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>SMs, warps, kernels</b>A GPU is dozens of streaming multiprocessors; each runs threads in warps of 32 that execute the same instruction. Every PyTorch op is a kernel launch.</li>
@@ -23,7 +34,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(0, <MemMovie />),
     takeaway: 'Compute, memory, or waiting: profile before scaling.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`That is ${ringTraffic(4)}× the gradient size at N = 4 and ${ringTraffic(8)}× at N = 8: nearly constant as you add GPUs, which is why the ring scales.`}</p>
       </>
     ),
-    stage: <RingMovie />,
+    stage: at(1, <RingMovie />),
     takeaway: 'Ring all-reduce sends ~2× the gradients per GPU regardless of GPU count.',
   },
   {
@@ -48,7 +59,7 @@ const STEPS: LessonStep[] = [
         <p>The price is communication: ZeRO-3 gathers each layer’s parameters just before using it.</p>
       </>
     ),
-    stage: <MemMovie />,
+    stage: at(2, <MemMovie />),
     takeaway: 'Shard optimizer state, then gradients, then parameters: 112 → 14 GB per GPU on 8 GPUs.',
   },
   {
@@ -61,7 +72,7 @@ const STEPS: LessonStep[] = [
         <p>Tensor parallelism splits individual matrices across GPUs; it talks every layer, so it stays inside a node on NVLink. 3D parallelism combines tensor (in node), pipeline (across nodes) and data parallelism (across replicas).</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(3, <PipeMovie />),
     takeaway: 'More micro-batches shrink the bubble; tensor parallelism stays on the fast interconnect.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         </ol>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(4, <PipeMovie />),
     takeaway: 'BF16, accumulation, recomputation and checkpoints are the default kit.',
   },
   {
@@ -91,7 +102,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>GPU utilization is 30%. First move?</dt><dd>Profile: usually the data loader or host-device transfers; fix input pipeline, pin memory, overlap with streams.</dd></dl>
       </>
     ),
-    stage: <RingMovie />,
+    stage: at(5, <RingMovie />),
     takeaway: '16 bytes/param, ring all-reduce, ZeRO stages, bubble formula, profile first.',
   },
 ];

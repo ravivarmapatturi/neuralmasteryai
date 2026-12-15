@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { MSR_BENCH, MSR_BM_TABLE, msrBmTf } from '../three/learn/MsrBm25Math';
@@ -9,17 +9,28 @@ const [D1, D2, D3, D4] = MSR_BM_TABLE;
 const f2 = (v: number) => v.toFixed(2);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['TF-IDF flaws', 'Saturation k1', 'Length b', 'Smoothed IDF', 'Why BM25', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="bm25 flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The two flaws of TF-IDF',
     body: (
       <>
         <p className="lsn-definition"><b>BM25</b> is a keyword ranking function that scores a document for a query by summing, over the query terms, an IDF weight times a term-frequency factor that saturates (parameter k1) and is normalized by document length (parameter b). It is the standard lexical search baseline.</p>
+        <p><b>In plain words:</b> this search score stops rewarding a word after a few repeats and does not favour long documents just for being long.</p>
         <p>With raw counts, TF-IDF grows linearly: a page that says "neural" 20 times scores 20× one that says it once. Keyword stuffing wins. And its length handling is crude: either none (raw counts favour long pages) or full division (which over-punishes them).</p>
         <p>{`Four documents for "neural ranking" in a 1000-document corpus. Raw-count TF-IDF puts the 400-word keyword-stuffed page D2 first with ${f2(D2.tfidf)}, five times the on-topic article D1 (${f2(D1.tfidf)}), even though D2 never mentions "ranking".`}</p>
       </>
     ),
-    stage: <MsrBmRankMovie start="tfidf" />,
+    stage: at(0, <MsrBmRankMovie start="tfidf" />),
     takeaway: 'Linear TF rewards repetition; length is mishandled.',
   },
   {
@@ -31,7 +42,7 @@ const STEPS: LessonStep[] = [
         <p>{`The TF part can never exceed k₁ + 1. With k₁ = 1.2 and an average-length document, tf = 3 gives ${f3(MSR_BENCH.tfPart)} and tf = 20 gives ${f3(msrBmTf(20, 100))}: almost seven times the mentions for about a third more score. Smaller k₁ saturates faster (tf = 20 gives ${f3(msrBmTf(20, 100, 0.5))} at k₁ = 0.5); larger k₁ stays closer to raw counts.`}</p>
       </>
     ),
-    stage: <MsrSatMovie />,
+    stage: at(1, <MsrSatMovie />),
     takeaway: 'TF part saturates at k₁ + 1; k₁ sets how fast.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MsrBmRankMovie start="bm25" />,
+    stage: at(2, <MsrBmRankMovie start="bm25" />),
     takeaway: 'b controls length normalisation; 0.75 is the usual default.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>{`which never goes negative, even for words in most documents. The Learn page's benchmark (N = 1000, df = 100, tf = 3, average length): IDF ${MSR_BENCH.idf.toFixed(4)}, TF part ${MSR_BENCH.tfPart.toFixed(4)}, score ${MSR_BENCH.score.toFixed(4)}. Raising tf to 30 only lifts it to ${MSR_BENCH.score30.toFixed(4)}.`}</p>
       </>
     ),
-    stage: <MsrSatMovie />,
+    stage: at(3, <MsrSatMovie />),
     takeaway: 'Smoothed IDF stays positive; the benchmark scores 3.612.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>BM25 needs no training, runs on an inverted index in milliseconds over billions of documents, and nails exact matches that embeddings blur: product codes, names, error messages, rare jargon. That is why RAG systems run it alongside dense retrieval (hybrid search) and fuse the two rankings, for example with reciprocal rank fusion.</p>
       </>
     ),
-    stage: <MsrBmRankMovie start="bm25" />,
+    stage: at(4, <MsrBmRankMovie start="bm25" />),
     takeaway: 'Fast, training-free, exact-match strong: the sparse half of hybrid search.',
   },
   {
@@ -81,7 +92,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Can BM25 handle synonyms?</dt><dd>No, it is lexical; use query expansion or a dense retriever.</dd></dl>
       </>
     ),
-    stage: <MsrSatMovie />,
+    stage: at(5, <MsrSatMovie />),
     takeaway: 'Saturation, length normalisation, smoothed IDF, hybrid search.',
   },
 ];

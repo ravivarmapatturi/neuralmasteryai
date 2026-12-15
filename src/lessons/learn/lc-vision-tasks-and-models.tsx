@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AssignMovie, DepthMovie, TrackMovie } from '../three/learn/CsxVisionTaskScenes';
@@ -9,12 +9,23 @@ const n = associate('normal motion'), fast = associate('car_7 moves fast');
 const g = greedy(TRAP), o = optimal(TRAP);
 const f3 = (v: number) => v.toFixed(3);
 
+const FLOW = ['Beyond core three', 'Tracking', 'Assignment', 'Depth', 'Optical flow', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="vision tasks and models flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Beyond the core three',
     body: (
       <>
         <p className="lsn-definition">Beyond classification, core vision tasks include <b>object tracking</b> (following objects across video frames), <b>feature matching</b> (finding the same points in two images), and <b>depth estimation</b> (predicting distance per pixel), each with its own model families.</p>
+        <p><b>In plain words:</b> beyond naming objects, vision systems follow things across video frames, guess how far away they are and see how they move.</p>
         <p>Classification labels a whole image, detection boxes several objects, segmentation labels every pixel. Many products need more: where a person's joints are, what text says, which box is the same car across frames, how far each pixel is, and how pixels move.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Pose</b>17 COCO keypoints from per-joint heatmaps. Top-down (detect people, then pose each) or bottom-up (all keypoints, then group). Scored by OKS, which scales error by person size and joint.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <TrackMovie />,
+    stage: at(0, <TrackMovie />),
     takeaway: 'Each task has its own output shape and its own metric.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`If car_7 moves fast, its new box overlaps the old one at only ${f3(fast.matches[0].iou)}, below the 0.3 threshold. The match is rejected and the same car gets a new ID: an ID switch. SORT adds a Kalman filter to predict where the box should be; DeepSORT adds appearance features.`}</p>
       </>
     ),
-    stage: <TrackMovie />,
+    stage: at(1, <TrackMovie />),
     takeaway: 'Fast motion breaks IoU matching unless you predict the next box.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>Even a tracker that finds every car can score badly if IDs switch. Report IDF1 or HOTA with MOTA, since MOTA is dominated by detection quality.</p>
       </>
     ),
-    stage: <AssignMovie />,
+    stage: at(2, <AssignMovie />),
     takeaway: 'Solve the assignment globally; measure identity, not just detection.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Monocular depth is ill-posed from geometry alone, so models such as MiDaS learn priors from images with measured depth and often give relative, not metric, depth.</p>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(3, <DepthMovie />),
     takeaway: 'Stereo error grows with distance squared; widen the baseline for range.',
   },
   {
@@ -68,7 +79,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`I(x, y, t) = I(x + dx,\, y + dy,\, t + dt)`}</Tex>
       </>
     ),
-    stage: <TrackMovie />,
+    stage: at(4, <TrackMovie />),
     takeaway: 'Flow is per-pixel motion under a brightness-constancy assumption.',
   },
   {
@@ -82,7 +93,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why does OCR use CTC loss?</dt><dd>It aligns a character sequence to image columns without labelled character positions.</dd></dl>
       </>
     ),
-    stage: <DepthMovie />,
+    stage: at(5, <DepthMovie />),
     takeaway: 'Match globally, predict motion, respect geometry.',
   },
 ];

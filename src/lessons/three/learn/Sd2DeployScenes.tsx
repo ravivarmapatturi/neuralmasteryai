@@ -38,7 +38,7 @@ export function Sd2CanaryMovie() {
   const [share, setShare] = useState(0.1);
   const [cohort, setCohort] = useState(false);
   return (
-    <Movie3D key={`${share}-${cohort}`} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => '10,000 simulated requests: the canary fails 5%, the baseline 0.1%'}
+    <Movie3D key={`${share}-${cohort}`} duration={4.4} camera={[0, 0, 10.4]} caption={() => 'Canary fails 5%, baseline 0.1%'}
       controls={<>
         <Sd2Pills label="Canary share" options={[0.01, 0.1, 0.3]} value={share} onChange={setShare} names={(v) => `${v * 100}% canary`} />
         <Sd2Pills label="View" options={['global', 'cohort']} value={cohort ? 'cohort' : 'global'} onChange={(o) => setCohort(o === 'cohort')} names={(o) => (o === 'global' ? 'global error rate' : 'compare cohorts')} />
@@ -74,7 +74,7 @@ function RollingScene({ startup }: { startup: number }) {
 export function Sd2RollingMovie() {
   const [st, setSt] = useState(3);
   return (
-    <Movie3D key={st} duration={6.6} camera={[0, 0.2, 9.6]} caption={() => 'Rolling update: surge new pods, retire old ones only while enough are ready'}
+    <Movie3D key={st} duration={6.6} camera={[0, 0, 10.4]} caption={() => 'Surge new pods, retire old while ready'}
       controls={<Sd2Pills label="Startup time" options={[3, 8]} value={st} onChange={setSt} names={(v) => `startup ${v} ticks`} />}>
       <RollingScene startup={st} />
     </Movie3D>

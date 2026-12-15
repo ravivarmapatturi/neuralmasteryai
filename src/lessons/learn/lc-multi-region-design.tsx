@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { Sd2AsyncMovie, Sd2LatencyMovie, Sd2QuorumMovie } from '../three/learn/Sd2RegionScenes';
@@ -8,12 +8,23 @@ const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const L5 = commitLatency(5, true), L20 = commitLatency(20, true), L40 = commitLatency(40, true);
 const A50 = asyncFailover(50), A200 = asyncFailover(200);
 
+const FLOW = ['Authority', 'Coordination', 'Async copies', 'Quorum', 'Failover', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="multi region design flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Serving presence is not mutation authority',
     body: (
       <>
         <p className="lsn-definition"><b>Multi-region design</b> runs a system in several geographic regions for lower latency and resilience to regional outages, deciding which region owns each piece of data, how it replicates, and how traffic fails over when a region goes down.</p>
+        <p><b>In plain words:</b> running in several places around the world helps survive disasters, but someone must still own each change.</p>
         <p>Two regions with healthy frontends do not mean two safe writers. Name three things separately for every operation: the read path, the write path, and who owns the data.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Active/passive</b>One region is authoritative; another stands ready to recover.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <Sd2QuorumMovie />,
+    stage: at(0, <Sd2QuorumMovie />),
     takeaway: 'Two active frontends ≠ two independent writers; state who owns each write.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`With one-way delays of 5, 20 and 40 ms the synchronous ack takes ${L5.ack}, ${L20.ack} and ${L40.ack} ms; local-only stays at ${L20.local} ms. These are illustrative inputs, not cloud measurements. A remote durable ack protects history; it does not mean every regional reader has replayed the write.`}</p>
       </>
     ),
-    stage: <Sd2LatencyMovie />,
+    stage: at(1, <Sd2LatencyMovie />),
     takeaway: 'Synchronous cross-region writes cost at least one round trip on every commit.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>That missing tail is your recovery point. Measure recoverable progress, keep operation identities so lost work can be reconciled, and never just re-enable the old primary as a second writer when it returns.</p>
       </>
     ),
-    stage: <Sd2AsyncMovie />,
+    stage: at(2, <Sd2AsyncMovie />),
     takeaway: 'Async lag × write rate ≈ acknowledged work you can lose on failover.',
   },
   {
@@ -56,7 +67,7 @@ const STEPS: LessonStep[] = [
         <p>Survivors also need serving capacity for redirected traffic: cold caches, reconnect storms and retries all land on them at once.</p>
       </>
     ),
-    stage: <Sd2QuorumMovie />,
+    stage: at(3, <Sd2QuorumMovie />),
     takeaway: 'Count voters per failure domain; two regions cannot tolerate losing the heavier one.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Rehearse it with the old writer left alive but isolated, and confirm it rejects obsolete writes.</p>
       </>
     ),
-    stage: <Sd2AsyncMovie />,
+    stage: at(4, <Sd2AsyncMovie />),
     takeaway: 'A DNS change is not a promotion; fence old writers and treat failback as its own migration.',
   },
   {
@@ -86,7 +97,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What makes failover safe beyond DNS?</dt><dd>Fencing the old writer with an epoch, verifying the new writer's history, independent control-plane access, and a rehearsed failback.</dd></dl>
       </>
     ),
-    stage: <Sd2LatencyMovie />,
+    stage: at(5, <Sd2LatencyMovie />),
     takeaway: 'Ownership, latency, exposure, quorum, fencing.',
   },
 ];

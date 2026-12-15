@@ -31,7 +31,7 @@ function ReplayScene({ floor }: { floor: number }) {
 export function Sd2ReplayMovie() {
   const [f, setF] = useState(40);
   return (
-    <Movie3D key={f} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'A new socket is not restored history: the cursor and the retention floor decide'}
+    <Movie3D key={f} duration={4} camera={[0, 0, 10.4]} caption={() => 'The cursor and retention decide replay'}
       controls={<Sd2Pills label="Retention floor" options={[40, 44]} value={f} onChange={setF} names={(v) => `history kept from ${v}`} />}>
       <ReplayScene floor={f} />
     </Movie3D>
@@ -57,7 +57,7 @@ function DedupeScene({ dedupe }: { dedupe: boolean }) {
 export function Sd2DedupeMovie() {
   const [d, setD] = useState(true);
   return (
-    <Movie3D key={String(d)} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Replay overlaps what the client already has; applying must be idempotent'}
+    <Movie3D key={String(d)} duration={4} camera={[0, 0, 10.4]} caption={() => 'Replay overlaps; apply idempotently'}
       controls={<Sd2Pills label="Apply rule" options={['check', 'blind']} value={d ? 'check' : 'blind'} onChange={(o) => setD(o === 'check')} names={(o) => (o === 'check' ? 'skip applied IDs' : 'apply everything')} />}>
       <DedupeScene dedupe={d} />
     </Movie3D>
@@ -82,7 +82,7 @@ function SlowScene({ mode }: { mode: 'queue' | 'coalesce' }) {
 export function Sd2SlowMovie() {
   const [m, setM] = useState<'queue' | 'coalesce'>('queue');
   return (
-    <Movie3D key={m} duration={4.4} camera={[0, 0.2, 9.6]} caption={() => 'Bound slow consumers without hiding loss'}
+    <Movie3D key={m} duration={4.4} camera={[0, 0, 10.4]} caption={() => 'Bound slow consumers without hiding loss'}
       controls={<Sd2Pills label="Buffer policy" options={['queue', 'coalesce'] as ('queue' | 'coalesce')[]} value={m} onChange={setM} names={(o) => (o === 'queue' ? 'queue every delta' : 'coalesce latest state')} />}>
       <SlowScene mode={m} />
     </Movie3D>
