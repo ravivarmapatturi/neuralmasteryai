@@ -120,3 +120,4 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: build list: added definition, rail + plain words; BPE counts hand-checked (51 tokens, l+o 5×, e+r 4×, ne+w 4×); softmax chart headroom so 0.96 clears the title; captions shortened.
 - misc: intro: added definition, rail + plain words; 316 pages / 79–132 h and review days 1,4,11,25,55 checked; day labels moved to the axis (were on the title), stair title lifted off the 111 bar, captions shortened.
 - misc: learning path: added definition, rail + plain words; skip-ahead 186 pages / 47–78 h checked. Misc section complete (18/18). Next: csx (computer science).
+- csx: OS & concurrency: rail + plain words; race (3 of 6 lost) and cache (48×1 + 16×100 = 1,648 ns) checked; race op labels staggered and thread rows spread (labels were jammed), caption shortened.

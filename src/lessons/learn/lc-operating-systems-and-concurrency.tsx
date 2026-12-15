@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CacheMovie, RaceMovie, ScheduleMovie } from '../three/learn/CsxOsScenes';
@@ -11,12 +11,23 @@ const raw = race(false), safe = race(true);
 const row = cacheWalk('row by row'), col = cacheWalk('column by column');
 const x = (v: number) => `${v.toFixed(2)}x`;
 
+const FLOW = ['Processes & threads', 'Concurrency vs parallel', 'The GIL', 'Memory', 'CPU caches', 'File systems', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="operating systems and concurrency flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Processes isolate, threads share',
     body: (
       <>
         <p className="lsn-definition">A <b>process</b> is a running program with its own memory; a <b>thread</b> is a unit of execution inside a process that shares its memory. <b>Concurrency</b> is making progress on several tasks at once, and in CPython the <b>GIL</b> lets only one thread run Python bytecode at a time.</p>
+        <p><b>In plain words:</b> your program runs as a process with its own memory; threads inside it share that memory, which is fast but lets them corrupt each other's data unless access is coordinated.</p>
         <p>A process is a running program with its own private memory. A thread runs inside a process and shares that memory with every other thread there. Sharing is cheap communication and also the source of a whole class of bugs.</p>
         <p>{`The movie runs two threads that each add 1 to a shared counter three times. Each += is three micro-ops: load, add, store. When the OS switches threads between a load and a store, one thread overwrites the other's result: the counter ends at ${raw.final} instead of ${raw.expected}. Holding a lock across the read-modify-write gives ${safe.final}.`}</p>
         <ul className="lsn-defs">
@@ -25,7 +36,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(0, <RaceMovie />),
     takeaway: 'Processes trade communication cost for isolation; threads trade isolation for cheap sharing.',
   },
   {
@@ -36,7 +47,7 @@ const STEPS: LessonStep[] = [
         <p>{`The scheduler below is a real slot-by-slot simulation of four workers. With 4 threads on CPU-bound work, all four are in progress the whole time (concurrent), but only one blue slot appears per column: ${cpuT.makespan} slots for ${cpuT.serial} slots of work, ${x(cpuT.speedup)}. Switch to processes and four blue slots appear per column.`}</p>
       </>
     ),
-    stage: <ScheduleMovie />,
+    stage: at(1, <ScheduleMovie />),
     takeaway: 'Interleaving is concurrency; simultaneous columns are parallelism.',
   },
   {
@@ -49,7 +60,7 @@ const STEPS: LessonStep[] = [
         <p>That is why PyTorch's DataLoader uses worker processes for Python-heavy decoding, and why NumPy and PyTorch kernels, which release the GIL inside C/CUDA code, are not limited by it.</p>
       </>
     ),
-    stage: <ScheduleMovie />,
+    stage: at(2, <ScheduleMovie />),
     takeaway: 'CPU-bound Python: processes. I/O-bound: threads are the simpler fit.',
   },
   {
@@ -65,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>Private address spaces are also why the threads in the race share a counter but two processes would each have their own copy.</p>
       </>
     ),
-    stage: <RaceMovie />,
+    stage: at(3, <RaceMovie />),
     takeaway: 'Virtual memory gives isolation and laziness; paging is where it costs time.',
   },
   {
@@ -77,7 +88,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`t \approx h \cdot t_{\text{hit}} + m \cdot t_{\text{miss}}`}</Tex>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(4, <CacheMovie />),
     takeaway: 'Contiguous, predictable access keeps the CPU fed from cache.',
   },
   {
@@ -91,7 +102,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <CacheMovie />,
+    stage: at(5, <CacheMovie />),
     takeaway: 'Pack small files into large sequential ones; let mmap load lazily.',
   },
   {
@@ -105,7 +116,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When is spawning processes a bad idea?</dt><dd>For tiny tasks, where startup and pickling cost more than the work; measure end to end.</dd></dl>
       </>
     ),
-    stage: <ScheduleMovie />,
+    stage: at(6, <ScheduleMovie />),
     takeaway: 'Classify the work, pick threads or processes, protect shared state, read memory in order.',
   },
 ];

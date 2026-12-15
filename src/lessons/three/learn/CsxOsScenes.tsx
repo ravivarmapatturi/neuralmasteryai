@@ -34,7 +34,7 @@ export function ScheduleMovie() {
   const [w, setW] = useState<Workload>('CPU-bound');
   const [ex, setEx] = useState<Executor>('4 threads');
   return (
-    <Movie3D key={w + ex} duration={4.5} camera={[0, 0.2, 9.6]} caption={() => 'Four workers scheduled slot by slot under the GIL or as separate processes'}
+    <Movie3D key={w + ex} duration={4.5} camera={[0, 0, 10.2]} caption={() => 'Four workers, slot by slot'}
       controls={<><Pills label="Workload" options={['CPU-bound', 'I/O-bound'] as Workload[]} value={w} onChange={setW} /><Pills label="Executor" options={['4 threads', '4 processes'] as Executor[]} value={ex} onChange={setEx} /></>}>
       <ScheduleScene w={w} ex={ex} />
     </Movie3D>
@@ -51,26 +51,26 @@ function RaceScene({ locked }: { locked: boolean }) {
   return (
     <group>
       <Label position={[-4.4, 1.55, 0]} size={0.14} color="#2563eb" anchorX="left">thread A</Label>
-      <Label position={[-4.4, 0.25, 0]} size={0.14} color="#ea580c" anchorX="left">thread B</Label>
+      <Label position={[-4.4, -0.05, 0]} size={0.14} color="#ea580c" anchorX="left">thread B</Label>
       {r.trace.slice(0, n).map((e, k) => (
         <group key={`op${k}`}>
-          <Ball position={[x(k), e.id === 'A' ? 1.1 : -0.2, 0]} r={0.17} color={e.op === 'store' ? (e.id === 'A' ? '#1d4ed8' : '#c2410c') : e.id === 'A' ? '#93c5fd' : '#fdba74'} glow={k === n - 1 ? 1 : 0} />
-          <Label position={[x(k), e.id === 'A' ? 0.72 : -0.58, 0]} size={0.11} color="#475569">{e.op}</Label>
-          {e.op === 'store' && <Label position={[x(k), e.id === 'A' ? 1.42 : 0.12, 0]} size={0.11} color="#0f172a">{`=${e.counter}`}</Label>}
+          <Ball position={[x(k), e.id === 'A' ? 1.1 : -0.5, 0]} r={0.17} color={e.op === 'store' ? (e.id === 'A' ? '#1d4ed8' : '#c2410c') : e.id === 'A' ? '#93c5fd' : '#fdba74'} glow={k === n - 1 ? 1 : 0} />
+          <Label position={[x(k), (e.id === 'A' ? 0.74 : -0.86) - (k % 2) * 0.18, 0]} size={0.11} color="#475569">{e.op}</Label>
+          {e.op === 'store' && <Label position={[x(k), e.id === 'A' ? 1.42 : -0.18, 0]} size={0.11} color="#0f172a">{`=${e.counter}`}</Label>}
         </group>
       ))}
-      <Tile x={0} y={-1.35} w={2.6} h={0.55} color="#fef3c7" text={`shared counter = ${counter}`} size={0.17} />
-      <Label position={[0, -2.0, 0]} size={0.15} color={n === r.trace.length && r.final !== r.expected ? '#dc2626' : '#15803d'}>
+      <Tile x={0} y={-1.62} w={2.6} h={0.55} color="#fef3c7" text={`shared counter = ${counter}`} size={0.17} />
+      <Label position={[0, -2.2, 0]} size={0.15} color={n === r.trace.length && r.final !== r.expected ? '#dc2626' : '#15803d'}>
         {n === r.trace.length ? `final ${r.final}, expected ${r.expected}: ${r.final === r.expected ? 'no updates lost' : `${r.expected - r.final} increments lost`}` : 'each += is load, add, store'}
       </Label>
-      <Label position={[0, -2.4, 0]} size={0.13} color="#475569">{locked ? 'lock held across load-add-store: the other thread waits' : 'OS switches threads every 2 micro-ops'}</Label>
+      <Label position={[0, -2.55, 0]} size={0.13} color="#475569">{locked ? 'lock held across load-add-store: the other thread waits' : 'OS switches threads every 2 micro-ops'}</Label>
     </group>
   );
 }
 export function RaceMovie() {
   const [locked, setLocked] = useState(false);
   return (
-    <Movie3D key={String(locked)} duration={6.2} camera={[0, 0.2, 9.6]} caption={() => 'Two threads share one counter; each adds 1 three times'}
+    <Movie3D key={String(locked)} duration={6.2} camera={[0, 0, 10.2]} caption={() => 'Two threads share one counter; each adds 1 three times'}
       controls={<Pills label="Protection" options={['no lock', 'with lock']} value={locked ? 'with lock' : 'no lock'} onChange={(v) => setLocked(v === 'with lock')} />}>
       <RaceScene locked={locked} />
     </Movie3D>
@@ -105,7 +105,7 @@ function CacheScene({ walk }: { walk: Walk }) {
 export function CacheMovie() {
   const [walk, setWalk] = useState<Walk>('row by row');
   return (
-    <Movie3D key={walk} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'The same 64 reads, in memory order or striding across rows'}
+    <Movie3D key={walk} duration={5} camera={[0, 0, 10.2]} caption={() => 'The same 64 reads, in memory order or striding across rows'}
       controls={<Pills label="Access order" options={['row by row', 'column by column'] as Walk[]} value={walk} onChange={setWalk} />}>
       <CacheScene walk={walk} />
     </Movie3D>
