@@ -31,7 +31,7 @@ function PipeScene() {
 }
 export function PipeMovie() {
   return (
-    <Movie3D duration={4.6} camera={[0, 0.2, 9.6]} caption={() => 'cat train.log | grep loss | awk | grep -v nan | sort -n | head -3, stage by stage'}>
+    <Movie3D duration={4.6} camera={[0, 0, 10.2]} caption={() => 'One pipeline, stage by stage'}>
       <PipeScene />
     </Movie3D>
   );
@@ -76,7 +76,7 @@ function GitScene({ both }: { both: boolean }) {
 export function GitObjectsMovie() {
   const [both, setBoth] = useState(false);
   return (
-    <Movie3D key={String(both)} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Commits point at trees, trees point at content-addressed blobs'}
+    <Movie3D key={String(both)} duration={2} camera={[0, 0, 10.2]} caption={() => 'Commit → tree → blobs'}
       controls={<Pills label="History" options={['one commit', 'two commits']} value={both ? 'two commits' : 'one commit'} onChange={(v) => setBoth(v === 'two commits')} />}>
       <GitScene both={both} />
     </Movie3D>
@@ -128,7 +128,7 @@ function HistoryScene({ how }: { how: Integrate }) {
 export function HistoryMovie() {
   const [how, setHow] = useState<Integrate>('merge');
   return (
-    <Movie3D key={how} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Bring a feature branch up to date with main: merge or rebase'}
+    <Movie3D key={how} duration={2} camera={[0, 0, 10.2]} caption={() => 'Update a branch: merge or rebase'}
       controls={<Pills label="Integrate" options={['merge', 'rebase'] as Integrate[]} value={how} onChange={setHow} />}>
       <HistoryScene how={how} />
     </Movie3D>
@@ -163,7 +163,7 @@ function BisectScene({ bad }: { bad: number }) {
 export function BisectMovie() {
   const [bad, setBad] = useState(37);
   return (
-    <Movie3D key={bad} duration={5} camera={[0, 0.2, 9.6]} caption={() => 'git bisect halves the suspect range of 50 commits with each test'}
+    <Movie3D key={bad} duration={5} camera={[0, 0, 10.2]} caption={() => 'Each test halves the suspect commits'}
       controls={<Pills label="Culprit" options={[37, 12]} value={bad} onChange={setBad} fmt={(v) => `culprit #${v}`} />}>
       <BisectScene bad={bad} />
     </Movie3D>

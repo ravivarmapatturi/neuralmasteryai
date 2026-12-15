@@ -122,3 +122,5 @@ The loop job takes the next unchecked item, improves it, verifies it with screen
 - misc: learning path: added definition, rail + plain words; skip-ahead 186 pages / 47–78 h checked. Misc section complete (18/18). Next: csx (computer science).
 - csx: OS & concurrency: rail + plain words; race (3 of 6 lost) and cache (48×1 + 16×100 = 1,648 ns) checked; race op labels staggered and thread rows spread (labels were jammed), caption shortened.
 - csx: networking & distributed: rail + plain words; cold 150 ms / warm 90 ms phases, straggler mean 100.6 / idle 4.2% hand-checked; screenshots clean, no layout fixes needed.
+- Shared fix: mech Ball labels were always white (illegible on grey #94a3b8 / amber balls); new inkOn(hex) picks dark ink on light fills (WCAG relative luminance > 0.35), white otherwise. Explicit labelColor still wins.
+- csx: Linux, Git & tooling: rail + plain words; bisect (#37 after 5 tests) consistent; 4 captions shortened.

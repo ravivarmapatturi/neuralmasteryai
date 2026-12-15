@@ -192,7 +192,15 @@ export function Arrow({ from, to, color = '#dc2626', width = 3, label, head = 0.
 }
 
 /** Glossy ball: data point, node, neuron, token. */
-export function Ball({ position, color = '#2563eb', r = 0.12, glow = 0, label, labelColor = '#ffffff', scale = 1 }: {
+/** readable text colour on a fill: dark ink on light fills, white on dark ones */
+export function inkOn(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return '#ffffff';
+  const n = parseInt(m[1], 16), lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin(n >> 16) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.35 ? '#0f172a' : '#ffffff';
+}
+export function Ball({ position, color = '#2563eb', r = 0.12, glow = 0, label, labelColor, scale = 1 }: {
   position: Vec3; color?: string; r?: number; glow?: number; label?: string; labelColor?: string; scale?: number;
 }) {
   if (scale <= 0.01) return null;
@@ -203,7 +211,7 @@ export function Ball({ position, color = '#2563eb', r = 0.12, glow = 0, label, l
         <sphereGeometry args={[r, 28, 28]} />
         <meshPhysicalMaterial color={color} roughness={0.2} clearcoat={1} emissive={color} emissiveIntensity={0.15 + glow * 0.5} />
       </mesh>
-      {label && <Label position={[0, 0, r + 0.05]} size={Math.min(0.26, r * 1.3)} color={labelColor}>{label}</Label>}
+      {label && <Label position={[0, 0, r + 0.05]} size={Math.min(0.26, r * 1.3)} color={labelColor ?? inkOn(color)}>{label}</Label>}
     </group>
   );
 }

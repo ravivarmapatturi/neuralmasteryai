@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { BisectMovie, GitObjectsMovie, HistoryMovie, PipeMovie } from '../three/learn/CsxToolScenes';
@@ -11,18 +11,29 @@ const merged = history('merge'), rebased = history('rebase');
 const b37 = bisect(37), b12 = bisect(12);
 const rwx = (mode: string) => permBits(mode).map((g) => `${g[0] ? 'r' : '-'}${g[1] ? 'w' : '-'}${g[2] ? 'x' : '-'}`).join('');
 
+const FLOW = ['Shell & pipes', 'Permissions', 'Git objects', 'Merge vs rebase', 'Bisect', 'Essentials', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="linux git and tooling flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'The shell: small tools joined by pipes',
     body: (
       <>
         <p className="lsn-definition"><b>Pipes</b> connect the output of one Linux command to the input of the next; <b>Git</b> stores a project's history as snapshots identified by content hashes; <b>git bisect</b> binary-searches that history to find the commit that introduced a bug.</p>
+        <p><b>In plain words:</b> the shell chains small tools so each does one job, and Git saves full snapshots of your files, which lets you compare, combine and search the project's whole history.</p>
         <p>A pipe feeds one command's output into the next command's input. Each tool does one job: grep filters lines, awk picks columns, sort orders, head keeps the first few. Redirection sends output to a file instead (&gt; overwrites, &gt;&gt; appends, 2&gt; captures errors).</p>
         <p>{`The movie runs a real pipeline over a ${pipe[0].out.length}-line training log. grep keeps ${pipe[1].out.length} loss lines, awk pulls column 4, grep -v drops the nan, sort -n orders the ${pipe[3].out.length} numbers, and head -3 leaves the three best losses: ${pipe[5].out.join(', ')}.`}</p>
         <p>When a run is stuck, the same habit applies: tail -f the log through grep, ps aux to find the PID, nvidia-smi to see whether the GPU is actually busy, kill as the last resort.</p>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(0, <PipeMovie />),
     takeaway: 'Compose small filters; every stage narrows the data.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`7 = 4 + 2 + 1 \;(\texttt{rwx}),\quad 5 = 4 + 1 \;(\texttt{r-x}),\quad 4 \;(\texttt{r--})`}</Tex>
       </>
     ),
-    stage: <PipeMovie />,
+    stage: at(1, <PipeMovie />),
     takeaway: 'Read permissions as three octal digits of r=4, w=2, x=1.',
   },
   {
@@ -46,7 +57,7 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`\text{id} = \mathrm{SHA1}(\texttt{"blob "} \,\|\, \text{size} \,\|\, \texttt{\textbackslash 0} \,\|\, \text{content})`}</Tex>
       </>
     ),
-    stage: <GitObjectsMovie />,
+    stage: at(2, <GitObjectsMovie />),
     takeaway: 'Commits are full snapshots; identical content is deduplicated by hash.',
   },
   {
@@ -60,7 +71,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <HistoryMovie />,
+    stage: at(3, <HistoryMovie />),
     takeaway: 'Rebase only commits nobody else has built on.',
   },
   {
@@ -72,7 +83,7 @@ const STEPS: LessonStep[] = [
         <p>Worktrees fit the same workflow: git worktree add gives a second checkout of the same repository, so a hotfix does not need a stash.</p>
       </>
     ),
-    stage: <BisectMovie />,
+    stage: at(4, <BisectMovie />),
     takeaway: 'Bisect turns "which of 50 commits?" into about six tests.',
   },
   {
@@ -88,7 +99,7 @@ const STEPS: LessonStep[] = [
         <p>Python is compiled to bytecode and interpreted; PyTorch is fast because the heavy work runs in compiled C++/CUDA kernels.</p>
       </>
     ),
-    stage: <HistoryMovie />,
+    stage: at(5, <HistoryMovie />),
     takeaway: 'Keys for access, systemd for uptime, cron for schedules, hooks for hygiene.',
   },
   {
@@ -102,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does chmod 755 mean?</dt><dd>{`${rwx('755')}: owner reads, writes and executes; group and others read and execute.`}</dd></dl>
       </>
     ),
-    stage: <BisectMovie />,
+    stage: at(6, <BisectMovie />),
     takeaway: 'Pipes, permission bits, content hashing, history rewriting, binary search.',
   },
 ];
