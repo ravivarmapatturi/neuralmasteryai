@@ -29,13 +29,23 @@ export interface Frame { ox: number; oy: number; sx: number; sy: number; xMin?: 
 /** Map data (x, y) to scene coordinates. */
 export const fp = (f: Frame, x: number, y: number, z = 0): Vec3 => [f.ox + (x - (f.xMin ?? 0)) * f.sx, f.oy + (y - (f.yMin ?? 0)) * f.sy, z];
 
+/** default axis ticks: at most ~6 round values above lo (1, 2, 5 × 10^k steps) */
+export function niceTicks(lo: number, hi: number) {
+  const span = hi - lo;
+  if (!(span > 0)) return [];
+  const raw = span / 6, mag = 10 ** Math.floor(Math.log10(raw)), r = raw / mag;
+  const step = (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * mag;
+  const out: number[] = [];
+  for (let v = Math.ceil((lo + 1e-9) / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
 export function Plot2D({ f, grow = 1, xLabel, yLabel, xTicks, yTicks, grid = true }: {
   f: Frame; grow?: number; xLabel?: string; yLabel?: string; xTicks?: number[]; yTicks?: number[]; grid?: boolean;
 }) {
   const g = ease(grow);
   const x0 = f.xMin ?? 0, y0 = f.yMin ?? 0;
-  const xt = xTicks ?? Array.from({ length: Math.floor(f.xMax - x0) }, (_, k) => x0 + k + 1);
-  const yt = yTicks ?? Array.from({ length: Math.floor(f.yMax - y0) }, (_, k) => y0 + k + 1);
+  const xt = xTicks ?? niceTicks(x0, f.xMax);
+  const yt = yTicks ?? niceTicks(y0, f.yMax);
   return (
     <group>
       <Line points={[fp(f, x0, y0), fp(f, lerp(x0, f.xMax, g), y0)]} color="#334155" lineWidth={2.4} />
@@ -51,7 +61,7 @@ export function Plot2D({ f, grow = 1, xLabel, yLabel, xTicks, yTicks, grid = tru
           {yt.map((v) => (
             <group key={`y${v}`}>
               {grid && <Line points={[fp(f, x0, v, -0.01), fp(f, f.xMax, v, -0.01)]} color="#e2e8f0" lineWidth={1} />}
-              <Label position={fp(f, x0, v, 0.05).map((c, i) => (i === 0 ? c - 0.22 : c)) as Vec3} size={0.15} color="#64748b">{String(+v.toFixed(2))}</Label>
+              <Label position={fp(f, x0, v, 0.05).map((c, i) => (i === 0 ? c - 0.1 : c)) as Vec3} size={0.15} color="#64748b" anchorX="right">{String(+v.toFixed(2))}</Label>
             </group>
           ))}
           {xLabel && <Label position={fp(f, (x0 + f.xMax) / 2, y0, 0.05).map((c, i) => (i === 1 ? c - 0.58 : c)) as Vec3} size={0.17} color="#334155">{xLabel}</Label>}
