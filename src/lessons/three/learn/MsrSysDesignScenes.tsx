@@ -62,18 +62,18 @@ export function MsrTimelineMovie({ start = 'seq' as MsrMode }) {
   );
 }
 
-const LB: Box = { x0: -4.2, y0: -1.7, w: 5.4, h: 3.4, xr: [0, 4], yr: [0, 300] };
+const LB: Box = { x0: -4.2, y0: -1.7, w: 4.8, h: 3.4, xr: [0, 4], yr: [0, 300] };
 function LadderScene({ li }: { li: number }) {
   const t = useSceneTime();
   const R = MSR_LADDER[li], g = seg(t, 0.3, 2.5);
   return (
     <group>
       <MsrBars b={LB} vals={R.p99.map((v) => Math.min(300, v) * g)} colors={R.p99.map((_, i) => (i === R.pick ? '#16a34a' : '#cbd5e1'))} labels={['L0', 'L1', 'L2', 'L3']} tops={R.p99.map((v) => `${v.toFixed(0)} ms`)} title={`p99 latency per level at utilisation ${R.rho}`} />
-      <Line points={[[LB.x0, LB.y0 + (MSR_BUDGET / 300) * LB.h, 0.12], [LB.x0 + LB.w, LB.y0 + (MSR_BUDGET / 300) * LB.h, 0.12]]} color="#ef4444" lineWidth={2} dashed dashSize={0.12} gapSize={0.08} />
-      {MSR_LEVELS.map((l, i) => <Label key={`lv${i}`} position={[3.0, 1.4 - i * 0.36, 0]} size={0.12} color={i === R.pick ? '#15803d' : '#475569'}>{l.name}</Label>)}
-      <Label position={[3.0, -0.3, 0]} size={0.13} color="#0f172a">{`serve at: ${MSR_LEVELS[R.pick].name}`}</Label>
-      <Label position={[3.0, -0.7, 0]} size={0.12} color="#475569">lowest level whose p99 fits 100 ms</Label>
-      <Label position={[3.0, -1.0, 0]} size={0.12} color="#475569">queueing: latency × 0.5/(1 − ρ)</Label>
+      <Line points={[[LB.x0, LB.y0 + (MSR_BUDGET / 300) * LB.h, -0.02], [LB.x0 + LB.w, LB.y0 + (MSR_BUDGET / 300) * LB.h, -0.02]]} color="#ef4444" lineWidth={2} dashed dashSize={0.12} gapSize={0.08} />
+      {MSR_LEVELS.map((l, i) => <Label key={`lv${i}`} position={[3.3, 1.4 - i * 0.36, 0]} size={0.12} color={i === R.pick ? '#15803d' : '#475569'}>{l.name}</Label>)}
+      <Label position={[3.3, -0.3, 0]} size={0.13} color="#0f172a">{`serve at: ${MSR_LEVELS[R.pick].name}`}</Label>
+      <Label position={[3.3, -0.7, 0]} size={0.12} color="#475569">lowest level whose p99 fits 100 ms</Label>
+      <Label position={[3.3, -1.0, 0]} size={0.12} color="#475569">queueing: latency × 0.5/(1 − ρ)</Label>
     </group>
   );
 }

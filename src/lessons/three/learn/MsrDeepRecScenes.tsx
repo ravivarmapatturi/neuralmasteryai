@@ -49,10 +49,12 @@ function CurveScene() {
   return (
     <group>
       <Frame b={RB} title="test recall@5" xl="epoch" />
+      {[0, 0.4, 0.8].map((v) => <Label key={`ry${v}`} position={[RB.x0 - 0.08, RB.y0 + (RB.h * v) / 0.8, 0]} size={0.11} color="#64748b" anchorX="right">{v.toFixed(1)}</Label>)}
       <Poly b={RB} xy={[[0, MSR_ORACLE], [30, MSR_ORACLE]]} color="#cbd5e1" width={1} />
       <Poly b={RB} xy={MSR_TT.plain.slice(0, e + 1).map((h, i) => [i, h.recall])} color="#ea580c" />
       <Poly b={RB} xy={MSR_TT.logq.slice(0, e + 1).map((h, i) => [i, h.recall])} color="#2563eb" />
       <Frame b={PB} title="users shown their genre's #1 item" xl="epoch" />
+      {[0, 0.5, 1].map((v) => <Label key={`py${v}`} position={[PB.x0 - 0.08, PB.y0 + (PB.h * v) / 1.05, 0]} size={0.11} color="#64748b" anchorX="right">{`${v * 100}%`}</Label>)}
       <Poly b={PB} xy={MSR_TT.plain.slice(0, e + 1).map((h, i) => [i, h.popShare])} color="#ea580c" />
       <Poly b={PB} xy={MSR_TT.logq.slice(0, e + 1).map((h, i) => [i, h.popShare])} color="#2563eb" />
       <Label position={[-2.4, -2.4, 0]} size={0.12} color="#ea580c">orange: plain in-batch</Label>

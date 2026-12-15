@@ -18,6 +18,8 @@ function TrainScene({ k }: { k: MsrLtrKind }) {
   return (
     <group>
       <Frame b={TB} title="test NDCG@5 (60 held-out queries)" xl="epoch" />
+      {[0.9, 0.95, 1.0].map((v) => <Label key={`ty${v}`} position={[TB.x0 - 0.08, TB.y0 + (TB.h * (v - 0.9)) / 0.1, 0]} size={0.11} color="#64748b" anchorX="right">{v.toFixed(2)}</Label>)}
+      <Label position={[TB.x0 + 0.6, TB.y0 + 0.35, 0]} size={0.11} color="#475569" anchorX="left">orange pointwise, blue RankNet, green LambdaRank</Label>
       {(Object.keys(NAME) as MsrLtrKind[]).map((q) => (
         <Poly key={`c${q}`} b={TB} xy={MSR_LTR[q].slice(0, e + 1).map((x, i) => [i, x.test])} color={COL[q]} width={q === k ? 3.2 : 1.2} z={q === k ? 0.08 : 0.04} />
       ))}
@@ -53,9 +55,9 @@ function SwapScene() {
           <Label position={[0, 0, 0.1]} size={0.13} color={gr === 3 ? '#ffffff' : '#0f172a'}>{`#${i + 1}  grade ${gr}`}</Label>
         </group>
       ))}
-      <Label position={[-1.6, -2.35, 0]} size={0.12} color="#475569">dashed line: NDCG@5 cutoff</Label>
+      <Label position={[-1.6, -2.35, 0]} size={0.12} color="#475569">red line: NDCG@5 cutoff</Label>
       <mesh position={[-3.0, 1.6 - 4.5 * 0.48, 0]}><boxGeometry args={[2.2, 0.02, 0.02]} /><meshStandardMaterial color="#ef4444" /></mesh>
-      <MsrBars b={SB} vals={D.swaps.map((v) => v * g)} colors="#16a34a" labels={D.swaps.map((_, i) => `${i + 1}↔${i + 2}`)} tops={D.swaps.map((v) => v.toFixed(3))} title="|ΔNDCG@5| if this pair swaps" />
+      <MsrBars b={SB} vals={D.swaps.map((v) => v * g)} colors="#16a34a" labels={D.swaps.map((_, i) => `${i + 1}↔${i + 2}`)} tops={D.swaps.map((v) => (v < 5e-4 ? "0" : v.toFixed(3)))} title="|ΔNDCG@5| if this pair swaps" />
     </group>
   );
 }

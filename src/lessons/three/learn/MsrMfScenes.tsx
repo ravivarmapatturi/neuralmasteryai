@@ -9,7 +9,10 @@ import { MsrArrow } from './MsrDraw';
 import { MSR_ALS, MSR_ROT, MSR_SGD, msrPredict } from './MsrMfMath';
 import { at, Frame, Pills, Poly, type Box } from './ml1Plot';
 
-const LB: Box = { x0: -4.4, y0: -2.0, w: 4.0, h: 4.0, xr: [-2.5, 5], yr: [-2.5, 5] };
+/** label offsets chosen so near-identical pairs (Alice/Bob, Charlie/Diana, and their items) sit on opposite sides */
+const UOFF = [[0.12, -0.1], [0.12, 0.14], [0.12, 0.08], [-0.12, 0.12]];
+const VOFF = [[0.1, -0.16], [-0.12, -0.06], [0.12, -0.1], [-0.12, 0.02]];
+const LB: Box = { x0: -4.6, y0: -2.2, w: 5.2, h: 4.4, xr: [-2.5, 5], yr: [-2.5, 5] };
 const UN = ['Alice', 'Bob', 'Charlie', 'Diana'], IN = ['Algebra', 'VecSearch', 'TwoTower', 'GraphRAG'];
 type View = 'als' | 'rot';
 function LatentScene({ v }: { v: View }) {
@@ -26,13 +29,13 @@ function LatentScene({ v }: { v: View }) {
       {U.map((p, i) => (
         <group key={`u${i}`}>
           <MsrArrow from={o} to={at(LB, p[0], p[1], 0.06)} color="#2563eb" width={2} />
-          <Label position={[at(LB, p[0], p[1])[0] + 0.05, at(LB, p[0], p[1])[1] + 0.17, 0.1]} size={0.12} color="#1d4ed8">{UN[i]}</Label>
+          <Label position={[at(LB, p[0], p[1])[0] + UOFF[i][0], at(LB, p[0], p[1])[1] + UOFF[i][1], 0.1]} size={0.12} color="#1d4ed8" anchorX={UOFF[i][0] < 0 ? 'right' : 'left'}>{UN[i]}</Label>
         </group>
       ))}
       {V.map((p, i) => (
         <group key={`v${i}`}>
           <mesh position={at(LB, p[0], p[1], 0.08)}><boxGeometry args={[0.14, 0.14, 0.14]} /><meshStandardMaterial color="#ea580c" /></mesh>
-          <Label position={[at(LB, p[0], p[1])[0] + 0.05, at(LB, p[0], p[1])[1] - 0.2, 0.1]} size={0.11} color="#c2410c">{IN[i]}</Label>
+          <Label position={[at(LB, p[0], p[1])[0] + VOFF[i][0], at(LB, p[0], p[1])[1] + VOFF[i][1], 0.1]} size={0.11} color="#c2410c" anchorX={VOFF[i][0] < 0 ? 'right' : 'left'}>{IN[i]}</Label>
         </group>
       ))}
       <Label position={[2.4, 1.8, 0]} size={0.15} color="#0f172a">{v === 'rot' ? 'same factors, rotated 40°' : `ALS step ${k + 1}: solved ${S.half}`}</Label>
@@ -65,7 +68,7 @@ function LossScene() {
       <Poly b={CB} xy={MSR_SGD.loss.slice(0, n).map((l, i) => [i, Math.min(30, l)])} color="#ea580c" />
       <Label position={[3.0, 1.5, 0]} size={0.13} color="#2563eb">{`ALS: ${MSR_ALS[Math.min(n, MSR_ALS.length) - 1].loss.toFixed(2)}`}</Label>
       <Label position={[3.0, 1.1, 0]} size={0.13} color="#ea580c">{`SGD (lr 0.02): ${MSR_SGD.loss[n - 1].toFixed(2)}`}</Label>
-      <Label position={[3.0, 0.5, 0]} size={0.12} color="#475569">SGD starts at 120 (off the chart)</Label>
+      <Label position={[3.0, 0.5, 0]} size={0.12} color="#475569">{`SGD starts at ${MSR_SGD.loss[0].toFixed(1)} (off the chart)`}</Label>
       <Label position={[3.0, 0.2, 0]} size={0.12} color="#475569">ALS: every half-step is an exact solve</Label>
     </group>
   );

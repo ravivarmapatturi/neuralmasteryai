@@ -9,7 +9,7 @@ import { MsrBars } from './MsrDraw';
 import { MSR_CK, MSR_CTR, MSR_EXP, MSR_EXP_IPS, MSR_EXP_NAME, type MsrExp } from './MsrExploreMath';
 import { Dots, Frame, Pills, Poly, type Box } from './ml1Plot';
 
-const BB: Box = { x0: -4.4, y0: -1.6, w: 5.6, h: 3.4, xr: [0, 8], yr: [0, 1] };
+const BB: Box = { x0: -4.4, y0: -1.6, w: 5.0, h: 3.4, xr: [0, 8], yr: [0, 1.12] };
 function ExposureScene({ p }: { p: MsrExp }) {
   const t = useSceneTime();
   const E = MSR_EXP[p], k = Math.min(E.shareHist.length - 1, Math.floor(seg(t, 0.3, 6) * E.shareHist.length));
@@ -18,12 +18,12 @@ function ExposureScene({ p }: { p: MsrExp }) {
     <group>
       <MsrBars b={BB} vals={s} colors={MSR_CTR.map((_, i) => (i === 7 ? '#16a34a' : '#93c5fd'))} labels={MSR_CTR.map((_, i) => (i === 7 ? 'new' : `#${i + 1}`))} tops={s.map((v) => `${(v * 100).toFixed(0)}%`)} title={`share of impressions after ${(k + 1) * MSR_CK} requests`} />
       {MSR_CTR.map((c, i) => <Label key={`tc${i}`} position={[BB.x0 + BB.w * ((i + 0.5) / 8), BB.y0 - 0.46, 0]} size={0.11} color="#b45309">{c.toFixed(2)}</Label>)}
-      <Label position={[3.0, 1.6, 0]} size={0.14} color="#0f172a">{MSR_EXP_NAME[p]}</Label>
-      <Label position={[3.0, 1.15, 0]} size={0.13} color="#334155">{`realised CTR ${(E.ctr * 100).toFixed(2)}%`}</Label>
-      <Label position={[3.0, 0.75, 0]} size={0.13} color="#16a34a">{`runs that found the new item: ${(E.found * 100).toFixed(0)}%`}</Label>
-      <Label position={[3.0, 0.2, 0]} size={0.12} color="#475569">orange numbers = true CTR</Label>
-      <Label position={[3.0, -0.1, 0]} size={0.12} color="#475569">items #1-7: 200 logged impressions</Label>
-      <Label position={[3.0, -0.4, 0]} size={0.12} color="#475569">new item: none, best true CTR 0.09</Label>
+      <Label position={[3.2, 1.6, 0]} size={0.14} color="#0f172a">{MSR_EXP_NAME[p]}</Label>
+      <Label position={[3.2, 1.15, 0]} size={0.13} color="#334155">{`realised CTR ${(E.ctr * 100).toFixed(2)}%`}</Label>
+      <Label position={[3.2, 0.75, 0]} size={0.13} color="#16a34a">{`runs that found the new item: ${(E.found * 100).toFixed(0)}%`}</Label>
+      <Label position={[3.2, 0.2, 0]} size={0.12} color="#475569">orange numbers = true CTR</Label>
+      <Label position={[3.2, -0.1, 0]} size={0.12} color="#475569">items #1-7: 200 logged impressions</Label>
+      <Label position={[3.2, -0.4, 0]} size={0.12} color="#475569">new item: none, best true CTR 0.09</Label>
     </group>
   );
 }
@@ -47,10 +47,10 @@ function IpsScene() {
       <Frame b={IB} title="IPS estimate of a never-deployed policy, 40 log sets" xl="estimated CTR" />
       <Dots b={IB} pts={X.e8.slice(0, n).map((v, i) => ({ x: v, y: 1.5 + ((i % 5) - 2) * 0.08 }))} r={0.05} colorOf={() => '#16a34a'} />
       <Dots b={IB} pts={X.e3.slice(0, n).map((v, i) => ({ x: v, y: 0.5 + ((i % 5) - 2) * 0.08 }))} r={0.05} colorOf={() => '#2563eb'} />
-      <Poly b={IB} xy={[[0.09, 1.2], [0.09, 1.8]]} color="#0f172a" width={2} z={0.08} />
-      <Poly b={IB} xy={[[0.06, 0.2], [0.06, 0.8]]} color="#0f172a" width={2} z={0.08} />
-      <Label position={[-3.6, IB.y0 + 1.5 * 1.7 + 0.45, 0]} size={0.12} color="#16a34a" anchorX="left">always show the new item (true 0.09)</Label>
-      <Label position={[-3.6, IB.y0 + 0.5 * 1.7 + 0.45, 0]} size={0.12} color="#2563eb" anchorX="left">always show item #3 (true 0.06)</Label>
+      <Poly b={IB} xy={[[0.09, 1.25], [0.09, 1.75]]} color="#0f172a" width={2} z={0.08} />
+      <Poly b={IB} xy={[[0.06, 0.25], [0.06, 0.75]]} color="#0f172a" width={2} z={0.08} />
+      <Label position={[-3.6, IB.y0 + 1.5 * 1.7 + 0.62, 0]} size={0.12} color="#16a34a" anchorX="left">always show the new item (true 0.09 = black line)</Label>
+      <Label position={[-3.6, IB.y0 + 0.5 * 1.7 + 0.62, 0]} size={0.12} color="#2563eb" anchorX="left">always show item #3 (true 0.06)</Label>
       <Label position={[3.0, 1.2, 0]} size={0.13} color="#16a34a">{`mean ${X.mean8.toFixed(4)}, range ${X.min8.toFixed(3)}-${X.max8.toFixed(3)}`}</Label>
       <Label position={[3.0, 0.8, 0]} size={0.13} color="#2563eb">{`mean ${X.mean3.toFixed(4)}, range ${X.min3.toFixed(3)}-${X.max3.toFixed(3)}`}</Label>
       <Label position={[3.0, 0.2, 0]} size={0.12} color="#475569">unbiased on average,</Label>
