@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { miscDetect, miscSim2Real } from '../three/learn/MiscDomainMath';
@@ -7,12 +7,23 @@ import { MiscFraudMovie, MiscSimMovie } from '../three/learn/MiscDomainScenes';
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const FX = miscDetect('fixed'), RO = miscDetect('rolling'), S = miscSim2Real();
 
+const FLOW = ['Constraints', 'Fraud & intrusion', 'Non-stationary', 'Sim-to-real', 'Manufacturing', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="other domain applications flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Same models, different constraints',
     body: (
       <>
         <p className="lsn-definition"><b>Domain AI applications</b> adapt general ML and LLM techniques to a specific industry, such as finance, law, retail, manufacturing or education, where domain data, regulations and failure costs shape the system design.</p>
+        <p><b>In plain words:</b> the same models show up in finance, security, robotics and factories; what changes is the constraint, such as attackers who adapt, data that drifts, or a simulator that is not quite the real world.</p>
         <p>The model families repeat across domains; what changes is the data shape, the latency budget and the cost of a mistake.</p>
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Finance</b>Rare fraud, decisions inside the transaction's latency, regulators asking for reasons.</li>
@@ -22,7 +33,7 @@ const STEPS: LessonStep[] = [
         </ul>
       </>
     ),
-    stage: <MiscFraudMovie />,
+    stage: at(0, <MiscFraudMovie />),
     takeaway: 'Constraints, not model choice, define the domain.',
   },
   {
@@ -34,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>{`On a 240-transaction stream with 6 frauds, a baseline frozen from the first 60 transactions catches ${FX.caught} of 6. Then spending shifts up at t = 120 (a holiday season) and it raises ${FX.falseAlarms} false alarms, nearly every later transaction.`}</p>
       </>
     ),
-    stage: <MiscFraudMovie />,
+    stage: at(1, <MiscFraudMovie />),
     takeaway: 'A frozen baseline mistakes drift for attack.',
   },
   {
@@ -45,7 +56,7 @@ const STEPS: LessonStep[] = [
         <p>In credit and lending, "the model says no" is often not legally enough: interpretable, auditable reasons and fairness checks are part of the requirement.</p>
       </>
     ),
-    stage: <MiscFraudMovie />,
+    stage: at(2, <MiscFraudMovie />),
     takeaway: 'Adapt the baseline; expect adversaries; explain decisions.',
   },
   {
@@ -57,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Offline RL and imitation learning reduce how much the robot has to explore on real hardware.</p>
       </>
     ),
-    stage: <MiscSimMovie />,
+    stage: at(3, <MiscSimMovie />),
     takeaway: 'Randomise the simulator so the real world is just another sample.',
   },
   {
@@ -67,7 +78,7 @@ const STEPS: LessonStep[] = [
         <p>Predictive maintenance is survival analysis: time until failure from sensor series, with censoring for machines that have not failed yet. Visual quality control is defect segmentation under the same severe imbalance as fraud, with a hard real-time budget set by line speed.</p>
       </>
     ),
-    stage: <MiscSimMovie />,
+    stage: at(4, <MiscSimMovie />),
     takeaway: 'Survival models for failures; fast imbalanced vision for defects.',
   },
   {
@@ -80,7 +91,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Which model for semiconductor yield prediction?</dt><dd>Usually gradient boosting on tabular process parameters before any deep model.</dd></dl>
       </>
     ),
-    stage: <MiscFraudMovie />,
+    stage: at(5, <MiscFraudMovie />),
     takeaway: 'Drift, adversaries, sim-to-real, tabular first.',
   },
 ];

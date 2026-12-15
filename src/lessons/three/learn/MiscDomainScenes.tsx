@@ -32,7 +32,7 @@ function FraudScene({ mode }: { mode: Mode }) {
 export function MiscFraudMovie() {
   const [m, setM] = useState<Mode>('fixed');
   return (
-    <Movie3D key={m} duration={4.8} camera={[0, 0.2, 9.6]} caption={() => (m === 'fixed' ? 'A frozen notion of normal turns a season change into an alarm storm' : 'A rolling baseline follows the drift and keeps the real frauds')}
+    <Movie3D key={m} duration={4.8} camera={[0, 0, 10.4]} caption={() => (m === 'fixed' ? 'A frozen baseline: drift becomes an alarm storm' : 'A rolling baseline follows the drift and keeps the real frauds')}
       controls={<Pills label="Baseline" opts={['fixed', 'rolling'] as Mode[]} value={m} set={setM} name={(v) => (v === 'fixed' ? 'fixed (first 60)' : 'rolling (last 40)')} />}>
       <FraudScene mode={m} />
     </Movie3D>
@@ -52,17 +52,17 @@ function SimScene({ pol }: { pol: Pol }) {
       <Poly b={TB} xy={best.slice(0, n + 1).map((v, i) => [i, v] as [number, number])} color="#94a3b8" width={1.6} />
       <Poly b={TB} xy={tr.slice(0, n + 1).map((v, i) => [i, v] as [number, number])} color={pol === 'sim' ? '#dc2626' : '#16a34a'} width={2.6} />
       <mesh position={[1.4, -1.2 + (tr[n] + 1) * 1.2, 0]}><boxGeometry args={[0.5, 0.3, 0.4]} /><meshStandardMaterial color={pol === 'sim' ? '#dc2626' : '#16a34a'} /></mesh>
-      <Label position={[3.3, 1.5, 0]} size={0.13} color="#0f172a">{pol === 'sim' ? 'tuned in one sim (friction 4.0)' : 'tuned over friction 0.2 to 4.2'}</Label>
-      <Label position={[3.3, 1.1, 0]} size={0.13} color="#334155">{`gain k = ${k.toFixed(1)}`}</Label>
-      <Label position={[3.3, 0.6, 0]} size={0.14} color={pol === 'sim' ? '#dc2626' : '#16a34a'}>{`real cost ${(pol === 'sim' ? s.cSim : s.cRand).toFixed(1)}`}</Label>
-      <Label position={[3.3, 0.2, 0]} size={0.12} color="#475569">{`best possible ${s.cBest.toFixed(1)} (grey, k ${s.kReal.toFixed(1)})`}</Label>
+      <Label anchorX="left" position={[2.0, 1.5, 0]} size={0.13} color="#0f172a">{pol === 'sim' ? 'tuned in one sim (friction 4.0)' : 'tuned over friction 0.2 to 4.2'}</Label>
+      <Label anchorX="left" position={[2.0, 1.1, 0]} size={0.13} color="#334155">{`gain k = ${k.toFixed(1)}`}</Label>
+      <Label anchorX="left" position={[2.0, 0.6, 0]} size={0.14} color={pol === 'sim' ? '#dc2626' : '#16a34a'}>{`real cost ${(pol === 'sim' ? s.cSim : s.cRand).toFixed(1)}`}</Label>
+      <Label anchorX="left" position={[2.0, 0.2, 0]} size={0.12} color="#475569">{`best possible ${s.cBest.toFixed(1)} (grey, k ${s.kReal.toFixed(1)})`}</Label>
     </group>
   );
 }
 export function MiscSimMovie() {
   const [p, setP] = useState<Pol>('sim');
   return (
-    <Movie3D key={p} duration={4} camera={[0, 0.2, 9.6]} caption={() => 'Domain randomisation trades a little sim performance for robustness to the real gap'}
+    <Movie3D key={p} duration={4} camera={[0, 0, 10.4]} caption={() => 'Randomised sims hold up better on the real robot'}
       controls={<Pills label="Training" opts={['sim', 'rand'] as Pol[]} value={p} set={setP} name={(v) => (v === 'sim' ? 'single simulator' : 'randomised friction')} />}>
       <SimScene pol={p} />
     </Movie3D>
