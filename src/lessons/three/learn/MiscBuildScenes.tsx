@@ -28,7 +28,7 @@ function BpeScene() {
 }
 export function MiscBpeMovie() {
   return (
-    <Movie3D duration={6} camera={[0, 0.2, 9.6]} caption={() => 'Count adjacent pairs, merge the most frequent, repeat until the vocabulary is big enough'}>
+    <Movie3D duration={6} camera={[0, 0, 10.4]} caption={() => 'Merge the most frequent adjacent pair, repeat'}>
       <BpeScene />
     </Movie3D>
   );
@@ -40,7 +40,7 @@ function AttnScene({ d, scaled }: { d: number; scaled: boolean }) {
   const w = miscAttnRow(d, scaled), g = seg(t, 0.2, 2), peak = miscAttnPeak(d, scaled);
   return (
     <group>
-      <MsrBars b={{ x0: -4.2, y0: -1.6, w: 4.6, h: 3.2, xr: [0, 8], yr: [0, 1] }} vals={w.map((x) => x * g)} colors="#a855f7"
+      <MsrBars b={{ x0: -4.2, y0: -1.6, w: 4.6, h: 3.2, xr: [0, 8], yr: [0, 1.15] }} vals={w.map((x) => x * g)} colors="#a855f7"
         labels={w.map((_, i) => `k${i + 1}`)} tops={w.map((x) => x.toFixed(2))} title="softmax weights of one query over 8 keys" />
       <Label position={[2.8, 1.3, 0]} size={0.14} color="#0f172a">{`d_k = ${d}, ${scaled ? 'scaled by 1/√d_k' : 'unscaled'}`}</Label>
       <Label position={[2.8, 0.8, 0]} size={0.13} color="#334155">{`q·k variance ≈ ${scaled ? 1 : d}`}</Label>
@@ -53,7 +53,7 @@ export function MiscAttnScaleMovie() {
   const [d, setD] = useState<number>(512);
   const [sc, setSc] = useState(false);
   return (
-    <Movie3D key={`${d}${sc}`} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => 'Dot products grow with dimension; dividing by √d_k keeps softmax soft'}
+    <Movie3D key={`${d}${sc}`} duration={2.6} camera={[0, 0, 10.4]} caption={() => 'Dividing by √d_k keeps softmax soft'}
       controls={<>
         <Pills label="d_k" opts={DS} value={d} set={setD} name={(v) => String(v)} />
         <Pills label="Scale" opts={['off', 'on']} value={sc ? 'on' : 'off'} set={(v) => setSc(v === 'on')} name={(v) => (v === 'on' ? '÷ √d_k' : 'none')} />

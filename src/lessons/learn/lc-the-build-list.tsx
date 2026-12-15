@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { miscAttnPeak, miscBpe } from '../three/learn/MiscBuildMath';
@@ -7,11 +7,23 @@ import { MiscAttnScaleMovie, MiscBpeMovie } from '../three/learn/MiscBuildScenes
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const B = miscBpe();
 
+const FLOW = ['Fifteen builds', 'BPE tokenizer', 'Attention √d_k', 'Blocks to systems', 'Check'];
+const at = (i: number, movie: ReactNode) => (
+  <div className="lsn-flow">
+    <ol className="lsn-rail" aria-label="the build list flow">
+      {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
+    </ol>
+    {movie}
+  </div>
+);
+
 const STEPS: LessonStep[] = [
   {
     title: 'Fifteen builds, each with a "done when"',
     body: (
       <>
+        <p className="lsn-definition">The <b>build list</b> is an ordered set of fifteen <b>from-scratch projects</b> (from a tokenizer and attention up to full systems), each with a concrete <b>"done when"</b> test you can check.</p>
+        <p><b>In plain words:</b> you learn a model best by building its parts yourself, in an order where each project reuses the last, and stopping each one only when its test passes.</p>
         <p>The build list orders from-scratch projects so each uses the ideas before it, and gives each a checkable target instead of open-ended exploration.</p>
         <ul className="lsn-defs">
           <li style={def('#0f766e')}><b>Foundations</b>Array ops with broadcasting, an autodiff engine, an MLP that learns XOR, a CNN that matches a framework's output exactly.</li>
@@ -21,7 +33,7 @@ const STEPS: LessonStep[] = [
         <p>Two of them are run on the stage so you can see what "done" means.</p>
       </>
     ),
-    stage: <MiscBpeMovie />,
+    stage: at(0, <MiscBpeMovie />),
     takeaway: 'Ordered by dependency; every build has a concrete finish line.',
   },
   {
@@ -33,7 +45,7 @@ const STEPS: LessonStep[] = [
         <p>Done when a new string encodes into your vocabulary and decodes back to exactly the original.</p>
       </>
     ),
-    stage: <MiscBpeMovie />,
+    stage: at(1, <MiscBpeMovie />),
     takeaway: 'Greedy pair merges; round-trip encode/decode is the test.',
   },
   {
@@ -45,7 +57,7 @@ const STEPS: LessonStep[] = [
         <p>Done when you can explain this from your own implementation: near one-hot softmax passes almost no gradient to the other keys.</p>
       </>
     ),
-    stage: <MiscAttnScaleMovie />,
+    stage: at(2, <MiscAttnScaleMovie />),
     takeaway: 'Scaling keeps score variance at 1 and the softmax trainable.',
   },
   {
@@ -56,7 +68,7 @@ const STEPS: LessonStep[] = [
         <p>Build 14 checks itself: N data-parallel workers with your own all-reduce must reproduce single-worker training, because averaging gradients over shards equals the gradient over the whole batch.</p>
       </>
     ),
-    stage: <MiscAttnScaleMovie />,
+    stage: at(3, <MiscAttnScaleMovie />),
     takeaway: 'Each system build is assembled from earlier builds.',
   },
   {
@@ -69,7 +81,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you test a data-parallel trainer?</dt><dd>N workers with all-reduce must match single-worker training on the same global batch.</dd></dl>
       </>
     ),
-    stage: <MiscBpeMovie />,
+    stage: at(4, <MiscBpeMovie />),
     takeaway: 'Concrete targets turn builds into proof of understanding.',
   },
 ];
