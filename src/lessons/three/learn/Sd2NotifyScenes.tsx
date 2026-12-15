@@ -46,7 +46,7 @@ function ReceiptScene({ monotone }: { monotone: boolean }) {
   const t = useSceneTime();
   const f = foldReceipts(monotone);
   const k = Math.floor(seg(t, 0.2, 4.2) * (RECEIPTS.length + 1));
-  const state = k === 0 ? 'planned' : f.trail[k - 1];
+  const state = k === 0 ? 'planned' : f.trail[Math.min(k, RECEIPTS.length) - 1];
   return (
     <group>
       <Label position={[0, 1.95, 0]} size={0.14} color="#334155">events for one SMS, in arrival order (the last is a late duplicate webhook)</Label>

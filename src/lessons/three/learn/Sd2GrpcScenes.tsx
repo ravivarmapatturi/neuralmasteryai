@@ -26,7 +26,7 @@ function DeadlineScene({ work, propagate }: { work: number; propagate: boolean }
     <group>
       <Seg a={0} b={cut(GATEWAY_MS)} y={1.2} color="#93c5fd" text="gateway 30" below />
       <Seg a={GATEWAY_MS} b={cut(GATEWAY_MS + PREP_MS)} y={1.2} color="#a5b4fc" text="prep 50" />
-      <Seg a={d.start} b={cut(Math.min(d.stopsAt, BUDGET_MS))} y={0.1} color={d.ok ? '#86efac' : '#fde68a'} text={`downstream (allowed ${d.allowance} ms)`} left />
+      <Seg a={d.start} b={cut(Math.min(d.stopsAt, BUDGET_MS))} y={0.1} color={d.ok ? '#86efac' : '#fde68a'} text={`downstream (${d.allowance} ms)`} left />
       <Seg a={BUDGET_MS} b={cut(d.stopsAt)} y={0.1} color="#ef4444" text="nobody is waiting" />
       <Sd2Wire a={[TX(BUDGET_MS), 1.9, 0]} b={[TX(BUDGET_MS), -0.6, 0]} color="#dc2626" width={3} />
       <Label position={[TX(BUDGET_MS) + 0.1, -0.8, 0]} size={0.13} color="#b91c1c" anchorX="left">client deadline 200 ms</Label>
