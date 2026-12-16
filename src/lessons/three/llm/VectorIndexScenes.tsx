@@ -151,8 +151,8 @@ function Query() {
 }
 function Stats({ lines }: { lines: [string, string][] }) {
   return (
-    <group position={[2.75, 1.5, 0]}>
-      {lines.map(([txt, col], i) => <Label key={i} position={[0, -i * 0.42, 0]} size={i === 0 ? 0.15 : 0.13} color={col} maxWidth={3.6}>{txt}</Label>)}
+    <group position={[3.0, 1.7, 0]}>
+      {lines.map(([txt, col], i) => <Label key={i} position={[0, -i * 0.5, 0]} size={i === 0 ? 0.15 : 0.13} color={col} maxWidth={4.6}>{txt}</Label>)}
     </group>
   );
 }
@@ -277,7 +277,7 @@ function TradeScene() {
         return (
           <group key={b.name}>
             <group scale={[g, g, 1]} position={[PX(b.dist), PY(b.recall), 0]}>
-              <mesh><sphereGeometry args={[0.1, 12, 10]} /><meshStandardMaterial color={b.col} /></mesh>
+              <mesh><sphereGeometry args={[0.12, 12, 10]} /><meshBasicMaterial color={b.col} /></mesh>
               <Label position={[0, i % 2 ? -0.24 : 0.24, 0]} size={0.12} color={b.col}>{`${i + 1}`}</Label>
             </group>
             <Label position={[1.2, 1.7 - i * 0.42, 0]} size={0.13} color={b.col} anchorX="left">{`${i + 1}. ${b.name}: recall ${f2(b.recall)}, ${Math.round(b.dist)} distances`}</Label>

@@ -45,7 +45,7 @@ function PhasesScene() {
         {Array.from({ length: k }, (_, i) => <mesh key={i} position={[0.7 + i * 1.25 + 0.5, 0.22, 0]}><boxGeometry args={[1.0, 0.36, 0.15]} /><meshStandardMaterial color="#38bdf8" /></mesh>)}
         <Label position={[0.3, -0.3, 0]} size={0.12} color="#c2410c">{`prefill ${f1(tPre)} ms`}</Label>
         {k > 0 && <Label position={[3.4, -0.3, 0]} size={0.12} color="#0369a1">{`each decode step ${f1(tDec)} ms`}</Label>}
-        <Label position={[4.3, -0.65, 0]} size={0.13} color="#334155">{`time to first token ≈ ${f1(tPre + tDec)} ms · then ≈ ${Math.round(1000 / tDec)} tokens/s`}</Label>
+        <Label position={[4.3, -0.65, 0]} size={0.13} color="#334155">{`time to first token ≈ ${f1(tPre)} ms · then ≈ ${Math.round(1000 / tDec)} tokens/s`}</Label>
       </group>
     </group>
   );
@@ -125,8 +125,8 @@ function RooflineScene({ batch }: { batch: number }) {
   );
   return (
     <group>
-      {bar(tM, -3.2, '#0ea5e9', 'read 14 GB of weights')}
-      {bar(tC, -1.6, '#f97316', `math for ${batch} token${batch > 1 ? 's' : ''}`)}
+      {bar(tM, -3.5, '#0ea5e9', 'read 14 GB of weights')}
+      {bar(tC, -1.2, '#f97316', `math for ${batch} token${batch > 1 ? 's' : ''}`)}
       <group position={[2.3, 1.2, 0]}>
         <Label position={[0, 0.6, 0]} size={0.17} color="#334155">{`batch of ${batch} sequence${batch > 1 ? "s" : ""}`}</Label>
         <Label position={[0, 0.2, 0]} size={0.16} color="#475569">{`step time = max(${tM.toFixed(2)}, ${tC.toFixed(2)}) ms`}</Label>
@@ -161,7 +161,7 @@ function KvMemScene({ ctx, users }: { ctx: number; users: number }) {
         <mesh position={[3.8, 0, -0.05]}><boxGeometry args={[7.7, 0.7, 0.08]} /><meshStandardMaterial color="#f1f5f9" /></mesh>
         <mesh position={[(WEIGHT_BYTES * scale) / 2, 0, 0]}><boxGeometry args={[WEIGHT_BYTES * scale, 0.6, 0.2]} /><meshStandardMaterial color="#818cf8" /></mesh>
         <mesh position={[WEIGHT_BYTES * scale + Math.min(kv * scale, 7.6) / 2, 0, 0]}><boxGeometry args={[Math.max(0.01, Math.min(kv * scale, 7.6)), 0.6, 0.2]} /><meshStandardMaterial color={fits ? '#f59e0b' : '#dc2626'} /></mesh>
-        <Label position={[(WEIGHT_BYTES * scale) / 2, 0, 0.15]} size={0.13} color="#ffffff">weights 14 GB</Label>
+        <Label position={[(WEIGHT_BYTES * scale) / 2, 0.38, 0.15]} size={0.13} color="#1e3a8a">weights 14 GB</Label>
         <Label position={[3.8, 0.65, 0]} size={0.15} color="#334155">GPU memory: 80 GB</Label>
       </group>
       <group position={[0, -0.9, 0]}>
@@ -257,17 +257,17 @@ function SpecScene({ alpha }: { alpha: number }) {
     <group>
       <Label position={[-4.3, 1.75, 0]} size={0.15} color="#7c3aed" anchorX="left">small draft model guesses 4 tokens (cheap)</Label>
       {draft.map((w, i) => <group key={i} scale={Math.max(0.001, a)}><Tok w={w} pos={[-3.8 + i * 1.05, 1.2, 0]} col="#ede9fe" edge="#7c3aed" /></group>)}
-      <Label position={[-4.3, 0.35, 0]} size={0.15} color="#0369a1" anchorX="left">big model checks all 4 in ONE forward pass</Label>
+      <Label position={[-4.3, 0.35, 0]} size={0.15} color="#0369a1" anchorX="left">big model checks all 4 at once</Label>
       {b > 0.01 && draft.map((w, i) => (
         <group key={`v${i}`}>
           <Tok w={i < accepted ? w : i === accepted ? 'the' : '·'} pos={[-3.8 + i * 1.05, -0.2, 0]} col={i < accepted ? '#dcfce7' : i === accepted ? '#fee2e2' : '#f8fafc'} edge={i < accepted ? '#15803d' : '#b91c1c'} />
           <Label position={[-3.8 + i * 1.05, -0.62, 0]} size={0.12} color={i < accepted ? '#15803d' : '#b91c1c'}>{i < accepted ? '✓ kept' : i === accepted ? '✗ replaced' : 'dropped'}</Label>
         </group>
       ))}
-      <group position={[2.9, 0.5, 0]}>
+      <group position={[3.3, 0.5, 0]}>
         <Label position={[0, 0.5, 0]} size={0.16} color="#334155">{`acceptance rate α = ${alpha.toFixed(2)}`}</Label>
         <Label position={[0, 0.1, 0]} size={0.2} color="#15803d">{`≈ ${specSpeedup(alpha, 4).toFixed(2)}× faster`}</Label>
-        <Label position={[0, -0.3, 0]} size={0.13} color="#475569">same output distribution as the big model</Label>
+        <Label position={[0, -0.3, 0]} size={0.13} color="#475569">same output as the big model</Label>
       </group>
       <Label position={[0, -1.7, 0]} size={0.14} color="#475569">decode is memory-bound, so checking 4 tokens costs about as much as generating 1</Label>
     </group>

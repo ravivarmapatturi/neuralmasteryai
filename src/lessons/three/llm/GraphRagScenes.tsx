@@ -76,7 +76,7 @@ function DocRow({ i, y, score, hit }: { i: number; y: number; score: number; hit
     <group position={[0, y, 0]}>
       <RoundedBox args={[4.2, 0.32, 0.05]} radius={0.04}><meshStandardMaterial color={hit ? '#fce7f3' : '#ffffff'} /></RoundedBox>
       {hit && <Line points={[[-2.1, -0.16, 0.03], [2.1, -0.16, 0.03], [2.1, 0.16, 0.03], [-2.1, 0.16, 0.03], [-2.1, -0.16, 0.03]]} color="#be185d" lineWidth={2} />}
-      <Label position={[-2.05, 0, 0.04]} size={0.105} color="#0f172a" anchorX="left">{`D${i + 1} ${DOCS[i]}`}</Label>
+      <Label position={[-2.05, 0, 0.04]} size={0.105} color="#0f172a" anchorX="left">{`D${i + 1} ${DOCS[i].length > 34 ? `${DOCS[i].slice(0, 32)}…` : DOCS[i]}`}</Label>
       <Label position={[2.2, 0, 0.04]} size={0.115} color="#be185d" anchorX="left">{f2(score)}</Label>
     </group>
   );
@@ -113,12 +113,12 @@ function AgentScene({ mode }: { mode: number }) {
       <group position={[-2.7, 1.3, 0]}>
         <Label position={[0, 0.3, 0]} size={0.14} color="#334155">{`agent loop, step ${k + 1} of ${AGENT.length}`}</Label>
         {AGENT.slice(0, k + 1).map((a, i) => (
-          <group key={i} position={[0, -0.2 - i * 1.05, 0]}>
-            <Label position={[0, 0, 0]} size={0.12} color="#6d28d9" maxWidth={3.8}>{`search: "${a.q.length > 30 ? `${a.q.slice(0, 28)}…` : a.q}"`}</Label>
-            <Label position={[0, -0.4, 0]} size={0.115} color={i === AGENT.length - 1 ? '#15803d' : '#475569'} maxWidth={3.8}>{`judge: ${a.think}`}</Label>
+          <group key={i} position={[0, -0.2 - i * 1.12, 0]}>
+            <Label position={[0, 0, 0]} size={0.12} color="#6d28d9" maxWidth={3.8}>{`search: "${a.q.length > 24 ? `${a.q.slice(0, 22)}…` : a.q}"`}</Label>
+            <Label position={[0, -0.5, 0]} size={0.105} color={i === AGENT.length - 1 ? '#15803d' : '#475569'} maxWidth={3.8}>{`judge: ${a.think}`}</Label>
           </group>
         ))}
-        {k === AGENT.length - 1 && t > 4.6 && <Label position={[0, -3.35, 0]} size={0.14} color="#15803d">{`answer: ${ANSWER} (D1 → D3 → D4)`}</Label>}
+        {k === AGENT.length - 1 && t > 4.6 && <Label position={[0, -3.55, 0]} size={0.14} color="#15803d">{`answer: ${ANSWER} (D1 → D3 → D4)`}</Label>}
       </group>
     </group>
   );

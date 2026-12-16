@@ -44,8 +44,8 @@ function SimScene({ mi }: { mi: number }) {
   const g = seg(t, 0.3, 1.4);
   return (
     <group>
-      <Label position={[0, 2.25, 0]} size={0.14} color="#b91c1c" maxWidth={9}>{`${m.name}: "${m.text}"`}</Label>
-      <Label position={[0, 1.92, 0]} size={0.12} color="#475569">{m.note}</Label>
+      <Label position={[0, 2.38, 0]} size={0.13} color="#b91c1c" maxWidth={9.4}>{`${m.name}: "${m.text}"`}</Label>
+      <Label position={[0, 1.84, 0]} size={0.12} color="#475569">{m.note}</Label>
       {m.order.slice(0, 6).map((i, r) => {
         const v = m.s[i] * g;
         const gold = i === GOLD;
@@ -53,7 +53,7 @@ function SimScene({ mi }: { mi: number }) {
           <group key={i} position={[-0.3, 1.4 - r * 0.5, 0]}>
             <RoundedBox args={[5.6, 0.4, 0.06]} position={[-1.6, 0, 0]} radius={0.04}><meshStandardMaterial color={gold ? '#dcfce7' : SECTIONS[SENTS[i].si].fill} /></RoundedBox>
             {gold && <Line points={[[-4.4, -0.2, 0.04], [1.2, -0.2, 0.04], [1.2, 0.2, 0.04], [-4.4, 0.2, 0.04], [-4.4, -0.2, 0.04]]} color="#15803d" lineWidth={2.2} />}
-            <Label position={[-4.3, 0, 0.05]} size={0.098} color="#0f172a" anchorX="left">{`${r + 1}. ${SENTS[i].id} ${SENTS[i].t}`}</Label>
+            <Label position={[-4.3, 0, 0.05]} size={0.098} color="#0f172a" anchorX="left">{`${r + 1}. ${SENTS[i].id} ${SENTS[i].t.length > 42 ? `${SENTS[i].t.slice(0, 40)}…` : SENTS[i].t}`}</Label>
             <mesh position={[1.4 + Math.max(0.005, v * 2.2) / 2, 0, 0]}><boxGeometry args={[Math.max(0.01, v * 2.2), 0.2, 0.05]} /><meshStandardMaterial color={gold ? '#86efac' : '#c4b5fd'} /></mesh>
             <Label position={[1.5 + v * 2.2 + 0.08, 0, 0.04]} size={0.12} color="#6d28d9" anchorX="left">{f2(m.s[i])}</Label>
           </group>

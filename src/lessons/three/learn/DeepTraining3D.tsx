@@ -110,7 +110,7 @@ function View({ at }: { at: number }) {
           <group>
             <Label position={[3, 1.3, 0]} size={0.14} color={INK}>{`true label y = ${y} (${y ? 'blue' : 'red'})`}</Label>
             <Label position={[3, 0.9, 0]} size={0.14} color="#7c3aed">{`loss = −log(${y ? 'p' : '1 − p'}) = ${loss.toFixed(3)}`}</Label>
-            <Label position={[3, 0.5, 0]} size={0.11} color={SOFT}>binary cross-entropy: big when the prediction is confidently wrong</Label>
+            <Label position={[3.3, 0.5, 0]} size={0.11} color={SOFT} maxWidth={2.6}>big when the prediction is confidently wrong</Label>
           </group>
         )}
         {at === 4 && RUN.firstStep.gnorm.map((g, l) => {
@@ -119,11 +119,11 @@ function View({ at }: { at: number }) {
           return on > 0 ? (
             <group key={l}>
               <Line points={[[x + 0.5, 2.05, 0], [x - 0.5, 2.05, 0]]} color="#f97316" lineWidth={2 + Math.min(6, g * 20)} />
-              <Label position={[x, 2.32, 0]} size={0.1} color="#c2410c">{`‖∂L/∂W${l + 1}‖ = ${g.toFixed(3)}`}</Label>
+              <Label position={[x, 2.32 + (l % 2) * 0.22, 0]} size={0.1} color="#c2410c">{`‖∂L/∂W${l + 1}‖ = ${g.toFixed(3)}`}</Label>
             </group>
           ) : null;
         })}
-        {at === 4 && <Label position={[3, -0.2, 0]} size={0.12} color="#c2410c">backpropagation: the chain rule sends the error back, layer by layer</Label>}
+        {at === 4 && <Label position={[3.3, -0.2, 0]} size={0.12} color="#c2410c" maxWidth={2.6}>chain rule sends the error back, layer by layer</Label>}
       </group>
     );
   }

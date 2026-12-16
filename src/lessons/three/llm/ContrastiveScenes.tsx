@@ -100,11 +100,11 @@ function MatrixScene({ tau, trained, row }: { tau: number; trained: boolean; row
   return (
     <group>
       <Circle ang={ang} x={-3.2} y={0.1} R={1.35} highlight={row} />
-      <Mat data={S} x={0.35} y={0.9} cell={0.42} title="cosine similarity S" shape={false} rowLabels={['Q1', 'Q2', 'Q3', 'Q4']} colLabels={['A1', 'A2', 'A3', 'A4']} cells={[0, 1, 2, 3].map((i) => ({ r: i, c: i, color: '#bbf7d0' }))} hlRow={row} />
-      <Mat data={P} x={3.2} y={0.9} cell={0.42} title={`softmax(S / ${tau}) per row`} shape={false} colLabels={['A1', 'A2', 'A3', 'A4']} hlRow={row} heat />
+      <Mat data={S} x={0.7} y={0.9} cell={0.5} digits={1} title="cosine similarity S" shape={false} rowLabels={['Q1', 'Q2', 'Q3', 'Q4']} colLabels={['A1', 'A2', 'A3', 'A4']} cells={[0, 1, 2, 3].map((i) => ({ r: i, c: i, color: '#bbf7d0' }))} hlRow={row} />
+      <Mat data={P} x={3.6} y={0.9} cell={0.5} digits={1} title={`softmax(S / ${tau}) per row`} shape={false} colLabels={['A1', 'A2', 'A3', 'A4']} hlRow={row} heat />
       <Label position={[1.8, -1.0, 0]} size={0.16} color="#334155">{`Q${row + 1}: loss = −ln p(A${row + 1}) = −ln ${f2(P[row][row])} = ${f2(Li)}`}</Label>
       <Label position={[1.8, -1.45, 0]} size={0.15} color="#b45309">{`batch loss (mean of rows) = ${f2(S.reduce((s, _r, i) => s - Math.log(P[i][i]), 0) / 4)}`}</Label>
-      <Label position={[1.8, -1.9, 0]} size={0.13} color="#475569">green diagonal = positives · every other cell in the row = an in-batch negative</Label>
+      <Label position={[2.2, -2.15, 0]} size={0.13} color="#475569">green diagonal = positives · rest of the row = negatives</Label>
     </group>
   );
 }

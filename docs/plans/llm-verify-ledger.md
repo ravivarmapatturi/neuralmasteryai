@@ -3,14 +3,14 @@
 One line per lesson when it is FULLY done (numbers checked + every step screenshotted + fixes re-captured).
 Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resumed agents skip every slug already marked [x].
 
-- [ ] llm-advanced-rag
+- [x] llm-advanced-rag — agent C — rail; steps 3–4 now open on rewrite / multi-query (were all "original"); sentence rows truncated; cost-panel labels de-overlapped; numbers checked via esbuild
 - [ ] llm-agent-evaluation
 - [ ] llm-agentic-graph-rag
 - [ ] llm-agent-loop
 - [ ] llm-agent-memory
-- [ ] llm-audio-transformer
+- [x] llm-audio-transformer — agent A — rail added; numbers verified (480k samples, 3000→1500 frames, 24 frames toy, 680k h); all 5 steps clean, no fixes needed
 - [ ] llm-bi-cross-colbert
-- [ ] llm-chain-prompting
+- [x] llm-chain-prompting — agent B — rail; removed provider name, JSON wrap + check/decode label sizes, captions
 - [ ] llm-chunking
 - [ ] llm-clip
 - [ ] llm-computer-use
@@ -20,7 +20,7 @@ Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resume
 - [ ] llm-decoding
 - [ ] llm-distillation
 - [ ] llm-dpo
-- [ ] llm-dspy
+- [x] llm-dspy — agent B — rail; demo list spacing in optimizer card, captions
 - [ ] llm-durable-agents
 - [ ] llm-embedding-from-scratch
 - [ ] llm-embedding-space
@@ -29,32 +29,32 @@ Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resume
 - [ ] llm-evals
 - [ ] llm-few-shot
 - [ ] llm-finetune-bert
-- [ ] llm-grpo-reasoning
+- [x] llm-grpo-reasoning — agent B — rail; short strategy tags on group chart, captions
 - [ ] llm-guardrails
 - [ ] llm-harness-engineering
 - [ ] llm-inference-prefill-decode
-- [ ] llm-lora
+- [x] llm-lora — agent B — rail; numbers verified (8,388,608 = 0.12%), captions shortened
 - [ ] llm-mcp-a2a
 - [ ] llm-multi-agent
 - [ ] llm-multi-head-attention
 - [ ] llm-next-token
 - [ ] llm-observability
 - [ ] llm-pretraining
-- [ ] llm-prompt-engineering
+- [x] llm-prompt-engineering — agent B — rail; ticket-card spacing, DistMovie label split, captions ≤45
 - [ ] llm-qlora
-- [ ] llm-rag-evaluation
+- [x] llm-rag-evaluation — agent C — rail; faithfulness steps now open on Q3 and Q9 as the prose describes; claim/verdict rows split; question column truncated; MRR 0.81 and faithfulness checked
 - [ ] llm-rag-pipeline
 - [ ] llm-react
-- [ ] llm-reasoning
-- [ ] llm-retrieval-metrics
+- [x] llm-reasoning — agent B — rail; all numbers verified, captions shortened
+- [x] llm-retrieval-metrics — agent C — rail; captions ≤45; row titles shortened so grade labels no longer overlap; MRR/AP/nDCG checked by hand
 - [ ] llm-retrieval-reranking
-- [ ] llm-rlhf
+- [x] llm-rlhf — agent B — rail; short answer names on policy chart, captions
 - [ ] llm-rope
 - [ ] llm-security
 - [ ] llm-self-attention
 - [ ] llm-semantic-search
 - [ ] llm-serving
-- [ ] llm-sft
+- [x] llm-sft — agent B — rail; staggered token labels in mask chart, captions
 - [ ] llm-synthetic-data
 - [ ] llm-system-design
 - [ ] llm-text-classification
@@ -64,12 +64,12 @@ Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resume
 - [ ] llm-tool-calling
 - [ ] llm-transformer-block
 - [ ] llm-vector-index
-- [ ] llm-vision-transformer
+- [x] llm-vision-transformer — agent A — rail added; numbers verified (196 patches, 768 values, 784 at 8px, 576 at 336/14); all 6 steps clean, no fixes needed
 - [ ] llm-what-is-a-language-model
 - [ ] llm-what-is-rag
-- [ ] tf-classical-ml-pipeline
-- [ ] tf-debugging-loss-curves
-- [ ] tf-deep-network-pipeline
+- [x] tf-classical-ml-pipeline — agent B — rail (existing plain words kept); row/split/formula label overlaps fixed; captions ≤45
+- [x] tf-debugging-loss-curves — agent B — rail; prose fixed: lr 0.96 also diverges (was 'bounces'), clip/warmup sentence reworded with real numbers; footnotes moved off axes; captions ≤45
+- [x] tf-deep-network-pipeline — agent B — rail; grad-norm labels staggered, loss text moved off output node; captions ≤45
 - [ ] tf-distributed-training
 - [ ] tf-prompt-rag-finetune
 - [ ] tf-training-lifecycle

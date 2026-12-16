@@ -182,7 +182,7 @@ function HealthyScene({ trained }: { trained: boolean }) {
       <Label position={[2.5, 1.95, 0]} size={0.16} color="#0f172a">
         {`Step ${cur.step} · train=${f3(cur.tl)} · val=${f3(cur.vl)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#15803d">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#15803d">
         {trained
           ? 'Healthy run (lr = 0.08): fast drop early, smooth flattening, train and val track closely'
           : 'Before training (w = 0): flat curve misses every point; press Trained to run 120 steps'}
@@ -234,7 +234,7 @@ function TooHighLrScene({ mode }: { mode: HighMode }) {
       <Label position={[2.5, 1.55, 0]} size={0.16} color={cur.tl > 1.4 ? '#b91c1c' : '#334155'}>
         {`train loss = ${cur.tl > 50 ? 'EXPLODED (>50)' : f3(cur.tl)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#475569">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#475569">
         {mode === 'good'
           ? 'Step size fits inside the bowl curvature (lr < 2/lambda_max)'
           : 'Step jumps past the opposite wall: each bounce multiplies error exponentially'}
@@ -287,7 +287,7 @@ function TooLowLrScene({ low }: { low: boolean }) {
       <Label position={[2.5, 1.55, 0]} size={0.15} color="#475569">
         {`grad norm = ${f3(cur.gradNorm)} (${low ? 'healthy grad, tiny steps' : 'converged'})`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#475569">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#475569">
         {low
           ? 'Notice the slope is downward but barely moves: raising LR 5-10x or checking schedule fixes it'
           : 'Good LR drops loss 3x lower in the exact same 120 compute steps'}
@@ -340,7 +340,7 @@ function OverfitScene({ steps }: { steps: number }) {
       <Label position={[2.5, 1.55, 0]} size={0.15} color="#d97706">
         {`gap (val - train) = ${gap >= 0 ? '+' : ''}${f3(gap)} (min val ${f3(OVERFIT_MIN_VAL.vl)} @ step ${OVERFIT_MIN_VAL.step})`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#475569">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#475569">
         Blue (train) sinks toward 0.002 while amber (val) climbs back up as noise is memorized
       </Label>
     </group>
@@ -390,7 +390,7 @@ function UnderfitBugScene({ mode }: { mode: BugMode }) {
       <Label position={[2.5, 1.95, 0]} size={0.16} color="#b91c1c">
         {`step ${cur.step} · train=${f3(cur.tl)} · val=${f3(cur.vl)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#334155">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#334155">
         {mode === 'underfit'
           ? 'Underfitting: BOTH train and val plateau high together — add capacity or better features'
           : mode === 'shuffled'
@@ -448,7 +448,7 @@ function WarmupClipScene({ mode }: { mode: ClipMode }) {
       <Label position={[2.5, 1.95, 0]} size={0.16} color={cur.tl > 1.2 ? '#b91c1c' : '#15803d'}>
         {`lr=1.06 · train loss = ${cur.tl > 50 ? 'EXPLODED' : f3(cur.tl)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#334155">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#334155">
         {mode === 'none'
           ? 'No warmup, no clip: huge step-0 gradients blow weights apart immediately'
           : mode === 'clip'
@@ -506,7 +506,7 @@ function ScheduleScene({ mode }: { mode: SchedMode }) {
       <Label position={[2.5, 1.95, 0]} size={0.16} color="#15803d">
         {`step ${cur.step} · train=${f3(cur.tl)} · val=${f3(cur.vl)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#334155">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#334155">
         Cosine decay starts fast (lr=0.25) to cross flat ground, then shrinks toward 0.01 to settle cleanly
       </Label>
     </group>
@@ -557,7 +557,7 @@ function RegularizeScene({ mode }: { mode: RegMode }) {
       <Label position={[2.5, 1.95, 0]} size={0.16} color="#0f172a">
         {`train=${f3(cur.tl)} · val=${f3(cur.vl)} · gap=${f3(gap)}`}
       </Label>
-      <Label position={[0, -2.28, 0]} size={0.14} color="#334155">
+      <Label position={[0, -2.62, 0]} size={0.13} color="#334155">
         {mode === 'overfit'
           ? 'Unchecked weights memorize noise bumps (val=0.089)'
           : mode === 'wd'

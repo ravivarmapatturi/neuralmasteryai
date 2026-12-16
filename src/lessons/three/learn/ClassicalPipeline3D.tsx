@@ -36,7 +36,7 @@ function RowCard({ i, pos, s = 1, compact = false }: { i: number; pos: Vec3; s?:
     <group position={pos} scale={s}>
       <RoundedBox args={[1.5, 0.6, 0.06]} radius={0.08}><meshStandardMaterial color={r.churn ? '#fef2f2' : '#eff6ff'} /></RoundedBox>
       <mesh position={[-0.72, 0, 0.04]}><boxGeometry args={[0.05, 0.54, 0.02]} /><meshStandardMaterial color={r.churn ? RED : BLUE} /></mesh>
-      <Label position={[0.02, 0.12, 0.05]} size={0.1} color={INK}>{`#${r.id}  ${r.tenure} mo · ${r.calls} calls`}</Label>
+      <Label position={[0.02, 0.12, 0.05]} size={0.085} color={INK}>{`#${r.id} ${r.tenure}mo ${r.calls} calls`}</Label>
       <Label position={[0.02, -0.14, 0.05]} size={0.095} color={r.churn ? RED : BLUE}>{r.churn ? 'churned' : 'stayed'}</Label>
     </group>
   );
@@ -93,7 +93,7 @@ function View({ at }: { at: number }) {
         {(['train', 'val', 'test'] as const).map((p) => (
           <group key={p} position={[TRAY[p][0], TRAY[p][1] - 0.7, 0]}>
             <Label position={[0, 2.35, 0]} size={0.15} color={INK}>{`${p === 'train' ? 'Train' : p === 'val' ? 'Validation' : 'Test'} · ${SPLIT[p].length} rows`}</Label>
-            <Label position={[0, -0.35, 0]} size={0.12} color={SOFT}>{p === 'train' ? 'the model learns from these' : p === 'val' ? 'used to choose settings' : 'locked until the very end'}</Label>
+            <Label position={[0, -0.35, 0]} size={0.12} color={SOFT}>{p === 'train' ? 'learns from these' : p === 'val' ? 'picks settings' : 'locked till the end'}</Label>
           </group>
         ))}
         {all.map((i) => <RowCard key={i} i={i} pos={mix(gridPos(i), trayPos(i), u)} s={u < 0.5 ? lerp(1, 0.7, u * 2) : 1} compact={u >= 0.5} />)}
@@ -125,7 +125,7 @@ function View({ at }: { at: number }) {
         <Axes /><Points ids={SPLIT.train} /><Boundary w={h.w} b={h.b} />
         <Label position={[3.3, 1.5, 0]} size={0.14} color={INK}>{`logistic regression · epoch ${k + 1}`}</Label>
         <Label position={[3.3, 1.1, 0]} size={0.13} color="#7c3aed">{`log loss ${h.loss.toFixed(3)}`}</Label>
-        <Label position={[3.3, 0.7, 0]} size={0.12} color={SOFT}>{`p(churn) = σ(${h.w[0].toFixed(2)}·tenure + ${h.w[1].toFixed(2)}·calls + ${h.b.toFixed(2)})`}</Label>
+        <Label position={[3.3, 0.7, 0]} size={0.11} color={SOFT} maxWidth={2.6}>{`p(churn) = σ(${h.w[0].toFixed(2)}·tenure + ${h.w[1].toFixed(2)}·calls + ${h.b.toFixed(2)})`}</Label>
         <Label position={[3.3, 0.2, 0]} size={0.12} color={SOFT}>{`train accuracy ${pct(BEST.trainAcc)}`}</Label>
       </group>
     );

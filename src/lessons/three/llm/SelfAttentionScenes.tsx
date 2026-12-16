@@ -97,6 +97,11 @@ export function Arcs({ from, w, grow = 1, labels = true }: { from: number; w: nu
 
 type Cells = { r: number; c: number; color?: string }[];
 /** Matrix of numbers with optional row/column labels; `hlRow`/`hlCol`/`cells` highlight. `fill` limits how many cells (row-major) are shown. */
+/** column width Mat uses: cells widen for long numbers such as "-0.35" so neighbouring values never run together */
+export function matCw(data: number[][], cell: number, digits = 2) {
+  const maxLen = Math.max(1, ...data.flat().filter(Number.isFinite).map((v) => v.toFixed(digits).length));
+  return cell * Math.max(1, 0.62 + maxLen * 0.17);
+}
 export function Mat({ data, x, y, cell = 0.4, title, rowLabels, colLabels, hlRow = -1, hlCol = -1, cells = [], heat = false, fill, digits = 2, shape = true }: {
   data: number[][]; x: number; y: number; cell?: number; title?: string; rowLabels?: string[]; colLabels?: string[]; hlRow?: number; hlCol?: number; cells?: Cells; heat?: boolean; fill?: number; digits?: number; shape?: boolean;
 }) {
@@ -104,14 +109,16 @@ export function Mat({ data, x, y, cell = 0.4, title, rowLabels, colLabels, hlRow
   const fin = data.flat().filter(Number.isFinite);
   const mx = Math.max(1e-9, ...fin.map(Math.abs));
   const top = (R * cell) / 2;
+  // widen cells for long numbers such as "-0.35" so neighbouring values never run together
+  const cw = matCw(data, cell, digits);
   return (
     <group position={[x, y, 0]}>
       {title && <Label position={[0, top + (colLabels ? 0.46 : 0.26), 0]} size={0.17} color="#334155">{shape ? `${title}  (${R}×${C})` : title}</Label>}
-      {colLabels?.map((c, j) => <Label key={c + j} position={[(j - (C - 1) / 2) * cell, top + 0.16, 0]} size={Math.min(0.13, cell * 0.32)} color={j === hlCol ? '#b45309' : '#64748b'}>{c}</Label>)}
+      {colLabels?.map((c, j) => <Label key={c + j} position={[(j - (C - 1) / 2) * cw, top + 0.16, 0]} size={Math.min(0.13, cell * 0.32)} color={j === hlCol ? '#b45309' : '#64748b'}>{c}</Label>)}
       {data.map((row, r) => row.map((v, c) => {
         const idx = r * C + c;
         if (fill !== undefined && idx >= fill) return null;
-        const px = (c - (C - 1) / 2) * cell, py = ((R - 1) / 2 - r) * cell;
+        const px = (c - (C - 1) / 2) * cw, py = ((R - 1) / 2 - r) * cell;
         const mark = cells.find((m) => m.r === r && m.c === c);
         const hl = r === hlRow || c === hlCol;
         const k = Number.isFinite(v) ? Math.abs(v) / mx : 0;
@@ -119,14 +126,14 @@ export function Mat({ data, x, y, cell = 0.4, title, rowLabels, colLabels, hlRow
         return (
           <group key={`${r}-${c}`}>
             <mesh position={[px, py, 0]}>
-              <boxGeometry args={[cell * 0.94, cell * 0.94, 0.08]} />
+              <boxGeometry args={[cw - cell * 0.06, cell * 0.94, 0.08]} />
               <meshStandardMaterial color={col} emissive={hl || mark ? '#f59e0b' : '#000000'} emissiveIntensity={hl || mark ? 0.18 : 0} />
             </mesh>
             <Label position={[px, py, 0.07]} size={cell * 0.3} color={!Number.isFinite(v) ? '#f1f5f9' : '#0f172a'}>{Number.isFinite(v) ? v.toFixed(digits) : '−∞'}</Label>
           </group>
         );
       }))}
-      {rowLabels?.map((l, r) => <Label key={l + r} position={[-(C * cell) / 2 - 0.08, ((R - 1) / 2 - r) * cell, 0]} size={Math.min(0.14, cell * 0.34)} color={r === hlRow ? '#b45309' : '#64748b'} anchorX="right">{l}</Label>)}
+      {rowLabels?.map((l, r) => <Label key={l + r} position={[-(C * cw) / 2 - 0.08, ((R - 1) / 2 - r) * cell, 0]} size={Math.min(0.14, cell * 0.34)} color={r === hlRow ? '#b45309' : '#64748b'} anchorX="right">{l}</Label>)}
     </group>
   );
 }
@@ -179,15 +186,17 @@ function LookupScene() {
   return (
     <group>
       <TokenRow focus={IT} />
+      {a > 0.5 && <Label position={[TOK_X(0) - 0.6, TOK_Y + 0.72, 0]} size={0.14} color="#1d4ed8" anchorX="right">key</Label>}
+      {a > 0.5 && <Label position={[TOK_X(0) - 0.6, TOK_Y + 1.18, 0]} size={0.14} color="#15803d" anchorX="right">value</Label>}
       {TOKENS.map((_, j) => (
         <group key={j}>
           <group position={[TOK_X(j), TOK_Y + 0.72, 0]} scale={Math.max(0.001, a)}>
-            <RoundedBox args={[1.15, 0.34, 0.12]} radius={0.06}><meshPhysicalMaterial color="#dbeafe" clearcoat={0.8} /></RoundedBox>
-            <Label position={[0, 0, 0.1]} size={0.12} color="#1d4ed8">{`key ${K[j].map((v) => v.toFixed(1)).join(' ')}`}</Label>
+            <RoundedBox args={[0.92, 0.34, 0.12]} radius={0.06}><meshPhysicalMaterial color="#dbeafe" clearcoat={0.8} /></RoundedBox>
+            <Label position={[0, 0, 0.1]} size={0.12} color="#1d4ed8">{K[j].map((v) => v.toFixed(1)).join(' ')}</Label>
           </group>
           <group position={[TOK_X(j), TOK_Y + 1.18, 0]} scale={Math.max(0.001, a)}>
-            <RoundedBox args={[1.15, 0.34, 0.12]} radius={0.06}><meshPhysicalMaterial color="#dcfce7" clearcoat={0.8} /></RoundedBox>
-            <Label position={[0, 0, 0.1]} size={0.12} color="#15803d">{`value ${V[j].map((v) => v.toFixed(1)).join(' ')}`}</Label>
+            <RoundedBox args={[0.92, 0.34, 0.12]} radius={0.06}><meshPhysicalMaterial color="#dcfce7" clearcoat={0.8} /></RoundedBox>
+            <Label position={[0, 0, 0.1]} size={0.12} color="#15803d">{V[j].map((v) => v.toFixed(1)).join(' ')}</Label>
           </group>
           {c > 0.01 && (
             <group position={[TOK_X(j), TOK_Y + 1.5, 0]}>
@@ -279,7 +288,7 @@ function DotScene({ key2 }: { key2: number }) {
           <Label position={[0, 0, 0.08]} size={0.18} color="#7f1d1d">{v.toFixed(2)}</Label>
         </group>
       ))}
-      <Label position={[-0.3, 2.05, 0]} size={0.18} color="#1d4ed8">{rot < 0.5 ? `key of "${TOKENS[key2]}"  (1×3)` : 'key transposed: k^T  (3×1)'}</Label>
+      <Label position={[-0.7, 2.05, 0]} size={0.18} color="#1d4ed8">{rot < 0.5 ? `key of "${TOKENS[key2]}"  (1×3)` : 'key transposed: k^T  (3×1)'}</Label>
       {k.map((v, i) => {
         const rowPos: Vec3 = [-0.92 + i * cell, 1.45, 0], colPos: Vec3 = [-0.3, 1.45 - i * cell, 0];
         return (
@@ -293,7 +302,7 @@ function DotScene({ key2 }: { key2: number }) {
         <Line key={i} points={[[-3.82 + i * cell, 0.95 - 0.33, 0.05], [-0.3 - 0.33, 1.45 - i * cell, 0.05]]} color="#f59e0b" lineWidth={2.4} />
       ))}
       <group position={[2.6, 1.5, 0]}>
-        <Label position={[0, 0.45, 0]} size={0.18} color="#334155">multiply matching positions, then add</Label>
+        <Label position={[0.3, 0.45, 0]} size={0.18} color="#334155">multiply pairs, then add</Label>
         {q.map((qv, i) => i <= pair && t > 2.3 && (
           <Label key={i} position={[0, -i * 0.42, 0]} size={0.2} color="#0f172a">{`${qv.toFixed(2)} × ${k[i].toFixed(2)} = ${(qv * k[i]).toFixed(2)}`}</Label>
         ))}
@@ -325,17 +334,19 @@ function ScoreGridScene() {
   const tr = ease(seg(t, 0.4, 1.8));
   const n = Math.floor(seg(t, 2.0, 9.0) * 49);
   const cur = Math.min(48, n), ci = Math.floor(cur / 7), cj = cur % 7;
-  const cell = 0.34, sx = -0.4, sy = -0.75;
-  const kFrom = (r: number, c: number): Vec3 => [3.4 + (c - 1) * cell, 0.5 + (3 - r) * cell, 0];
-  const kTo = (r: number, c: number): Vec3 => [sx + (r - 3) * cell, sy + 3.5 * cell + 0.3 + (1 - c) * cell + 0.17, 0];
+  const cell = 0.34, sx = -0.2, sy = -0.75;
+  const cwS = matCw(SCORES, cell), cwQ = matCw(Q, cell), cwK = matCw(K, cell);
+  const kFrom = (r: number, c: number): Vec3 => [3.4 + (c - 1) * cwK, 0.5 + (3 - r) * cell, 0];
+  const kTo = (r: number, c: number): Vec3 => [sx + (r - 3) * cwS, sy + 3.5 * cell + 0.3 + (1 - c) * cell + 0.17, 0];
+  const kw = lerp(cwK, cwS, tr) - cell * 0.06;
   return (
     <group>
-      <Mat data={Q} x={sx - 3.5 * cell - 0.95} y={sy} cell={cell} title="Q" rowLabels={TOKENS} hlRow={t > 2 ? ci : -1} />
+      <Mat data={Q} x={sx - 3.5 * cwS - 1.5 * cwQ - 0.35} y={sy} cell={cell} title="Q" rowLabels={TOKENS} hlRow={t > 2 ? ci : -1} />
       {K.map((row, r) => row.map((v, c) => {
         const hl = t > 2 && r === cj;
         return (
           <group key={`${r}-${c}`} position={lerpV(kFrom(r, c), kTo(r, c), tr)}>
-            <mesh><boxGeometry args={[cell * 0.94, cell * 0.94, 0.08]} /><meshStandardMaterial color={hl ? '#93c5fd' : '#eff6ff'} /></mesh>
+            <mesh><boxGeometry args={[kw, cell * 0.94, 0.08]} /><meshStandardMaterial color={hl ? '#93c5fd' : '#eff6ff'} /></mesh>
             <Label position={[0, 0, 0.07]} size={cell * 0.3} color="#1e3a8a">{v.toFixed(2)}</Label>
           </group>
         );
@@ -343,7 +354,7 @@ function ScoreGridScene() {
       <Label position={tr < 0.5 ? [3.4, 2.0, 0] : [sx, sy + 3.5 * cell + 0.3 + 2.5 * cell + 0.25, 0]} size={0.17} color="#1d4ed8">{tr < 0.5 ? 'K  (7×3): one row per token' : 'K^T  (3×7): rows became columns'}</Label>
       {t > 2 && <Mat data={SCORES} x={sx} y={sy} cell={cell} shape={false} fill={n + 1} cells={[{ r: ci, c: cj, color: '#fcd34d' }]} heat />}
       {t > 2 && (
-        <Panel position={[3.4, 0.6, 0]} lines={[
+        <Panel position={[3.9, 0.6, 0]} lines={[
           [`score[${TOKENS[ci]}, ${TOKENS[cj]}]`, '#334155', 0.18],
           [`row "${TOKENS[ci]}" of Q · column "${TOKENS[cj]}" of K^T`, '#64748b', 0.13],
           [Q[ci].map((v, k) => `${v.toFixed(1)}×${KT[k][cj].toFixed(1)}`).join(' + '), '#0f172a', 0.14],
@@ -381,10 +392,10 @@ function ScaleScene({ d }: { d: number }) {
       {w.map((v, j) => {
         const h = Math.max(0.01, v * 2.8 * g);
         return (
-          <group key={j} position={[(j - 3) * 0.48, 0, 0]}>
+          <group key={j} position={[(j - 3) * 0.52, 0, 0]}>
             <mesh position={[0, h / 2, 0]}><boxGeometry args={[0.36, h, 0.2]} /><meshPhysicalMaterial color={color} clearcoat={1} /></mesh>
-            {g > 0.95 && <Label position={[0, h + 0.16, 0]} size={0.12} color="#334155">{v.toFixed(2)}</Label>}
-            <Label position={[0, -0.2, 0]} size={0.11} color="#64748b">{`key ${j + 1}`}</Label>
+            {g > 0.95 && <Label position={[0, h + 0.16 + (j % 2) * 0.17, 0]} size={0.11} color="#334155">{v.toFixed(2)}</Label>}
+            <Label position={[0, -0.2, 0]} size={0.12} color="#64748b">{`k${j + 1}`}</Label>
           </group>
         );
       })}
@@ -440,7 +451,7 @@ function SoftmaxScene() {
 }
 export function SoftmaxMovie() {
   return (
-    <Movie3D duration={8} camera={[0, 0.4, 10]} caption={(t) => (t < 6 ? 'Softmax: exp, add up, divide; sums to 1' : 'These weights decide how much of each token\'s VALUE flows into the new vector for "it"')}>
+    <Movie3D duration={8} camera={[0, 0.4, 10]} caption={(t) => (t < 6 ? 'Softmax: exp, add up, divide; sums to 1' : 'Weights: how much of each value goes to "it"')}>
       <SoftmaxScene />
     </Movie3D>
   );
@@ -493,8 +504,8 @@ function PipelineScene() {
     { L: A_FULL, Ln: 'A', op: '×', R: V, Rn: 'V', out: OUT, On: 'output = A·V', note: 'one new vector per token' },
   ];
   const s = stages[st];
-  const lw = s.L[0].length * cell, rw = s.R ? s.R[0].length * cell : 0;
-  const xL = -4.1 + lw / 2, xOp = xL + lw / 2 + (s.R ? 0.4 : 1.0), xR = s.R ? xOp + 0.4 + rw / 2 : xOp, xEq = (s.R ? xR + rw / 2 : xOp + 1.0) + 0.35, xO = xEq + 0.35 + (s.out[0].length * cell) / 2;
+  const lw = s.L[0].length * matCw(s.L, cell), rw = s.R ? s.R[0].length * matCw(s.R, cell) : 0;
+  const xL = -4.1 + lw / 2, xOp = xL + lw / 2 + (s.R ? 0.4 : 1.0), xR = s.R ? xOp + 0.4 + rw / 2 : xOp, xEq = (s.R ? xR + rw / 2 : xOp + 1.0) + 0.35, xO = xEq + 0.35 + (s.out[0].length * matCw(s.out, cell)) / 2;
   return (
     <group>
       <Mat data={s.L} x={xL} y={0.2} cell={cell} title={s.Ln} rowLabels={s.L.length === 7 ? TOKENS : undefined} heat={st >= 2} />
@@ -522,15 +533,15 @@ function MaskScene() {
   const cell = 0.26;
   return (
     <group>
-      <Mat data={SCALED} x={-3.35} y={0.45} cell={cell} title="scores ÷ √d_k" shape={false} rowLabels={TOKENS} hlRow={ph === 2 ? IT : -1} />
+      <Mat data={SCALED} x={-3.45} y={0.45} cell={cell} digits={1} title="scores ÷ √d_k" shape={false} rowLabels={TOKENS} hlRow={ph === 2 ? IT : -1} />
       <Op position={[-2.15, 0.45, 0]} text="+" />
       <Mat data={MASK} x={-1.0} y={0.45} cell={cell} title="mask M" shape={false} digits={0} />
       <Op position={[0.15, 0.45, 0]} text="=" />
-      {ph >= 1 && <Mat data={MASKED} x={1.3} y={0.45} cell={cell} title="masked scores" shape={false} hlRow={ph === 2 ? IT : -1} />}
+      {ph >= 1 && <Mat data={MASKED} x={1.25} y={0.45} cell={cell} digits={1} title="masked scores" shape={false} hlRow={ph === 2 ? IT : -1} />}
       {ph >= 2 && (
         <group>
           <Op position={[2.45, 0.45, 0]} text="→" />
-          <Mat data={A_CAUSAL} x={3.65} y={0.45} cell={cell} title="softmax of each row" shape={false} heat hlRow={IT} />
+          <Mat data={A_CAUSAL} x={3.75} y={0.45} cell={cell} digits={1} title="softmax of each row" shape={false} heat hlRow={IT} />
         </group>
       )}
       <Panel position={[0, -1.35, 0]} lines={ph === 0 ? [['M holds 0 on and below the diagonal (past and self) and −∞ above it (future)', '#334155', 0.16], ['the mask is ADDED to the scores, not multiplied', '#b91c1c', 0.16]]
