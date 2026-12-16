@@ -50,7 +50,7 @@ export const RAW_RECORDS = [
   { label: '16 clean tickets', kind: 'clean', note: 'valid (x1, x2, y)' },
   { label: '1 exact duplicate', kind: 'dup', note: 'Prod API 500s ×2' },
   { label: '1 missing label', kind: 'null', note: 'y = null dropped' },
-  { label: '1 corrupt outlier', kind: 'outlier', note: 'x1 = 9.5, y = 0' },
+  { label: '1 corrupt outlier', kind: 'outlier', note: 'x1 = 6.5, y = 0' },
 ] as const;
 
 export interface Params { w1: number; w2: number; b: number }
@@ -534,9 +534,6 @@ function TrainStepScene({ lr }: { lr: number }) {
       <Label position={[2.5, 1.38, 0]} size={0.15} color="#475569">
         {`|grad| = ${f2(cur.gradNorm)} · w=[${f2(cur.p.w1)}, ${f2(cur.p.w2)}], b=${f2(cur.p.b)}`}
       </Label>
-      <Label position={[0, -2.3, 0]} size={0.14} color="#334155">
-        {`Update rule: w <- w - ${lr} * grad   (forward -> loss -> backward -> step)`}
-      </Label>
     </group>
   );
 }
@@ -579,7 +576,7 @@ function EvalCheckpointScene({ epoch }: { epoch: number }) {
       <Line points={vaPts} color="#d97706" lineWidth={2.8} />
       <Line points={[[selX, fCurve.oy, 0.05], [selX, fCurve.oy + 2.8, 0.05]]} color="#0f172a" lineWidth={2} dashed dashSize={0.08} gapSize={0.06} />
       <Ball position={bestPt} r={0.12} color="#16a34a" glow={0.4} />
-      <Label position={[bestPt[0] + 0.18, bestPt[1] + 0.25, 0]} size={0.14} color="#15803d" anchorX="left">
+      <Label position={[bestPt[0] - 0.15, bestPt[1] + 0.3, 0]} size={0.14} color="#15803d" anchorX="right">
         {`best ckpt (ep ${BEST_EPOCH})`}
       </Label>
       <group position={[1.35, 1.5, 0]}>

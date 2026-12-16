@@ -36,7 +36,7 @@ function Bars({ pi, y = -1.6, compare }: { pi: number[]; y?: number; compare?: n
           <mesh position={[0.1, Math.max(0.01, pi[i] * 2.2) / 2, 0]}><boxGeometry args={[0.32, Math.max(0.01, pi[i] * 2.2), 0.2]} /><meshStandardMaterial color="#0d9488" /></mesh>
           {compare && <mesh position={[0.45, Math.max(0.01, compare[i] * 2.2) / 2, 0]}><boxGeometry args={[0.32, Math.max(0.01, compare[i] * 2.2), 0.2]} /><meshStandardMaterial color="#7c3aed" /></mesh>}
           <Label position={[0.1, pi[i] * 2.2 + 0.2, 0]} size={0.12} color="#0f766e">{f2(pi[i])}</Label>
-          <Label position={[0, -0.3, 0]} size={0.11} color="#334155" maxWidth={1.6}>{a.t}</Label>
+          <Label position={[0, -0.3, 0]} size={0.11} color="#334155" maxWidth={1.6}>{a.t.split(',')[0]}</Label>
         </group>
       ))}
     </group>

@@ -49,7 +49,7 @@ export function indexSize() {
 
 /* ---------- 1. architecture with one request flowing through it ---------- */
 const STAGES: { k: string; pos: Vec3; col: string; ink: string; sub: string }[] = [
-  { k: 'ingest', pos: [-3.6, 1.4, 0], col: C.ing, ink: C.ingInk, sub: 'connectors, ACLs, chunk' },
+  { k: 'ingest', pos: [-3.6, 1.4, 0], col: C.ing, ink: C.ingInk, sub: 'connectors + ACLs' },
   { k: 'index', pos: [-1.2, 1.4, 0], col: C.idx, ink: C.idxInk, sub: 'embeddings + BM25' },
   { k: 'retrieve', pos: [-3.6, -0.2, 0], col: C.ret, ink: C.retInk, sub: `hybrid + rerank, ${STAGE_MS.embed + STAGE_MS.search + STAGE_MS.rerank} ms` },
   { k: 'generate', pos: [-0.6, -0.2, 0], col: C.gen, ink: C.genInk, sub: 'LLM with citations' },
@@ -71,7 +71,7 @@ function ArchScene() {
         <group key={s.k} position={s.pos} scale={seg(t, i * 0.2, 0.4 + i * 0.2)}>
           <Block pos={[0, 0, 0]} w={2.2} h={0.75} color={s.col} />
           <Label position={[0, 0.14, 0.1]} size={0.15} color={s.ink}>{s.k}</Label>
-          <Label position={[0, -0.15, 0.1]} size={0.11} color={C.soft}>{s.sub}</Label>
+          <Label position={[0, -0.15, 0.1]} size={0.1} color={C.soft}>{s.sub}</Label>
         </group>
       ))}
       <Line points={[STAGES[0].pos, STAGES[1].pos]} color="#cbd5e1" lineWidth={2} />
@@ -126,7 +126,7 @@ export function CapMovie() {
 
 /* ---------- 3. trade-off toggles ---------- */
 export const VARIANTS: { name: string; o: Opt; quality: string }[] = [
-  { name: 'baseline', o: BASE, quality: 'reference' },
+  { name: 'baseline', o: BASE, quality: 'the reference point' },
   { name: 'drop reranker', o: { ...BASE, rerank: false }, quality: 'usually lower precision of top chunks' },
   { name: 'top-k 3', o: { ...BASE, topK: 3 }, quality: 'risk: answer chunk not retrieved' },
   { name: '70B model', o: { ...BASE, model: '70B' }, quality: 'usually better reasoning' },
@@ -155,7 +155,7 @@ function TradeScene({ v }: { v: number }) {
           </group>
         );
       })}
-      <Label position={[0, -2.15, 0]} size={0.14} color={C.genInk}>{`${VARIANTS[v].name}: quality effect: ${VARIANTS[v].quality}`}</Label>
+      <Label position={[0, -2.15, 0]} size={0.14} color={C.genInk}>{`${VARIANTS[v].name} · quality: ${VARIANTS[v].quality}`}</Label>
       <Label position={[0, -2.48, 0]} size={0.12} color={C.soft}>quality is not computed here: measure it with your eval set before choosing</Label>
     </group>
   );

@@ -89,7 +89,7 @@ function ZeroScene({ img }: { img: number }) {
       <group position={[-3.2, 0.3, 0]}>
         <RoundedBox args={[2.0, 1.6, 0.2]} radius={0.12}><meshStandardMaterial color="#f8fafc" /></RoundedBox>
         <Label position={[0, 0, 0.15]} size={0.2} color="#0f172a">{IMGS[img]}</Label>
-        <Label position={[0, -1.1, 0]} size={0.12} color="#475569">toy: a training image; in real CLIP it is any new image</Label>
+        <Label position={[0, -0.85, 0]} size={0.12} color="#475569">toy image (real CLIP: any image)</Label>
       </group>
       {LABELS.map((l, i) => {
         const w = Math.max(0.03, p[i] * 3.2);

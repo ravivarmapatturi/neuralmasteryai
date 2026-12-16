@@ -59,13 +59,13 @@ function MetricsScene({ k }: { k: number }) {
       <Label position={[-4.45, 2.2, 0]} size={0.12} color="#475569" anchorX="left">question</Label>
       <Label position={[1.4, 2.2, 0]} size={0.12} color="#475569">{`top ${k} retrieved`}</Label>
       <Label position={[3.3, 2.2, 0]} size={0.12} color="#475569">gold rank</Label>
-      <Label position={[4.2, 2.2, 0]} size={0.12} color="#475569">1/rank</Label>
+      <Label position={[4.45, 2.2, 0]} size={0.12} color="#475569">1/rank</Label>
       {EVAL.map((e, i) => {
         const r = m.rows[i];
         const g = Math.max(0.001, seg(t, 0.2 + i * 0.12, 0.5 + i * 0.12));
         return (
           <group key={e.q} position={[0, 1.85 - i * 0.38, 0]} scale={[1, g, 1]}>
-            <Label position={[-4.45, 0, 0]} size={0.115} color="#0f172a" anchorX="left">{`${i + 1}. ${e.q.length > 44 ? `${e.q.slice(0, 42)}…` : e.q}`}</Label>
+            <Label position={[-4.45, 0, 0]} size={0.115} color="#0f172a" anchorX="left">{`${i + 1}. ${e.q.length > 36 ? `${e.q.slice(0, 34)}…` : e.q}`}</Label>
             {r.top.map((d, j) => {
               const hit = e.gold.includes(d);
               return (
@@ -76,7 +76,7 @@ function MetricsScene({ k }: { k: number }) {
               );
             })}
             <Label position={[3.3, 0, 0]} size={0.12} color={r.first <= k ? '#15803d' : '#b91c1c'}>{`${r.first}`}</Label>
-            <Label position={[4.2, 0, 0]} size={0.12} color="#6d28d9">{f2(r.rr)}</Label>
+            <Label position={[4.45, 0, 0]} size={0.12} color="#6d28d9">{f2(r.rr)}</Label>
           </group>
         );
       })}
@@ -109,22 +109,22 @@ function FaithScene({ qi }: { qi: number }) {
       {f.checks.map((c, j) => {
         const g = seg(t, 0.4 + j * 0.5, 0.8 + j * 0.5);
         return (
-          <group key={c.text} position={[0, 0.15 - j * 0.55, 0]}>
-            <RoundedBox args={[8.8, 0.44, 0.05]} radius={0.05}><meshStandardMaterial color={g > 0.99 ? (c.ok ? '#dcfce7' : '#fee2e2') : '#f8fafc'} /></RoundedBox>
-            <Label position={[-4.25, 0, 0.04]} size={0.12} color="#0f172a" anchorX="left">{`claim ${j + 1}: ${c.text}`}</Label>
-            {g > 0.99 && <Label position={[4.25, 0, 0.04]} size={0.12} color={c.ok ? '#15803d' : '#b91c1c'} anchorX="right">{c.ok ? `supported ✓ ("${c.keys.join('", "')}" in context)` : `not in context ✗`}</Label>}
+          <group key={c.text} position={[0, 0.1 - j * 0.72, 0]}>
+            <RoundedBox args={[8.8, 0.62, 0.05]} radius={0.05}><meshStandardMaterial color={g > 0.99 ? (c.ok ? '#dcfce7' : '#fee2e2') : '#f8fafc'} /></RoundedBox>
+            <Label position={[-4.25, 0.13, 0.04]} size={0.12} color="#0f172a" anchorX="left">{`claim ${j + 1}: ${c.text}`}</Label>
+            {g > 0.99 && <Label position={[-4.0, -0.15, 0.04]} size={0.115} color={c.ok ? '#15803d' : '#b91c1c'} anchorX="left">{c.ok ? `supported ✓ ("${c.keys.join('", "')}" in context)` : `not in context ✗`}</Label>}
           </group>
         );
       })}
       {t > 1.6 && <>
-        <Label position={[0, -1.55, 0]} size={0.15} color={f.score === 1 ? '#15803d' : '#b91c1c'}>{`faithfulness = supported claims / claims = ${f.checks.filter((c) => c.ok).length}/${f.checks.length} = ${f2(f.score)}`}</Label>
-        <Label position={[0, -1.95, 0]} size={0.12} color="#475569" maxWidth={8.8}>{qi === 8 ? 'faithful to its context, yet wrong: the gold chunk S9 never reached the generator (a retrieval error)' : f.score < 1 ? 'the right chunk was retrieved, but the model added a fact it did not read (a generation error)' : 'every claim can be traced to a retrieved chunk'}</Label>
+        <Label position={[0, -1.7, 0]} size={0.15} color={f.score === 1 ? '#15803d' : '#b91c1c'}>{`faithfulness = supported claims / claims = ${f.checks.filter((c) => c.ok).length}/${f.checks.length} = ${f2(f.score)}`}</Label>
+        <Label position={[0, -2.1, 0]} size={0.12} color="#475569" maxWidth={8.8}>{qi === 8 ? 'faithful to its context, yet wrong: the gold chunk S9 never reached the generator (a retrieval error)' : f.score < 1 ? 'the right chunk was retrieved, but the model added a fact it did not read (a generation error)' : 'every claim can be traced to a retrieved chunk'}</Label>
       </>}
     </group>
   );
 }
-export function FaithMovie() {
-  const [qi, setQi] = useState(FAITH_QS[0]);
+export function FaithMovie({ start = FAITH_QS[0] }: { start?: number }) {
+  const [qi, setQi] = useState(start);
   return (
     <Movie3D key={qi} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => 'Faithful: every claim backed by context?'}
       controls={<div className="lsn-pills" role="group" aria-label="Question">{FAITH_QS.map((i) => <button key={i} type="button" aria-pressed={qi === i} onClick={() => setQi(i)}>{`Q${i + 1}`}</button>)}</div>}>
@@ -147,7 +147,7 @@ function DiagScene() {
           <group key={i} position={[-3.6 + (i % 5) * 1.8, 1.2 - Math.floor(i / 5) * 1.35, 0]} scale={[g, g, 1]}>
             <RoundedBox args={[1.6, 1.1, 0.1]} radius={0.08}><meshStandardMaterial color={fill} /></RoundedBox>
             <Label position={[0, 0.3, 0.07]} size={0.14} color="#0f172a">{`Q${i + 1}`}</Label>
-            <Label position={[0, 0.0, 0.07]} size={0.11} color={ink}>{d.kind}</Label>
+            <Label position={[0, 0.0, 0.07]} size={0.11} color={ink}>{d.kind === 'unfaithful answer' ? 'unfaithful' : d.kind}</Label>
             <Label position={[0, -0.3, 0.07]} size={0.11} color="#475569">{`faith ${f2(d.faith)}`}</Label>
           </group>
         );

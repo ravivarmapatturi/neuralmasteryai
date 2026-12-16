@@ -103,7 +103,7 @@ function RequestScene({ pcache }: { pcache: boolean }) {
       })}
       <Label position={[3.65, 1.35, 0]} size={0.14} color={C.ink} anchorX="left">{`$${c.total.toFixed(4)}`}</Label>
       {parts.map((p, i) => (
-        <Label key={'l' + p.k} position={[-4.5 + i * 3.1, 0.85, 0]} size={0.12} color={p.ink} anchorX="left">{`${p.k}: ${p.tok} tok = $${p.v.toFixed(4)}`}</Label>
+        <Label key={'l' + p.k} position={[-4.5 + i * 3.1, 0.85, 0]} size={0.12} color={p.ink} anchorX="left">{`${p.k} ${p.tok}: $${p.v.toFixed(4)}`}</Label>
       ))}
       <Label position={[-4.5, 0.2, 0]} size={0.14} color={C.ink} anchorX="left">latency of the same request</Label>
       <Block pos={[-3.5 + (l.ttft * L) / 2, -0.3, 0]} w={l.ttft * L} h={0.4} color={C.inp} />
@@ -115,8 +115,8 @@ function RequestScene({ pcache }: { pcache: boolean }) {
     </group>
   );
 }
-export function RequestMovie() {
-  const [p, setP] = useState(false);
+export function RequestMovie({ cached = false }: { cached?: boolean }) {
+  const [p, setP] = useState(cached);
   return (
     <Movie3D key={String(p)} duration={1.6} camera={[0, 0.2, 9.6]} caption={() => (p ? 'Cached prompt: a tenth of the price, no prefill' : 'Every token is billed; output is the slow part')}
       controls={<div className="lsn-pills" role="group" aria-label="Prompt cache"><button type="button" aria-pressed={!p} onClick={() => setP(false)}>No prompt cache</button><button type="button" aria-pressed={p} onClick={() => setP(true)}>Prompt cache</button></div>}>

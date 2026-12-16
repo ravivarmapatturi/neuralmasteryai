@@ -57,7 +57,7 @@ function GroupScene({ step }: { step: number }) {
             {a > (k + 1) / G - 0.12 && <>
               <RoundedBox position={[0, 1.15, 0]} args={[1.0, 0.75, 0.1]} radius={0.06}><meshStandardMaterial color="#f8fafc" /></RoundedBox>
               <mesh position={[0, 1.42, 0.07]}><boxGeometry args={[0.85, 0.06, 0.02]} /><meshStandardMaterial color={STRATS[i].c} /></mesh>
-              <Label position={[0, 1.07, 0.08]} size={0.11} color="#334155" maxWidth={0.95}>{STRATS[i].n}</Label>
+              <Label position={[0, 1.07, 0.08]} size={0.11} color="#334155">{['direct', 'short', 'steps+check', 'rambles'][i]}</Label>
             </>}
             {b > 0 && <Label position={[0, 0.45, 0]} size={0.16} color={s.R[k] ? '#15803d' : '#b91c1c'}>{s.R[k] ? '✓ 1' : '✗ 0'}</Label>}
             {c > 0 && <>

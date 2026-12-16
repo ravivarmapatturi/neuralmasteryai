@@ -72,8 +72,8 @@ function Scene() {
             {merge > 0 && merge < 1 && <group position={rep}><mesh><boxGeometry args={[0.34, 0.22, 0.04]} /><meshStandardMaterial color="#dcfce7" /></mesh></group>}
             <group position={p}>
               <RoundedBox args={[0.95, 0.5, 0.26]} radius={0.12}><meshStandardMaterial color={C.model} emissive={C.model} emissiveIntensity={wP > 0 && wP < 1 ? 0.45 : 0.08} /></RoundedBox>
-              <Label position={[0, 0, 0.18]} size={0.11} color="#ffffff">{`worker ${i + 1}`}</Label>
-              <Label position={[0, 0.42, 0]} size={0.09} color={C.soft}>{`sub-question ${i + 1}`}</Label>
+              <Label position={[0, 0, 0.18]} size={0.11} color="#ffffff">{`W${i + 1}`}</Label>
+              <Label position={[0, 0.42, 0]} size={0.09} color={C.soft}>{`task ${i + 1}`}</Label>
             </group>
             {fan >= 1 && <mesh position={[p[0], -2 + bar(ctx) / 2, 0]}><boxGeometry args={[0.5, bar(ctx), 0.24]} /><meshStandardMaterial color="#a5b4fc" /></mesh>}
             {fan >= 1 && <Label position={[p[0], -2 + bar(ctx) + 0.18, 0]} size={0.1} color={C.ink}>{`${(ctx / 1000).toFixed(1)}k`}</Label>}

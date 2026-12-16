@@ -469,7 +469,7 @@ function BagOfWordsScene() {
         bag-of-words: 1 if word appears, 0 if absent
       </Label>
       {BOW_VOCAB.map((w, c) => (
-        <Label key={w} position={[-3.8 + c * 0.52, 1.25, 0]} size={0.12} color={c === scanCol ? '#b45309' : '#64748b'}>
+        <Label key={w} position={[-3.8 + c * 0.52, 1.22 + (c % 2) * 0.17, 0]} size={0.12} color={c === scanCol ? '#b45309' : '#64748b'}>
           {w}
         </Label>
       ))}
@@ -677,11 +677,11 @@ function ClusterSpaceScene({ filter, showArrows }: { filter: Topic | 'all'; show
         </Label>
         <Bars
           values={[filterWithin, stats.between]}
-          labels={[filter === 'all' ? 'same topic' : `${filter} pairs`, 'other topics']}
+          labels={[filter === 'all' ? 'same' : filter, 'other']}
           x={2.85}
           y={-1.15}
           width={0.78}
-          gap={0.55}
+          gap={0.9}
           maxH={2.1}
           colors={[filter === 'all' ? '#16a34a' : TOPIC_COL[filter], '#94a3b8']}
           grow={barGrow}
@@ -801,11 +801,11 @@ function LengthVsDirectionScene({ lenMult, metric }: { lenMult: number; metric: 
       </Label>
       <Bars
         values={metric === 'l2' ? [l2P2, l2F4] : [cP2, cF4]}
-        labels={['Walk dog (Pets)', 'Mortgage (Finance)']}
-        x={2.85}
+        labels={['Pets', 'Finance']}
+        x={3.05}
         y={-1.1}
         width={0.82}
-        gap={0.6}
+        gap={0.9}
         maxH={2.05}
         colors={metric === 'l2' ? [l2Wrong ? '#dc2626' : '#2563eb', l2Wrong ? '#16a34a' : '#0d9488'] : ['#2563eb', '#94a3b8']}
       />
@@ -1035,10 +1035,10 @@ function QueryNeighborsScene({ queryIdx, topK }: { queryIdx: number; topK: numbe
       <Bars
         values={top6.map((r) => Math.max(0, r.score))}
         labels={top6.map((r) => r.spec.id)}
-        x={2.85}
+        x={3.05}
         y={-1.15}
-        width={0.44}
-        gap={0.16}
+        width={0.4}
+        gap={0.3}
         maxH={2.1}
         colors={top6.map((_, ri) => (ri < topK ? '#16a34a' : '#cbd5e1'))}
         grow={beam}
@@ -1116,11 +1116,11 @@ function AnisotropyTrapScene({ drift }: { drift: number }) {
       </Label>
       <Bars
         values={[Math.max(0, stats.within), Math.max(0, stats.between)]}
-        labels={['same topic', 'unrelated']}
+        labels={['same', 'unrelated']}
         x={2.85}
         y={-1.1}
         width={0.82}
-        gap={0.6}
+        gap={0.9}
         maxH={2.05}
         colors={['#16a34a', collapsed ? '#dc2626' : '#64748b']}
       />
@@ -1220,11 +1220,11 @@ function DimensionsAndMismatchScene({ dims, mixed }: { dims: 1 | 2 | 3; mixed: b
       </Label>
       <Bars
         values={[acc / 12, hits / 3]}
-        labels={['1-NN topic acc', 'query top-3 hits']}
-        x={2.85}
+        labels={['topic acc', 'top-3 hits']}
+        x={3.05}
         y={-1.1}
         width={0.85}
-        gap={0.55}
+        gap={0.9}
         maxH={2.05}
         colors={[acc === 12 ? '#16a34a' : '#f59e0b', hits === 3 ? '#16a34a' : '#dc2626']}
         fmt={(v) => `${Math.round(v * 100)}%`}
@@ -1384,7 +1384,7 @@ function EmbeddingRecapScene() {
       </Label>
       <Bars
         values={beamP > 0.2 ? top3.map((r) => r.score) : [stats.within, stats.between]}
-        labels={beamP > 0.2 ? top3.map((r) => r.spec.id) : ['same topic', 'other']}
+        labels={beamP > 0.2 ? top3.map((r) => r.spec.id) : ['same', 'other']}
         x={2.85}
         y={-1.1}
         width={0.62}

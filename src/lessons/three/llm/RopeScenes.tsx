@@ -239,14 +239,14 @@ function ProblemScene({ c }: { c: number }) {
       <Line points={[P(0, sR), P(20 * g, sR)]} color={VC} lineWidth={2.6} />
       <mesh position={P(c, sA)}><sphereGeometry args={[0.09, 16, 16]} /><meshBasicMaterial color="#dc2626" /></mesh>
       <mesh position={P(c, sR)}><sphereGeometry args={[0.09, 16, 16]} /><meshBasicMaterial color={VC} /></mesh>
-      <Lines x={3.6} y={1.9} lines={[
+      <Lines x={4.5} y={1.9} lines={[
         [`positions (${M0 + c}, ${N0 + c})`, '#334155', 0.18],
         ['added sine positions:', '#dc2626', 0.16],
         [`score = ${f2(sA)}`, '#dc2626', 0.22],
         ['RoPE (preview):', VC, 0.16],
         [`score = ${f2(sR)}`, VC, 0.22],
       ]} gap={0.38} />
-      <Lines x={3.6} y={-0.3} lines={[
+      <Lines x={4.5} y={-0.3} lines={[
         ['(x+p_m)W_Q · (x+p_n)W_K mixes', GR, 0.14],
         ['content with each absolute position,', GR, 0.14],
         ['so the same distance 3 gives', GR, 0.14],
@@ -318,7 +318,7 @@ function PairDials({ m, n, u = 1, y = 0.75, r = 1.25 }: { m: number; n: number; 
           <Dial key={i} x={i === 0 ? -2.6 : 2.6} y={y} r={r} vecs={[{ v: q, color: QC, tag: `q@${m}` }, { v: k, color: KC, tag: `k@${n}` }]}
             fill={i === 0 ? '#eff6ff' : '#f5f3ff'} edge={i === 0 ? '#93c5fd' : '#c4b5fd'}
             arcs={[{ from: angQ, to: angQ + gap, color: '#f59e0b', rr: 0.42, width: 3 }]}
-            title={`${i === 0 ? 'pair 0 (fast), θ₀ = 1' : 'pair 1 (slow), θ₁ = 0.01'}:  q turns ${f2(aq)}, k turns ${f2(ak)} rad`} />
+            title={`${i === 0 ? 'fast pair, θ₀ = 1' : 'slow pair, θ₁ = 0.01'}: q ${f2(aq)}, k ${f2(ak)} rad`} />
         );
       })}
     </>
@@ -399,7 +399,7 @@ function FreqScene({ p, base }: { p: number; base: number }) {
         return (
           <Dial key={i} x={-3.6 + i * 2.4} y={1.1} r={0.62} vecs={[{ v: rot([1, 0], a), color: cols[i] }]} fill={fills[i]} edge={edges[i]}
             arcs={[{ from: 0, to: Math.min(a, TAU), color: '#f59e0b', rr: 0.35 }]}
-            title={`θ${'₀₁₂₃'[i]} = ${w >= 0.1 ? f2(w) : w.toFixed(4)}`} sub={`${f2(a)} rad = ${(a / TAU).toFixed(2)} turns`} />
+            title={`θ${'₀₁₂₃'[i]} = ${w >= 0.1 ? f2(w) : w.toFixed(4)}`} sub={`${(a / TAU).toFixed(2)} turns`} />
         );
       })}
       <Line points={[P(0, -1), P(100, -1)]} color="#334155" lineWidth={2} />
@@ -502,9 +502,9 @@ function ExtScene({ s, how }: { s: number; how: Ext }) {
               arcs={[{ from: 0, to: Math.min(trained, TAU), color: '#16a34a', rr: 0.55, width: 4 }, ...(beyond ? [{ from: trained, to: Math.min(reach, TAU), color: '#dc2626', rr: 0.75, width: 4 }] : [])]}
               title={`pair ${i}: θ = ${thetaOf(i, D8) >= 0.1 ? f2(thetaOf(i, D8)) : thetaOf(i, D8).toFixed(3)}`} />
             <Lines x={x} y={-0.25} lines={[
-              [`trained up to ${trained >= TAU ? 'all angles' : f2(trained) + ' rad'}`, '#15803d', 0.14],
-              [`now reaches ${f2(reach)} rad`, beyond ? '#dc2626' : '#334155', 0.14],
-              [`neighbour step ${step >= 0.1 ? f2(step) : step.toFixed(4)}`, step < thetaOf(i, D8) - 1e-12 ? '#b45309' : '#334155', 0.14],
+              [`trained: ${trained >= TAU ? 'all angles' : f2(trained) + ' rad'}`, '#15803d', 0.14],
+              [`now: ${f2(reach)} rad`, beyond ? '#dc2626' : '#334155', 0.14],
+              [`step ${step >= 0.1 ? f2(step) : step.toFixed(4)}`, step < thetaOf(i, D8) - 1e-12 ? '#b45309' : '#334155', 0.14],
             ]} gap={0.28} />
           </group>
         );
@@ -553,9 +553,9 @@ function AlibiScene({ slope }: { slope: number }) {
   const row = NA - 1, fin = ROWS.map((s, j) => s + bias[row][j]), w = softmax(fin), w0 = softmax(ROWS);
   return (
     <group>
-      <Mat data={bias} x={-2.9} y={0.55} cell={0.46} title={`bias = −slope × distance, slope ${slope}`} shape={false} rowLabels={bias.map((_, i) => `q${i}`)} colLabels={bias.map((_, j) => `k${j}`)} hlRow={row} digits={2} />
+      <Mat data={bias} x={-2.9} y={0.55} cell={0.46} title={`bias = −slope × distance, slope ${slope}`} shape={false} rowLabels={bias.map((_, i) => `q${i}`)} colLabels={bias.map((_, j) => `k${j}`)} hlRow={row} digits={1} />
       <Lines x={2.2} y={2.25} lines={[[`query at position ${row}: score + bias → softmax`, '#334155', 0.16]]} />
-      {ROWS.map((s, j) => {
+      {ROWS.map((_, j) => {
         const x = 0.6 + j * 0.68, h0 = w0[j] * 2.2, h = w[j] * 2.2;
         return (
           <group key={j} position={[x, -1.45, 0]}>
@@ -563,7 +563,7 @@ function AlibiScene({ slope }: { slope: number }) {
             <mesh position={[0.13, h / 2, 0]}><boxGeometry args={[0.22, Math.max(0.01, h), 0.12]} /><meshBasicMaterial color="#a78bfa" /></mesh>
             <Label position={[0.13, h + 0.17, 0]} size={0.14} color="#6d28d9">{f2(w[j])}</Label>
             <Label position={[0, -0.2, 0]} size={0.14} color={GR}>{`k${j}`}</Label>
-            <Label position={[0, -0.45, 0]} size={0.14} color="#334155">{`${s.toFixed(1)}${bias[row][j] === 0 ? '' : bias[row][j].toFixed(1)}`}</Label>
+            <Label position={[0, -0.45, 0]} size={0.14} color="#334155">{bias[row][j].toFixed(1)}</Label>
           </group>
         );
       })}

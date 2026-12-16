@@ -227,16 +227,16 @@ function TradeScene() {
   return (
     <group>
       {data.map((d, i) => (
-        <group key={i} position={[-4.2 + i * 0.58, -1.8, 0]}>
+        <group key={i} position={[-4.4 + i * 0.72, -1.8, 0]}>
           <mesh position={[-0.12, (d.n / mxN) * 3 * g / 2, 0]}><boxGeometry args={[0.2, Math.max(0.01, (d.n / mxN) * 3 * g), 0.2]} /><meshPhysicalMaterial color="#ef4444" clearcoat={1} /></mesh>
           <mesh position={[0.12, (d.v / mxV) * 3 * g / 2, 0]}><boxGeometry args={[0.2, Math.max(0.01, (d.v / mxV) * 3 * g), 0.2]} /><meshPhysicalMaterial color="#2563eb" clearcoat={1} /></mesh>
           <Label position={[0, -0.22, 0]} size={0.13} color="#475569">{String(d.k)}</Label>
-          {g > 0.95 && <Label position={[-0.12, (d.n / mxN) * 3 + 0.16, 0]} size={0.11} color="#b91c1c">{String(d.n)}</Label>}
+          {g > 0.95 && <Label position={[-0.14, (d.n / mxN) * 3 + 0.16, 0]} size={0.11} color="#b91c1c">{String(d.n)}</Label>}
           {g > 0.95 && <Label position={[0.14, (d.v / mxV) * 3 + 0.16, 0]} size={0.11} color="#1d4ed8">{String(d.v)}</Label>}
         </group>
       ))}
-      <Label position={[-1.3, -2.35, 0]} size={0.15} color="#334155">number of merges</Label>
-      <group position={[3.3, 2.2, 0]}>
+      <Label position={[-0.8, -2.35, 0]} size={0.15} color="#334155">number of merges</Label>
+      <group position={[-0.6, 2.05, 0]}>
         <Label position={[0, 0.3, 0]} size={0.17} color="#b91c1c">red: tokens to store the corpus</Label>
         <Label position={[0, 0, 0]} size={0.17} color="#1d4ed8">blue: vocabulary size</Label>
         <Label position={[0, -0.35, 0]} size={0.14} color="#475569">every merge: +1 vocabulary entry,</Label>

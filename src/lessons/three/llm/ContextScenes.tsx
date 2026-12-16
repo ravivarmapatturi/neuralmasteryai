@@ -130,8 +130,8 @@ function CompactScene({ compact }: { compact: boolean }) {
       {[1, 10, 20, 30, 40].map((v) => <Label key={'x' + v} position={[X(v - 1), -2.12, 0]} size={0.12} color={C.soft}>{`turn ${v}`}</Label>)}
       <Line points={pts(raw.tokens)} color={C.bad} lineWidth={3} />
       {compact && <Line points={pts(cmp.tokens)} color="#16a34a" lineWidth={3} />}
-      <Label position={[3.9, Y(raw.last), 0]} size={0.13} color={C.bad} anchorX="left">{`${(raw.last / 1000).toFixed(1)}k`}</Label>
-      {compact && <Label position={[3.9, Y(cmp.last), 0]} size={0.13} color="#166534" anchorX="left">{`${(cmp.last / 1000).toFixed(1)}k`}</Label>}
+      <Label position={[3.8, Y(raw.last), 0]} size={0.11} color={C.bad} anchorX="left">{`no compaction ${(raw.last / 1000).toFixed(1)}k`}</Label>
+      {compact && <Label position={[3.8, Y(cmp.last), 0]} size={0.11} color="#166534" anchorX="left">{`compacted ${(cmp.last / 1000).toFixed(1)}k`}</Label>}
       <Label position={[-1.5, 1.95, 0]} size={0.14} color={C.ink}>
         {compact ? `summarise old turns into ${SUMMARY_TOKENS} tokens when history passes ${COMPACT_AT / 1000}k (${cmp.compactions} compactions)` : `no compaction: every turn adds ~${TURN_TOKENS} tokens forever`}
       </Label>
@@ -182,9 +182,9 @@ function MiddleScene({ reorder }: { reorder: boolean }) {
         const edge = i < 2 || i >= order.length - 2;
         return (
           <group key={'d' + d} position={[2.6, 1.5 - i * 0.44, 0]}>
-            <Block pos={[0, 0, 0]} w={1.6 * s + 0.3} h={0.32} color={edge ? C.docs : '#fef3c7'} />
+            <Block pos={[0, 0, 0]} w={1.6 * s + 0.6} h={0.32} color={edge ? C.docs : '#fef3c7'} />
             <Label position={[-1.35, 0, 0]} size={0.12} color={C.soft} anchorX="right">{`slot ${i + 1}`}</Label>
-            <Label position={[0, 0, 0.1]} size={0.12} color={C.ink}>{`doc ${d + 1} · ${s.toFixed(2)}`}</Label>
+            <Label position={[0, 0, 0.1]} size={0.11} color={C.ink}>{`doc ${d + 1} · ${s.toFixed(2)}`}</Label>
           </group>
         );
       })}

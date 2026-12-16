@@ -99,8 +99,8 @@ function RunsScene({ view }: { view: 'state' | 'message' }) {
   return (
     <group>
       <Label position={[-4.5, 2.05, 0]} size={0.12} color={C.soft} anchorX="left">task</Label>
-      <Label position={[-2.9, 2.05, 0]} size={0.12} color={C.soft} anchorX="left">tool calls vs reference (search → book → confirm)</Label>
-      <Label position={[2.55, 2.05, 0]} size={0.12} color={C.soft}>{view === 'state' ? 'checked in database' : 'final message says'}</Label>
+      <Label position={[-2.6, 2.05, 0]} size={0.12} color={C.soft} anchorX="left">tool calls (reference: search, book, confirm)</Label>
+      <Label position={[2.55, 2.05, 0]} size={0.12} color={C.soft}>{view === 'state' ? 'database' : 'message says'}</Label>
       <Label position={[4.1, 2.05, 0]} size={0.12} color={C.soft}>tokens</Label>
       {RUNS.map((r, i) => {
         const s = SCORES[i];
@@ -111,9 +111,9 @@ function RunsScene({ view }: { view: 'state' | 'message' }) {
           <group key={`run-${i}`} position={[0, y, 0]}>
             <Label position={[-4.5, 0, 0]} size={0.12} color={vis ? C.ink : '#cbd5e1'} anchorX="left">{`#${r.task.id} ${r.task.from}→${r.task.to}`}</Label>
             {vis && r.calls.map((c, j) => (
-              <group key={`c-${i}-${j}`} position={[-2.45 + j * 0.92, 0, 0]}>
-                <RoundedBox args={[0.86, 0.3, 0.08]} radius={0.04}><meshStandardMaterial color={CALLCOL[s.perCall[j]]} /></RoundedBox>
-                <Label position={[0, 0, 0.08]} size={0.11} color={C.ink}>{SHORT[c.name] ?? c.name}</Label>
+              <group key={`c-${i}-${j}`} position={[-2.2 + j * 0.86, 0, 0]}>
+                <RoundedBox args={[0.8, 0.3, 0.08]} radius={0.04}><meshStandardMaterial color={CALLCOL[s.perCall[j]]} /></RoundedBox>
+                <Label position={[0, 0, 0.08]} size={0.1} color={C.ink}>{SHORT[c.name] ?? c.name}</Label>
               </group>
             ))}
             {vis && <Label position={[2.55, 0, 0]} size={0.12} color={pass ? C.ok : C.bad}>{pass ? '✓ booked' : '✗ not done'}</Label>}
@@ -132,7 +132,7 @@ function RunsScene({ view }: { view: 'state' | 'message' }) {
 export function RunsMovie({ start = 'state' as 'state' | 'message' }) {
   const [v, setV] = useState(start);
   return (
-    <Movie3D key={v} duration={2.6} camera={[0, 0.2, 9.6]} caption={() => (v === 'state' ? 'Score real state and the path, call by call' : 'Scoring only what the agent says it did')}
+    <Movie3D key={v} duration={2.6} camera={[0, 0, 10.4]} caption={() => (v === 'state' ? 'Score real state and the path, call by call' : 'Scoring only what the agent says it did')}
       controls={
         <div className="lsn-pills" role="group" aria-label="Success check">
           <button type="button" aria-pressed={v === 'state'} onClick={() => setV('state')}>check the database</button>
@@ -154,9 +154,9 @@ function DetailScene({ i }: { i: number }) {
     const step = 9 / Math.max(3, calls.length), w = step - 0.12;
     return (
     <group key={`d-${y}-${j}`} position={[-4.5 + step / 2 + j * step, y, 0]}>
-      <RoundedBox args={[w, 0.8, 0.1]} radius={0.05}><meshStandardMaterial color={cols ? cols[j] : '#e0e7ff'} /></RoundedBox>
-      <Label position={[0, 0.17, 0.08]} size={0.12} color={C.ink}>{c.name}</Label>
-      <Label position={[0, -0.13, 0.08]} size={0.11} color={C.soft} maxWidth={w - 0.1}>{Object.values(c.args).join(', ')}</Label>
+      <RoundedBox args={[w, 0.9, 0.1]} radius={0.05}><meshStandardMaterial color={cols ? cols[j] : '#e0e7ff'} /></RoundedBox>
+      <Label position={[0, 0.27, 0.08]} size={Math.min(0.12, w / 11)} color={C.ink}>{c.name}</Label>
+      <Label position={[0, -0.1, 0.08]} size={Math.min(0.1, w / 13)} color={C.soft}>{Object.values(c.args).join('\n')}</Label>
     </group>
     );
   });

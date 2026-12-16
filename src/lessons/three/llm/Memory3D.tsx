@@ -37,21 +37,21 @@ function Scene() {
       {/* context window */}
       <group position={WIN}>
         <RoundedBox args={[3.9, 3.3, 0.08]} radius={0.12} position={[0, -0.95, -0.06]}><meshStandardMaterial color="#f8fafc" /></RoundedBox>
-        <Label position={[0, 1.08, 0]} size={0.15} color={C.ink}>context window (short-term memory)</Label>
+        <Label position={[0, 1.16, 0]} size={0.15} color={C.ink}>context window (short-term memory)</Label>
         <Label position={[0, 0.8, 0]} size={0.115} color={used > BUDGET * 0.85 ? C.bad : C.soft}>{`${used} / ${BUDGET} tokens`}</Label>
         {ids.map((id, k) => {
           const arrive = ease(seg(t, id * STEP, id * STEP + 0.35));
           return (
             <group key={id} position={[lerp(-2.4, 0, arrive), 0.25 - k * 0.42, 0]}>
               <RoundedBox args={[3.6, 0.34, 0.04]} radius={0.07}><meshStandardMaterial color={id === recalled && recall > 0 ? '#dcfce7' : '#ffffff'} /></RoundedBox>
-              <Label position={[-1.72, 0, 0.04]} size={0.1} color={C.ink} anchorX="left">{`${id + 1}. ${clip(TURNS[id])}`}</Label>
+              <Label position={[-1.72, 0, 0.04]} size={0.09} color={C.ink} anchorX="left">{`${id + 1}. ${clip(TURNS[id])}`}</Label>
             </group>
           );
         })}
         {probeOn && recall > 0 && (
           <group position={[lerp(4.6, 0, recall), 0.25 - ids.length * 0.42, 0.1]}>
             <RoundedBox args={[3.6, 0.34, 0.04]} radius={0.07}><meshStandardMaterial color="#dcfce7" /></RoundedBox>
-            <Label position={[-1.72, 0, 0.05]} size={0.1} color="#166534" anchorX="left">{`recalled: ${clip(TURNS[recalled], 36)}`}</Label>
+            <Label position={[-1.72, 0, 0.05]} size={0.09} color="#166534" anchorX="left">{`recalled: ${clip(TURNS[recalled], 30)}`}</Label>
           </group>
         )}
       </group>

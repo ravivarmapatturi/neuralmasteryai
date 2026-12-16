@@ -53,7 +53,7 @@ function SimScene({ mi }: { mi: number }) {
           <group key={i} position={[-0.3, 1.4 - r * 0.5, 0]}>
             <RoundedBox args={[5.6, 0.4, 0.06]} position={[-1.6, 0, 0]} radius={0.04}><meshStandardMaterial color={gold ? '#dcfce7' : SECTIONS[SENTS[i].si].fill} /></RoundedBox>
             {gold && <Line points={[[-4.4, -0.2, 0.04], [1.2, -0.2, 0.04], [1.2, 0.2, 0.04], [-4.4, 0.2, 0.04], [-4.4, -0.2, 0.04]]} color="#15803d" lineWidth={2.2} />}
-            <Label position={[-4.3, 0, 0.05]} size={0.12} color="#0f172a" anchorX="left">{`${r + 1}. ${SENTS[i].id} ${SENTS[i].t}`}</Label>
+            <Label position={[-4.3, 0, 0.05]} size={0.098} color="#0f172a" anchorX="left">{`${r + 1}. ${SENTS[i].id} ${SENTS[i].t}`}</Label>
             <mesh position={[1.4 + Math.max(0.005, v * 2.2) / 2, 0, 0]}><boxGeometry args={[Math.max(0.01, v * 2.2), 0.2, 0.05]} /><meshStandardMaterial color={gold ? '#86efac' : '#c4b5fd'} /></mesh>
             <Label position={[1.5 + v * 2.2 + 0.08, 0, 0.04]} size={0.12} color="#6d28d9" anchorX="left">{f2(m.s[i])}</Label>
           </group>
@@ -64,8 +64,8 @@ function SimScene({ mi }: { mi: number }) {
     </group>
   );
 }
-export function QueryMovie() {
-  const [mi, setMi] = useState(0);
+export function QueryMovie({ start = 0 }: { start?: number }) {
+  const [mi, setMi] = useState(start);
   return (
     <Movie3D key={mi} duration={2} camera={[0, 0.2, 9.6]} caption={() => 'Same index: only the search text changes'}
       controls={<div className="lsn-pills" role="group" aria-label="Query method">{METHODS.map((m, i) => <button key={m.name} type="button" aria-pressed={mi === i} onClick={() => setMi(i)}>{m.name}</button>)}</div>}>
@@ -128,9 +128,9 @@ function CostScene() {
         </group>
       ))}
       <group position={[3.0, 0.9, 0]}>
-        <Label position={[0, 0.3, 0]} size={0.13} color="#15803d">{`${(LONG_TOK / RAG_TOK).toFixed(0)}× fewer tokens with retrieval`}</Label>
-        <Label position={[0, -0.2, 0]} size={0.12} color="#475569" maxWidth={2.8}>long context wins when the answer needs the whole document, or the corpus is small and rarely queried</Label>
-        <Label position={[0, -1.05, 0]} size={0.12} color="#475569" maxWidth={2.8}>RAG wins on cost, latency, corpora larger than any window, and citations</Label>
+        <Label position={[0, 0.75, 0]} size={0.13} color="#15803d">{`${(LONG_TOK / RAG_TOK).toFixed(0)}× fewer tokens with retrieval`}</Label>
+        <Label position={[0, 0.05, 0]} size={0.12} color="#475569" maxWidth={2.8}>long context wins when the answer needs the whole document, or the corpus is small and rarely queried</Label>
+        <Label position={[0, -1.0, 0]} size={0.12} color="#475569" maxWidth={2.8}>RAG wins on cost, latency, corpora larger than any window, and citations</Label>
       </group>
     </group>
   );

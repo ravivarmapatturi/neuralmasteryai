@@ -32,7 +32,7 @@ function Dist({ p, x, title, color = '#334155', H = 2.4 }: { p: number[]; x: num
   return (
     <group position={[x, -1.3, 0]}>
       {p.map((v, i) => (
-        <group key={i} position={[(i - 2) * 0.55, 0, 0]}>
+        <group key={i} position={[(i - 2) * 0.72, 0, 0]}>
           <mesh position={[0, Math.max(0.01, v * H) / 2, 0]}><boxGeometry args={[0.4, Math.max(0.01, v * H), 0.2]} /><meshStandardMaterial color={COL[i]} /></mesh>
           <Label position={[0, v * H + 0.18, 0]} size={0.1} color="#0f172a">{f2(v)}</Label>
           <Label position={[0, -0.22, 0]} size={0.1} color="#334155">{VOCAB[i]}</Label>
@@ -106,9 +106,9 @@ function KindScene() {
         return on > 0 && (
           <group key={k.n} position={[1.0, 1.3 - i * 1.1, 0]}>
             <Line points={[[-3.6, 0, 0], [-2.7, 0, 0]]} color="#475569" lineWidth={2} />
-            <RoundedBox args={[5.2, 0.85, 0.15]} radius={0.08}><meshStandardMaterial color={k.c} /></RoundedBox>
+            <RoundedBox args={[5.2, 0.9, 0.15]} radius={0.08}><meshStandardMaterial color={k.c} /></RoundedBox>
             <Label position={[0, 0.17, 0.1]} size={0.14} color={k.e}>{k.n}</Label>
-            <Label position={[0, -0.17, 0.1]} size={0.11} color="#334155">{k.d}</Label>
+            <Label position={[0, -0.17, 0.1]} size={0.1} color="#334155" maxWidth={4.9}>{k.d}</Label>
           </group>
         );
       })}

@@ -105,22 +105,22 @@ function CrashScene({ mode }: { mode: Mode }) {
       {STEPS.map((s, i) => (
         <group key={`hd-${i}`} position={[-3.55 + i * 1.42, 1.95, 0]}>
           <RoundedBox args={[1.34, 0.5, 0.1]} radius={0.05}><meshStandardMaterial color={KIND[s.kind]} /></RoundedBox>
-          <Label position={[0, 0, 0.08]} size={0.11} color={C.ink} maxWidth={1.3}>{`${i + 1}. ${s.name}`}</Label>
+          <Label position={[0, 0, 0.08]} size={0.1} color={C.ink} maxWidth={1.25}>{`${i + 1}. ${s.name}`}</Label>
         </group>
       ))}
-      {[1, 2].map((run) => <Label key={`run-${run}`} position={[-4.62, run === 1 ? 1.1 : 0.35, 0]} size={0.11} color={C.soft} anchorX="left">{`run ${run}`}</Label>)}
+      {[1, 2].map((run) => <Label key={`run-${run}`} position={[-4.3, run === 1 ? 1.1 : 0.35, 0]} size={0.11} color={C.soft} anchorX="right">{`run ${run}`}</Label>)}
       {o.trace.slice(0, shown).map((e, k) => (
         <group key={`ev-${k}`} position={[-3.55 + e.step * 1.42, e.run === 1 ? 1.1 : 0.35, 0]}>
           <RoundedBox args={[1.34, 0.5, 0.1]} radius={0.05}><meshStandardMaterial color={HOW[e.how]} /></RoundedBox>
-          <Label position={[0, 0, 0.08]} size={0.11} color={e.how === 'crashed' ? C.bad : C.ink}>{e.how === 'crashed' ? 'paid, then CRASH' : e.how}</Label>
+          <Label position={[0, 0, 0.08]} size={0.1} color={e.how === 'crashed' ? C.bad : C.ink}>{e.how === 'crashed' ? 'paid → crash' : e.how}</Label>
         </group>
       ))}
       {shown >= o.trace.length && (
         <>
-          <Label position={[0, -0.5, 0]} size={0.16} color={o.refunds > 1 ? C.bad : C.ok}>{`refunds paid: ${o.refunds} ($${o.refunded} for a $${AMOUNT} order)`}</Label>
+          <Label position={[0, -0.4, 0]} size={0.16} color={o.refunds > 1 ? C.bad : C.ok}>{`refunds paid: ${o.refunds} ($${o.refunded} for a $${AMOUNT} order)`}</Label>
           <Label position={[0, -1.0, 0]} size={0.14} color={o.humanAsks > 1 ? C.bad : C.ink}>{`human asked to approve: ${o.humanAsks}× · LLM policy calls: ${o.llmCalls} · emails sent: ${o.emails}`}</Label>
           <Label position={[0, -1.45, 0]} size={0.14} color={C.ink}>{`time spent: ${(o.seconds / 3600).toFixed(2)} hours (the human wait dominates)`}</Label>
-          <Label position={[0, -2.05, 0]} size={0.12} color={C.soft} maxWidth={9}>{`event log after recovery: ${o.history.join(' · ')}`}</Label>
+          <Label position={[0, -2.3, 0]} size={0.11} color={C.soft} maxWidth={9.4}>{`event log after recovery: ${o.history.join(' · ')}`}</Label>
         </>
       )}
     </group>

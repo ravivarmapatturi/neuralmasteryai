@@ -78,7 +78,7 @@ function LogitScene() {
 }
 export function LogitMovie() {
   return (
-    <Movie3D duration={3.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'The last token\'s final vector is dotted with every word\'s output vector' : 'One score per vocabulary word: logits')}>
+    <Movie3D duration={3.6} camera={[0, 0.3, 10]} caption={(t) => (t < 1.6 ? 'Last vector · every word\'s output vector' : 'One score per vocabulary word: logits')}>
       <LogitScene />
     </Movie3D>
   );
@@ -167,7 +167,7 @@ function TrainScene({ lr }: { lr: number }) {
   return (
     <group>
       <group scale={0.6} position={[-2.0, 0.3, 0]}>
-        <Bars vals={cur.probs} color="#a78bfa" y0={-1.3} scale={3.0} />
+        <Bars vals={cur.probs} color="#a78bfa" y0={-1.3} scale={3.0} fmt={(v) => (v >= 0.1 ? f2(v) : "")} />
       </group>
       <Line points={[[1.2, -1.6, 0], [4.6, -1.6, 0]]} color="#334155" lineWidth={2} />
       <Line points={[[1.2, -1.6, 0], [1.2, 1.6, 0]]} color="#334155" lineWidth={2} />

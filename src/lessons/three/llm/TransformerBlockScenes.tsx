@@ -48,19 +48,19 @@ const f2 = (v: number) => v.toFixed(2);
 /* ---------- vector as 4 bars ---------- */
 function Vec({ v, position, title, color = '#2563eb', scale = 0.55, sub }: { v: number[]; position: Vec3; title?: string; color?: string; scale?: number; sub?: string; glow?: number }) {
   const neg = Math.min(1.6, Math.max(0, ...v.map((x) => (x < 0 ? -x * scale : 0))));
-  const ty = -Math.max(0.55, neg + 0.42);
+  const ty = -Math.max(0.55, neg + 0.58);
   return (
     <group position={position}>
-      <Line points={[[-0.55, 0, 0], [0.55, 0, 0]]} color="#94a3b8" lineWidth={1.4} />
+      <Line points={[[-0.7, 0, 0], [0.7, 0, 0]]} color="#94a3b8" lineWidth={1.4} />
       {v.map((x, i) => {
         const h = Math.max(0.01, Math.min(1.6, Math.abs(x) * scale));
         return (
-          <group key={i} position={[(i - 1.5) * 0.26, 0, 0]}>
+          <group key={i} position={[(i - 1.5) * 0.34, 0, 0]}>
             <mesh position={[0, x >= 0 ? h / 2 : -h / 2, 0]}>
               <boxGeometry args={[0.2, h, 0.18]} />
               <meshPhysicalMaterial color={x >= 0 ? color : '#dc2626'} clearcoat={1} roughness={0.3} />
             </mesh>
-            <Label position={[0, x >= 0 ? h + 0.14 : -h - 0.14, 0.05]} size={0.11} color="#0f172a">{x.toFixed(2)}</Label>
+            <Label position={[0, x >= 0 ? h + 0.14 + (i % 2) * 0.15 : -h - 0.14 - (i % 2) * 0.15, 0.05]} size={0.11} color="#0f172a">{x.toFixed(2)}</Label>
           </group>
         );
       })}
@@ -457,12 +457,12 @@ function FfnScene({ act }: { act: 'gelu' | 'relu' }) {
       {a > 0.02 && inp.map((_, i) => pre.map((__, j) => (
         <Line key={`e${i}-${j}`} points={[[-3.4, inY(i), 0], [lerp(-3.4, -0.4, a), lerp(inY(i), hY(j), a), 0]]} color={W1[i][j] >= 0 ? '#93c5fd' : '#fca5a5'} lineWidth={0.4 + Math.abs(W1[i][j]) * 1.6} transparent opacity={0.5} />
       )))}
-      {pre.map((p, j) => {
+      {pre.map((_, j) => {
         const on = b > 0.5 ? Math.max(0, hid[j]) / mxh : 0;
         return (
           <group key={`h${j}`} position={[-0.2, hY(j), 0]}>
             <mesh scale={a > 0.95 ? 1 : 0.3}><sphereGeometry args={[0.11, 14, 14]} /><meshPhysicalMaterial color={on > 0.03 ? '#8b5cf6' : '#cbd5e1'} emissive="#8b5cf6" emissiveIntensity={on * 0.9} clearcoat={1} /></mesh>
-            {b > 0.95 && <Label position={[0.5, 0, 0]} size={0.1} color={hid[j] > 0.05 ? '#5b21b6' : '#94a3b8'}>{`${f2(p)}→${f2(hid[j])}`}</Label>}
+            {b > 0.95 && <Label position={[0.25, 0, 0.1]} size={0.1} color={hid[j] > 0.05 ? '#5b21b6' : '#94a3b8'} anchorX="left">{f2(hid[j])}</Label>}
           </group>
         );
       })}
@@ -475,11 +475,11 @@ function FfnScene({ act }: { act: 'gelu' | 'relu' }) {
           <Label position={[0.45, 0, 0]} size={0.14} color="#0f172a" anchorX="left">{f2(v)}</Label>
         </group>
       ))}
-      <group position={[3.9, 2.05, 0]}>
+      <group position={[3.9, 2.35, 0]}>
         <Label position={[0, 0, 0]} size={0.15} color="#334155">expand 4 → 16, activate, shrink 16 → 4</Label>
-        <Label position={[0, -0.3, 0]} size={0.13} color="#64748b">{`hidden = ${act.toUpperCase()}(x·W1 + b1)`}</Label>
-        <Label position={[0, -0.55, 0]} size={0.13} color="#64748b">out = hidden·W2 + b2</Label>
-        {b > 0.95 && <Label position={[0, -0.85, 0]} size={0.13} color="#5b21b6">{`${hid.filter((h) => h > 0.05).length} of 16 neurons clearly active`}</Label>}
+        <Label position={[0, -0.25, 0]} size={0.13} color="#64748b">{`hidden = ${act.toUpperCase()}(x·W1 + b1)`}</Label>
+        <Label position={[0, -0.47, 0]} size={0.13} color="#64748b">out = hidden·W2 + b2</Label>
+        {b > 0.95 && <Label position={[0, -0.7, 0]} size={0.13} color="#5b21b6">{`${hid.filter((h) => h > 0.05).length} of 16 active`}</Label>}
       </group>
     </group>
   );

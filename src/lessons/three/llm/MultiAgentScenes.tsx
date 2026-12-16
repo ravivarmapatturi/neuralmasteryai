@@ -102,7 +102,7 @@ function FanScene({ n, mode }: { n: number; mode: Mode }) {
       ) : (
         <>
           <Node pos={orch} w={1.6} h={0.7} color={C.orch} title="orchestrator" sub="plan + split" />
-          <Node pos={merge} w={1.6} h={0.7} color={C.orch} title="merge" sub={`reads ${n} reports`} />
+          <Node pos={merge} w={1.6} h={0.7} color={C.orch} title="merge" sub={`${n} reports`} />
           {ys.map((y, i) => {
             const start = mode === 'dependent' ? i / n : 0, end = mode === 'dependent' ? (i + 1) / n : 1;
             const q = seg(p, start, end);
@@ -110,13 +110,13 @@ function FanScene({ n, mode }: { n: number; mode: Mode }) {
               <group key={`w-${i}`}>
                 <Line points={[[orch[0] + 0.8, orch[1], 0], [-0.8, y, 0]]} color="#cbd5e1" lineWidth={1.5} />
                 <Line points={[[0.8, y, 0], [merge[0] - 0.8, merge[1], 0]]} color="#cbd5e1" lineWidth={1.5} />
-                <Node pos={[0, y, 0]} w={1.6} h={Math.min(0.6, 2.6 / n - 0.05)} color={C.work} title={`worker ${i + 1}`} sub={n <= 4 ? `${A.steps} steps, own context` : undefined} />
+                <Node pos={[0, y, 0]} w={1.6} h={Math.min(0.6, 2.6 / n - 0.05)} color={C.work} title={`worker ${i + 1}`} sub={n <= 4 ? `${A.steps} steps, fresh` : undefined} />
                 {q > 0 && q < 1 && <mesh position={[lerp(-0.8, 0.8, ease(q)), y + 0.36, 0.3]}><sphereGeometry args={[0.09, 16, 16]} /><meshStandardMaterial color={C.work} /></mesh>}
                 {mode === 'dependent' && i > 0 && <Line points={[[0.4, ys[i - 1] - 0.3, 0.1], [0.4, y + 0.3, 0.1]]} color={C.bad} lineWidth={2} dashed dashSize={0.08} gapSize={0.06} />}
               </group>
             );
           })}
-          {mode === 'dependent' && <Label position={[1.95, 2.15, 0]} size={0.12} color={C.bad}>each worker waits for the last one's hand-off</Label>}
+          {mode === 'dependent' && <Label position={[3.3, 1.7, 0]} size={0.12} color={C.bad} maxWidth={2.4}>each worker waits for the last one's hand-off</Label>}
         </>
       )}
       {p >= 1 && fmt(r).map((s, i) => <Label key={`m-${i}`} position={[-3.45 + i * 2.3, -1.55, 0]} size={0.14} color={i === 2 ? (r.success > 0.8 ? C.ok : C.bad) : C.ink}>{s}</Label>)}
@@ -162,14 +162,14 @@ function TradeScene({ metric }: { metric: Metric }) {
             return (
               <group key={`b-${r.n}-${c.k}`} position={[-0.38 + j * 0.38, 0, 0]}>
                 <mesh position={[0, h / 2, 0]}><boxGeometry args={[0.32, Math.max(0.01, h), 0.3]} /><meshStandardMaterial color={c.c} /></mesh>
-                {g > 0.9 && <Label position={[0, h + 0.15, 0.2]} size={0.11} color={C.ink}>{f(r[c.k])}</Label>}
+                {g > 0.9 && <Label position={[0, h + 0.13, 0.2]} size={0.085} color={C.ink}>{f(r[c.k])}</Label>}
               </group>
             );
           })}
           <Label position={[0, -0.25, 0.2]} size={0.12} color={C.soft}>{`N = ${r.n}`}</Label>
         </group>
       ))}
-      {cols.map((c, j) => <Label key={`lg-${j}`} position={[-3 + j * 3, 3.85, 0]} size={0.13} color={C.ink}>{`■ ${c.name}`}</Label>)}
+      {cols.map((c, j) => <group key={`lg-${j}`} position={[-3.4 + j * 2.9, 3.85, 0]}><mesh position={[-0.2, 0, 0]}><boxGeometry args={[0.22, 0.22, 0.05]} /><meshStandardMaterial color={c.c} /></mesh><Label position={[0, 0, 0]} size={0.13} color={C.ink} anchorX="left">{c.name}</Label></group>)}
     </group>
   );
 }

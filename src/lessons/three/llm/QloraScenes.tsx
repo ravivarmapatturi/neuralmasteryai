@@ -84,10 +84,10 @@ function MemScene({ bP }: { bP: number }) {
           </group>
         );
       })}
-      {[24, 48, 80].map((c, ci) => c < max && <group key={c}>
+      {[24, 48, 80].map((c) => c < max && <group key={c}>
         <Line points={[[-3.6 + (c / max) * 7, 1.55, 0.15], [-3.6 + (c / max) * 7, -1.35, 0.15]]} color="#94a3b8" lineWidth={1.2} dashed dashSize={0.1} gapSize={0.08} />
-        <Label position={[-3.6 + (c / max) * 7 + 0.1, -1.55 - ci * 0.22, 0]} size={0.11} color="#475569" anchorX="left">{`${c} GB GPU`}</Label>
       </group>)}
+      <Label position={[-3.55, -1.65, 0]} size={0.12} color="#475569" anchorX="left">{`dashed lines: ${[24, 48, 80].filter((c) => c < max).join(' / ')} GB GPUs`}</Label>
       <Label position={[0, -2.35, 0]} size={0.13} color="#475569">weights + gradients + Adam states; activations come on top (kept small with gradient checkpointing)</Label>
     </group>
   );

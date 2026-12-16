@@ -171,13 +171,13 @@ function View({ at }: { at: number }) {
 }
 
 const CAPTIONS = [
-  'Structured data: each row is one example, columns are features, one column is the label',
-  'Split once into train, validation and test before looking at anything else',
-  'Preprocess with statistics from the training rows only, then reuse them for the rest',
-  'Training: gradient descent moves the decision boundary to lower the loss on training rows',
-  'Validation: measure accuracy on rows the model has not seen',
-  'Tuning: compare settings by validation accuracy, not training accuracy',
-  'Test once: the untouched test rows give the honest final score',
+  'Rows are examples; one column is the label',
+  'Split once: train, validation, test',
+  'Scale with training-row statistics only',
+  'Gradient descent moves the boundary',
+  'Validation: rows the model never saw',
+  'Tune by validation accuracy',
+  'Test once: the honest final score',
 ];
 
 export default function ClassicalPipeline3D({ at }: { at: number }) {

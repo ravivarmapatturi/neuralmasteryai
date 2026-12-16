@@ -72,11 +72,11 @@ function Scene() {
 
       {/* action log */}
       <group position={[2.4, 1.9, 0]}>
-        <Label position={[1, 0.35, 0]} size={0.13} color="#0f172a">model's actions (from screenshots)</Label>
-        {PIX.steps.slice(0, n + 1).slice(-8).map((x, k, arr) => (
-          <group key={x.n} position={[0, -k * 0.42, 0]}>
+        <Label position={[1, 0.42, 0]} size={0.13} color="#0f172a">model's actions (from screenshots)</Label>
+        {PIX.steps.slice(0, n + 1).slice(-7).map((x, k, arr) => (
+          <group key={x.n} position={[0, -k * 0.48, 0]}>
             <Label position={[0, 0, 0]} size={0.1} color={x.ok ? '#0f172a' : '#b91c1c'} anchorX="left">{`${x.n}. ${x.act}`}</Label>
-            {k === arr.length - 1 && <Label position={[0, -0.18, 0]} size={0.085} color={x.ok ? '#475569' : '#b91c1c'} anchorX="left">{x.note}</Label>}
+            {k === arr.length - 1 && <Label position={[0.1, -0.24, 0]} size={0.085} color={x.ok ? '#475569' : '#b91c1c'} anchorX="left">{x.note}</Label>}
           </group>
         ))}
       </group>

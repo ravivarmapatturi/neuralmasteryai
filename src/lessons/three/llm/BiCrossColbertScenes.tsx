@@ -177,9 +177,9 @@ function CostScene() {
       {rows.map((r, i) => (
         <group key={r.n} position={[0, 1.4 - i * 1.15, 0]}>
           <Card x={-3.0} y={0} text={r.n} w={2.6} col="#ffffff" edge={r.col} />
-          <Label position={[-0.6, 0.12, 0]} size={0.15} color="#334155" anchorX="left">{`index storage: ${r.store ? r.store.toFixed(0) + ' GB' : 'none (nothing pre-computed)'}`}</Label>
+          <Label position={[-0.6, 0.12, 0]} size={0.15} color="#334155" anchorX="left">{`index storage: ${r.store ? r.store.toFixed(0) + ' GB' : 'none'}`}</Label>
           <Label position={[-0.6, -0.18, 0]} size={0.15} color={r.lat > 1000 ? '#b91c1c' : '#15803d'} anchorX="left">{`per-query latency: ${r.lat > 1000 ? (r.lat / 3600).toFixed(1) + ' hours of GPU time' : '≈ ' + r.lat + ' ms'}`}</Label>
-          <Label position={[3.6, 0, 0]} size={0.15} color={r.col}>{`accuracy: ${r.acc}`}</Label>
+          <Label position={[4.0, 0, 0]} size={0.15} color={r.col}>{`accuracy: ${r.acc}`}</Label>
         </group>
       ))}
       <Label position={[0, -2.1, 0]} size={0.14} color="#475569">1 million passages · 200 tokens each · 768-d vectors (bi) · 128-d per token, fp16 (ColBERT) · 15 ms per cross-encoder pair</Label>

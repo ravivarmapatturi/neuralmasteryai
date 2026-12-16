@@ -61,7 +61,7 @@ const STEPS: LessonStep[] = [
         <p>Per request: {$(base.total)} → {$(pc.total)}. TTFT: {lb.ttft.toFixed(2)} s → {lp.ttft.toFixed(2)} s. Per day: {$(s[0].perDay, 0)} → {$(s[1].perDay, 0)}. The only work is ordering the prompt so the stable part comes first and the changing part last.</p>
       </>
     ),
-    stage: at(2, <RequestMovie />),
+    stage: at(2, <RequestMovie cached />),
     takeaway: 'Put the stable prefix first; repeated prefixes get cheaper and faster.',
   },
   {

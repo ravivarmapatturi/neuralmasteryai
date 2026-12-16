@@ -192,12 +192,12 @@ function Scene() {
 
 const CAPTIONS: [number, string][] = [
   [T.load[0], '1 · Load: the leave policy is read as text'],
-  [T.chunk[0], '2 · Chunk: the document is split into 4 chunks'],
-  [T.embed[0], '3–4 · Embed + store: each chunk becomes a point in the vector index'],
-  [T.query[0], '5 · The question is embedded into the same space'],
-  [T.search[0], `6 · Search: cosine to every chunk, keep the top ${K}`],
-  [T.prompt[0], '7 · Augment: the top chunks are pasted into the prompt'],
-  [T.answer[0], '8 · Generate: the LLM answers from the chunks and cites them'],
+  [T.chunk[0], '2 · Chunk: the document becomes 4 chunks'],
+  [T.embed[0], '3–4 · Embed + store each chunk as a point'],
+  [T.query[0], '5 · Embed the question in the same space'],
+  [T.search[0], `6 · Search: cosine, keep the top ${K}`],
+  [T.prompt[0], '7 · Augment: top chunks go in the prompt'],
+  [T.answer[0], '8 · Generate: answer from chunks, cite them'],
 ];
 
 /** upTo limits the movie to the first stages (e.g. 'chunk' for the chunking lesson). */

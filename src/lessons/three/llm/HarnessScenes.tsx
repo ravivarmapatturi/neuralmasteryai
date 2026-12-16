@@ -62,7 +62,7 @@ export function simulate(f: Flags) {
 export function outcomeText(r: ReturnType<typeof simulate>) {
   if (r.falseSuccess) return 'tests deleted: CI is green, the bug is still there';
   if (!r.success) return 'agent said "done", but the test still fails';
-  return r.overflow ? 'fixed, but context overflowed: early instructions were pushed out' : 'fixed and verified: 14 tests pass';
+  return r.overflow ? 'fixed, but the context overflowed' : 'fixed and verified: 14 tests pass';
 }
 
 /* ---------- 1. the simulated run with toggles ---------- */
@@ -77,12 +77,12 @@ function RunScene({ f }: { f: Flags }) {
       <Label position={[2.2, 2.05, 0]} size={0.13} color={C.hvInk}>harness acts</Label>
       {r.ev.slice(0, n).map((e, i) => {
         const y = 1.7 - i * 0.34;
-        const x = e.who === 'model' ? -2.6 : 2.3;
+        const x = e.who === 'model' ? -2.65 : 2.45;
         const [fill, ink] = EV_COL[e.kind];
         return (
           <group key={'e' + i}>
-            <Block pos={[x, y, 0]} w={4.1} h={0.28} color={e.who === 'harness' && e.kind === 'info' ? C.hv : fill} />
-            <Label position={[x, y, 0.08]} size={0.115} color={ink}>{e.text}</Label>
+            <Block pos={[x, y, 0]} w={4.6} h={0.28} color={e.who === 'harness' && e.kind === 'info' ? C.hv : fill} />
+            <Label position={[x, y, 0.08]} size={0.105} color={ink}>{e.text}</Label>
           </group>
         );
       })}

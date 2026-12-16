@@ -23,7 +23,7 @@ function Chip({ pos, text, color, glow = 0, tag }: { pos: Vec3; text: string; co
     <group position={pos}>
       <RoundedBox args={[1.6, 0.5, 0.2]} radius={0.12}><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.1 + glow * 0.5} /></RoundedBox>
       {glow > 0.05 && <Halo position={[0, 0, -0.15]} size={1.4} color={color} strength={glow} />}
-      <Label position={[0, 0, 0.14]} size={0.12} color="#ffffff">{text}</Label>
+      <Label position={[0, 0, 0.14]} size={0.11} color="#ffffff">{text}</Label>
       {tag && <Label position={[0, -0.4, 0]} size={0.1} color="#475569">{tag}</Label>}
     </group>
   );
@@ -53,7 +53,7 @@ function Scene() {
           <group position={HUB} scale={collapse}>
             <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.75, 0.75, 0.25, 48]} /><meshStandardMaterial color="#0f172a" emissive="#22c55e" emissiveIntensity={0.25} /></mesh>
             <Label position={[0, 0.08, 0.2]} size={0.2} color="#ffffff">MCP</Label>
-            <Label position={[0, -0.24, 0.2]} size={0.11} color="#dcfce7">one shared protocol</Label>
+            <Label position={[0, -0.24, 0.2]} size={0.1} color="#dcfce7">shared protocol</Label>
           </group>
           {AGENT_NAMES.map((_, i) => <Line key={`a${i}`} points={[[agentPos(i)[0] + 0.8, agentPos(i)[1], 0], mix([agentPos(i)[0] + 0.8, agentPos(i)[1], 0], [HUB[0] - 0.7, HUB[1], 0], collapse)]} color="#22c55e" lineWidth={2} />)}
           {TOOL_NAMES.map((_, j) => <Line key={`t${j}`} points={[[toolPos(j)[0] - 0.8, toolPos(j)[1], 0], mix([toolPos(j)[0] - 0.8, toolPos(j)[1], 0], [HUB[0] + 0.7, HUB[1], 0], collapse)]} color="#22c55e" lineWidth={2} />)}
@@ -67,15 +67,15 @@ function Scene() {
 
       {/* discovery and call messages between the first app and the first tool */}
       {discover > 0 && call <= 0 && (
-        <group position={[0, -2.85, 0]} scale={ease(seg(t, 7.2, 7.6))}>
+        <group position={[0, -3.25, 0]} scale={ease(seg(t, 7.2, 7.6))}>
           <RoundedBox args={[7.6, 0.5, 0.05]} radius={0.12}><meshStandardMaterial color="#eef2ff" /></RoundedBox>
           <Label position={[0, 0, 0.05]} size={0.115} color="#3730a3">{discover < 0.5 ? 'Trip planner → tools/list → Weather server' : 'Weather server → [{ name: "get_forecast", inputSchema: { city, days } }]'}</Label>
         </group>
       )}
       {call > 0 && (
-        <group position={[0, -2.85, 0]} scale={ease(seg(t, 9.8, 10.2))}>
+        <group position={[0, -3.25, 0]} scale={ease(seg(t, 9.8, 10.2))}>
           <RoundedBox args={[7.6, 0.5, 0.05]} radius={0.12}><meshStandardMaterial color={call < 0.55 ? '#fffbeb' : '#ecfdf5'} /></RoundedBox>
-          <Label position={[0, 0, 0.05]} size={0.115} color={call < 0.55 ? '#92400e' : '#065f46'}>{call < 0.55 ? 'tools/call get_forecast { city: "Paris", days: 3 }' : 'result → { "forecast": ["sun", "rain", "sun"] } → back to the model'}</Label>
+          <Label position={[0, 0, 0.05]} size={0.115} color={call < 0.55 ? '#92400e' : '#065f46'}>{call < 0.55 ? 'tools/call get_forecast { city: "Paris", days: 1 }' : 'result → { "forecast": ["rain"] } → back to the model'}</Label>
         </group>
       )}
     </group>

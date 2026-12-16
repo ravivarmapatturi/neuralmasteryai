@@ -94,7 +94,7 @@ const STEPS: LessonStep[] = [
         <p>The cost and latency lesson works through these numbers for a real request mix.</p>
       </>
     ),
-    stage: at(4, <BatchMovie />),
+    stage: at(4, <BatchMovie start="continuous" />),
     takeaway: 'Batch size trades per-user speed for total throughput; set it by your latency target.',
   },
   {
@@ -113,7 +113,7 @@ const STEPS: LessonStep[] = [
         <dd>Grouped-query-attention models, KV cache quantisation, prefix caching for shared prompts, shorter contexts, and weight quantisation to free memory for cache.</dd>
       </dl>
     ),
-    stage: at(5, <PagedMovie />),
+    stage: at(5, <PagedMovie start="paged" />),
     takeaway: 'Size the cache, batch continuously, page the memory, share prefixes.',
   },
 ];

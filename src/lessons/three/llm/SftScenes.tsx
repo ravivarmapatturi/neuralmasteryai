@@ -90,7 +90,7 @@ function MaskScene({ masked }: { masked: boolean }) {
           <group key={i} position={[x, -1.3, 0]}>
             {i > 0 && <mesh position={[0, h / 2, 0]}><boxGeometry args={[0.5, h, 0.2]} /><meshStandardMaterial color={counts ? (tk.role === 'assistant' || isTarget(i) ? '#16a34a' : '#2563eb') : '#e2e8f0'} /></mesh>}
             {i > 0 && <Label position={[0, h + 0.18, 0]} size={0.11} color={counts ? '#0f172a' : '#94a3b8'}>{counts ? f2(L) : 'masked'}</Label>}
-            <Label position={[0, -0.22, 0]} size={0.11} color={counts ? '#0f172a' : '#94a3b8'}>{tk.t.replace(/ /g, '·').replace(/<\|(\w+)\|>/, '<$1>')}</Label>
+            <Label position={[0, i % 2 ? -0.42 : -0.22, 0]} size={0.11} color={counts ? '#0f172a' : '#94a3b8'}>{tk.t.replace(/ /g, '·').replace(/<\|(\w+)\|>/, '<$1>')}</Label>
           </group>
         );
       })}

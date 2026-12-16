@@ -59,14 +59,14 @@ function GateScene({ k }: { k: number }) {
   const hg = ease(seg(t, 1.8, 3));
   return (
     <group>
-      <Label position={[-4.6, 2.05, 0]} size={0.13} color={C.ink} anchorX="left">{`golden set, ${N} cases: main vs ${PRS[k].name}`}</Label>
+      <Label position={[-4.6, 2.05, 0]} size={0.13} color={C.ink} anchorX="left">{`main vs ${PRS[k].name.split(':')[0]} on ${N} golden cases`}</Label>
       {Array.from({ length: N }, (_, i) => {
         const x = -4.4 + (i % 10) * 0.42, y = 1.55 - Math.floor(i / 10) * 0.42;
         const on = i < n;
         const broke = MAIN[i] && !pr[i], fixed = !MAIN[i] && pr[i];
         return <Block key={'g' + i} pos={[x, y, 0]} w={0.34} h={0.34} color={!on ? C.grey : broke ? C.fail : fixed ? C.pass : pr[i] ? '#f1f5f9' : C.warn} />;
       })}
-      <Label position={[-4.6, -0.75, 0]} size={0.12} color={C.soft} anchorX="left">{`red = broke (${g.broke}) · green = fixed (${g.fixed}) · amber = fails on both`}</Label>
+      <Label position={[-4.6, -0.75, 0]} size={0.12} color={C.soft} anchorX="left">{`red broke ${g.broke} · green fixed ${g.fixed} · amber both fail`}</Label>
       <Label position={[-4.6, -1.1, 0]} size={0.13} color={C.ink} anchorX="left">{`main ${Math.round(mean(MAIN) * 100)}% → PR ${Math.round(mean(pr) * 100)}% (Δ ${(g.diff * 100).toFixed(0)} pts)`}</Label>
       <Label position={[2.35, 2.05, 0]} size={0.13} color={C.ink}>{`${B} bootstrap resamples of Δ`}</Label>
       {bins.map((lo, i) => {

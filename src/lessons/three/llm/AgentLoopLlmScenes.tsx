@@ -42,7 +42,7 @@ export function Box({ pos, w, h, color, title, sub, dim = false, glow = false }:
       <mesh position={[0, 0, -0.03]}><boxGeometry args={[w + 0.07, h + 0.07, 0.12]} /><meshStandardMaterial color={dim ? '#cbd5e1' : color} /></mesh>
       {glow && <mesh position={[0, 0, -0.06]}><boxGeometry args={[w + 0.24, h + 0.24, 0.08]} /><meshStandardMaterial color={color} transparent opacity={0.3} /></mesh>}
       <Label position={[0, sub ? h / 2 - 0.22 : 0, 0.12]} size={0.15} color={dim ? '#94a3b8' : C.ink}>{title}</Label>
-      {sub && <Label position={[0, -0.08, 0.12]} size={0.12} color={dim ? '#94a3b8' : C.soft} maxWidth={w - 0.2}>{sub}</Label>}
+      {sub && <Label position={[0, h >= 0.8 ? h / 2 - 0.62 : -0.08, 0.12]} size={0.12} color={dim ? '#94a3b8' : C.soft} maxWidth={w - 0.2}>{sub}</Label>}
     </group>
   );
 }
@@ -138,7 +138,7 @@ export const HarnessMovie = () => (
 function StateScene({ append }: { append: boolean }) {
   const t = useSceneTime();
   const go = ease(seg(t, 0.6, 2.2));
-  const cards = ['user: 3 nights under $900, do not buy', ...(append ? [`tool: flight $${PRICES.flight}, transfer $${PRICES.transfer}`] : [])];
+  const cards = [`user: ${NIGHTS} nights under $${BUDGET}`, ...(append ? [`tool: flight $${PRICES.flight}, transfer $${PRICES.transfer}`] : [])];
   return (
     <group>
       <Label position={[-2.6, 2.0, 0]} size={0.15} color={C.harness}>context sent on call 2</Label>
@@ -185,7 +185,7 @@ function TripScene({ upto }: { upto: number }) {
   return (
     <group>
       {TURNS.map((tr, i) => (
-        <Box key={i} pos={[-3.7 + i * 1.85, 1.75, 0]} w={1.75} h={0.82} color={tr.done ? C.ok : C.model} title={`call ${tr.call}`} sub={tr.action} dim={i >= upto} glow={i === upto - 1} />
+        <Box key={i} pos={[-3.7 + i * 1.85, 1.75, 0]} w={1.75} h={0.82} color={tr.done ? C.ok : C.model} title={`call ${tr.call}`} sub={tr.action.replace('(dest, dates)', '').replace('("Hotel ', ' ').replace('")', '').replace('()', '').replace('FINAL ANSWER', 'final answer')} dim={i >= upto} glow={i === upto - 1} />
       ))}
       <Label position={[0, 0.95, 0]} size={0.15} color={C.tool}>{`observation: ${turn.obs}`}</Label>
       <Label position={[-4.7, 0.2, 0]} size={0.14} color={C.soft} anchorX="left">running total</Label>
@@ -195,19 +195,19 @@ function TripScene({ upto }: { upto: number }) {
         return (
           <group key={i}>
             <mesh position={[cx, -0.35, 0]}><boxGeometry args={[Math.max(0.01, w), 0.55, 0.4]} /><meshStandardMaterial color={p.col} /></mesh>
-            {g > 0.9 && <Label position={[cx, -0.35, 0.3]} size={0.12} color={C.ink}>{`${p.k} $${p.v}`}</Label>}
+            {g > 0.9 && <Label position={[cx, w < 1 ? -0.82 : -0.35, 0.3]} size={0.12} color={C.ink}>{`${p.k} $${p.v}`}</Label>}
           </group>
         );
       })}
       <mesh position={[-3.5 + BUDGET * sx, -0.35, 0.1]}><boxGeometry args={[0.05, 1.1, 0.5]} /><meshStandardMaterial color={C.bad} /></mesh>
       <Label position={[-3.5 + BUDGET * sx, 0.35, 0]} size={0.13} color={C.bad}>{`budget $${BUDGET}`}</Label>
-      <Label position={[0, -1.3, 0]} size={0.2} color={over ? C.bad : C.ok}>
+      <Label position={[0, -1.42, 0]} size={0.2} color={over ? C.bad : C.ok}>
         {`total $${tot} → ${over ? `$${tot - BUDGET} over budget` : `$${BUDGET - tot} under budget`}`}
       </Label>
-      <Label position={[0, -1.85, 0]} size={0.15} color={C.soft}>
+      <Label position={[0, -1.92, 0]} size={0.15} color={C.soft}>
         {turn.done ? 'stop condition met: under budget, 3 nights, nothing bought → final answer' : over ? 'the model reads this and changes ONE thing on the next call' : upto === 1 ? 'no hotel yet: keep going' : 'fits: ready to finish'}
       </Label>
-      <Label position={[0, -2.3, 0]} size={0.13} color={C.soft}>{`context now holds ${upto} observation${upto > 1 ? 's' : ''}`}</Label>
+      <Label position={[0, -2.32, 0]} size={0.13} color={C.soft}>{`context now holds ${upto} observation${upto > 1 ? 's' : ''}`}</Label>
     </group>
   );
 }
@@ -273,9 +273,9 @@ function LimitScene({ maxCalls }: { maxCalls: number }) {
     <group>
       <Label position={[0, 2.05, 0]} size={0.15} color={C.soft}>hotel tool keeps returning "error: try again"; the model keeps retrying</Label>
       {Array.from({ length: STUCK }, (_, i) => (
-        <Box key={i} pos={[-4.15 + (i % 6) * 1.66, 1.2 - Math.floor(i / 6) * 0.9, 0]} w={1.5} h={0.62} color={i < shown ? C.bad : '#cbd5e1'} title={`call ${i + 1}`} sub={i < shown ? 'check_hotel → error' : ''} dim={i >= shown} />
+        <Box key={i} pos={[-4.15 + (i % 6) * 1.66, 1.2 - Math.floor(i / 6) * 0.9, 0]} w={1.5} h={0.72} color={i < shown ? C.bad : '#cbd5e1'} title={`call ${i + 1}`} sub={i < shown ? 'error' : ''} dim={i >= shown} />
       ))}
-      <mesh position={[-4.15 + ((maxCalls - 0.5) % 6) * 1.66 + 0.83, 1.2 - Math.floor((maxCalls - 0.5) / 6) * 0.9, 0.2]}><boxGeometry args={[0.08, 0.9, 0.3]} /><meshStandardMaterial color={C.ink} /></mesh>
+      <mesh position={[-4.15 + ((maxCalls - 1) % 6) * 1.66 + 0.83, 1.2 - Math.floor((maxCalls - 1) / 6) * 0.9, 0.2]}><boxGeometry args={[0.08, 0.9, 0.3]} /><meshStandardMaterial color={C.ink} /></mesh>
       <Label position={[0, -0.75, 0]} size={0.18} color={stopped ? C.ok : C.bad}>{stopped ? `harness limit: ${maxCalls} calls reached → STOP` : `${shown} calls so far, no progress…`}</Label>
       {stopped && <Label position={[0, -1.3, 0]} size={0.15} color={C.ink}>return a labelled partial result: "flight $540 + transfer $48 found; hotels unavailable"</Label>}
       <Label position={[0, -1.85, 0]} size={0.13} color={C.soft}>a prompt saying "stop when done" is not a limit; the harness counter is</Label>

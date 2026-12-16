@@ -10,7 +10,7 @@ import { Label, type Vec3 } from '../mech';
 import { FlowArrow, Halo, PulseRing } from '../fx';
 import { C } from './AgentLoopLlmScenes';
 
-const P = { user: [-3.2, 1.6, 0] as Vec3, model: [-2.3, 0, 0] as Vec3, harness: [0.6, 0, 0] as Vec3, tool: [3.6, 0, 0] as Vec3 };
+const P = { user: [-2.8, 1.6, 0] as Vec3, model: [-2.3, 0, 0] as Vec3, harness: [0.6, 0, 0] as Vec3, tool: [3.6, 0, 0] as Vec3 };
 const T = { ask: [0, 1.4], call: [1.4, 3.6], check: [3.6, 5], run: [5, 6.6], back: [6.6, 8.6], answer: [8.6, 10.4] } as const;
 const DURATION = 11;
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
@@ -54,7 +54,7 @@ function Scene() {
       <FlowArrow start={[P.tool[0] - 0.9, P.tool[1] - 0.25, 0]} end={[P.model[0] + 0.9, P.model[1] - 0.25, 0]} bend={-0.6} color="#94a3b8" glow={C.tool} progress={backU} active={live(T.back) === 1} />
 
       {/* the user's question */}
-      <Card pos={P.user} w={3.6} color="#1d4ed8" bg="#eff6ff" text='user: "Price of Hotel B for 3 nights?"' scale={ease(seg(t, 0, 0.6))} />
+      <Card pos={P.user} w={4.1} color="#1d4ed8" bg="#eff6ff" text='user: "Price of Hotel B for 3 nights?"' scale={ease(seg(t, 0, 0.6))} />
       {/* the structured call, travelling model → harness → tool */}
       <Card pos={mix(mix([P.model[0], 1.15, 0.2], [P.harness[0], 1.15, 0.2], callU), [P.tool[0], 1.15, 0.2], runU)} w={4.3} color="#4338ca" bg="#eef2ff"
         text={'{"name":"check_hotel","arguments":{"hotel":"Hotel B","nights":3}}'} scale={ease(seg(t, T.call[0], T.call[0] + 0.5)) * (1 - seg(t, T.back[0], T.back[0] + 0.3))} />

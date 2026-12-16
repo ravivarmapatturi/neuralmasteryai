@@ -13,7 +13,7 @@ export const DOCS: { t: string; v: number[]; topic: 0 | 1 }[] = [
   { t: 'Return the item to get a refund', v: [0.8, 0.45, 0], topic: 0 },
   { t: 'Partial refunds for damaged orders', v: [0.85, 0.2, 0], topic: 0 },
   { t: 'Refund for a cancelled order', v: [0.7, 0.5, 0], topic: 0 },
-  { t: 'Your bank opened a chargeback on this payment', v: [0.86, 0.3, 1], topic: 1 },
+  { t: 'Your bank opened a chargeback', v: [0.86, 0.3, 1], topic: 1 },
   { t: 'Dispute an order with your card issuer', v: [0.78, 0.46, 1], topic: 1 },
   { t: 'Chargeback fees and evidence', v: [0.84, 0.22, 1], topic: 1 },
   { t: 'Bank reversed my order payment', v: [0.71, 0.5, 1], topic: 1 },

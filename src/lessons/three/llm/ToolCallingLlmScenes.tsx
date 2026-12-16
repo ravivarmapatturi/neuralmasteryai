@@ -73,7 +73,7 @@ function SchemaScene() {
   const t = useSceneTime();
   const rows = [
     ['name', TOOL.name, 'what the model writes to call it'],
-    ['description', TOOL.description, 'how the model decides WHEN to use it'],
+    ['description', TOOL.description.length > 34 ? `${TOOL.description.slice(0, 32)}…` : TOOL.description, 'how the model decides WHEN to use it'],
     ['hotel', 'string, required', 'which hotel'],
     ['nights', 'integer 1–14, required', 'how many nights'],
   ];
@@ -163,7 +163,7 @@ function MessagesScene() {
           <Label position={[-2.25, 0, 0.1]} size={0.13} color={C.ink} anchorX="left">{m.text}</Label>
         </group>
       ))}
-      {n >= 4 && <Label position={[3.4, -0.85, 0]} size={0.12} color="#b45309">same id t1 pairs the result with its call</Label>}
+      {n >= 4 && <Label position={[0.8, -2.15, 0]} size={0.12} color="#b45309">same id t1 pairs the result with its call</Label>}
     </group>
   );
 }
@@ -284,7 +284,7 @@ function RetryScene({ maxRetries }: { maxRetries: number }) {
       <Label position={[0, -0.75, 0]} size={0.18} color={success ? C.ok : C.bad}>
         {success ? `succeeded after ${FAILS} retries, total waiting ${wait} ms` : `gave up after ${maxRetries} retries → send the error to the model as the tool result`}
       </Label>
-      <Label position={[0, -1.3, 0]} size={0.14} color={C.soft}>{`exponential backoff: wait ${BASE_MS} ms × 2^attempt, so a struggling API gets room to recover`}</Label>
+      <Label position={[0, -1.3, 0]} size={0.14} color={C.soft}>{`exponential backoff: the wait doubles after each failure, so a struggling API gets room to recover`}</Label>
       <Label position={[0, -1.75, 0]} size={0.14} color={C.soft}>retry read-only tools freely; a "book" call needs an idempotency key first</Label>
     </group>
   );

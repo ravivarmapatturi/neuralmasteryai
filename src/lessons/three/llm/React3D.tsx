@@ -26,11 +26,11 @@ const TURNS = (() => {
 const TOOLS = ['get_order', 'get_stock', 'get_distance'];
 const PER = 3.2;
 const DURATION = TURNS.length * PER + 1;
-const LLM: Vec3 = [0.2, 0.9, 0];
+const LLM: Vec3 = [0.75, 0.9, 0];
 const toolPos = (i: number): Vec3 => [3.7, 1.4 - i * 1.15, 0];
 const maxTok = Math.max(...TURNS.map((t) => t.inTok));
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
-const clip = (s: string, n = 46) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const clip = (s: string, n = 38) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function Row({ y, color, tag, text, show }: { y: number; color: string; tag: string; text: string; show: number }) {
   if (show <= 0) return null;
@@ -104,7 +104,7 @@ function Scene() {
 
       {/* input tokens per call */}
       <group position={[-0.3, -2.25, 0]}>
-        <Label position={[0.9, 0.95, 0]} size={0.12} color={C.ink}>input tokens per LLM call</Label>
+        <Label position={[0.9, 1.2, 0]} size={0.12} color={C.ink}>input tokens per LLM call</Label>
         {TURNS.map((tt, k) => {
           const h = (tt.inTok / maxTok) * 0.8 * (t >= k * PER ? 1 : 0);
           return (

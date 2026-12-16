@@ -58,8 +58,8 @@ function Scene() {
       {/* the loop */}
       <Line points={pts} color="#cbd5e1" lineWidth={2} />
       <Station a={ANG.decide} color={C.model} title="Decide" sub="model picks the next action" active={near(ANG.decide)} />
-      <Station a={ANG.act} color={C.tool} title="Act" sub="harness runs the tool" active={near(ANG.act)} />
-      <Station a={ANG.observe} color={C.harness} title="Observe" sub="result goes back to the model" active={near(ANG.observe)} />
+      <Station a={ANG.act} color={C.tool} title="Act" sub="harness runs it" active={near(ANG.act)} />
+      <Station a={ANG.observe} color={C.harness} title="Observe" sub="result fed back" active={near(ANG.observe)} />
       <group position={orb}>
         <mesh><sphereGeometry args={[0.16, 28, 28]} /><meshStandardMaterial color={done ? C.ok : '#111827'} emissive={done ? C.ok : '#4f46e5'} emissiveIntensity={0.5} /></mesh>
         <PulseRing position={[0, 0, 0]} color={done ? C.ok : '#6366f1'} radius={0.3} active />
@@ -67,7 +67,7 @@ function Scene() {
       <Label position={[CX, CY + 0.05, 0]} size={0.2} color={C.ink}>{done ? 'goal met → stop' : `turn ${T.call}`}</Label>
 
       {/* what is happening this turn */}
-      <group position={[CX, CY + R + 0.95, 0]}>
+      <group position={[CX, CY + R + 0.62, 0]}>
         <RoundedBox args={[4.6, 0.62, 0.05]} radius={0.12}><meshStandardMaterial color="#eef2ff" /></RoundedBox>
         <Label position={[0, 0, 0.05]} size={0.15} color="#3730a3">{T.done ? 'model: "I have enough, here is the itinerary (no purchase)"' : `model decides: ${T.action}`}</Label>
       </group>

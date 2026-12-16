@@ -122,7 +122,7 @@ function LrScene() {
       <Plot pts={TEST} test />
       <group position={[2.9, 1.3, 0]}>
         <Label position={[0, 0.4, 0]} size={0.16} color="#334155">frozen embedding model + logistic regression</Label>
-        <Label position={[0, 0.0, 0]} size={0.15} color="#475569">{`p(positive) = σ(${f2(m[0])}·e₁ + ${f2(m[1])}·e₂ + ${f2(m[2])})`}</Label>
+        <Label position={[0, 0.0, 0]} size={0.15} color="#475569">{`p(positive) = σ(${f2(m[0])}·e₁ + ${f2(m[1])}·e₂ ${m[2] < 0 ? '−' : '+'} ${f2(Math.abs(m[2]))})`}</Label>
         <Label position={[0, -0.4, 0]} size={0.15} color="#475569">{`training step ${steps} of 400`}</Label>
         <Label position={[0, -0.85, 0]} size={0.2} color={a >= 0.8 ? '#15803d' : '#b45309'}>{`test accuracy ${Math.round(a * 100)}%`}</Label>
         <Label position={[0, -1.3, 0]} size={0.13} color="#475569">dots = training, diamonds = test</Label>

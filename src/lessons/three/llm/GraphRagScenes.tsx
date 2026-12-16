@@ -76,8 +76,8 @@ function DocRow({ i, y, score, hit }: { i: number; y: number; score: number; hit
     <group position={[0, y, 0]}>
       <RoundedBox args={[4.2, 0.32, 0.05]} radius={0.04}><meshStandardMaterial color={hit ? '#fce7f3' : '#ffffff'} /></RoundedBox>
       {hit && <Line points={[[-2.1, -0.16, 0.03], [2.1, -0.16, 0.03], [2.1, 0.16, 0.03], [-2.1, 0.16, 0.03], [-2.1, -0.16, 0.03]]} color="#be185d" lineWidth={2} />}
-      <Label position={[-2.05, 0, 0.04]} size={0.115} color="#0f172a" anchorX="left">{`D${i + 1} ${DOCS[i]}`}</Label>
-      <Label position={[2.05, 0, 0.04]} size={0.115} color="#be185d" anchorX="right">{f2(score)}</Label>
+      <Label position={[-2.05, 0, 0.04]} size={0.105} color="#0f172a" anchorX="left">{`D${i + 1} ${DOCS[i]}`}</Label>
+      <Label position={[2.2, 0, 0.04]} size={0.115} color="#be185d" anchorX="left">{f2(score)}</Label>
     </group>
   );
 }
@@ -109,12 +109,12 @@ function AgentScene({ mode }: { mode: number }) {
   return (
     <group>
       <Label position={[0, 2.25, 0]} size={0.13} color="#b91c1c">{`question: "${QUESTION}"`}</Label>
-      <Docs s={h.s} top={h.top} />
-      <group position={[-2.5, 1.3, 0]}>
+      <Docs s={h.s} top={h.top} x={2.1} />
+      <group position={[-2.7, 1.3, 0]}>
         <Label position={[0, 0.3, 0]} size={0.14} color="#334155">{`agent loop, step ${k + 1} of ${AGENT.length}`}</Label>
         {AGENT.slice(0, k + 1).map((a, i) => (
           <group key={i} position={[0, -0.2 - i * 1.05, 0]}>
-            <Label position={[0, 0, 0]} size={0.12} color="#6d28d9" maxWidth={3.8}>{`search: "${a.q.length > 40 ? `${a.q.slice(0, 38)}…` : a.q}"`}</Label>
+            <Label position={[0, 0, 0]} size={0.12} color="#6d28d9" maxWidth={3.8}>{`search: "${a.q.length > 30 ? `${a.q.slice(0, 28)}…` : a.q}"`}</Label>
             <Label position={[0, -0.4, 0]} size={0.115} color={i === AGENT.length - 1 ? '#15803d' : '#475569'} maxWidth={3.8}>{`judge: ${a.think}`}</Label>
           </group>
         ))}
@@ -158,7 +158,7 @@ function GraphScene() {
         return (
           <group key={`${a}-${b}`}>
             <Line points={[p, q]} color={on ? '#16a34a' : '#94a3b8'} lineWidth={on ? 3.5 : 1.3} />
-            <Label position={[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 0.14, 0.05]} size={0.11} color={on ? '#15803d' : '#64748b'}>{rel}</Label>
+            <Label position={[(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 0.16, 0.05]} size={0.11} color={on ? '#15803d' : '#64748b'}>{rel}</Label>
           </group>
         );
       })}
@@ -169,7 +169,7 @@ function GraphScene() {
           <group key={n} position={POS[n]}>
             <RoundedBox args={[1.45, 0.4, 0.1]} radius={0.08}><meshStandardMaterial color={col} /></RoundedBox>
             <Label position={[0, 0, 0.08]} size={0.12} color="#0f172a">{n}</Label>
-            {seen && h !== undefined && <Label position={[0.62, 0.3, 0.08]} size={0.11} color="#b45309">{`hop ${h}`}</Label>}
+            {seen && h !== undefined && <Label position={[0.55, 0.34, 0.08]} size={0.11} color="#b45309">{`hop ${h}`}</Label>}
           </group>
         );
       })}

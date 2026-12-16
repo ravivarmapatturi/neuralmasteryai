@@ -115,11 +115,11 @@ function PipelineScene({ validate }: { validate: boolean }) {
             </group>
             <group position={[x, -0.35, 0]}>
               <RoundedBox args={[w, 1.6, 0.1]} radius={0.06}><meshStandardMaterial color="#f8fafc" /></RoundedBox>
-              <Label position={[0, 0, 0.08]} size={0.11} color="#0f172a" maxWidth={w - 0.2}>{c.out.length > 120 ? `${c.out.slice(0, 117)}…` : c.out}</Label>
+              <Label position={[0, 0, 0.08]} size={0.11} color="#0f172a" maxWidth={w - 0.2}>{(c.out.length > 120 ? `${c.out.slice(0, 117)}…` : c.out).replace(/,/g, ',\u200b')}</Label>
             </group>
             <group position={[x, -1.65, 0]}>
               <RoundedBox args={[w, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={c.check.ok ? '#dcfce7' : '#fee2e2'} /></RoundedBox>
-              <Label position={[0, 0, 0.08]} size={0.12} color={c.check.ok ? '#15803d' : '#b91c1c'}>{`${c.check.ok ? '✓' : '✗'} ${c.check.why}`}</Label>
+              <Label position={[0, 0, 0.08]} size={0.1} color={c.check.ok ? '#15803d' : '#b91c1c'} maxWidth={w - 0.1}>{`${c.check.ok ? '✓' : '✗'} ${c.check.why}`}</Label>
             </group>
             {i < n - 1 && <Line points={[[x + w / 2 - 0.05, -0.35, 0.1], [x + w / 2 + 0.2, -0.35, 0.1]]} color="#64748b" lineWidth={2.5} />}
           </group>
@@ -156,7 +156,7 @@ function DecodeScene({ constrained }: { constrained: boolean }) {
           <group key={tok} position={[-4.0 + i * 1.0, -1.2, 0]}>
             <mesh position={[0, Math.max(0.02, h) / 2, 0]}><boxGeometry args={[0.6, Math.max(0.02, h), 0.25]} /><meshStandardMaterial color={!on ? '#e5e7eb' : i === st.pick ? '#bbf7d0' : '#c7d2fe'} /></mesh>
             <Label position={[0, h + 0.2, 0]} size={0.12} color={on ? '#0f172a' : '#94a3b8'}>{on ? `${(st.probs[i] * 100).toFixed(0)}%` : 'masked'}</Label>
-            <Label position={[0, -0.25, 0]} size={0.12} color={on ? '#334155' : '#94a3b8'}>{tok}</Label>
+            <Label position={[0, -0.25, 0]} size={0.1} color={on ? '#334155' : '#94a3b8'} maxWidth={0.9}>{tok}</Label>
           </group>
         );
       })}

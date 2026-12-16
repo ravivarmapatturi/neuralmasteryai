@@ -86,7 +86,7 @@ const STEPS: LessonStep[] = [
         <p>{`Q3's answer has two claims: "after 3 days of sick leave" is in the context, "the note must arrive within 24 hours" is not. Faithfulness ${f2(f3.score)}. Q10 adds "unused carried-over days are paid out": also ${f2(f10.score)}. Our check is a transparent string match on key phrases; real tools (RAGAS, TruLens) use an NLI model or an LLM judge for each claim.`}</p>
       </>
     ),
-    stage: at(3, <FaithMovie />),
+    stage: at(3, <FaithMovie start={2} />),
     takeaway: 'Split the answer into claims; count how many the context supports.',
   },
   {
@@ -98,7 +98,7 @@ const STEPS: LessonStep[] = [
         <p>That is why you also need <b>answer correctness</b> (compare with a reference answer, often by LLM-as-judge) and <b>answer relevance</b> (does it address the question at all).</p>
       </>
     ),
-    stage: at(4, <FaithMovie />),
+    stage: at(4, <FaithMovie start={8} />),
     takeaway: 'Faithfulness checks grounding, not truth; pair it with correctness against references.',
   },
   {

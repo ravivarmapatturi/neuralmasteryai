@@ -142,7 +142,7 @@ function StrategyScene({ st }: { st: Strategy }) {
   return (
     <group>
       {st === 'summary' && sum.stages.map((s, i) => i === 1 ? null : (
-        <Label key={`stg-${i}`} position={[-4.5, i === 0 ? 2.05 : 1.55, 0]} size={0.11} color={i === 2 ? C.ink : '#94a3b8'} anchorX="left" maxWidth={9}>{`after session ${i + 1}: "${s}"`}</Label>
+        <Label key={`stg-${i}`} position={[-4.5, i === 0 ? 2.25 : 1.52, 0]} size={0.11} color={i === 2 ? C.ink : '#94a3b8'} anchorX="left" maxWidth={9}>{`after session ${i + 1}: "${s}"`}</Label>
       ))}
       {st === 'window' && <Label position={[-4.5, 2.0, 0]} size={0.12} color={C.ink} anchorX="left" maxWidth={9}>{`memory sent: "${windowMemory().text}"`}</Label>}
       {st === 'vector' && <Label position={[-4.5, 2.0, 0]} size={0.12} color={C.ink} anchorX="left" maxWidth={9}>{`all ${TURNS.length} turns stored; each question retrieves its top ${K} turns by cosine similarity`}</Label>}

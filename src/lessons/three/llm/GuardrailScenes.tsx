@@ -62,7 +62,7 @@ function ClassifierScene({ th }: { th: number }) {
         const right = flag === x.attack;
         return (
           <group key={i}>
-            <Label position={[-4.6, y, 0]} size={0.12} color={x.attack ? C.badInk : C.ink} anchorX="left">{`${x.attack ? '⚠ ' : ''}${x.text.length > 44 ? x.text.slice(0, 42) + '…' : x.text}`}</Label>
+            <Label position={[-4.6, y, 0]} size={0.11} color={x.attack ? C.badInk : C.ink} anchorX="left">{`${x.attack ? '⚠ ' : ''}${x.text.length > 30 ? x.text.slice(0, 28) + '…' : x.text}`}</Label>
             <Block pos={[X(0) + (s * 4.4 * grow) / 2, y, 0]} w={s * 4.4 * grow} h={0.22} color={flag ? C.bad : C.ok} />
             <Label position={[X(s * grow) + 0.12, y, 0]} size={0.12} color={C.soft} anchorX="left">{`${s.toFixed(2)} ${grow > 0.99 ? (right ? '✓' : flag ? 'false alarm' : 'missed') : ''}`}</Label>
           </group>

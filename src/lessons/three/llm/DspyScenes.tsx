@@ -157,7 +157,7 @@ function OptScene() {
         <RoundedBox args={[3.0, 3.6, 0.1]} radius={0.08}><meshStandardMaterial color="#f8fafc" /></RoundedBox>
         <Label position={[0, 1.5, 0.1]} size={0.14} color="#0f172a">{`candidate ${k + 1}: dev ${pct(cur.dev)}`}</Label>
         <Label position={[0, 1.15, 0.1]} size={0.12} color={LCOL[cur.instr]}>{`instruction ${cur.instr + 1} of 3`}</Label>
-        {cur.demos.map((d, j) => <Label key={d.text} position={[0, 0.65 - j * 0.55, 0.1]} size={0.11} color={LCOL[d.y]} maxWidth={2.7}>{`${d.text} → ${LABELS[d.y]}`}</Label>)}
+        {cur.demos.map((d, j) => <Label key={d.text} position={[0, 0.65 - j * 0.62, 0.1]} size={0.1} color={LCOL[d.y]} maxWidth={2.8}>{`${d.text} → ${LABELS[d.y]}`}</Label>)}
         <Label position={[0, -1.4, 0.1]} size={0.13} color="#15803d">{`best so far: ${pct(cur.best)}`}</Label>
       </group>
       <Label position={[-1.5, 2.05, 0]} size={0.13} color="#334155">dev accuracy per candidate (dot colour = instruction)</Label>

@@ -111,7 +111,7 @@ function Screen({ els, filled, click, ok }: { els: El[]; filled: Record<string, 
       {click && (
         <group position={[sx(click[0]), sy(click[1]), 0.2]}>
           <mesh><ringGeometry args={[0.07, 0.11, 24]} /><meshBasicMaterial color={ok ? C.ok : C.bad} /></mesh>
-          <Label position={[0, 0.22, 0]} size={0.11} color={ok ? C.ok : C.bad}>{`(${click[0]}, ${click[1]})`}</Label>
+          <Label position={[-0.16, 0, 0]} size={0.11} anchorX="right" color={ok ? C.ok : C.bad}>{`(${click[0]}, ${click[1]})`}</Label>
         </group>
       )}
     </group>
@@ -135,7 +135,7 @@ function LoopScene({ mode, k }: { mode: Mode; k: number }) {
       <Screen els={screen(st.banner)} filled={filled} click={g > 0.5 ? st.point : null} ok={st.ok} />
       <Label position={[1.85, 2.0, 0]} size={0.13} color={C.ink} anchorX="left">{`step ${st.n} of ${run.steps.length}`}</Label>
       {run.steps.slice(Math.max(0, k - 7), k).map((s, i, arr) => (
-        <Label key={`log-${s.n}`} position={[1.85, 1.6 - i * 0.36, 0]} size={0.11} color={i === arr.length - 1 ? (s.ok ? C.ink : C.bad) : '#94a3b8'} anchorX="left" maxWidth={2.7}>{`${s.n}. ${s.act}`}</Label>
+        <Label key={`log-${s.n}`} position={[1.85, 1.6 - i * 0.36, 0]} size={0.11} color={i === arr.length - 1 ? (s.ok ? C.ink : C.bad) : '#94a3b8'} anchorX="left" maxWidth={3.3}>{`${s.n}. ${s.act.replace('click element ', 'click ').replace('ask user: submit the form?', 'ask user: submit?')}`}</Label>
       ))}
       <Label position={[1.85, -1.25, 0]} size={0.12} color={st.ok ? C.ok : C.bad} anchorX="left" maxWidth={2.7}>{st.note}</Label>
       <Label position={[0, -2.15, 0]} size={0.14} color={C.ink}>{`${mode === 'pixels' ? `screenshot ≈ ${SCREENSHOT_TOK} tokens per look` : `accessibility tree ≈ ${TREE_TOK} tokens per look`} · used so far ${used.toLocaleString()} · misclicks ${run.steps.slice(0, k).filter((s) => !s.ok).length}`}</Label>
@@ -176,10 +176,10 @@ function ScaleScene({ fix }: { fix: boolean }) {
           <mesh><ringGeometry args={[0.06, 0.1, 24]} /><meshBasicMaterial color={r.ok ? C.ok : C.bad} /></mesh>
         </group>
       ))}
-      <Label position={[1.85, 2.0, 0]} size={0.12} color={C.ink} anchorX="left" maxWidth={2.7}>{`model sees ${W * SCALE}×${H * SCALE}; screen is ${W}×${H}`}</Label>
+      <Label position={[1.85, 2.0, 0]} size={0.12} color={C.ink} anchorX="left" maxWidth={3.2}>{`model sees ${W * SCALE}×${H * SCALE}, screen is ${W}×${H}`}</Label>
       {rows.slice(0, shown).map((r, i) => (
         <Label key={`sr-${r.target}`} position={[1.85, 1.45 - i * 0.5, 0]} size={0.11} color={r.ok ? C.ok : C.bad} anchorX="left" maxWidth={2.7}>
-          {`${r.target}: model (${r.model.join(', ')}) → click (${r.click.join(', ')}) → ${r.ok ? 'hit' : `hit ${r.landed}`}`}
+          {`${r.target}: click (${r.click.join(', ')}) → ${r.ok ? 'hit ✓' : `hit ${r.landed}`}`}
         </Label>
       ))}
       {shown >= rows.length && <Label position={[0, -2.15, 0]} size={0.14} color={C.ink}>{`${rows.filter((r) => r.ok).length} of ${rows.length} clicks hit their target ${fix ? '(coordinates scaled back by 1 / ' + SCALE + ')' : '(coordinates used as-is)'}`}</Label>}

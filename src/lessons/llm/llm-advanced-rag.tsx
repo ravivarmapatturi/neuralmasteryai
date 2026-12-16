@@ -63,7 +63,7 @@ const STEPS: LessonStep[] = [
         <p>{`Rewrite: "${REWRITE}" It adds the words a policy would use. S9 moves to rank ${rew.gold}, cosine ${f2(rew.gsim)}. Cost: one small LLM call before every search.`}</p>
       </>
     ),
-    stage: at(2, <QueryMovie />),
+    stage: at(2, <QueryMovie start={1} />),
     takeaway: 'Rewrite vague or conversational input into a standalone question.',
   },
   {
@@ -74,7 +74,7 @@ const STEPS: LessonStep[] = [
         <p>{`Honest result: the fused list's top 3 contains all three carryover sentences, but S9 is rank ${multi.gold}, because S8 "Unused leave expires" ranks high for several phrasings and RRF rewards agreement. Multi-query buys recall (coverage of different readings of the question), not precision. Pair it with a larger k or a re-ranker.`}</p>
       </>
     ),
-    stage: at(3, <QueryMovie />),
+    stage: at(3, <QueryMovie start={2} />),
     takeaway: 'Multi-query widens recall across interpretations; it does not pick the winner.',
   },
   {

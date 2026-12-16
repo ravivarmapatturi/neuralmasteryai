@@ -80,7 +80,7 @@ function IntegrationScene({ n, m, mode }: { n: number; m: number; mode: 'custom'
           <>
             {agents.map((a, i) => (i < shown ? <Wire key={'a' + i} a={[a[0] + 0.85, a[1], 0]} b={[hub[0] - 0.75, hub[1], 0]} color={C.mcp} width={2.4} /> : null))}
             {tools.map((b, j) => (n + j < shown ? <Wire key={'t' + j} a={[hub[0] + 0.75, hub[1], 0]} b={[b[0] - 0.85, b[1], 0]} color={C.mcp} width={2.4} /> : null))}
-            <Node pos={hub} w={1.4} h={0.8} color={C.mcp} title="MCP" sub="one shared protocol" glow />
+            <Node pos={hub} w={1.7} h={0.8} color={C.mcp} title="MCP" sub="shared protocol" glow />
           </>
         )}
       {agents.map((a, i) => <Node key={'A' + i} pos={a} color={C.agent} title={AGENT_NAMES[i]} w={1.65} h={0.5} />)}
@@ -272,7 +272,7 @@ function DiscoveryScene({ tools, windowK }: { tools: number; windowK: number }) 
       {Array.from({ length: tools }, (_, i) => (
         <group key={i} position={[-4.1 + (i % cols) * 0.9, 1.55 - Math.floor(i / cols) * 0.42, 0]}>
           <RoundedBox args={[0.8, 0.32, 0.1]} radius={0.05}><meshStandardMaterial color={i < 2 ? C.tool : '#7dd3fc'} /></RoundedBox>
-          <Label position={[0, 0, 0.07]} size={0.1} color={C.ink}>{i < 2 ? ['get_forecast', 'get_alerts'][i] : `tool_${i + 1}`}</Label>
+          <Label position={[0, 0, 0.07]} size={i < 2 ? 0.072 : 0.1} color={C.ink}>{i < 2 ? ['get_forecast', 'get_alerts'][i] : `tool_${i + 1}`}</Label>
         </group>
       ))}
       <Label position={[-4.6, -1.15, 0]} size={0.15} color={C.ink} anchorX="left">{`context window: ${windowK}k tokens`}</Label>
@@ -484,7 +484,7 @@ const LANES = [
 function CompareScene({ pick }: { pick: number }) {
   return (
     <group>
-      {['', 'what is on the other side', 'how you find out what it can do', 'what a conversation looks like'].map((h, i) => (
+      {['', 'the other side', 'how you discover it', 'conversation shape'].map((h, i) => (
         i > 0 ? <Label key={i} position={[-2.1 + (i - 1) * 2.75, 2.0, 0]} size={0.13} color={C.soft}>{h}</Label> : null
       ))}
       {LANES.map((l, i) => {

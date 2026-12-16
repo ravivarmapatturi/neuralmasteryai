@@ -39,7 +39,7 @@ function MemoryScene({ gpu, ctx }: { gpu: number; ctx: number }) {
       <Label position={[0, 2.0, 0]} size={0.15} color={C.ink}>{`KV cache per token = 2 × ${MODEL.layers} layers × ${MODEL.kvHeads} heads × ${MODEL.dHead} dims × ${MODEL.bytes} bytes = ${(kvBytesPerToken() / 1024).toFixed(0)} KB`}</Label>
       <Block pos={[x0 + (gpu * W) / 2, 1.1, -0.05]} w={gpu * W} h={0.75} color={C.idle} />
       <Block pos={[x0 + wW / 2, 1.1, 0]} w={wW} h={0.6} color={C.w} />
-      <Label position={[x0 + wW / 2, 1.1, 0.1]} size={0.12} color={C.wInk}>{`weights ${GB(weightBytes())} GB`}</Label>
+      <Label position={[x0 + wW / 2, 1.1, 0.1]} size={0.105} color={C.wInk}>{`weights\n${GB(weightBytes())} GB`}</Label>
       {kvW > 0.05 && <Block pos={[x0 + wW + kvW / 2, 1.1, 0]} w={kvW} h={0.6} color={C.kv} />}
       {kvW > 1.2 && <Label position={[x0 + wW + kvW / 2, 1.1, 0.1]} size={0.12} color={C.kvInk}>{`KV cache ${GB(s.kvFree)} GB`}</Label>}
       <Block pos={[x0 + gpu * W - resW / 2, 1.1, 0]} w={resW} h={0.6} color={C.free} />
@@ -123,8 +123,8 @@ function BatchScene({ mode }: { mode: 'static' | 'continuous' }) {
     </group>
   );
 }
-export function BatchMovie() {
-  const [m, setM] = useState<'static' | 'continuous'>('static');
+export function BatchMovie({ start = 'static' as 'static' | 'continuous' }) {
+  const [m, setM] = useState<'static' | 'continuous'>(start);
   return (
     <Movie3D key={m} duration={4.6} camera={[0, 0.2, 9.6]} caption={() => (m === 'static' ? 'Static: the batch waits for its slowest' : 'Continuous: leave and join every step')}
       controls={<div className="lsn-pills" role="group" aria-label="Batching"><button type="button" aria-pressed={m === 'static'} onClick={() => setM('static')}>Static batching</button><button type="button" aria-pressed={m === 'continuous'} onClick={() => setM('continuous')}>Continuous batching</button></div>}>
@@ -168,8 +168,8 @@ function PagedScene({ mode }: { mode: 'contiguous' | 'paged' }) {
     </group>
   );
 }
-export function PagedMovie() {
-  const [m, setM] = useState<'contiguous' | 'paged'>('contiguous');
+export function PagedMovie({ start = 'contiguous' as 'contiguous' | 'paged' }) {
+  const [m, setM] = useState<'contiguous' | 'paged'>(start);
   return (
     <Movie3D key={m} duration={2.2} camera={[0, 0.2, 9.6]} caption={() => (m === 'contiguous' ? 'Reserving max length wastes memory (red)' : 'Paged: blocks on demand, waste only at the end')}
       controls={<div className="lsn-pills" role="group" aria-label="Allocation"><button type="button" aria-pressed={m === 'contiguous'} onClick={() => setM('contiguous')}>Contiguous</button><button type="button" aria-pressed={m === 'paged'} onClick={() => setM('paged')}>Paged blocks</button></div>}>

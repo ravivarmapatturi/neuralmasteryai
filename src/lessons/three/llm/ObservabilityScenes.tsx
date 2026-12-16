@@ -120,9 +120,9 @@ function DashScene() {
   const g = seg(t, 0.2, 1.6);
   return (
     <group>
-      <Label position={[0, 2.0, 0]} size={0.15} color={C.ink}>{`${N_TRACES} runs: end-to-end latency histogram`}</Label>
+      <Label position={[0, 2.25, 0]} size={0.15} color={C.ink}>{`${N_TRACES} runs: end-to-end latency histogram`}</Label>
       {BINS.map((b) => {
-        const h = (b.n / max) * 3 * g;
+        const h = (b.n / max) * 2.5 * g;
         return (
           <group key={'b' + b.lo}>
             <Block pos={[X(b.lo + 0.5), -1.4 + h / 2, 0]} w={0.6} h={h} color={b.lo >= 7 ? C.bad : C.tool} />
@@ -134,8 +134,8 @@ function DashScene() {
       {[['p50', P50, C.guardInk], ['p95', P95, C.retInk], ['p99', P99, C.badInk]].map(([n, v, col], i) => (
         t > 1.8 ? (
           <group key={n as string}>
-            <Line points={[[X(v as number), -1.4, 0.1], [X(v as number), 1.5 - i * 0.05, 0.1]]} color={col as string} lineWidth={2.5} dashed dashSize={0.1} gapSize={0.06} />
-            <Label position={[X(v as number), 1.65 - i * 0.3 + 0.0, 0.1]} size={0.13} color={col as string} anchorX="left">{`  ${n} ${(v as number).toFixed(2)} s`}</Label>
+            <Line points={[[X(v as number), -1.4, 0.1], [X(v as number), 1.75 - i * 0.25, 0.1]]} color={col as string} lineWidth={2.5} dashed dashSize={0.1} gapSize={0.06} />
+            <Label position={[X(v as number), 1.85 - i * 0.25, 0.1]} size={0.13} color={col as string} anchorX="left">{`  ${n} ${(v as number).toFixed(2)} s`}</Label>
           </group>
         ) : null
       ))}

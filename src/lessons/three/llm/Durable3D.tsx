@@ -47,7 +47,7 @@ function Lane({ k, y, title }: { k: 'restart' | 'key'; y: number; title: string 
           <group key={i} position={[blockX(i), 0, 0]}>
             <RoundedBox args={[1.3, 0.62, 0.24]} radius={0.1}><meshStandardMaterial color={col} emissive={col} emissiveIntensity={active ? 0.5 : 0.08} /></RoundedBox>
             {active && <Halo position={[0, 0, -0.2]} size={1.3} color={col} strength={1} />}
-            <Label position={[0, 0.08, 0.16]} size={0.11} color={s === 'idle' || s === 'replayed' ? '#334155' : '#ffffff'}>{st.name}</Label>
+            <Label position={[0, 0.08, 0.16]} size={0.11} color={s === 'idle' || s === 'replayed' ? '#334155' : '#ffffff'}>{['load', 'policy', 'approve', 'refund', 'email', 'close'][i]}</Label>
             <Label position={[0, -0.17, 0.16]} size={0.095} color={s === 'idle' || s === 'replayed' ? '#475569' : '#f8fafc'}>{s === 'idle' ? '' : s === 'replayed' ? 'from log' : s === 'crashed' ? 'crash!' : `run ${run}`}</Label>
           </group>
         );
@@ -59,7 +59,7 @@ function Lane({ k, y, title }: { k: 'restart' | 'key'; y: number; title: string 
       </group>
       {doneAll && (
         <group position={[0, -0.62, 0]} scale={ease(seg(t, o.trace.length * SLOT, o.trace.length * SLOT + 0.4))}>
-          <Label position={[-1.6, 0, 0]} size={0.12} color={k === 'restart' ? '#b91c1c' : '#15803d'}>{k === 'restart' ? `✗ refunded twice ($${OUT.restart.refunded}), approval asked again` : `✓ refunded once ($${OUT.key.refunded}), finished`}</Label>
+          <Label position={[-4.35, 0, 0]} size={0.12} color={k === 'restart' ? '#b91c1c' : '#15803d'} anchorX="left">{k === 'restart' ? '✗ paid twice, asked twice' : '✓ paid once, finished'}</Label>
         </group>
       )}
     </group>

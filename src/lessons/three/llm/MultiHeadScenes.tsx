@@ -123,16 +123,16 @@ function ConcatScene() {
   const c = 0.5;
   return (
     <group>
-      <Mat data={[H1.O[IT]]} x={-3.6} y={1.2} cell={c} title="head 1 output" shape={false} cells={[0, 1].map((k) => ({ r: 0, c: k, color: '#bbf7d0' }))} />
-      <Mat data={[H2.O[IT]]} x={-3.6} y={0.0} cell={c} title="head 2 output" shape={false} cells={[0, 1].map((k) => ({ r: 0, c: k, color: '#bfdbfe' }))} />
-      {ph >= 1 && <Op position={[-2.5, 0.6, 0]} text="→" />}
-      {ph >= 1 && <Mat data={[CONCAT[IT]]} x={-1.2} y={0.6} cell={c} title="concat (1×4)" shape={false} cells={[{ r: 0, c: 0, color: '#bbf7d0' }, { r: 0, c: 1, color: '#bbf7d0' }, { r: 0, c: 2, color: '#bfdbfe' }, { r: 0, c: 3, color: '#bfdbfe' }]} />}
+      <Mat data={[H1.O[IT]]} x={-3.9} y={1.2} cell={c} title="head 1 output" shape={false} cells={[0, 1].map((k) => ({ r: 0, c: k, color: '#bbf7d0' }))} />
+      <Mat data={[H2.O[IT]]} x={-3.9} y={0.0} cell={c} title="head 2 output" shape={false} cells={[0, 1].map((k) => ({ r: 0, c: k, color: '#bfdbfe' }))} />
+      {ph >= 1 && <Op position={[-2.85, 0.6, 0]} text="→" />}
+      {ph >= 1 && <Mat data={[CONCAT[IT]]} x={-1.45} y={0.6} cell={c} title="concat (1×4)" shape={false} cells={[{ r: 0, c: 0, color: '#bbf7d0' }, { r: 0, c: 1, color: '#bbf7d0' }, { r: 0, c: 2, color: '#bfdbfe' }, { r: 0, c: 3, color: '#bfdbfe' }]} />}
       {ph >= 2 && (
         <group>
-          <Op position={[0.25, 0.6, 0]} text="×" />
-          <Mat data={WO} x={1.45} y={0.6} cell={0.42} title="Wo (4×4, learned)" shape={false} />
+          <Op position={[0.05, 0.6, 0]} text="×" />
+          <Mat data={WO} x={1.45} y={0.6} cell={0.38} title="Wo (4×4, learned)" shape={false} />
           <Op position={[2.6, 0.6, 0]} text="=" />
-          <Mat data={[MHA[IT]]} x={3.85} y={0.6} cell={0.5} title='new "it" (1×4)' shape={false} cells={[0, 1, 2, 3].map((k) => ({ r: 0, c: k, color: '#fca5a5' }))} />
+          <Mat data={[MHA[IT]]} x={4.15} y={0.6} cell={0.42} title='new "it" (1×4)' shape={false} cells={[0, 1, 2, 3].map((k) => ({ r: 0, c: k, color: '#fca5a5' }))} />
         </group>
       )}
       <Panel position={[0, -1.4, 0]} lines={ph === 0 ? [['each head returns a small 2-number result', '#334155', 0.17]] : ph === 1 ? [['concatenate: place them side by side → back to width 4', '#334155', 0.17]] : [['Wo mixes what the heads found into one vector', '#334155', 0.17], [`[${CONCAT[IT].map(f2).join(', ')}] × Wo = [${MHA[IT].map(f2).join(', ')}]`, '#b91c1c', 0.15]]} />
@@ -151,8 +151,8 @@ export function ConcatMovie() {
 function GridsScene({ focus }: { focus: number }) {
   return (
     <group>
-      <Mat data={H1.A} x={-2.3} y={0.5} cell={0.36} title="head 1 weights" shape={false} rowLabels={TOKENS} colLabels={TOKENS.map((x) => x.slice(0, 4))} hlRow={focus} heat />
-      <Mat data={H2.A} x={2.3} y={0.5} cell={0.36} title="head 2 weights" shape={false} rowLabels={TOKENS} colLabels={TOKENS.map((x) => x.slice(0, 4))} hlRow={focus} heat />
+      <Mat data={H1.A} x={-2.5} y={0.5} cell={0.36} title="head 1 weights" shape={false} rowLabels={TOKENS} colLabels={TOKENS.map((x) => x.slice(0, 4))} hlRow={focus} heat />
+      <Mat data={H2.A} x={2.5} y={0.5} cell={0.36} title="head 2 weights" shape={false} rowLabels={TOKENS} colLabels={TOKENS.map((x) => x.slice(0, 4))} hlRow={focus} heat />
       <Label position={[0, -2.05, 0]} size={0.16} color="#475569">{`row "${TOKENS[focus]}": head 1 reads ${TOKENS[H1.A[focus].indexOf(Math.max(...H1.A[focus]))]}, head 2 reads ${TOKENS[H2.A[focus].indexOf(Math.max(...H2.A[focus]))]}`}</Label>
     </group>
   );
@@ -245,7 +245,8 @@ function KvScene({ groups }: { groups: number }) {
             <group key={c.g} position={[(i - 1) * 0.9, 0, 0]}>
               <mesh position={[0, Math.max(0.02, h) / 2, 0]}><boxGeometry args={[0.55, Math.max(0.02, h), 0.3]} /><meshPhysicalMaterial color={c.g === groups ? '#dc2626' : '#cbd5e1'} clearcoat={1} /></mesh>
               <Label position={[0, h + 0.2, 0]} size={0.13} color="#0f172a">{`${(bytes(c.g) / 1e9).toFixed(1)} GB`}</Label>
-              <Label position={[0, -0.22, 0]} size={0.11} color="#475569">{c.n}</Label>
+              <Label position={[0, -0.22, 0]} size={0.12} color="#475569">{c.n.split(' ')[0]}</Label>
+              <Label position={[0, -0.42, 0]} size={0.1} color="#64748b">{c.n.split(' ').slice(1).join(' ')}</Label>
             </group>
           );
         })}

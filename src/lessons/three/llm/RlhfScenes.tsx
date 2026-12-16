@@ -92,8 +92,8 @@ function PolicyScene({ beta }: { beta: number }) {
           <mesh position={[-0.25, (REF[i] * 3) / 2, 0]}><boxGeometry args={[0.4, REF[i] * 3, 0.2]} /><meshStandardMaterial color="#cbd5e1" /></mesh>
           <mesh position={[0.25, Math.max(0.01, pi[i] * 3) / 2, 0]}><boxGeometry args={[0.4, Math.max(0.01, pi[i] * 3), 0.2]} /><meshStandardMaterial color="#7c3aed" /></mesh>
           <Label position={[0.25, pi[i] * 3 + 0.2, 0]} size={0.12} color="#5b21b6">{f2(pi[i])}</Label>
-          <Label position={[0, -0.3, 0]} size={0.11} color="#334155" maxWidth={1.6}>{a.t}</Label>
-          <Label position={[0, -0.7, 0]} size={0.1} color="#475569">{`r = ${f2(rew(WF, i))}`}</Label>
+          <Label position={[0, -0.3, 0]} size={0.11} color="#334155" maxWidth={1.6}>{a.t.split(',')[0]}</Label>
+          <Label position={[0, -0.62, 0]} size={0.1} color="#475569">{`r = ${f2(rew(WF, i))}`}</Label>
         </group>
       ))}
       <Label position={[0, 2.25, 0]} size={0.16} color="#334155">{`β = ${beta}: expected reward ${f2(er)}, KL from SFT model ${f2(kl)}`}</Label>

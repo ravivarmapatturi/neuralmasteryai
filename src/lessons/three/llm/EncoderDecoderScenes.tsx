@@ -42,7 +42,7 @@ function Stack({ position, label, col, n = 3, masked, height = 0.42 }: { positio
       {Array.from({ length: n }, (_, i) => (
         <group key={i} position={[0, i * (height + 0.08), 0]}>
           <RoundedBox args={[1.7, height, 0.3]} radius={0.08}><meshPhysicalMaterial color={col} clearcoat={1} roughness={0.3} /></RoundedBox>
-          <Label position={[0, 0, 0.2]} size={0.13} color="#ffffff">{masked ? 'causal self-attn + FFN' : 'full self-attn + FFN'}</Label>
+          <Label position={[0, 0, 0.2]} size={0.12} color="#ffffff">{masked ? 'causal attn + FFN' : 'full attn + FFN'}</Label>
         </group>
       ))}
       <Label position={[0, n * (height + 0.08) + 0.12, 0]} size={0.17} color={col}>{label}</Label>
@@ -71,14 +71,14 @@ function FamiliesScene({ sel }: { sel: Arch }) {
   return (
     <group scale={[1, Math.max(0.01, g), 1]}>
       <Stack position={[-3.7, -1.0, 0]} label="encoder (BERT)" col={c('enc', ARCH.enc.col)} />
-      <Label position={[-3.7, -1.55, 0]} size={0.14} color="#475569">reads whole text → vectors</Label>
+      <Label position={[-3.7, -1.55, 0]} size={0.14} color="#475569">whole text → vectors</Label>
       <Stack position={[-0.9, -1.0, 0]} label="decoder (GPT)" col={c('dec', ARCH.dec.col)} masked />
-      <Label position={[-0.9, -1.55, 0]} size={0.14} color="#475569">reads left → writes next token</Label>
+      <Label position={[-0.9, -1.55, 0]} size={0.14} color="#475569">left to right → next token</Label>
       <Stack position={[1.9, -1.0, 0]} label="encoder" col={c('encdec', ARCH.enc.col)} n={2} />
       <Stack position={[4.0, -1.0, 0]} label="decoder" col={c('encdec', ARCH.dec.col)} n={2} masked />
       <Line points={[[2.75, -0.5, 0.2], [3.15, -0.5, 0.2]]} color={sel === 'encdec' ? '#8b5cf6' : '#cbd5e1'} lineWidth={5} />
       <Label position={[2.95, 0.55, 0]} size={0.13} color={sel === 'encdec' ? '#6d28d9' : '#94a3b8'}>cross-attention</Label>
-      <Label position={[2.95, -1.55, 0]} size={0.14} color="#475569">read source → write target (T5)</Label>
+      <Label position={[2.95, -1.55, 0]} size={0.14} color="#475569">source → target (T5)</Label>
       <Panel position={[0, 1.95, 0]} lines={[[`${ARCH[sel].name}`, ARCH[sel].col, 0.22], [ARCH[sel].ex, '#475569', 0.15]]} />
     </group>
   );

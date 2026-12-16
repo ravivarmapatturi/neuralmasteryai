@@ -80,7 +80,7 @@ function LoopScene() {
           <Label position={[0, 0, 0.13]} size={0.15} color="#0f172a">{w}</Label>
         </group>
       ))}
-      <ProbBars p={p} hl={p.indexOf(Math.max(...p))} y0={-1.75} title={`model reads "${seq[k]}" → probabilities for the next word`} />
+      <ProbBars p={p} hl={p.indexOf(Math.max(...p))} y0={-2.0} title={`after "${seq[k]}": next-word probabilities`} />
     </group>
   );
 }
@@ -170,7 +170,7 @@ function CutScene({ kind, k, P }: { kind: 'k' | 'p'; k: number; P: number }) {
             );
           })}
           <Line points={[[P * 8.8, -0.3, 0.1], [P * 8.8, 0.3, 0.1]]} color="#dc2626" lineWidth={3} />
-          <Label position={[P * 8.8, 0.45, 0.1]} size={0.12} color="#dc2626">{`cut at ${P.toFixed(2)}`}</Label>
+          <Label position={[P * 8.8, -0.45, 0.1]} size={0.12} color="#dc2626">{`cut at ${P.toFixed(2)}`}</Label>
         </group>
       )}
     </group>
@@ -181,7 +181,7 @@ export function CutMovie() {
   const [k, setK] = useState(3);
   const [P, setP] = useState(0.8);
   return (
-    <Movie3D key={`${kind}${k}${P}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (kind === 'k' ? 'Top-k: a fixed number of candidates, however flat or peaked the distribution is' : 'Top-p (nucleus): sort by probability, keep words until their total reaches p')}
+    <Movie3D key={`${kind}${k}${P}`} duration={1} camera={[0, 0.2, 9.6]} caption={() => (kind === 'k' ? 'Top-k: always keep k candidates' : 'Top-p: keep words until their sum reaches p')}
       controls={
         <div className="lsn-calc">
           <div className="lsn-pills" role="group" aria-label="Cut-off">
@@ -285,7 +285,7 @@ function BeamScene({ width }: { width: number }) {
 export function BeamMovie() {
   const [width, setWidth] = useState(3);
   return (
-    <Movie3D key={width} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => `Beam search keeps the top ${width} partial sentences`}
+    <Movie3D key={width} duration={5.5} camera={[0, 0.2, 9.6]} caption={() => `Beam keeps the top ${width} partial sentences`}
       controls={
         <div className="lsn-pills" role="group" aria-label="Beam width">
           {[1, 2, 3, 4].map((w) => <button key={w} type="button" aria-pressed={width === w} onClick={() => setWidth(w)}>{`beam width ${w}${w === 1 ? ' (= greedy)' : ''}`}</button>)}

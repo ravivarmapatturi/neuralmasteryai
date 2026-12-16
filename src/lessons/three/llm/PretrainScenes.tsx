@@ -109,16 +109,16 @@ function TrainScene() {
   const snaps = useMemo(() => trainBigram(200), []);
   const k = Math.min(200, Math.floor(seg(t, 0.3, 8) * 201));
   const L0 = snaps[0].L;
-  const pts: Vec3[] = snaps.slice(0, k + 1).map((s, i) => [0.4 + (i / 200) * 4.2, -1.8 + (s.L / L0) * 2.2, 0]);
+  const pts: Vec3[] = snaps.slice(0, k + 1).map((s, i) => [0.4 + (i / 200) * 4.2, -1.8 + (s.L / L0) * 1.9, 0]);
   return (
     <group>
       <Line points={[[0.4, -1.8, 0], [4.6, -1.8, 0]]} color="#334155" lineWidth={1.5} />
-      <Line points={[[0.4, -1.8, 0], [0.4, 0.6, 0]]} color="#334155" lineWidth={1.5} />
+      <Line points={[[0.4, -1.8, 0], [0.4, 0.2, 0]]} color="#334155" lineWidth={1.5} />
       {pts.length > 1 && <Line points={pts} color="#dc2626" lineWidth={3} />}
       <Label position={[2.5, -2.15, 0]} size={0.13} color="#334155">training step 0 → 200</Label>
       <Label position={[2.5, 0.9, 0]} size={0.16} color="#b91c1c">{`step ${k}: loss ${f3(snaps[k].L)}`}</Label>
       {CHECK.filter((c) => c <= k).map((c, i) => (
-        <Label key={c} position={[-4.5, 2.0 - i * 0.45, 0]} size={0.14} color={c === 200 ? '#15803d' : '#334155'} anchorX="left">{`step ${String(c).padStart(3, ' ')}: ${show(sample(snaps[c].W))}`}</Label>
+        <Label key={c} position={[-4.5, 2.05 - i * 0.38, 0]} size={0.14} color={c === 200 ? '#15803d' : '#334155'} anchorX="left">{`step ${String(c).padStart(3, ' ')}: ${show(sample(snaps[c].W))}`}</Label>
       ))}
     </group>
   );
@@ -174,7 +174,7 @@ function DataScene() {
     { n: 'language + quality filters', v: '~30%', c: '#dbeafe', e: '#2563eb' },
     { n: 'deduplicate (exact + near)', v: '~15%', c: '#ede9fe', e: '#7c3aed' },
     { n: 'remove PII / toxic / benchmark leaks', v: '~13%', c: '#ffedd5', e: '#c2410c' },
-    { n: 'mix: web + code + books + papers + math, tokenize', v: 'training set', c: '#dcfce7', e: '#15803d' },
+    { n: 'mix sources, tokenize', v: 'training set', c: '#dcfce7', e: '#15803d' },
   ];
   return (
     <group>

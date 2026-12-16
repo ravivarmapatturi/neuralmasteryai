@@ -497,9 +497,8 @@ function SparsityScene({ n, unseen }: { n: number; unseen: boolean }) {
         data={mat}
         x={-2.1}
         y={-0.62}
-        cell={0.56}
+        cell={0.62}
         heat
-        title={`${n}-gram counts (V = ${VOCAB_SIZE})`}
         rowLabels={rowLabels}
         colLabels={colLabels}
         highlight={{ r: activeRow }}
@@ -726,6 +725,9 @@ export function BagOfWordsMovie() {
 
 type W2VMode = 'dog' | 'adore' | 'analogy' | 'bank';
 
+/** spread labels of words whose points sit almost on top of each other */
+const W2V_LABEL_NUDGE: Record<string, [number, number]> = { dog: [-0.42, 0.05], puppy: [0.45, -0.12], cat: [-0.1, 0.3], love: [-0.35, 0.05], adore: [0.4, -0.1] };
+
 function Word2VecScene({ mode }: { mode: W2VMode }) {
   const t = useSceneTime();
   const grow = ease(seg(t, 0.2, 1.5));
@@ -772,7 +774,7 @@ function Word2VecScene({ mode }: { mode: W2VMode }) {
               scale={grow}
             />
             {show && grow > 0.7 && (
-              <Label position={[pos[0], pos[1] + 0.22, pos[2]]} size={0.16} color={w === 'car' ? '#475569' : '#0f172a'}>
+              <Label position={[pos[0] + (W2V_LABEL_NUDGE[w]?.[0] ?? 0), pos[1] + 0.22 + (W2V_LABEL_NUDGE[w]?.[1] ?? 0), pos[2]]} size={0.16} color={w === 'car' ? '#475569' : '#0f172a'}>
                 {w}
               </Label>
             )}
@@ -935,7 +937,7 @@ function RnnScene({ gap, gain }: { gap: number; gain: number }) {
       {/* Live 4-dim hidden state h_t bars */}
       <Bars
         values={hNow.map(Math.abs)}
-        labels={['h₀ (pet)', 'h₁ (love)', 'h₂ (subj)', 'h₃ (ctx)']}
+        labels={['pet', 'love', 'subj', 'ctx']}
         x={-2.15}
         y={-1.55}
         width={0.5}
@@ -949,7 +951,7 @@ function RnnScene({ gap, gain }: { gap: number; gain: number }) {
         {`hidden state h[t] at step ${activeHop + 1}/${totalSteps}`}
       </Label>
       <Label position={[-2.15, -0.1, 0]} size={0.15} color="#15803d">
-        {`order check: cos("dog bites man", "man bites dog") = ${f2(RNN_ORDER_COS)}`}
+        {`word order kept: cos = ${f2(RNN_ORDER_COS)}`}
       </Label>
 
       {/* Gradient reach decay curve g^k */}
@@ -957,11 +959,11 @@ function RnnScene({ gap, gain }: { gap: number; gain: number }) {
       <Curve f={DECAY_PLOT} fn={(x) => Math.pow(gain, x)} color="#dc2626" width={3} />
       <Ball position={[DECAY_PLOT.ox + gap * DECAY_PLOT.sx, DECAY_PLOT.oy + sim.gk * DECAY_PLOT.sy, 0.1]} r={0.11} color="#dc2626" glow={0.7} />
 
-      <Label position={[2.45, 0.58, 0]} size={0.17} color={sim.gk < 0.08 ? '#dc2626' : '#1e293b'}>
+      <Label position={[2.7, 0.25, 0]} size={0.17} color={sim.gk < 0.08 ? '#dc2626' : '#1e293b'}>
         {`g^${gap} = ${f3(sim.gk)}  ·  ||Δh|| = ${f3(sim.diff)}`}
       </Label>
-      <Label position={[2.45, -0.06, 0]} size={0.15} color="#475569">
-        {`sequential hops = ${totalSteps} (must wait 1 by 1)`}
+      <Label position={[2.7, 0.58, 0]} size={0.15} color="#475569">
+        {`${totalSteps} hops, one at a time`}
       </Label>
     </group>
   );
@@ -1059,14 +1061,14 @@ function TransformerScene({ qIdx, causal }: { qIdx: number; causal: boolean }) {
       {/* Real 6x6 softmax(Q·Kt / sqrt(4)) matrix */}
       <Matrix
         data={res.masked.map((_, r) => res.attn[r].map((v, c) => (causal && c > r ? -Infinity : v)))}
-        x={-2.1}
-        y={-0.88}
-        cell={0.46}
+        x={-2.25}
+        y={-0.9}
+        cell={0.52}
         heat
         rowLabels={TF_TOKS}
         colLabels={TF_TOKS}
         highlight={{ r: qIdx }}
-        fmt={(v) => (!Number.isFinite(v) ? '-∞' : v.toFixed(1))}
+        fmt={(v) => (!Number.isFinite(v) ? '−∞' : v.toFixed(1).replace(/^0/, ''))}
       />
 
       {/* Output next-token probabilities */}
@@ -1258,7 +1260,7 @@ function ScaleAndAccessScene({ tierId, openWeight }: { tierId: TierId; openWeigh
   return (
     <group>
       {/* Left: Weight matrix volume & 80 GB GPU VRAM gauge */}
-      <group position={[-2.9, -0.1, 0]}>
+      <group position={[-3.1, -0.1, 0]}>
         {Array.from({ length: slabCount }, (_, i) => (
           <RoundedBox key={i} args={[slabW, 0.14, 0.85]} radius={0.03} position={[0, -0.95 + i * 0.21, 0]}>
             <meshPhysicalMaterial color={openWeight ? '#2563eb' : '#64748b'} clearcoat={0.8} roughness={0.35} />
@@ -1294,7 +1296,7 @@ function ScaleAndAccessScene({ tierId, openWeight }: { tierId: TierId; openWeigh
           <Arrow from={[-0.95, 0.2, 0]} to={[-0.15, 0.2, 0]} color="#16a34a" width={2.8} head={0.14} />
           <Matrix data={[[0.4, -0.2], [0.7, 0.9]]} x={0.45} y={0.2} cell={0.55} heat title="editable W" fmt={(v) => v.toFixed(1)} />
           <Arrow from={[1.0, 0.2, 0]} to={[1.55, 0.2, 0]} color="#16a34a" width={2.8} head={0.14} />
-          <Label position={[1.3, -0.18, 0]} size={0.16} color="#15803d">"dog"</Label>
+          <Label position={[1.45, -0.3, 0]} size={0.16} color="#15803d">"dog"</Label>
           <Label position={[0.1, -0.9, 0]} size={0.14} color="#334155">
             {`4-bit: ${m.vram4.toFixed(1)} GiB · fine-tune locally`}
           </Label>
@@ -1476,11 +1478,11 @@ function InterviewCompareScene({ arch }: { arch: ArchId }) {
 
       <Bars
         values={info.metrics}
-        labels={['order', 'meaning', 'long-range', 'parallel']}
+        labels={['order', 'meaning', 'reach', 'parallel']}
         x={2.35}
         y={-1.45}
         width={0.5}
-        gap={0.35}
+        gap={0.7}
         maxH={1.7}
         scaleMax={1}
         colors={['#2563eb', '#16a34a', '#7c3aed', '#f59e0b']}
@@ -1499,7 +1501,7 @@ export function InterviewCompareMovie() {
     <Movie3D
       duration={2.0}
       camera={[0, 0.3, 9.8]}
-      caption={() => `${ARCH_SCORES[arch].name}: ${ARCH_SCORES[arch].note}`}
+      caption={() => ARCH_SCORES[arch].name}
       controls={
         <div className="lsn-pills" role="group" aria-label="Compare language model architectures">
           {(['ngram', 'bow', 'w2v', 'rnn', 'tf'] as ArchId[]).map((id) => (

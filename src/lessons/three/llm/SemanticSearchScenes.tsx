@@ -66,11 +66,11 @@ function Results({ scores, x, title, top = 5, fmt = f2, hl = -1, col = '#7c3aed'
       <Label position={[0, 0.45, 0]} size={0.16} color="#334155">{title}</Label>
       {order.map((d, r) => (
         <group key={d} position={[0, -r * 0.6, 0]}>
-          <RoundedBox args={[4.4, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={none ? '#f1f5f9' : d === hl ? '#fef3c7' : '#ffffff'} transparent opacity={none ? 0.8 : 1} /></RoundedBox>
-          <Line points={[[-2.2, -0.25, 0.06], [2.2, -0.25, 0.06], [2.2, 0.25, 0.06], [-2.2, 0.25, 0.06], [-2.2, -0.25, 0.06]]} color={d === hl ? '#b45309' : '#cbd5e1'} lineWidth={d === hl ? 2.4 : 1} />
-          <mesh position={[-2.15 + (scores[d] / mx) * 0.55, -0.17, 0.07]}><boxGeometry args={[Math.max(0.01, (scores[d] / mx) * 1.1), 0.06, 0.02]} /><meshBasicMaterial color={col} /></mesh>
-          <Label position={[-2.1, 0.06, 0.08]} size={0.125} color="#0f172a" anchorX="left">{`${r + 1}. ${DOCS[d].id}  ${DOCS[d].text}`}</Label>
-          <Label position={[2.12, -0.12, 0.08]} size={0.12} color={none ? '#b91c1c' : col} anchorX="right">{fmt(scores[d])}</Label>
+          <RoundedBox args={[5.0, 0.5, 0.1]} radius={0.06}><meshStandardMaterial color={none ? '#f1f5f9' : d === hl ? '#fef3c7' : '#ffffff'} transparent opacity={none ? 0.8 : 1} /></RoundedBox>
+          <Line points={[[-2.5, -0.25, 0.06], [2.5, -0.25, 0.06], [2.5, 0.25, 0.06], [-2.5, 0.25, 0.06], [-2.5, -0.25, 0.06]]} color={d === hl ? '#b45309' : '#cbd5e1'} lineWidth={d === hl ? 2.4 : 1} />
+          <mesh position={[-2.45 + (scores[d] / mx) * 0.55, -0.17, 0.07]}><boxGeometry args={[Math.max(0.01, (scores[d] / mx) * 1.1), 0.06, 0.02]} /><meshBasicMaterial color={col} /></mesh>
+          <Label position={[-2.4, 0.06, 0.08]} size={0.115} color="#0f172a" anchorX="left">{`${r + 1}. ${DOCS[d].id}  ${DOCS[d].text}`}</Label>
+          <Label position={[2.42, -0.13, 0.08]} size={0.115} color={none ? '#b91c1c' : col} anchorX="right">{fmt(scores[d])}</Label>
         </group>
       ))}
       {scores.every((s) => s === 0) && <Label position={[0, -(top + 1) * 0.6 - 0.05, 0.1]} size={0.15} color="#b91c1c">every document scores 0: none shares a word with the query</Label>}
@@ -93,8 +93,8 @@ function KeywordScene({ qi }: { qi: number }) {
   return (
     <group>
       <QueryBox q={q.text} />
-      <Results scores={s} x={-2.4} title="BM25 keyword ranking" hl={answer} col="#c2410c" />
-      <group position={[2.6, 1.2, 0]}>
+      <Results scores={s} x={-2.6} title="BM25 keyword ranking" hl={answer} col="#c2410c" />
+      <group position={[2.9, 1.2, 0]}>
         <Label position={[0, 0.5, 0]} size={0.15} color="#334155">query words after stop-words</Label>
         <Label position={[0, 0.15, 0]} size={0.17} color="#c2410c">{tok(q.text).filter((w) => !STOP.has(w)).join(' · ')}</Label>
         <Label position={[0, -0.35, 0]} size={0.13} color="#475569">BM25 adds up, for each shared word,</Label>
@@ -144,7 +144,7 @@ function SpaceScene({ qi }: { qi: number }) {
       })}
       <Arrow from={o} to={SP(q.v.map((x) => x * g))} color="#dc2626" width={3} head={0.2} />
       {g > 0.9 && top.map((i) => <Line key={i} points={[SP(q.v), SP(DOCS[i].v)]} color="#dc2626" lineWidth={1.2} dashed dashSize={0.06} gapSize={0.05} />)}
-      <Results scores={s} x={2.75} title="cosine similarity to the query" top={4} hl={top[0]} />
+      <Results scores={s} x={2.9} title="cosine similarity to the query" top={4} hl={top[0]} />
     </group>
   );
 }
@@ -169,8 +169,8 @@ function HybridScene({ qi, view }: { qi: number; view: 'bm25' | 'dense' | 'hybri
   return (
     <group>
       <QueryBox q={q.text} />
-      <Results scores={sc} x={-2.1} title={view === 'bm25' ? 'BM25 (keywords)' : view === 'dense' ? 'dense (meaning)' : 'hybrid: reciprocal rank fusion'} hl={answer} fmt={view === 'hybrid' ? (v) => v.toFixed(4) : f2} col={view === 'bm25' ? '#c2410c' : view === 'dense' ? '#7c3aed' : '#0f766e'} />
-      <group position={[2.8, 1.0, 0]}>
+      <Results scores={sc} x={-2.3} title={view === 'bm25' ? 'BM25 (keywords)' : view === 'dense' ? 'dense (meaning)' : 'hybrid: reciprocal rank fusion'} hl={answer} fmt={view === 'hybrid' ? (v) => v.toFixed(4) : f2} col={view === 'bm25' ? '#c2410c' : view === 'dense' ? '#7c3aed' : '#0f766e'} />
+      <group position={[3.0, 1.0, 0]}>
         <Label position={[0, 0.5, 0]} size={0.16} color="#334155">{`right answer: ${DOCS[answer].id}`}</Label>
         <Label position={[0, 0.1, 0]} size={0.22} color={pos === 1 ? '#15803d' : pos <= 3 ? '#b45309' : '#b91c1c'}>{sc[answer] > 0 ? `ranked #${pos}` : 'not retrieved'}</Label>
         {view === 'hybrid' && <Label position={[0, -0.35, 0]} size={0.13} color="#475569">score = Σ 1 / (60 + rank in each list)</Label>}

@@ -150,7 +150,7 @@ function OneHotScene({ pair }: { pair: number }) {
 export function OneHotMovie() {
   const [pair, setPair] = useState(0);
   return (
-    <Movie3D key={pair} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'One-hot: a single 1 at the token\'s id. Any two different tokens share no 1, so their dot product is 0'}
+    <Movie3D key={pair} duration={1} camera={[0, 0.2, 9.6]} caption={() => 'One-hot: two tokens share no 1, dot = 0'}
       controls={<Pills<number> label="Pair" value={pair} set={setPair} opts={PAIRS.map(([a, b], i) => [i, `${VOCAB[a]} vs ${VOCAB[b]}`] as [number, string])} />}>
       <OneHotScene pair={pair} />
     </Movie3D>
@@ -425,13 +425,13 @@ function TiedScene({ tied }: { tied: boolean }) {
   const g = ease(seg(t, 6.0, 7.0));
   return (
     <group>
-      <Mat data={[H]} x={-3.9} y={1.7} cell={0.42} title="h (last position)" shape={false} />
-      <Label position={[-3.0, 1.7, 0]} size={0.28} color="#334155">×</Label>
+      <Mat data={[H]} x={-4.0} y={1.7} cell={0.42} title="h (last position)" shape={false} />
+      <Label position={[-2.6, 1.7, 0]} size={0.28} color="#334155">×</Label>
       <Mat data={WT} x={0.15} y={1.3} cell={0.42} title={tied ? 'E^T  (the SAME table, rows turned into columns)' : 'W_out^T  (a separate 3 × 8 table)'} shape={false} colLabels={VOCAB} hlCol={j} />
       <Label position={[0, 0.55, 0]} size={0.15} color="#334155">{`logit("${VOCAB[j]}") = ${H.map((h, i) => `${f2(h)}×${f2(W[j][i])}`).join(' + ')} = ${f2(logits[j])}`}</Label>
       {/* probability bars */}
       {VOCAB.map((w, i) => {
-        const x = -3.15 + i * 0.9, hgt = Math.max(0.01, p[i] * 3.2 * (i <= j ? 1 : 0));
+        const x = -3.7 + i * 0.85, hgt = Math.max(0.01, p[i] * 3.2 * (i <= j ? 1 : 0));
         return (
           <group key={i}>
             <mesh position={[x, -1.95 + hgt / 2, 0]}><boxGeometry args={[0.5, hgt, 0.1]} /><meshStandardMaterial color={FILL[i]} /></mesh>
@@ -519,10 +519,10 @@ function PipeScene({ shapes }: { shapes: boolean }) {
         <Label position={[0, -0.6, 0]} size={0.13} color="#64748b">{shapes ? 'input ids: (B, T)' : '1. tokenize'}</Label>
       </group>
       <group scale={Math.max(0.001, b)}>
-        <Mat data={oneHot(tok).map((x) => [x])} x={xs[1]} y={0.6} cell={0.3} digits={0} title={shapes ? 'one-hot: V numbers' : '2. one-hot (in theory)'} shape={false} cells={[{ r: tok, c: 0, color: FILL[tok] }]} />
+        <Mat data={oneHot(tok).map((x) => [x])} x={xs[1]} y={0.6} cell={0.3} digits={0} title={shapes ? 'one-hot: V' : '2. one-hot'} shape={false} cells={[{ r: tok, c: 0, color: FILL[tok] }]} />
       </group>
       <group scale={Math.max(0.001, c)}>
-        <Mat data={E} x={xs[2]} y={0.6} cell={0.3} title={shapes ? 'E: (V, d)' : '3. take row 1 of E'} shape={false} rowLabels={VOCAB} cells={[0, 1, 2].map((cc) => ({ r: tok, c: cc, color: FILL[tok] }))} />
+        <Mat data={E} x={xs[2]} y={0.6} cell={0.3} title={shapes ? 'E: (V, d)' : '3. row 1 of E'} shape={false} rowLabels={VOCAB} cells={[0, 1, 2].map((cc) => ({ r: tok, c: cc, color: FILL[tok] }))} />
       </group>
       <group scale={Math.max(0.001, d)}>
         <Label position={[xs[3] + 0.9, 1.25, 0]} size={0.16} color="#334155" anchorX="left">{shapes ? 'output: (B, T, d)' : '4. a point in space'}</Label>

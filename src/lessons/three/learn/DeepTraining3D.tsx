@@ -164,14 +164,14 @@ function View({ at }: { at: number }) {
 }
 
 const CAPTIONS = [
-  'Data: two interleaved moons, impossible to split with one straight line',
-  'Mini-batches: training reads 16 points at a time, not the whole dataset',
-  'Forward pass: one example flows through the layers to a probability',
-  'Loss: cross-entropy scores how wrong that probability is',
-  'Backward pass: backpropagation computes every weight’s gradient',
-  'Optimizer step: weights move against the gradient and the boundary shifts',
-  'Epochs: repeat over all batches; the boundary bends to fit the moons',
-  'Evaluate: accuracy on validation points the network never trained on',
+  'Two moons: no straight line splits them',
+  'Mini-batches of 16 points',
+  'Forward pass: layers to a probability',
+  'Loss: cross-entropy of that probability',
+  'Backward pass: every weight gets a gradient',
+  'Optimizer step: the boundary shifts',
+  'Epochs: the boundary bends to fit',
+  'Validation: points never trained on',
 ];
 
 export default function DeepTraining3D({ at }: { at: number }) {

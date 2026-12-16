@@ -60,13 +60,13 @@ function ScoreScene({ metric }: { metric: Metric }) {
           <group key={v}>
             <Label position={[-4.6, y + 0.65, 0]} size={0.15} color={v === 'A' ? C.aInk : C.bInk} anchorX="left">{`prompt ${v}`}</Label>
             {CASES.map((c, i) => {
-              const x = -4.2 + (i % 10) * 0.86, yy = y - Math.floor(i / 10) * 0.55;
+              const x = -4.2 + (i % 10) * 0.86 + ((i % 10) >= 5 ? 0.2 : 0), yy = y - Math.floor(i / 10) * 0.66;
               const on = i < n;
               return (
                 <group key={c} position={[x, yy, 0]}>
-                  <Block pos={[0, 0, 0]} w={0.78} h={0.42} color={on ? (xs[i] ? C.pass : C.fail) : C.grey} />
-                  <Label position={[0, 0.06, 0.08]} size={0.11} color={C.ink}>{c.split(' ')[0]}</Label>
-                  <Label position={[0, -0.1, 0.08]} size={0.11} color={C.soft}>{metric === 'judge' && on ? `rubric ${RUBRIC[v][i]}` : `#${i + 1}`}</Label>
+                  <Block pos={[0, 0, 0]} w={0.78} h={0.32} color={on ? (xs[i] ? C.pass : C.fail) : C.grey} />
+                  {i % 5 === 2 && <Label position={[0, 0.27, 0.08]} size={0.1} color={C.soft}>{c.split(' ')[0]}</Label>}
+                  <Label position={[0, 0, 0.08]} size={0.11} color={C.ink}>{metric === 'judge' && on ? `#${i + 1}: ${RUBRIC[v][i]}/5` : `#${i + 1}`}</Label>
                 </group>
               );
             })}
@@ -94,8 +94,8 @@ function AgreeScene({ metric }: { metric: 'exact' | 'judge' }) {
   const k = agreement(metric);
   const cells = [
     { v: k.a, x: -1.6, y: 0.6, txt: 'both pass', agree: true },
-    { v: k.c, x: 0.6, y: 0.6, txt: 'human fail, metric pass', agree: false },
-    { v: k.b, x: -1.6, y: -0.6, txt: 'human pass, metric fail', agree: false },
+    { v: k.c, x: 0.6, y: 0.6, txt: 'human ✗, scorer ✓', agree: false },
+    { v: k.b, x: -1.6, y: -0.6, txt: 'human ✓, scorer ✗', agree: false },
     { v: k.d, x: 0.6, y: -0.6, txt: 'both fail', agree: true },
   ];
   const p = ease(seg(t, 0.2, 1.4));
@@ -113,7 +113,7 @@ function AgreeScene({ metric }: { metric: 'exact' | 'judge' }) {
         <Label position={[0, 0.9, 0]} size={0.14} color={C.ink}>{`observed agreement ${k.po.toFixed(2)}`}</Label>
         <Label position={[0, 0.5, 0]} size={0.14} color={C.ink}>{`agreement by chance ${k.pe.toFixed(2)}`}</Label>
         <Label position={[0, -0.05, 0]} size={0.22} color={k.k > 0.6 ? C.passInk : C.failInk}>{`kappa = ${k.k.toFixed(2)}`}</Label>
-        <Label position={[0, -0.45, 0]} size={0.12} color={C.soft}>{k.k > 0.6 ? 'substantial agreement' : k.k > 0.2 ? 'only fair agreement' : 'barely better than chance'}</Label>
+        <Label position={[0, -0.45, 0]} size={0.12} color={C.soft}>{k.k > 0.8 ? 'almost perfect agreement' : k.k > 0.6 ? 'substantial agreement' : k.k > 0.4 ? 'moderate agreement' : k.k > 0.2 ? 'only fair agreement' : 'barely better than chance'}</Label>
       </group>
       <Label position={[0, -1.85, 0]} size={0.15} color={C.ink}>{'κ = (observed − chance) / (1 − chance)'}</Label>
     </group>

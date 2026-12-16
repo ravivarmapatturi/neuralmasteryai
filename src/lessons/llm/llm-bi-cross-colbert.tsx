@@ -80,7 +80,7 @@ const STEPS: LessonStep[] = [
         <ul className="lsn-defs">
           <li style={def('#2563eb')}><b>Bi-encoder</b>~3 GB of vectors, ~20 ms per query.</li>
           <li style={def('#7c3aed')}><b>ColBERT</b>One 128-d vector per token: tens of GB of storage (compression schemes such as PLAID/residuals shrink it a lot), still fast.</li>
-          <li style={def('#c2410c')}><b>Cross-encoder</b>No index, but scoring every passage means a million model passes: many minutes of GPU time per query.</li>
+          <li style={def('#c2410c')}><b>Cross-encoder</b>No index, but scoring every passage at ~15 ms per pair takes about 4 hours of GPU time per query.</li>
         </ul>
         <p>So no single model wins. Production systems combine them.</p>
       </>
