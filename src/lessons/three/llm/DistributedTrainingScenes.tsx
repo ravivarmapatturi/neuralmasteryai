@@ -424,11 +424,11 @@ function FsdpZeroScene({ gpus, stage }: { gpus: number; stage: ZeroStage }) {
       <group position={[-4.2, -0.25, 0]}>
         {bars.map((b, i) => (
           <Label key={b.name} position={[0, -i * 0.42, 0]} size={0.15} color={b.col} anchorX="left">
-            {`${b.name}: ${f2(b.v)} GB/GPU (${b.sharded ? `sharded 1/${gpus}` : 'replicated'})`}
+            {`${b.name}: ${f2(b.v)} GB/GPU (${b.sharded ? `1/${gpus}` : 'full copy'})`}
           </Label>
         ))}
       </group>
-      <group position={[1.1, -0.45, 0]}>
+      <group position={[1.9, -0.45, 0]}>
         <Label position={[0, 0, 0]} size={0.18} color={fits ? C.ok : C.bad} anchorX="left">
           {`Total/GPU: ${f2(s.total)} GB`}
         </Label>

@@ -45,7 +45,7 @@ function PipeScene() {
         <Line points={[[-2.55, 0, 0], [-2.55 + 1.0 * c, 0, 0]]} color="#475569" lineWidth={2} />
         {c > 0.5 && <>
           <RoundedBox args={[3.1, 0.6, 0.12]} radius={0.06}><meshStandardMaterial color="#ede9fe" /></RoundedBox>
-          <Label position={[0, 0, 0.1]} size={0.13} color="#5b21b6">{`head W (2×768) + b: ${fmt(HEAD)} params`}</Label>
+          <Label position={[0, 0, 0.1]} size={0.13} color="#5b21b6">{`head: ${fmt(HEAD)} params`}</Label>
         </>}
       </group>}
       {d > 0 && <group position={[2.4, 1.0, 0]}>
@@ -135,7 +135,7 @@ function TrainScene({ mode }: { mode: number }) {
         <Label position={[0, 1.0, 0]} size={0.16} color="#334155">{MODES[mode].n}</Label>
         <Label position={[0, 0.45, 0]} size={0.22} color="#c2410c">{`${fmt(MODES[mode].p)} trainable`}</Label>
         <Label position={[0, 0.0, 0]} size={0.14} color="#475569">{`${(() => { const v = (MODES[mode].p / (TOTAL + HEAD)) * 100; return v >= 1 ? v.toFixed(1) : v.toPrecision(2); })()}% of ${fmt(TOTAL + HEAD)}`}</Label>
-        <Label position={[0, -0.6, 0]} size={0.13} color="#475569">{mode === 0 ? 'fast and safe, but features never adapt' : mode === 1 ? 'top layers adapt; low layers keep general syntax' : 'usually best accuracy; needs care (low LR) to avoid forgetting'}</Label>
+        <Label position={[0, -0.6, 0]} size={0.13} color="#475569">{mode === 0 ? 'fast and safe, but features never adapt' : mode === 1 ? 'top layers adapt; low layers keep general syntax' : 'most accurate; low LR avoids forgetting'}</Label>
       </group>
       <Label position={[0, -2.75, 0]} size={0.12} color="#475569">orange = updated by the optimizer · grey = frozen</Label>
     </group>

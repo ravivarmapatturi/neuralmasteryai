@@ -28,7 +28,7 @@ Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resume
 - [ ] llm-evals-in-ci
 - [ ] llm-evals
 - [ ] llm-few-shot
-- [ ] llm-finetune-bert
+- [x] llm-finetune-bert — agent A — rail; numbers verified (109,482,240 params, head 1,538 = 0.0014%, 75/750 warm-up); shortened head and full-FT labels that overlapped
 - [x] llm-grpo-reasoning — agent B — rail; short strategy tags on group chart, captions
 - [ ] llm-guardrails
 - [ ] llm-harness-engineering
@@ -70,6 +70,6 @@ Format: `- [x] <slug> — agent <A|B|C> — <one-line summary of fixes>`. Resume
 - [x] tf-classical-ml-pipeline — agent B — rail (existing plain words kept); row/split/formula label overlaps fixed; captions ≤45
 - [x] tf-debugging-loss-curves — agent B — rail; prose fixed: lr 0.96 also diverges (was 'bounces'), clip/warmup sentence reworded with real numbers; footnotes moved off axes; captions ≤45
 - [x] tf-deep-network-pipeline — agent B — rail; grad-norm labels staggered, loss text moved off output node; captions ≤45
-- [ ] tf-distributed-training
+- [x] tf-distributed-training — agent B — rail; FP16 underflow fixed (3e-5 is representable; now 1e-8, prose+scene); FSDP label overlap fixed; captions ≤45
 - [ ] tf-prompt-rag-finetune
 - [ ] tf-training-lifecycle
