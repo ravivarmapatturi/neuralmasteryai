@@ -20,3 +20,4 @@ Then the existing pages continue: OOP patterns & functional Python → concurren
 
 Progress is recorded per page in this file (`- [x] slug — commit`).
 - [x] objects-and-variables — page + NameBindingDiagram + CopyDepthDiagram + 3D lesson lc-objects-and-variables (4 steps); both RunnableCode blocks run in the browser with matching output
+- [x] numbers-and-strings — page + FloatStorageDiagram + StringSliceDiagram (2D only); both RunnableCode blocks run in the browser with matching output

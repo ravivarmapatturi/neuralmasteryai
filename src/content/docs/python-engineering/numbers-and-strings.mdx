@@ -1,0 +1,172 @@
+---
+title: "Numbers and Strings"
+sidebar_position: 2.2
+description: "Learn why 0.1 + 0.2 is not 0.3, when to use int, float or Decimal, and how string indexing, slicing, methods and f-strings really work."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import FloatStorageDiagram from '../../../viz/diagrams/FloatStorageDiagram';
+import StringSliceDiagram from '../../../viz/diagrams/StringSliceDiagram';
+
+# Numbers and Strings
+
+<ELI5>
+Whole numbers in Python are exact and can grow as big as you like. Decimal numbers (floats) are stored in binary, like trying to write one third in decimal: you get very close but never exactly right, so tiny errors creep in. Strings are sequences of characters that can never be changed once made: every "change" builds a new string.
+</ELI5>
+
+## Why This Exists
+
+Two surprises catch almost every new Python programmer. First, `0.1 + 0.2 == 0.3` prints `False`. Second, `name[0] = "J"` raises `TypeError: 'str' object does not support item assignment`. Neither is a bug. The first comes from how computers store fractions; the second from strings being immutable. Knowing both decides how you compare numbers, handle money and build text, which in AI work means metrics, prices, prompts and parsing.
+
+## The Shape of It
+
+| Type | Example | Exact? | Mutable? |
+| --- | --- | --- | --- |
+| `int` | `42`, `2**100` | yes, any size | no |
+| `float` | `0.1`, `1e-3` | approximate (53 bits) | no |
+| `decimal.Decimal` | `Decimal("0.1")` | exact decimal | no |
+| `fractions.Fraction` | `Fraction(1, 3)` | exact ratio | no |
+| `complex` | `2 + 3j` | float parts | no |
+| `str` | `"PYTHON!"` | sequence of characters | no |
+
+## Integers: Exact and Unbounded
+
+A Python `int` has no fixed size. `2**100` is computed exactly as 1267650600228229401496703205376; Python simply uses more memory for bigger numbers. Division needs care: `/` always returns a float (`7 / 2` is `3.5`), `//` is floor division (`7 // 2` is `3`, and `-7 // 2` is `-4`, rounding down, not toward zero), and `%` is the matching remainder.
+
+## Floats: Close, Not Exact
+
+A `float` is an IEEE-754 double: 53 binary digits of precision. Numbers like 0.5 or 0.25 are sums of powers of two and are stored exactly. Numbers like 0.1 are not; in binary they repeat forever, so the nearest double is stored instead. Pick a value and compare what you type, what Python prints, and what is actually stored:
+
+<FloatStorageDiagram />
+
+0.1 and 0.2 are each stored a little above their true value. Their sum lands on the double just above 0.3, which prints as `0.30000000000000004`. Typing `0.3` gives the double just *below* 0.3. They are two different floats, so `==` says `False`.
+
+<PredictFirst
+  question="Which is the right way to check whether a computed float total equals 0.3?"
+  options={["total == 0.3", "math.isclose(total, 0.3)", "str(total) == '0.3'"]}
+  correctIndex={1}
+  explanation="math.isclose compares within a relative tolerance (1e-09 by default), which absorbs tiny rounding errors. == demands the exact same double and fails for 0.1 + 0.2. Comparing strings depends on how many digits repr prints and is not a numeric comparison."
+/>
+
+### Run It Yourself
+
+<RunnableCode code={`import math
+from decimal import Decimal
+from fractions import Fraction
+
+total = 0.1 + 0.2
+print("0.1 + 0.2        =", total)
+print("== 0.3           :", total == 0.3)
+print("math.isclose     :", math.isclose(total, 0.3))
+print("exact stored 0.1 :", Decimal(0.1))
+
+print("Decimal sum      :", Decimal("0.1") + Decimal("0.2"))
+print("Fraction sum     :", Fraction(1, 10) + Fraction(2, 10))
+print("2**100           :", 2**100)
+print("7 // 2, -7 // 2  :", 7 // 2, -7 // 2)
+
+# Try it: add 0.1 ten times in a loop starting from 0.0 and print the result.
+# You will get 0.9999999999999999, not 1.0.`} />
+
+<NotebookCallout color="amber" title="Money is not a float">
+Never store prices as floats: repeated additions drift. Use integer cents (`1999` for 19.99) or `decimal.Decimal("19.99")`, built from a string, not from a float, so the decimal value is exact.
+</NotebookCallout>
+
+## Strings: Immutable Sequences
+
+A `str` is an ordered sequence of Unicode characters. You can read any character by position, but never change one: strings are **immutable**. Methods like `upper()`, `replace()` or `strip()` return a new string and leave the original alone.
+
+### Indexing and Slicing
+
+`s[i]` reads one character; `s[start:stop:step]` takes a slice. Positions count from 0 at the left, and negative positions count from −1 at the right. The stop position is **excluded**, so `s[0:2]` has two characters. Try each slice:
+
+<StringSliceDiagram />
+
+<PredictFirst
+  question='s = "PYTHON!". What does s[10:20] return?'
+  options={['An IndexError', 'An empty string ""', '"PYTHON!" again']}
+  correctIndex={1}
+  explanation="Slices are clamped to the string's length, so a slice past the end just returns an empty string. Only single-index access like s[10] raises IndexError."
+/>
+
+### Building Text: f-strings and join
+
+An **f-string** puts expressions straight into text: `f"{name} scored {acc:.1%}"`. The part after the colon is a format spec (`.2f` two decimals, `.1%` a percentage, `,` thousands separators, `>8` right-align in 8 characters). To combine many pieces, use `"".join(parts)`: each `+` on a string builds a new string, so adding in a loop copies the text again and again.
+
+<RunnableCode code={`s = "PYTHON!"
+print(s[0:2], s[2:], s[-3:], s[:-1], s[::2], s[::-1])
+
+try:
+    s[0] = "J"
+except TypeError as e:
+    print("TypeError:", e)
+
+fixed = "J" + s[1:]
+print("new string:", fixed, "| original still:", s)
+
+name, acc, tokens = "model-a", 0.9134, 1234567
+print(f"{name:>10} | acc {acc:.1%} | tokens {tokens:,}")
+
+words = ["neural", "mastery", "python"]
+print(" ".join(w.capitalize() for w in words))
+print("csv row  :", ",".join(map(str, [1, 2.5, "x"])))
+
+# Try it: change acc to 0.5 and the format to {acc:.3f}, then to {acc:.0%}.`} />
+
+<GoDeeper title="Go deeper: what a str really is">
+
+Since Python 3, `str` holds Unicode code points, not bytes. `len("héllo")` is 5 even though UTF-8 needs 6 bytes for it. To send text over a network or write a binary file you **encode** it to `bytes` (`"héllo".encode("utf-8")`) and **decode** bytes back into text. Mixing the two raises `TypeError`, which is deliberate: it forces you to choose an encoding.
+
+CPython stores each string in the most compact form that fits its widest character (1, 2 or 4 bytes per character, PEP 393), so plain ASCII text stays small.
+
+</GoDeeper>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `0.1 + 0.2 == 0.3` is False | binary floats are approximations | `math.isclose(a, b)` |
+| Totals drift by a cent | money stored as float | integer cents or `Decimal("19.99")` |
+| `-7 // 2` gives −4 | `//` floors toward −∞ | `int(-7 / 2)` truncates toward 0 |
+| `TypeError: 'str' object does not support item assignment` | strings are immutable | build a new string: `"J" + s[1:]` |
+| Building a big string with `+=` in a loop is slow | each `+` copies the text | collect parts in a list, then `"".join(parts)` |
+| `TypeError` mixing `bytes` and `str` | text vs raw bytes | `.encode()` / `.decode()` at the boundary |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| Money, invoices, exact decimal maths | `decimal.Decimal` or integer cents, not `float` |
+| Exact ratios (probabilities like 1/3) | `fractions.Fraction` |
+| Millions of numbers for maths or ML | a NumPy array, not a Python list of floats |
+| Changing a long text piece by piece | a list of parts plus `join`, or `io.StringIO` |
+| Binary data (images, network packets) | `bytes` / `bytearray`, not `str` |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| `int` | exact, any size |
+| `float` | 53-bit binary approximation; 0.1 is not exact |
+| Compare floats | `math.isclose`, never `==` |
+| Money | integer cents or `Decimal` from a string |
+| `/` vs `//` | true division (float) vs floor division |
+| `str` | immutable sequence of Unicode characters |
+| Slicing | `s[a:b]` excludes b; negative indices count from the end |
+| f-strings | `f"{x:.2f}"` formats inline |
+| `join` | combine many pieces without repeated copying |
+
+Next: [Objects, Variables and References](/docs/python-engineering/objects-and-variables) explains why immutability matters for every name that points at an object, and [Language Fundamentals](/docs/python-engineering/language-fundamentals-and-oop) builds on these types.
+
+## Sources
+
+- Python Software Foundation, [Floating-Point Arithmetic: Issues and Limitations](https://docs.python.org/3/tutorial/floatingpoint.html)
+- Python Software Foundation, [Numeric Types — int, float, complex](https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex)
+- Python Software Foundation, [decimal — Decimal fixed-point and floating-point arithmetic](https://docs.python.org/3/library/decimal.html)
+- Python Software Foundation, [Text Sequence Type — str](https://docs.python.org/3/library/stdtypes.html#text-sequence-type-str)
+- Python Software Foundation, [Format Specification Mini-Language](https://docs.python.org/3/library/string.html#format-specification-mini-language)
+- Python Software Foundation, [math.isclose](https://docs.python.org/3/library/math.html#math.isclose)
+- PEP 393, [Flexible String Representation](https://peps.python.org/pep-0393/) (2010)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 5 and 7 (topic reference)
