@@ -1,0 +1,215 @@
+---
+title: "Classes and Objects"
+sidebar_position: 2.9
+description: "Learn what a Python class is, how __init__ and self work, the difference between instance and class attributes, attribute lookup, inheritance with super, MRO, dunder methods and @property."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Classes and Objects
+
+<ELI5>
+A class is a cookie cutter, and each object is a cookie made with it. The cutter decides the shape and what every cookie can do. Each cookie has its own icing, so changing the icing on one cookie leaves the others alone. Things written on the cutter itself, such as the name of the bakery, are shared by every cookie unless a cookie gets its own label.
+</ELI5>
+
+## Why This Exists
+
+Sooner or later you have data and the operations that belong with it: a user and the methods that rename or validate it, a model and the methods that train and predict. Passing loose dicts and lists to a pile of functions works for a while, then it becomes hard to see which function is allowed to touch which data. A class bundles the two: the data lives in the object, and the functions that work on that data are its methods. It also lets you define new types that behave like the built-in ones, so that `len(thing)`, `thing == other` and `print(thing)` all do something sensible.
+
+## Class and Instance
+
+A class is a blueprint made with the `class` statement. Calling the class, `Dog("Rex", 3)`, creates an **instance**: a new object of that type. Python then runs the special method `__init__` on it to set up its data.
+
+Every method receives the instance as its first parameter, by convention named `self`. When you write `rex.speak()`, Python calls `Dog.speak(rex)` for you. The snippet below checks this: `rex.speak()` and `Dog.speak(rex)` give the same result. Forgetting `self` in the definition is the cause of the confusing error "takes 0 positional arguments but 1 was given".
+
+Anything assigned as `self.name = name` becomes an **instance attribute**, stored in that object's own `__dict__`. Each instance has its own copy.
+
+## Instance Versus Class Attributes
+
+A name assigned directly in the class body, such as `species = "Canis familiaris"`, is a **class attribute**: one value, shared by all instances. Reading `rex.species` works because of the lookup order:
+
+1. Python looks in the instance's own `__dict__`.
+2. If not found, it looks in the class, and then in the parent classes (see MRO below).
+3. If still not found, it raises `AttributeError`.
+
+Reading falls through to the class, but **assigning** through an instance never changes the class. `rex.species = "own"` creates a new instance attribute that hides the class one for `rex` only. The class value and the other dogs are untouched, as the snippet prints. To change the shared value, assign through the class: `Dog.species = "..."`.
+
+This also explains the classic trap of a mutable class attribute. If the class body says `items = []`, every instance shares that one list. The last lines of the snippet show `a.items.append(1)` appearing in `b.items`. If each object needs its own list, create it in `__init__` with `self.items = []`.
+
+| Kind | Where defined | Shared? | Change it with |
+| --- | --- | --- | --- |
+| Instance attribute | `self.x = ...` in a method | no, one per object | `obj.x = ...` |
+| Class attribute | in the class body | yes, all instances see it | `ClassName.x = ...` |
+| Method | `def` in the class body | yes, one function in the class | redefine in the class or a subclass |
+
+<PredictFirst
+  question="class Shared: items = []. a = Shared(); b = Shared(); a.items.append(1). What is b.items?"
+  options={["[], because b is a different object", "[1], because the list belongs to the class and both share it", "AttributeError, because b has no items attribute"]}
+  correctIndex={1}
+  explanation="b has no items of its own, so lookup falls through to the class attribute, which is the very list a just appended to. Appending changes the shared list in place and creates no new attribute. Assigning a.items = [1] would instead have created an instance attribute and left b untouched."
+/>
+
+## Inheritance, super and MRO
+
+A class can extend another: `class Puppy(Dog):` makes `Puppy` a subclass of `Dog`. It inherits all the methods and attributes of `Dog` and can override any of them. Inside an overriding method, `super()` gives access to the parent's version, so you can add to the behaviour instead of rewriting it: `super().speak() + " (squeak)"`. In an `__init__`, call `super().__init__(...)` so the parent's setup runs too.
+
+`isinstance(p, Dog)` is true for a `Puppy`, and `issubclass(Puppy, Dog)` is true. Use `isinstance` for type checks, since it respects inheritance.
+
+The order in which Python searches the class and its parents is the **method resolution order**, or MRO. For a simple chain it is just the class, its parent, and so on up to `object`, the root of all classes; the snippet prints `['Puppy', 'Dog', 'object']`. With several parents the order is computed by a rule called C3 linearisation, which keeps each parent before its own parents and respects the order you listed them. You can always read the result with `ClassName.__mro__`. Reach for multiple inheritance only when you have a clear reason.
+
+## Dunder Methods
+
+Methods with double underscores on both sides are hooks that Python calls for you. Defining them lets your objects work with built-in syntax:
+
+| Method | Called by | Notes |
+| --- | --- | --- |
+| `__init__(self, ...)` | `Dog("Rex", 3)` | sets up a new instance |
+| `__repr__(self)` | `repr(x)`, the console, `print` of a list holding it | aim for an unambiguous string, ideally like the constructor call |
+| `__str__(self)` | `str(x)`, `print(x)` | friendly text; falls back to `__repr__` if absent |
+| `__eq__(self, other)` | `a == b` | without it, `==` compares identity |
+| `__len__(self)` | `len(x)` | must return a non-negative integer |
+| `__lt__(self, other)` | `a < b`, `sorted` | enables sorting |
+| `__hash__(self)` | `hash(x)`, dict keys | defining `__eq__` alone makes instances unhashable |
+
+Always define `__repr__` for your own classes. It makes debugging output readable: `Dog('Rex', 3)` instead of an unhelpful `<Dog object at 0x...>`.
+
+## @property
+
+A property lets you write `circle.diameter` like a plain attribute while Python runs a method behind it. Start with a simple public attribute. If you later need to compute it, validate it or make it read-only, turn it into a property and the code that uses it does not change. A property with only a getter is read-only; add a setter with `@diameter.setter` to allow assignment. In the snippet, setting `c.diameter = 20` updates `radius` to 10.0, because the setter divides by two.
+
+### Run It Yourself
+
+<RunnableCode code={`class Dog:
+    species = "Canis familiaris"
+    def __init__(self, name, age):
+        self.name = name
+        self.age = age
+    def __repr__(self):
+        return f"Dog({self.name!r}, {self.age})"
+    def __eq__(self, other):
+        return isinstance(other, Dog) and (self.name, self.age) == (other.name, other.age)
+    def speak(self):
+        return f"{self.name} makes a sound"
+
+rex, fido = Dog("Rex", 3), Dog("Fido", 5)
+print(rex, "|", rex == Dog("Rex", 3), "|", rex == fido)
+print("instance dict:", rex.__dict__)
+print("lookup:", rex.species, "|", "species" in rex.__dict__)
+rex.species = "own"
+print("after assign:", rex.species, "|", fido.species, "|", Dog.species)
+print("same function:", rex.speak() == Dog.speak(rex))
+
+class Puppy(Dog):
+    def speak(self):
+        return super().speak() + " (squeak)"
+p = Puppy("Bit", 1)
+print(p.speak())
+print([c.__name__ for c in Puppy.__mro__])
+print(isinstance(p, Dog), issubclass(Puppy, Dog))
+
+class Pack:
+    def __init__(self, dogs):
+        self._dogs = list(dogs)
+    def __len__(self):
+        return len(self._dogs)
+    def __repr__(self):
+        return f"Pack({self._dogs})"
+print(len(Pack([rex, fido])), Pack([rex]))
+
+class Circle:
+    def __init__(self, r):
+        self.radius = r
+    @property
+    def diameter(self):
+        return self.radius * 2
+    @diameter.setter
+    def diameter(self, value):
+        self.radius = value / 2
+c = Circle(5)
+print(c.diameter)
+c.diameter = 20
+print(c.radius)
+
+class Shared:
+    items = []
+a, b = Shared(), Shared()
+a.items.append(1)
+print("shared list trap:", b.items)
+
+# Try it: add __lt__ to Dog and sort [rex, fido] by age.`} />
+
+Check the output against the points above. The first line shows the `__repr__` text and the `__eq__` results `True` and `False`. The instance `__dict__` holds only `name` and `age`, so `species` is found on the class, shown by `False` for membership. After assigning `rex.species`, only `rex` changes. The `Pack` object works with `len` because of `__len__`.
+
+<NotebookCallout color="green" title="Prefer composition when in doubt">
+Use inheritance for a true "is a" relationship (a puppy is a dog). When one object merely uses another (a car has an engine), keep the engine in an attribute instead. It is easier to change later.
+</NotebookCallout>
+
+<PredictFirst
+  question="Puppy inherits from Dog and defines its own __init__ that sets self.toy but never calls super().__init__(). What happens when you later read p.name?"
+  options={["It works, because Python calls the parent __init__ automatically", "AttributeError, because the parent's __init__ never ran and name was never set", "It returns None, the default for missing attributes"]}
+  correctIndex={1}
+  explanation="Python does not chain __init__ methods for you. Once a subclass defines __init__, the parent's version only runs if the subclass calls super().__init__(...). Without that call, attributes created by the parent, such as name, never exist, so reading them raises AttributeError."
+/>
+
+<GoDeeper title="Go deeper: methods are functions found on the class">
+
+A function stored in a class is an ordinary function object. When you access it through an instance, Python wraps it into a bound method that remembers the instance and passes it as `self`. This is done by the descriptor protocol: any object in a class with a `__get__` method controls what happens when it is read through an instance. `property` is implemented exactly this way, and so are `staticmethod` and `classmethod`. You rarely write descriptors yourself, but knowing this explains why `Dog.speak(rex)` and `rex.speak()` are the same call, and why `@property` only works when it sits on the class, not on an instance.
+
+</GoDeeper>
+
+<PredictFirst
+  question="rex.species = 'own' is assigned on one Dog instance. What are Dog.species and fido.species afterwards?"
+  options={["Both become 'own'", "Both keep the class value, and only rex sees 'own'", "An AttributeError is raised, because species belongs to the class"]}
+  correctIndex={1}
+  explanation="Assigning through an instance creates a new instance attribute that hides the class attribute for that one object only. The class and every other instance still read the shared class value. To change it for everyone, assign through the class."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `TypeError: speak() takes 0 positional arguments but 1 was given` | `self` missing from the method definition | add `self` as the first parameter |
+| All objects share one list | mutable class attribute | create the list in `__init__` |
+| `AttributeError` on a parent's attribute | subclass `__init__` did not call `super().__init__()` | call it |
+| Objects print as `<... object at 0x...>` | no `__repr__` | define `__repr__` |
+| `TypeError: unhashable type` when using an object as a dict key | `__eq__` defined without `__hash__` | define both, from the same fields, or avoid using it as a key |
+| `==` returns `False` for objects with equal data | no `__eq__`, so identity is compared | define `__eq__` |
+| Changing a class attribute through an instance does nothing to others | assignment creates an instance attribute | assign through the class |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| A class with only data and no behaviour | `dataclass` or `NamedTuple` |
+| A class with one method and one `__init__` | a plain function |
+| Related constants | a module-level name, or `enum.Enum` |
+| Sharing code between unrelated classes | composition, or a small helper function |
+| Heavy hierarchies for reuse | flat designs with small, focused classes |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Class vs instance | blueprint and the objects built from it |
+| `self` | the instance, passed first to every method |
+| `__init__` | sets up instance attributes |
+| Lookup | instance first, then class, then parents |
+| Assignment | through an instance creates an instance attribute |
+| `super()` | calls the parent's version |
+| MRO | `Class.__mro__` shows the search order |
+| `__repr__`, `__eq__`, `__len__` | make objects work with built-in syntax |
+| `@property` | a method that reads like an attribute |
+
+Next: [Language Fundamentals and OOP](/docs/python-engineering/language-fundamentals-and-oop), the advanced treatment of Python's object model, abstract classes and design.
+
+## Sources
+
+- Python Software Foundation, [Classes (tutorial)](https://docs.python.org/3/tutorial/classes.html)
+- Python Software Foundation, [Data model: special method names](https://docs.python.org/3/reference/datamodel.html#special-method-names)
+- Python Software Foundation, [Built-in functions: property, super, isinstance](https://docs.python.org/3/library/functions.html#property)
+- Python Software Foundation, [The Python 2.3 Method Resolution Order](https://docs.python.org/3/howto/mro.html)
+- Python Software Foundation, [Descriptor HowTo Guide](https://docs.python.org/3/howto/descriptor.html)
+- PEP 3135, [New Super](https://peps.python.org/pep-3135/) (2007)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 26 to 31 (topic reference)

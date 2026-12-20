@@ -1,0 +1,192 @@
+---
+title: "Dicts and Sets"
+sidebar_position: 2.4
+description: "Learn how a Python dict finds a value by hashing its key, why keys must be hashable, how defaultdict and Counter save work, and when a set beats a list."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Dicts and Sets
+
+<ELI5>
+A list is a row of numbered lockers: to find something you either know the number or you open lockers one by one. A dict is a coat check. You hand over a name tag (the key), the attendant runs a quick rule on the tag to decide which hook to look at, and goes straight there. A set is the same coat check with only tags and no coats: it can only tell you whether a tag is present.
+</ELI5>
+
+## Why This Exists
+
+Most real programs ask the question "given this name, what is its value?" A user id maps to a profile, a word maps to a count, a file name maps to its contents. With a list you would search from the start every time, and the work grows with the size of the list. A dictionary answers the same question in roughly the same time whether it holds ten items or ten million. That is why dicts are used all over Python itself: object attributes, module namespaces and keyword arguments are all dicts underneath.
+
+Sets solve a neighbouring problem. Often you do not need a value, only a yes or no: "have I seen this id before?", "which items are in both groups?". A set gives you that, plus the maths of union and intersection, with the same fast lookup.
+
+## The Shape of It
+
+| | `dict` | `set` |
+| --- | --- | --- |
+| Literal | `{"a": 1, "b": 2}` | `{1, 2, 3}` |
+| Empty | `{}` | `set()` (because `{}` is a dict) |
+| Stores | key-value pairs | unique items only |
+| Mutable? | yes | yes (`frozenset` is the immutable version) |
+| Order | insertion order is kept | no order to rely on |
+| Lookup cost | O(1) on average | O(1) on average |
+| Items must be hashable? | keys only | all items |
+
+Since Python 3.7 the language itself guarantees that a dict remembers the order in which keys were first inserted. Updating an existing key does not move it. Sets make no such promise, so never write code that depends on the order you get when printing or looping over one.
+
+## How a Dict Finds Things
+
+The trick is called hashing, and it is easier than it sounds. Python calls `hash(key)`, which turns the key into a whole number. Internally a dict keeps a table of numbered slots, called buckets. Python uses the hash number to choose a bucket, and looks there first. If the bucket is empty, the key is not in the dict. If the bucket holds a key, Python checks that it really is equal to the one you asked for. If two different keys land in the same bucket (a collision), Python follows a fixed probing rule to try other buckets until it finds the key or an empty one.
+
+Because the bucket is calculated rather than searched for, the work does not depend on how many items the dict holds. When the table gets too full, Python builds a bigger one and re-places every key. That resize is occasionally expensive, but it happens rarely enough that the average cost stays constant. This is what "O(1) on average" means: usually one or two steps, in rare unlucky cases more.
+
+Two rules follow from this design, and both come straight from the data-model documentation:
+
+1. Keys must be hashable. An object is hashable if it has a hash that never changes during its life and it can be compared for equality. Strings, numbers, booleans, `None`, and tuples of hashable items qualify. Lists, dicts and sets do not, because their contents can change, which would change their hash and strand them in the wrong bucket.
+2. Objects that compare equal must have the same hash. That is why `1`, `1.0` and `True` all count as the same key.
+
+Hash values for strings are also deliberately randomised each time Python starts, as a defence against attackers who craft colliding keys. So the number returned by `hash("cat")` changes between runs. This is another reason a set of strings may print in a different order each time.
+
+<PredictFirst
+  question="d = {}; d[1] = 'int'; d[1.0] = 'float'; d[True] = 'bool'. What does len(d) return?"
+  options={["3, because the three keys have different types", "1, because the three keys are equal and share a hash", "It raises TypeError: mixed key types are not allowed"]}
+  correctIndex={1}
+  explanation="1 == 1.0 == True, and equal numbers must hash equally, so all three assignments hit the same bucket and overwrite one entry. The key stays 1 (the first one inserted) and the value becomes 'bool'. Dicts accept mixed key types; they only demand hashability."
+/>
+
+## Everyday Dict Tools
+
+Reading a missing key with `d["x"]` raises `KeyError`. Two gentler options exist. `d.get("x")` returns `None` when the key is absent, and `d.get("x", 0)` returns a default of your choice. `d.setdefault("x", [])` returns the value if the key exists, and otherwise stores the default and returns it, which is handy for grouping.
+
+Counting and grouping are so common that the standard library has helpers for them in `collections`:
+
+| Tool | What it does | Typical use |
+| --- | --- | --- |
+| `dict.get(k, default)` | read without raising | optional settings |
+| `dict.setdefault(k, v)` | read, inserting `v` if missing | group items under a key |
+| `defaultdict(factory)` | calls `factory()` to create a missing value | `defaultdict(list)`, `defaultdict(int)` |
+| `Counter(iterable)` | counts items, `most_common(n)` ranks them | word frequencies |
+| `d.items()` | loop over key and value together | `for k, v in d.items():` |
+| `d1 \| d2` | merged copy, right side wins (3.9+) | combining settings |
+
+A dict comprehension builds a dict in one line, in the same way a list comprehension builds a list: `{w: len(w) for w in words}`. Put the key, a colon, the value, then the loop.
+
+### Run It Yourself
+
+<RunnableCode code={`from collections import defaultdict, Counter
+import time
+
+ages = {"asha": 31, "ben": 28}
+ages["chen"] = 40
+print("get missing:", ages.get("zoe"), "| with default:", ages.get("zoe", 0))
+print("keys in insertion order:", list(ages))
+
+words = "the cat and the hat and the bat".split()
+plain = {}
+for w in words:
+    plain.setdefault(w, []).append(len(w))
+print("setdefault:", plain)
+dd = defaultdict(int)
+for w in words:
+    dd[w] += 1
+print("defaultdict:", dict(dd))
+print("Counter top 2:", Counter(words).most_common(2))
+print("comprehension:", {w: len(w) for w in set(words) if len(w) == 3} == {"the": 3, "cat": 3, "and": 3, "hat": 3, "bat": 3})
+
+try:
+    {[1, 2]: "x"}
+except TypeError as e:
+    print("TypeError:", e)
+
+a, b = {1, 2, 3, 4}, {3, 4, 5}
+print("union:", sorted(a | b), "| inter:", sorted(a & b), "| diff:", sorted(a - b), "| sym:", sorted(a ^ b))
+
+n = 20_000
+as_list = list(range(n)); as_set = set(as_list)
+t0 = time.perf_counter()
+for _ in range(1000): (n - 1) in as_list
+t1 = time.perf_counter()
+for _ in range(1000): (n - 1) in as_set
+t2 = time.perf_counter()
+print(f"1000 lookups in list of {n}: {t1 - t0:.4f} s")
+print(f"1000 lookups in set of {n}: {t2 - t1:.6f} s")
+
+# Try it: change n to 40_000. The list time doubles; the set time stays about the same.`} />
+
+The set of operations in that snippet is worth knowing by heart. For two sets `a` and `b`, the operator `|` gives everything in either, `&` gives only what is in both, `-` gives what is in `a` but not `b`, and `^` gives what is in exactly one of them. In the run above, `{1, 2, 3, 4}` and `{3, 4, 5}` give a union of 1 to 5, an intersection of 3 and 4, a difference of 1 and 2, and a symmetric difference of 1, 2 and 5. The timing lines will differ on your machine, but the list lookup is always thousands of times slower than the set lookup for a list of this size, because the list is scanned from the front and the set is not.
+
+<NotebookCallout color="green" title="Turn a slow loop into a fast one">
+If you write `if x in items` inside a loop and `items` is a list, build `lookup = set(items)` once before the loop and test against `lookup`. The setup costs one pass; every test afterwards is constant time.
+</NotebookCallout>
+
+## Sets in Practice
+
+A set removes duplicates and answers membership questions: `unique = set(names)`. Beyond the four operators there are readable method forms such as `a.union(b)`, `a.issubset(b)` and `a.isdisjoint(b)`. You add one item with `s.add(x)`. To remove, `s.discard(x)` is silent if `x` is missing and `s.remove(x)` raises `KeyError`.
+
+Because items must be hashable, you cannot put a list in a set. Convert it to a tuple first, or use a `frozenset` when you need a set that can itself be an item of another set or a dict key.
+
+<PredictFirst
+  question="You have 50,000 allowed user ids in a list and check 1 million incoming ids against it with 'in'. What is the best first improvement?"
+  options={["Sort the list so the search finishes sooner", "Convert the allowed ids to a set once, then test with 'in'", "Use a tuple instead of a list because tuples are faster"]}
+  correctIndex={1}
+  explanation="Each 'in' on a list scans up to 50,000 items, so the total is up to 50 billion comparisons. A set test is O(1) on average, so the total is about a million hash lookups. Sorting does not help the plain 'in' operator, and a tuple is scanned just as slowly as a list."
+/>
+
+<GoDeeper title="Go deeper: why equal objects must share a hash">
+
+Suppose two keys compare equal but hash differently. The dict would look for the second one in the wrong bucket and wrongly report it as missing. So the rule is part of the contract: if `a == b`, then `hash(a) == hash(b)`. When you write your own class and define `__eq__`, Python sets `__hash__` to `None` unless you also define it, which makes instances unhashable on purpose. Define both together, based on the same fields, and only for objects that will not change while they are used as keys.
+
+</GoDeeper>
+
+<PredictFirst
+  question="What does {1, 2, 3, 4} - {3, 4, 5} give?"
+  options={["{1, 2}", "{5}", "{1, 2, 5}"]}
+  correctIndex={0}
+  explanation="The minus operator keeps the items of the left set that are not in the right set. That is 1 and 2. The 5 appears only in the right set, so it is dropped. Getting 1, 2 and 5 needs the symmetric difference operator, which is ^."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `KeyError: 'x'` | reading a key that is not present | `d.get("x", default)` or `defaultdict` |
+| `TypeError: unhashable type: 'list'` | a list used as a key or set item | use a tuple, or a `frozenset` |
+| `{}` is not an empty set | braces with no items make a dict | write `set()` |
+| `RuntimeError: dictionary changed size during iteration` | adding or deleting keys inside a loop over the dict | loop over `list(d)` or build a new dict |
+| Set prints in a different order | sets have no guaranteed order | `sorted(s)` when you need an order |
+| Slow `in` check inside a loop | the container is a list | convert to a set once, outside the loop |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| A short, ordered collection you mostly loop over | `list` or `tuple` |
+| Keys are small integers 0 to n | a plain list indexed by position |
+| A fixed record with named fields | `dataclass` or `typing.NamedTuple` |
+| You need items in sorted order at all times | a sorted list with `bisect`, or sort when needed |
+| Millions of numeric values for maths | NumPy array |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Hashing | the key is turned into a number that picks a bucket |
+| Hashable | unchanging hash plus equality: str, int, tuple of those |
+| Lookup | O(1) on average for dict and set |
+| Order | dicts keep insertion order (3.7+); sets do not |
+| Missing keys | `get`, `setdefault`, `defaultdict` |
+| Counting | `Counter(items).most_common(n)` |
+| Set operators | `\|` union, `&` both, `-` difference, `^` either but not both |
+| Fast membership | `x in some_set`, not `x in some_list` |
+
+Next: [Control Flow and Comprehensions](/docs/python-engineering/control-flow-and-comprehensions), where you learn the loops and one-line expressions that fill dicts, sets and lists. Earlier, [Lists and Tuples](/docs/python-engineering/lists-and-tuples) covers the sequence containers that dicts and sets are often compared with.
+
+## Sources
+
+- Python Software Foundation, [Mapping Types: dict](https://docs.python.org/3/library/stdtypes.html#mapping-types-dict)
+- Python Software Foundation, [Set Types: set, frozenset](https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset)
+- Python Software Foundation, [Data Structures (tutorial): dictionaries and sets](https://docs.python.org/3/tutorial/datastructures.html#dictionaries)
+- Python Software Foundation, [object.__hash__ (data model)](https://docs.python.org/3/reference/datamodel.html#object.__hash__)
+- Python Software Foundation, [collections: defaultdict and Counter](https://docs.python.org/3/library/collections.html)
+- PEP 584, [Add Union Operators To dict](https://peps.python.org/pep-0584/) (2019)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 8 (topic reference)

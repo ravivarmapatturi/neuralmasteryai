@@ -1,0 +1,194 @@
+---
+title: "Modules and Packages"
+sidebar_position: 2.7
+description: "Learn what import really does, why a module runs only once, how sys.modules and sys.path work, what __init__.py and __name__ mean, and how to avoid circular imports."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Modules and Packages
+
+<ELI5>
+A module is a toolbox with a label on it. A package is a shelf of toolboxes. The first time you ask for a toolbox, Python walks to the shelf, opens it, checks everything inside once, and then puts a sticky note in a notebook saying "toolbox is already out". Every later request just reads the notebook and hands you the same toolbox. It never opens a second copy.
+</ELI5>
+
+## Why This Exists
+
+Nobody writes a real program in one file. You split code into files so that each has one job, and so that other people's code (the standard library, installed packages) can be used with one line. The `import` statement is how those files find each other. Understanding what it does explains a set of puzzling behaviours: why editing a file does not change a running program, why a print statement at the top of a module appears only once, why `python utils.py` and `import utils` behave differently, and why two files that import each other can crash.
+
+## What a Module Is
+
+A module is just a Python file. Its name is the file name without `.py`. When another file runs `import greeter`, Python does the following:
+
+1. Looks in `sys.modules`, a dict of modules already loaded. If `"greeter"` is there, it hands back that object and stops.
+2. Otherwise it searches for a file or package named `greeter` (see the search path below).
+3. It creates a new module object, stores it in `sys.modules`, and then runs the file's code from top to bottom inside that object.
+4. It binds the name `greeter` in the importing file to the module object.
+
+The consequence of step 1 is the most important fact on this page: **a module's code runs once per process**, no matter how many files import it. Every importer gets the same module object, so a value changed in one place is seen everywhere. If you really want to run it again, `importlib.reload(module)` does so, although that is a tool for experiments, not for normal programs.
+
+## Import Forms
+
+| Statement | What you get | Use it when |
+| --- | --- | --- |
+| `import math` | the module bound to `math`; use `math.sqrt(2)` | the default; keeps origin visible |
+| `import numpy as np` | the same, under a shorter name | a well-known abbreviation |
+| `from math import sqrt` | just `sqrt` bound in your file | you use one or two names often |
+| `from math import sqrt as root` | one name, renamed | avoiding a name clash |
+| `from pkg import submodule` | a submodule of a package | package layouts |
+| `from math import *` | every public name | avoid: hides where names come from |
+
+All forms load the whole module the first time; `from x import y` only controls which names you keep. The star form is discouraged because a reader can no longer tell where a name came from, and a later change to the module can silently override your own names.
+
+## Packages and `__init__.py`
+
+A package is a folder of modules. A regular package contains a file named `__init__.py`, which runs when the package is first imported and may be empty. Given a folder `shapes` with `__init__.py` and `circle.py`, you write `import shapes.circle` or `from shapes import circle`. Putting names into `__init__.py` is a way to present a tidy public face: if it contains `from .circle import Circle`, users can write `from shapes import Circle` without knowing about the file layout.
+
+Python also supports namespace packages, which are folders without `__init__.py`. They work for simple cases, but a regular package with an `__init__.py` is clearer and is what you should write in your own projects.
+
+### Relative imports
+
+Inside a package, a leading dot means "relative to my own package": `from .circle import Circle` is the sibling module, and `from ..tools import helper` goes one level up. Relative imports only work in code that is itself part of a package, which means you cannot run such a file directly as a script. Absolute imports (`from shapes.circle import Circle`) work everywhere and are usually the simpler choice.
+
+## Where Python Looks: `sys.path`
+
+When a module is not in `sys.modules`, Python searches the list `sys.path` in order and takes the first match. That list starts with the folder of the script being run (or an empty entry in interactive mode), then any folders in the `PYTHONPATH` environment variable, then the standard library and the `site-packages` folder where installed packages live. Because your own folder comes first, a file of yours named `random.py` or `json.py` will hide the standard module of the same name. That is a very common cause of strange errors, so do not name your files after standard modules.
+
+## `__name__` and the Main Guard
+
+Every module has a `__name__`. When the file is imported, `__name__` is the module's name. When the file is run directly as `python file.py`, `__name__` is the string `"__main__"`. The idiom
+
+```python
+if __name__ == "__main__":
+    main()
+```
+
+therefore means "run this only when executed as a script, not when imported". It lets one file work as both a reusable module and a program, and it stops test or demo code running as a side effect of an import.
+
+<PredictFirst
+  question="Two files both run import config. config.py contains a print statement at its top level. How many times does the print appear when the program runs?"
+  options={["Twice, once per import statement", "Once, because the second import finds the module in sys.modules", "Zero, because print is skipped during imports"]}
+  correctIndex={1}
+  explanation="The first import runs config.py and caches the module object in sys.modules. The second import finds it there and skips running the file. Top-level code, including print calls, therefore runs once per process unless you call importlib.reload."
+/>
+
+### Run It Yourself
+
+<RunnableCode code={`import sys, os, tempfile, importlib
+
+folder = tempfile.mkdtemp()
+with open(os.path.join(folder, "greeter.py"), "w") as f:
+    f.write("print('greeter: running its body')" + chr(10) + "value = 1" + chr(10))
+sys.path.insert(0, folder)
+
+import greeter
+import greeter as g2
+print("same object:", greeter is g2)
+print("cached in sys.modules:", "greeter" in sys.modules)
+greeter.value = 99
+import greeter
+print("value after second import:", greeter.value)
+importlib.reload(greeter)
+print("value after reload:", greeter.value)
+
+print("__name__ here:", __name__)
+print("__name__ of imported:", greeter.__name__)
+print("file ends with:", os.path.basename(greeter.__file__))
+print("folder is first on sys.path:", sys.path[0] == folder)
+
+import json, math
+from math import sqrt as root
+print(root(16), math.pi > 3, json.dumps({"ok": True}))
+print("math is built in or from stdlib:", math.__name__)
+
+try:
+    import no_such_module
+except ModuleNotFoundError as e:
+    print("ModuleNotFoundError:", e)
+
+# Try it: add del sys.modules["greeter"] just before the second
+# "import greeter" line and watch the module body run again.`} />
+
+The snippet creates a small module file in a temporary folder, puts that folder first on `sys.path`, and imports it. You will see the body line `greeter: running its body` printed once on the first import, not on the second. After the value is set to 99, the second import still shows 99 because it is the same cached object. The reload runs the body again and the value goes back to 1. The `__name__` of the script is `__main__`, while that of the imported module is its own name.
+
+<NotebookCallout color="cobalt" title="Edit, then restart">
+A running Python process holds old copies of modules in `sys.modules`. If you edit a file and re-import it in the same session, nothing changes. Restart the program (or the notebook kernel), or call `importlib.reload` while experimenting.
+</NotebookCallout>
+
+## Circular Imports
+
+A circular import happens when module A imports B and B imports A. Python starts loading A, reaches `import B`, starts loading B, which reaches `import A`. A is in `sys.modules` already but only half built, so B may find that the names it wants from A do not exist yet, and you get an `ImportError` or an `AttributeError`.
+
+Ways out, from best to quickest:
+
+1. Move the shared piece (a class, a constant) into a third module that both import. Usually the cycle shows that two modules are tangled and one thing belongs elsewhere.
+2. Import the module rather than names from it: `import a` then `a.thing` at use time, since the attribute is looked up later, once loading is finished.
+3. Import inside the function that needs it. It works, but it hides dependencies, so keep it as a last resort.
+
+<PredictFirst
+  question="You create a file named random.py in your project folder and, in another file in the same folder, run import random. What happens?"
+  options={["Python loads the standard library random module, as built-ins always win", "Python loads your random.py, because the script's folder is first on sys.path", "Python raises an error saying the name is reserved"]}
+  correctIndex={1}
+  explanation="The folder of the running script is searched first, so your file shadows the standard library module of the same name, and code expecting random.randint will fail with an AttributeError. Python does not reserve any names; it only follows the order of sys.path. Rename your file."
+/>
+
+<GoDeeper title="Go deeper: finders and loaders">
+
+Behind the scenes, `import` is carried out by the `importlib` machinery. A list of finder objects (`sys.meta_path`) is asked in turn whether it knows the module; the finder for ordinary files walks `sys.path`. A found module comes with a loader that creates and runs it. Compiled bytecode is cached in `__pycache__` folders so that unchanged files start faster. You can write your own finder to import from a zip file, a database or the network, which is how tools such as zipimport work. For daily programming you only need the rules in this page.
+
+</GoDeeper>
+
+<PredictFirst
+  question="In a file run directly as python tool.py, what is the value of __name__?"
+  options={["'tool'", "'__main__'", "None"]}
+  correctIndex={1}
+  explanation="A script run directly is executed as the top-level module and Python names it __main__. The name 'tool' only appears when another file imports it. That difference is what the if __name__ == '__main__' guard tests."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `ModuleNotFoundError: No module named 'x'` | not installed, or its folder is not on `sys.path` | install the package, or fix the project layout and run from the project root |
+| Strange `AttributeError` on a standard module | your own file shadows its name | rename your file and delete `__pycache__` |
+| `ImportError: cannot import name` | circular import, or the name is misspelled | move shared code to a third module |
+| Edited a file but nothing changed | module is cached in `sys.modules` | restart the process |
+| `ImportError: attempted relative import with no known parent package` | ran a package file directly as a script | run it with `python -m package.module` |
+| Demo code runs when the module is imported | top-level statements always run | wrap it in `if __name__ == "__main__":` |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| A tiny script with 30 lines | keep one file; do not split for its own sake |
+| Sharing one mutable value across many modules | pass it as an argument, or hold it in an object |
+| Using `from module import *` for convenience | import the few names you need |
+| Hacking `sys.path` inside code to find your modules | install the project in editable mode, see packaging |
+| One giant `utils.py` for everything | modules named for what they do |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| `import` | look in `sys.modules`, else find, run once, cache |
+| Same object | every importer shares one module object |
+| `sys.path` | script folder first, then `PYTHONPATH`, then installed code |
+| Package | a folder of modules, usually with `__init__.py` |
+| Relative import | `from .sibling import x`, only inside a package |
+| `__name__` | `"__main__"` when run, the module name when imported |
+| Circular import | fix by moving shared code to a third module |
+| Never | name your file after a standard module |
+
+Next: [Exceptions and Files](/docs/python-engineering/exceptions-and-files), where you handle things going wrong and read and write data. When you are ready to share your own package, see [Packaging, Testing and Tooling](/docs/python-engineering/packaging-testing-and-tooling).
+
+## Sources
+
+- Python Software Foundation, [Modules (tutorial)](https://docs.python.org/3/tutorial/modules.html)
+- Python Software Foundation, [The import system (language reference)](https://docs.python.org/3/reference/import.html)
+- Python Software Foundation, [__main__: top-level code environment](https://docs.python.org/3/library/__main__.html)
+- Python Software Foundation, [sys.path and sys.modules](https://docs.python.org/3/library/sys.html#sys.path)
+- Python Software Foundation, [importlib.reload](https://docs.python.org/3/library/importlib.html#importlib.reload)
+- PEP 328, [Imports: Multi-Line and Absolute/Relative](https://peps.python.org/pep-0328/) (2004); PEP 420, [Implicit Namespace Packages](https://peps.python.org/pep-0420/) (2012)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 21 to 25 (topic reference)

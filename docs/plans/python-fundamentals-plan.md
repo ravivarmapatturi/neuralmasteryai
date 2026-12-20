@@ -22,3 +22,9 @@ Progress is recorded per page in this file (`- [x] slug — commit`).
 - [x] objects-and-variables — page + NameBindingDiagram + CopyDepthDiagram + 3D lesson lc-objects-and-variables (4 steps); both RunnableCode blocks run in the browser with matching output
 - [x] numbers-and-strings — page + FloatStorageDiagram + StringSliceDiagram (2D only); both RunnableCode blocks run in the browser with matching output
 - [x] lists-and-tuples — page + ListGrowthDiagram + TupleStepsDiagram (2D only)
+- [x] dicts-and-sets — text page (agent)
+- [x] control-flow-and-comprehensions — text page (agent)
+- [x] functions-and-scope — text page (agent)
+- [x] modules-and-packages — text page (agent)
+- [x] exceptions-and-files — text page (agent)
+- [x] classes-and-objects — text page (agent)

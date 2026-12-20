@@ -1,0 +1,230 @@
+---
+title: "Exceptions and Files"
+sidebar_position: 2.8
+description: "Learn try, except, else and finally, the exception hierarchy, custom exceptions and raise from, the with statement, reading and writing text files, encodings and pathlib."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Exceptions and Files
+
+<ELI5>
+An exception is a fire alarm. When something goes wrong deep inside your code, Python pulls the alarm, and the alarm travels up the building until someone who knows what to do answers it. A `try` block is the fire warden who says "I will handle this kind of alarm". A `with` block is a door that closes itself behind you: however you leave the room, the door is shut properly, and for a file that means the file is closed.
+</ELI5>
+
+## Why This Exists
+
+Programs live in a messy world: files go missing, text is not a number, networks drop. You have two choices for handling that. You can check every step by hand, or you can write the normal path first and describe separately what to do when something fails. Python takes the second path with exceptions. The normal code stays easy to read, and a failure cannot be silently ignored, because an unhandled exception stops the program with a traceback pointing at the cause.
+
+Files are the first place most people meet exceptions, and also the first place where forgetting to clean up (closing the file) causes trouble. So the two topics belong together.
+
+## try, except, else, finally
+
+The four parts of a `try` statement each have one job:
+
+| Part | Runs when | Typical content |
+| --- | --- | --- |
+| `try` | always first | the one risky operation |
+| `except SomeError as e` | the `try` block raised a matching error | recovery, a message, a default |
+| `else` | the `try` block finished with no error | the follow-up that relies on success |
+| `finally` | always, error or not, even after `return` | cleanup that must happen |
+
+Keep the `try` block as small as you can, usually one or two lines, so that an `except` cannot accidentally catch a bug from some unrelated line. Put the code that depends on success in `else`. In the snippet below, `parse("42")` prints "parsed fine" from the `else` block, `parse("4x2")` takes the `except` path, and both print the `finally` line.
+
+Catch the narrowest error you can name. A bare `except:` or `except Exception:` that does nothing hides real bugs. If you must catch broadly, log it or re-raise it with a bare `raise`.
+
+## The Exception Hierarchy
+
+Exceptions are classes, arranged in a family tree. `BaseException` is the root. Below it, `Exception` is the parent of nearly every error you will handle, while `KeyboardInterrupt` and `SystemExit` sit beside it so that a broad `except Exception` does not stop a user from pressing Ctrl+C. Catching a parent class catches all its children:
+
+| Parent | Some children | Why group them |
+| --- | --- | --- |
+| `LookupError` | `KeyError`, `IndexError` | a missing key or position |
+| `ArithmeticError` | `ZeroDivisionError`, `OverflowError` | numeric failures |
+| `OSError` | `FileNotFoundError`, `PermissionError` | operating system and file problems |
+| `ValueError` | `UnicodeDecodeError` | right type, unacceptable value |
+
+You can list several types in one clause with a tuple: `except (KeyError, IndexError):`. Python checks `except` clauses from the top and uses the first that matches, so put specific ones before general ones.
+
+## Raising and Custom Exceptions
+
+You raise an error yourself with `raise ValueError("age must be positive")`. A custom exception is a class that inherits from `Exception`, often with nothing in the body but a docstring. Give it a name that says what went wrong in your program, so callers can catch it precisely instead of catching everything.
+
+### Exception chaining
+
+When you catch a low-level error and raise a higher-level one, write `raise ConfigError("...") from e`. Python stores the original in the new exception's `__cause__`, and the traceback shows both, labelled as the direct cause. Without `from`, Python still links them automatically through `__context__`. Writing `from None` hides the original on purpose. Chaining keeps the high-level message friendly while preserving the evidence.
+
+<PredictFirst
+  question="def f(): try: return 'try' finally: print('cleanup'). What happens when f() is called?"
+  options={["It returns 'try' and never prints", "It prints 'cleanup' and then returns 'try'", "It prints 'cleanup' and returns None"]}
+  correctIndex={1}
+  explanation="finally always runs on the way out of the try statement, even when the try block has already hit a return. The value to return is saved, the finally block runs and prints, and then the saved value is returned. That guarantee is exactly why finally is used for cleanup."
+/>
+
+## The with Statement and Files
+
+Opening a file gives you a resource that must be closed so that data is flushed to disk and the operating system can release it. `with open(path) as f:` does this automatically. The block ends, whether normally or through an exception, and `f.close()` is called for you. This works for any object that follows the context manager protocol, which includes locks, database connections and temporary directories.
+
+The common modes for `open` are `"r"` to read (the default), `"w"` to write and erase what was there, `"a"` to append at the end, and `"x"` to create and fail if the file exists. Add `"b"` for bytes instead of text, as in `"rb"`. Be careful with `"w"`: it truncates an existing file the moment you open it.
+
+Iterating over the file with `for line in f:` reads one line at a time, so even a huge file does not need to fit in memory. `f.read()` returns everything as one string.
+
+### Encodings
+
+A text file on disk is bytes. An encoding is the rule that maps characters to bytes and back. UTF-8 is the standard choice and uses a variable number of bytes per character: plain English letters take one byte, while an accented letter such as the e with an acute accent takes two. The snippet below writes a short text that contains one accented letter. It has 14 characters but 15 bytes, because of that one extra byte.
+
+If you call `open` without an `encoding`, Python uses a platform-dependent default, which is how the same program reads a file correctly on one computer and fails on another. Always pass `encoding="utf-8"` for text files. Reading bytes with the wrong encoding raises `UnicodeDecodeError`, as the last line of the snippet shows by decoding the same bytes as ASCII, which fails at byte 3, the accented letter.
+
+## pathlib: Paths as Objects
+
+The `pathlib` module treats a file path as an object instead of a string to be glued together. The `/` operator joins parts, and attributes pick the path apart:
+
+| Expression | Meaning |
+| --- | --- |
+| `Path("data") / "notes.txt"` | join, using the right separator for your system |
+| `p.name`, `p.stem`, `p.suffix` | `notes.txt`, `notes`, `.txt` |
+| `p.parent` | the folder containing it |
+| `p.exists()`, `p.is_file()` | check before acting (but see below) |
+| `p.read_text(encoding="utf-8")` | whole file as a string |
+| `p.write_text(text, encoding="utf-8")` | write a string, replacing the file |
+| `p.glob("*.txt")` | find matching files |
+
+For small files the one-call `read_text` and `write_text` are the simplest. For large files use `with open(p, encoding="utf-8")` and loop over lines.
+
+### Run It Yourself
+
+<RunnableCode code={`import tempfile, os
+from pathlib import Path
+
+def parse(text):
+    try:
+        n = int(text)
+    except ValueError as e:
+        print("  ValueError:", e)
+        return None
+    else:
+        print("  parsed fine:", n)
+        return n
+    finally:
+        print("  finally always runs for", repr(text))
+
+parse("42")
+parse("4x2")
+
+print(issubclass(FileNotFoundError, OSError), issubclass(KeyError, LookupError), issubclass(ZeroDivisionError, ArithmeticError))
+print([c.__name__ for c in KeyError.__mro__])
+
+class ConfigError(Exception):
+    """Raised when a settings value is invalid."""
+
+def load(value):
+    try:
+        return int(value)
+    except ValueError as e:
+        raise ConfigError(f"bad setting {value!r}") from e
+
+try:
+    load("abc")
+except ConfigError as e:
+    print("caught:", e)
+    print("cause type:", type(e.__cause__).__name__)
+
+folder = Path(tempfile.mkdtemp())
+path = folder / "notes.txt"
+path.write_text("café" + chr(10) + "line two" + chr(10), encoding="utf-8")
+print("chars:", len(path.read_text(encoding="utf-8")), "| bytes:", len(path.read_bytes()))
+with open(path, encoding="utf-8") as f:
+    for number, line in enumerate(f, start=1):
+        print(number, line.rstrip())
+print("closed after with:", f.closed)
+with open(path, "a", encoding="utf-8") as f:
+    f.write("line three" + chr(10))
+print("lines now:", len(path.read_text(encoding="utf-8").splitlines()))
+print(path.name, path.suffix, path.stem, path.parent == folder)
+try:
+    (folder / "missing.txt").read_text()
+except FileNotFoundError as e:
+    print("FileNotFoundError for:", Path(e.filename).name)
+try:
+    path.read_bytes().decode("ascii")
+except UnicodeDecodeError as e:
+    print("UnicodeDecodeError at byte", e.start)
+
+# Try it: change the encoding in write_text to "latin-1" and read it back as utf-8.`} />
+
+The family-tree checks print `True` three times, and the method resolution list shows `KeyError` descending through `LookupError` and `Exception` to `BaseException`. The chained error prints the friendly message and then confirms the cause was a `ValueError`. The file lines print with their numbers, and `closed after with: True` proves the file was closed by the block.
+
+<NotebookCallout color="amber" title="Ask forgiveness, not permission">
+Checking `if path.exists()` and then opening the file leaves a gap in which another program could delete it. The Python habit is to try the open and catch `FileNotFoundError`. It is shorter, and it is correct even when things change under you.
+</NotebookCallout>
+
+<PredictFirst
+  question="You open a file with open('log.txt', 'w') only to check whether it exists. What happens to its existing contents?"
+  options={["Nothing, 'w' only opens for writing", "They are erased immediately, as soon as the file is opened", "They are kept and new text is added at the end"]}
+  correctIndex={1}
+  explanation="Mode 'w' truncates the file to zero length at the moment of opening, before you write anything. Appending is mode 'a'. To read without any risk use mode 'r', which is also the default."
+/>
+
+<GoDeeper title="Go deeper: writing your own context manager">
+
+A context manager is any object with `__enter__` and `__exit__` methods. The easy way to make one is a generator function decorated with `contextlib.contextmanager`: code before the `yield` is the setup, the yielded value is bound after `as`, and code after the `yield`, usually in a `finally`, is the cleanup. The `__exit__` method also receives any exception raised inside the block and can choose to swallow it by returning a true value, which is how helpers like `contextlib.suppress` work. Use this whenever you find a "set up, do work, always tear down" pattern in your own code.
+
+</GoDeeper>
+
+<PredictFirst
+  question="A function catches a ValueError and runs raise ConfigError('bad') from e. What is the new exception's __cause__?"
+  options={["None, because from only changes the message", "The original ValueError object e", "ConfigError itself"]}
+  correctIndex={1}
+  explanation="raise ... from e stores the original exception in __cause__, and the traceback shows both, linked as the direct cause. That keeps the friendly high-level message while preserving the low-level evidence."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `FileNotFoundError` | wrong path or wrong working directory | print `Path.cwd()`, build paths from `__file__` or an argument |
+| `UnicodeDecodeError` | reading with the wrong encoding | pass the correct `encoding`, usually `"utf-8"` |
+| File contents lost | opened with `"w"` instead of `"a"` | use append mode, or write to a new file |
+| Errors silently ignored | bare `except:` with `pass` | catch the specific type and log or re-raise |
+| Original cause missing from the traceback | raised a new error with `from None`, or outside an except block | use `raise NewError(...) from e` |
+| Data not on disk after a crash | file never closed or flushed | always use `with` |
+| Path breaks on another operating system | hand-built strings with slashes | use `pathlib` and the `/` operator |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| An expected, common case such as "key may be missing" | `dict.get` or `in`, no exception needed |
+| Control flow for a normal outcome | `if` and `return`, not raise and catch |
+| Structured data such as tables | `csv`, `json`, or a data library, not manual string splitting |
+| Huge binary or numeric data | formats such as Parquet or NumPy files |
+| Several related cleanups at once | `contextlib.ExitStack` or nested `with` |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| `try` | keep it tiny and name the error you expect |
+| `else` | runs only if no exception happened |
+| `finally` | always runs, so use it for cleanup |
+| Hierarchy | catching a parent catches its children |
+| Custom error | subclass `Exception` with a clear name |
+| `raise X from e` | keeps the original cause visible |
+| `with open(...)` | closes the file however the block ends |
+| Text files | always pass `encoding="utf-8"` |
+| `pathlib` | `Path` objects, `/` to join, `read_text` and `write_text` |
+
+Next: [Classes and Objects](/docs/python-engineering/classes-and-objects), where you bundle data and behaviour, including your own exception classes. Back to [Modules and Packages](/docs/python-engineering/modules-and-packages) if you want to see how files are organised across a project.
+
+## Sources
+
+- Python Software Foundation, [Errors and Exceptions (tutorial)](https://docs.python.org/3/tutorial/errors.html)
+- Python Software Foundation, [Built-in Exceptions: the exception hierarchy](https://docs.python.org/3/library/exceptions.html#exception-hierarchy)
+- Python Software Foundation, [The try statement and the with statement (language reference)](https://docs.python.org/3/reference/compound_stmts.html#the-try-statement)
+- Python Software Foundation, [Reading and Writing Files (tutorial)](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)
+- Python Software Foundation, [pathlib: Object-oriented filesystem paths](https://docs.python.org/3/library/pathlib.html)
+- Python Software Foundation, [Unicode HOWTO](https://docs.python.org/3/howto/unicode.html)
+- PEP 343, [The "with" Statement](https://peps.python.org/pep-0343/) (2005); PEP 3134, [Exception Chaining and Embedded Tracebacks](https://peps.python.org/pep-3134/) (2005)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 33 to 36 and ch. 9 (topic reference)

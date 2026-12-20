@@ -1,0 +1,194 @@
+---
+title: "Control Flow and Comprehensions"
+sidebar_position: 2.5
+description: "Learn how Python decides and repeats: truthiness, for and while loops, enumerate and zip, loop else, match, comprehensions, generator expressions and the walrus operator."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Control Flow and Comprehensions
+
+<ELI5>
+Control flow is the set of road signs in your program. An `if` sign says "turn left only when this is true". A `for` sign says "visit every house on this street, one at a time". A comprehension is a shortcut sign: instead of walking the street and writing each house number on a list by hand, you say "give me the list of numbers of all the houses that have a red door" in one sentence.
+</ELI5>
+
+## Why This Exists
+
+A program that runs top to bottom once is not very useful. Real work needs choices (is the file empty?), repetition (process every row) and early exits (stop at the first match). Python offers a small, readable set of tools for this, and a few of them are unusual enough to trip up people who arrive from other languages: the meaning of "truthy", the `else` that belongs to a loop, and the fact that a loop in Python walks over things, not over counters.
+
+## Decisions: if, elif, else and Truthiness
+
+An `if` statement runs a block when its condition is true. `elif` adds further tests and `else` catches the rest. Indentation, not braces, shows which lines belong to which branch.
+
+The condition does not have to be a real `True` or `False`. Every Python object has a truth value. The documentation lists what counts as false: `None`, `False`, zero of any numeric type, and empty containers such as `""`, `[]`, `{}`, `()`, `set()` and `range(0)`. Everything else is true by default. That is why you can write `if items:` instead of `if len(items) > 0:`. Careful with strings, though: `" "` (one space) and `"0"` are true, because they are not empty.
+
+Python also has a one-line conditional expression, `label = "big" if n > 100 else "small"`, and the operators `and`, `or`, `not`. Note that `and` and `or` return one of their operands rather than a plain boolean, and they stop as soon as the answer is known. So `name or "anonymous"` gives `"anonymous"` when `name` is empty.
+
+## Loops: Walking Over Things
+
+Python's `for` loop takes any iterable (a list, a string, a dict, a file, a `range`) and gives you one item at a time. You rarely need an index variable. When you do need the position, or two sequences at once, there are built-in helpers:
+
+| Tool | What it gives you | Example |
+| --- | --- | --- |
+| `range(start, stop, step)` | integers, stop excluded | `range(2, 10, 3)` gives 2, 5, 8 |
+| `enumerate(items, start=0)` | pairs of (position, item) | `for i, x in enumerate(items, start=1):` |
+| `zip(a, b)` | pairs from two sequences, stops at the shortest | `for name, score in zip(names, scores):` |
+| `reversed(seq)` | items from the end | `for x in reversed(items):` |
+| `sorted(items, key=...)` | a new sorted list to loop over | `for x in sorted(items):` |
+| `dict.items()` | key and value together | `for k, v in d.items():` |
+
+A `while` loop repeats as long as its condition stays true, and is the right choice when you do not know in advance how many rounds you need, such as reading until the user types "quit". Inside any loop, `break` leaves the loop immediately and `continue` jumps to the next round.
+
+### The Loop `else`
+
+Both `for` and `while` accept an `else` block. It runs when the loop finishes normally, meaning it was not ended by `break`. Think of it as "no break happened". It suits search loops: look for a divisor, and if the loop ends without finding one, the number is prime. The snippet below does exactly that.
+
+<PredictFirst
+  question="A for loop contains an if that calls break when it finds a match. When does the loop's else block run?"
+  options={["Whenever the if condition is false", "Only when the loop ends without hitting break", "Every time the loop finishes, even after break"]}
+  correctIndex={1}
+  explanation="The else of a loop is a 'no break' clause: it runs if the loop used up all its items (or the while condition became false) without a break. A break skips it completely. It has nothing to do with the if inside the loop."
+/>
+
+## match: Structural Pattern Matching
+
+Python 3.10 added the `match` statement. It compares a value against a series of patterns and runs the first that fits. Unlike a plain chain of `if` statements, a pattern can also take a value apart: `["go", direction]` matches a two-item list whose first item is `"go"` and binds the second item to the name `direction`. A starred name like `*rest` collects the remainder, and `_` is the catch-all that matches anything. A bare name in a pattern (such as `direction`) always captures; to compare against a constant you must write a dotted name like `Color.RED` or a literal like `"quit"`.
+
+If your program must also run on Python 3.9 or older, use `if/elif` instead, since `match` is a syntax error there.
+
+## Comprehensions and Generator Expressions
+
+A comprehension builds a container from a loop in a single expression. The pattern is "what to produce, then the loop, then an optional filter":
+
+| Form | Example | Result type |
+| --- | --- | --- |
+| List | `[x * x for x in nums if x % 2 == 0]` | `list` |
+| Dict | `{c: ord(c) for c in "abc"}` | `dict` |
+| Set | `{len(w) for w in words}` | `set` |
+| Generator expression | `(x * x for x in nums)` | generator, lazy |
+
+The first three build the whole container in memory immediately. The generator expression, written with round brackets, builds nothing up front. It produces one value each time something asks for the next one. That makes it ideal as the argument to `sum`, `max`, `any` or `all`, where you only need to pass over the values once. The snippet below sums the squares of one million numbers without ever holding them all.
+
+Keep comprehensions short. If you need more than one `if`, nested loops and a comment to explain it, an ordinary `for` loop is clearer. Variables created inside a comprehension are local to it and do not leak into the surrounding code.
+
+## The Walrus Operator
+
+Since Python 3.8, `:=` assigns a value to a name as part of an expression. Its best use is avoiding a repeated computation in a condition: `if (n := len(data)) > 2:` calculates the length once, tests it, and leaves `n` ready for the body. The parentheses are usually required. It is a convenience, not a necessity, so use it only where it removes duplication and does not make the line hard to read.
+
+### Run It Yourself
+
+<RunnableCode code={`for n in (0, 1, -3, 0.0, "", " ", [], [0], None):
+    print(repr(n), "->", "truthy" if n else "falsy")
+
+for i, ch in enumerate("abc", start=1):
+    print(i, ch)
+print(list(zip([1, 2, 3], "xy")))
+print("range(2, 10, 3):", list(range(2, 10, 3)))
+
+for n in range(2, 8):
+    for d in range(2, n):
+        if n % d == 0:
+            break
+    else:
+        print(n, "is prime")
+
+def describe(cmd):
+    match cmd.split():
+        case ["go", direction]:
+            return "moving " + direction
+        case ["quit"]:
+            return "bye"
+        case [verb, *rest]:
+            return f"unknown verb {verb} with {len(rest)} extra"
+        case _:
+            return "empty"
+print(describe("go north"), "|", describe("quit"), "|", describe("dance now please"), "|", describe(""))
+
+squares = [x * x for x in range(6) if x % 2 == 0]
+print("list comp:", squares)
+print("dict comp:", {c: ord(c) for c in "abc"})
+print("set comp:", sorted({len(w) for w in ["a", "bb", "cc", "d"]}))
+gen = (x * x for x in range(1_000_000))
+print("first from generator:", next(gen), next(gen), next(gen))
+print("sum of 1M squares:", sum(x * x for x in range(1_000_000)))
+
+data = [3, 8, 15]
+if (n := len(data)) > 2:
+    print(f"list has {n} items")
+
+# Try it: change the match input to "go" and see which case wins.`} />
+
+The first block prints which values are falsy: `0`, `0.0`, the empty string, the empty list and `None`. Notice that `-3`, `" "` and `[0]` are all truthy; a list holding a zero is still a non-empty list. The generator line prints `0 1 4`, the first three squares, because each `next` call produces just one value.
+
+<NotebookCallout color="amber" title="Do not change a list while looping over it">
+Removing items from a list inside a `for` loop over that same list makes the loop skip items, because positions shift under it. Build a new list with a comprehension that keeps what you want, or loop over a copy such as `for x in items[:]`.
+</NotebookCallout>
+
+<PredictFirst
+  question="What does sum(x * x for x in range(1_000_000)) do about memory?"
+  options={["Builds a list of one million squares, then sums it", "Produces and adds one square at a time without storing them all", "Raises MemoryError, because a generator cannot be given to sum"]}
+  correctIndex={1}
+  explanation="A generator expression is lazy. sum asks it for the next value, adds it, and asks again, so only one square exists at a time. The same expression in square brackets would build the full list first. sum accepts any iterable, including generators."
+/>
+
+<GoDeeper title="Go deeper: what a for loop really does">
+
+A `for` loop calls `iter()` on the object to get an iterator, then calls `next()` on it repeatedly until it raises `StopIteration`, which the loop treats as the signal to finish. A list, a dict, a file and a generator all follow this same protocol, which is why one `for` statement works on all of them. A generator can be walked only once: after it is exhausted, a second loop over it yields nothing. If you need to loop twice, keep a list instead.
+
+</GoDeeper>
+
+<PredictFirst
+  question="What does [x * x for x in range(6) if x % 2 == 0] produce?"
+  options={["[0, 1, 4, 9, 16, 25]", "[0, 4, 16]", "[1, 9, 25]"]}
+  correctIndex={1}
+  explanation="range(6) gives 0 to 5. The filter keeps only the even numbers 0, 2 and 4, and each is squared, giving [0, 4, 16]. The filter runs before the expression at the front is applied, so odd numbers never get squared."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Infinite `while` loop | the condition never becomes false | change the variable that the condition tests, or add a `break` |
+| `if x = 5` is a SyntaxError | `=` assigns, `==` compares | write `if x == 5` |
+| Loop skips items after `remove` | the list changed while being walked | build a new list with a comprehension |
+| Second loop over a generator prints nothing | generators are used up after one pass | wrap in `list(...)` or recreate the generator |
+| `zip` drops items | it stops at the shortest input | use `itertools.zip_longest` if you need all |
+| `match` case always matches | a bare name captures instead of comparing | use a literal or a dotted name |
+| Unreadable one-line comprehension | too much logic packed in | use a normal `for` loop |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| Complex logic with several conditions inside a comprehension | an ordinary `for` loop with a clear name for each step |
+| You only need a side effect such as printing | a plain `for` loop, not a comprehension |
+| A huge result you will read once | a generator expression, not a list comprehension |
+| Many `if x == a / elif x == b` tests on one value | a dict lookup, or `match` on Python 3.10+ |
+| Heavy number crunching over big arrays | NumPy vectorised operations |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Falsy values | `None`, `False`, zero, and empty containers |
+| `for` | walks any iterable; no counter needed |
+| `enumerate`, `zip` | position with item; two sequences side by side |
+| Loop `else` | runs only if the loop did not hit `break` |
+| `match` | patterns that also take values apart (3.10+) |
+| Comprehension | `[expr for x in items if cond]`, also dict and set forms |
+| Generator expression | round brackets, lazy, one value at a time |
+| `:=` | assign inside an expression (3.8+) |
+
+Next: [Functions and Scope](/docs/python-engineering/functions-and-scope), where you package this logic into reusable pieces. For the values these loops produce, see [Dicts and Sets](/docs/python-engineering/dicts-and-sets).
+
+## Sources
+
+- Python Software Foundation, [More Control Flow Tools (tutorial)](https://docs.python.org/3/tutorial/controlflow.html)
+- Python Software Foundation, [Truth Value Testing](https://docs.python.org/3/library/stdtypes.html#truth-value-testing)
+- Python Software Foundation, [The if, while and for statements (language reference)](https://docs.python.org/3/reference/compound_stmts.html)
+- Python Software Foundation, [Displays for lists, sets and dictionaries; generator expressions](https://docs.python.org/3/reference/expressions.html#displays-for-lists-sets-and-dictionaries)
+- PEP 634, [Structural Pattern Matching: Specification](https://peps.python.org/pep-0634/) (2020); PEP 636, [Tutorial](https://peps.python.org/pep-0636/)
+- PEP 572, [Assignment Expressions](https://peps.python.org/pep-0572/) (2018)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 10 to 14 (topic reference)

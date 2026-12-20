@@ -1,0 +1,220 @@
+---
+title: "Functions and Scope"
+sidebar_position: 2.6
+description: "Learn how Python functions take positional, keyword, default, star and keyword-only arguments, the mutable default trap, LEGB name lookup, closures and lambda."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Functions and Scope
+
+<ELI5>
+A function is a recipe card. You write the steps once, give the card a name, and any time you want the dish you hand over the ingredients (the arguments) and get the result back. Scope is about which kitchen a name belongs to. A note taped inside your own kitchen is only seen there. If you shout a name and it is not on your kitchen wall, you walk out and check the house wall, and then the town board.
+</ELI5>
+
+## Why This Exists
+
+Without functions you would copy and paste the same lines every time you need them, and fix each copy separately when something goes wrong. A function gives a block of code a name, a clear set of inputs and a clear output. Python adds two ideas on top that matter a great deal in practice. First, a function is an ordinary object: you can store it in a list, pass it to another function and return it from one. Second, names are looked up by a fixed order of scopes, and mixing that order up is the source of many confusing bugs.
+
+## Defining and Calling
+
+A function starts with `def`, a name, parameters in brackets, and an indented body. The `return` statement sends a value back. A function that reaches its end without a `return` gives back `None`.
+
+Python offers several ways to receive arguments. Learning the full list once saves you from guessing later:
+
+| Form | Example signature | Call that works |
+| --- | --- | --- |
+| Positional | `def f(a, b)` | `f(1, 2)` or `f(b=2, a=1)` |
+| Default value | `def f(a, b=2)` | `f(1)` |
+| Collect extra positionals | `def f(a, *args)` | `f(1, 2, 3)`, where `args` is a tuple |
+| Collect extra keywords | `def f(a, **kw)` | `f(1, z=9)`, where `kw` is a dict |
+| Positional-only | `def f(a, b, /, c)` | `f(1, 2, c=3)`, but not `f(a=1, b=2, c=3)` |
+| Keyword-only | `def f(a, *, scale)` | `f(2, scale=3)`, but not `f(2, 3)` |
+
+The `/` marker (Python 3.8+) says that everything before it can only be passed by position. The bare `*` says that everything after it can only be passed by name. Keyword-only parameters are a good choice for options such as `scale` or `verbose`, because the call site then reads clearly: `kw_only(2, scale=3)` tells the reader what the 3 means.
+
+At the call site, `*` and `**` work in reverse: `f(*[1, 2])` spreads a list into positional arguments, and `f(**{"b": 2})` spreads a dict into keyword arguments.
+
+## The Mutable Default Trap
+
+Default values are calculated once, when the `def` statement runs, not each time the function is called. For a number or a string that does not matter. For a list or dict it is a classic bug: every call that uses the default shares the same list, so items pile up between calls.
+
+<PredictFirst
+  question="def add_item(item, bucket=[]): bucket.append(item); return bucket. What does print(add_item('a'), add_item('b')) show?"
+  options={["['a'] ['b']", "['a'] ['a', 'b']", "['a', 'b'] ['a', 'b']"]}
+  correctIndex={2}
+  explanation="The default list is created once and reused by every call. Both calls return that one shared object, and print only runs after both calls are done, so it shows the final contents, ['a', 'b'], twice. Using None as the default and building a fresh list inside the function avoids the sharing."
+/>
+
+The safe pattern is to use `None` as the default and create the list inside the function: `if bucket is None: bucket = []`. Both versions appear in the snippet below so you can see the difference.
+
+## Where Names Live: LEGB
+
+When Python meets a name inside a function, it looks in four places, in this order, and stops at the first hit:
+
+| Letter | Scope | Meaning |
+| --- | --- | --- |
+| L | Local | names assigned inside the current function |
+| E | Enclosing | names in any function that wraps this one |
+| G | Global | names at the top level of the module |
+| B | Built-in | names Python provides, such as `len` and `print` |
+
+Reading a name from an outer scope just works. Assigning to a name inside a function, however, creates a new local name by default, even if a global with the same name exists. If you really mean to rebind the module-level name, declare it with `global count`. To rebind a name in the nearest enclosing function, use `nonlocal n`. Needing `global` often is a hint that the state belongs in an argument, a return value or an object instead.
+
+<NotebookCallout color="coral" title="UnboundLocalError">
+If a function assigns to a name anywhere in its body, Python treats that name as local for the whole function. Reading it before the assignment then fails with `UnboundLocalError`, even when a global of that name exists. Add `global` or pass the value in as a parameter.
+</NotebookCallout>
+
+## Closures and Lambda
+
+A function defined inside another function can remember the enclosing function's variables even after the outer function has returned. That remembered environment is called a closure. In the snippet, `make_counter` returns the inner function `step`, and each returned `step` carries its own private `n`. Two counters made by two calls do not interfere with each other. This is a light way to keep state without writing a class.
+
+A `lambda` is a small anonymous function limited to one expression: `lambda v: v * 2`. It is most useful as a short throwaway argument such as `sorted(words, key=len)`. For anything longer, a named `def` is easier to read and debug.
+
+One more trap involves closures made in a loop. A closure remembers the variable, not its value at that moment. So a list of lambdas that all use the loop variable `k` will all see the final value of `k`. The cure is to freeze the current value with a default argument, `lambda x, k=k: x + k`. The snippet prints both versions side by side.
+
+## Functions Are Objects
+
+Because a function is an object, you can keep functions in a dict and pick one by name: `ops = {"double": ..., "square": ...}`. You can pass a function into another function, as `sorted` does with `key=`. You can return one, as `make_counter` does. This is what "first-class functions" means, and it is the foundation of decorators, callbacks and many clean designs.
+
+### Run It Yourself
+
+<RunnableCode code={`def add_item(item, bucket=[]):
+    bucket.append(item)
+    return bucket
+print(add_item("a"), add_item("b"))
+
+def add_item_ok(item, bucket=None):
+    if bucket is None:
+        bucket = []
+    bucket.append(item)
+    return bucket
+print(add_item_ok("a"), add_item_ok("b"))
+
+def show(a, b=2, *args, c=10, **kw):
+    return (a, b, args, c, kw)
+print(show(1))
+print(show(1, 3, 4, 5, c=7, z=9))
+
+def pos_only(x, y, /, z):
+    return x + y + z
+print(pos_only(1, 2, z=3))
+try:
+    pos_only(x=1, y=2, z=3)
+except TypeError as e:
+    print("TypeError:", e)
+
+def kw_only(a, *, scale):
+    return a * scale
+try:
+    kw_only(2, 3)
+except TypeError as e:
+    print("TypeError:", e)
+
+x = "global"
+def outer():
+    x = "enclosing"
+    def inner():
+        return x
+    return inner()
+print("LEGB:", outer(), "|", x)
+
+count = 0
+def bump():
+    global count
+    count += 1
+bump(); bump()
+print("count:", count)
+
+def make_counter():
+    n = 0
+    def step():
+        nonlocal n
+        n += 1
+        return n
+    return step
+c1, c2 = make_counter(), make_counter()
+print(c1(), c1(), c1(), "| separate:", c2())
+
+adders = [lambda x, k=k: x + k for k in range(3)]
+print([f(10) for f in adders])
+late = [lambda x: x + k for k in range(3)]
+print("late binding:", [f(10) for f in late])
+
+ops = {"double": lambda v: v * 2, "square": lambda v: v ** 2}
+for name, fn in ops.items():
+    print(name, fn(5))
+print(sorted(["bb", "a", "ccc"], key=len, reverse=True))
+
+# Try it: remove k=k from the first lambda and watch the output match the late-binding line.`} />
+
+Read the output top to bottom. The first line shows both calls returned the same shared list. The `LEGB` line shows `enclosing` inside and `global` outside. The counters print `1 2 3` for the first and `1` for the second, which proves each closure has its own state. The last two lambda lines show `[10, 11, 12]` against `[12, 12, 12]`.
+
+<GoDeeper title="Go deeper: how Python knows a name is local">
+
+Python decides which names are local when it compiles the function, not while it runs. It scans the body, and any name that is the target of an assignment (including `+=`, a `for` loop variable or an `import`) is marked local for the entire function. That is why `count += 1` without a `global` declaration fails: Python has already decided `count` is local, and the first read finds it unset. The decision is also why a function that only reads a global needs no declaration at all.
+
+</GoDeeper>
+
+<PredictFirst
+  question="def show(a, b=2, *args, c=10, **kw): return (a, b, args, c, kw). What is show(1, 3, 4, 5, c=7, z=9)?"
+  options={["(1, 3, (4, 5), 7, {'z': 9})", "(1, 2, (3, 4, 5), 7, {'z': 9})", "TypeError, because z is not a declared parameter"]}
+  correctIndex={0}
+  explanation="Positional values fill a and b first (1 and 3). The leftover positionals 4 and 5 go into the args tuple. c is keyword-only and is set to 7, and the unknown keyword z lands in the kw dict. Extra keywords are only an error when the function has no **kw."
+/>
+
+<PredictFirst
+  question="outer sets x = 'enclosing' and defines inner, which only does return x. A global x = 'global' also exists. What does inner() return when called inside outer?"
+  options={["'global', because globals always win", "'enclosing', because the enclosing scope comes before the global one", "UnboundLocalError"]}
+  correctIndex={1}
+  explanation="Lookup follows Local, Enclosing, Global, Built-in. inner has no local x, so Python checks the enclosing function next and finds x there. UnboundLocalError needs an assignment to x inside inner itself, which does not happen here."
+/>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| A list default keeps growing between calls | default is created once | use `None` and build the list inside |
+| `UnboundLocalError` | assigned in the function, read before that | pass it in, or declare `global` or `nonlocal` |
+| Function returns `None` unexpectedly | no `return`, or `return` is missing in a branch | return explicitly on every path |
+| `TypeError: takes 1 positional argument but 2 were given` | keyword-only parameter passed by position | pass it by name |
+| All lambdas in a loop give the same answer | closures capture the variable | bind with a default, `k=k` |
+| `list.sort()` result is `None` | in-place methods return `None` | use `sorted()` or do not assign the result |
+| Changing a parameter changes the caller's list | the function got a reference to the same list | copy first, or return a new list |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| A function needs many related arguments | a `dataclass` that groups them |
+| Several functions share changing state | a class that owns the state |
+| A lambda spans several operations | a named `def` |
+| A global variable that many functions modify | pass values in and return results |
+| Repeating the same wrapper around many functions | a decorator |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| `def` and `return` | no `return` means `None` |
+| `*args`, `**kwargs` | extra positionals as a tuple, extra keywords as a dict |
+| `/` and `*` | before `/` positional only; after `*` keyword only |
+| Defaults | evaluated once, so never use `[]` or `{}` |
+| LEGB | Local, Enclosing, Global, Built-in |
+| `global`, `nonlocal` | rebind outer names on purpose |
+| Closure | an inner function remembers outer variables |
+| First-class | functions can be stored, passed and returned |
+
+Next: [Modules and Packages](/docs/python-engineering/modules-and-packages), where functions are grouped into files and folders you can import. For how names point at objects, see [Objects, Variables and References](/docs/python-engineering/objects-and-variables).
+
+## Sources
+
+- Python Software Foundation, [Defining Functions (tutorial)](https://docs.python.org/3/tutorial/controlflow.html#defining-functions)
+- Python Software Foundation, [More on Defining Functions: default values, keyword and special parameters](https://docs.python.org/3/tutorial/controlflow.html#more-on-defining-functions)
+- Python Software Foundation, [Python Scopes and Namespaces](https://docs.python.org/3/tutorial/classes.html#python-scopes-and-namespaces)
+- Python Software Foundation, [Execution model: naming and binding](https://docs.python.org/3/reference/executionmodel.html#naming-and-binding)
+- Python Software Foundation, [Function definitions (language reference)](https://docs.python.org/3/reference/compound_stmts.html#function-definitions)
+- PEP 570, [Python Positional-Only Parameters](https://peps.python.org/pep-0570/) (2018); PEP 3102, [Keyword-Only Arguments](https://peps.python.org/pep-3102/) (2006)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 16 to 17 (topic reference)
