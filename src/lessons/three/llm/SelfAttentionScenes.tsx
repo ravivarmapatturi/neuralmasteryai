@@ -100,7 +100,7 @@ type Cells = { r: number; c: number; color?: string }[];
 /** column width Mat uses: cells widen for long numbers such as "-0.35" so neighbouring values never run together */
 export function matCw(data: number[][], cell: number, digits = 2) {
   const maxLen = Math.max(1, ...data.flat().filter(Number.isFinite).map((v) => v.toFixed(digits).length));
-  return cell * Math.max(1, 0.62 + maxLen * 0.17);
+  return cell * Math.max(1, 0.5 + maxLen * 0.26);
 }
 export function Mat({ data, x, y, cell = 0.4, title, rowLabels, colLabels, hlRow = -1, hlCol = -1, cells = [], heat = false, fill, digits = 2, shape = true }: {
   data: number[][]; x: number; y: number; cell?: number; title?: string; rowLabels?: string[]; colLabels?: string[]; hlRow?: number; hlCol?: number; cells?: Cells; heat?: boolean; fill?: number; digits?: number; shape?: boolean;

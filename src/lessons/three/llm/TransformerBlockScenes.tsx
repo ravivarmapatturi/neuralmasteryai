@@ -617,11 +617,11 @@ export function ParamMovie() {
 
 /* ---------- input pipeline: token ids -> embedding rows ---------- */
 export const VOCAB_IDS: [string, number][] = [['<pad>', 0], ['The', 1], ['cat', 2], ['ate', 3], ['because', 4], ['it', 5], ['was', 6], ['hungry', 7], ['dog', 8], ['mat', 9]];
-const EMB_ROWS: number[][] = [[0, 0, 0, 0], ...X, [0.95, 0.15, 0.0, 0.0], [0.2, 0.1, 0.0, 0.0]];
+const EMB_ROWS: number[][] = [[0, 0, 0, 0], ...X, [0.9, 0.2, 0.0, 0.0], [0.2, 0.1, 0.0, 0.0]];
 function EmbedScene() {
   const t = useSceneTime();
   const k = Math.min(6, Math.floor(seg(t, 0.6, 7.6) * 7));
-  const cell = 0.36;
+  const cell = 0.36, cw = 0.48;
   const ex = 0.3, ey = 0.2;
   return (
     <group>
@@ -639,17 +639,17 @@ function EmbedScene() {
       {EMB_ROWS.map((row, r) => row.map((v, c) => {
         const hl = r === k + 1;
         return (
-          <group key={`${r}-${c}`} position={[ex + (c - 1.5) * cell, ey + 1.6 - r * cell, 0]}>
-            <mesh><boxGeometry args={[cell * 0.94, cell * 0.94, 0.08]} /><meshStandardMaterial color={hl ? '#fbcfe8' : '#ffffff'} /></mesh>
-            <Line points={[[-cell * 0.47, -cell * 0.47, 0.05], [cell * 0.47, -cell * 0.47, 0.05], [cell * 0.47, cell * 0.47, 0.05], [-cell * 0.47, cell * 0.47, 0.05], [-cell * 0.47, -cell * 0.47, 0.05]]} color={hl ? '#be185d' : '#cbd5e1'} lineWidth={hl ? 2 : 1} />
-            <Label position={[0, 0, 0.07]} size={0.11} color="#0f172a">{v.toFixed(2)}</Label>
+          <group key={`${r}-${c}`} position={[ex + (c - 1.5) * cw, ey + 1.6 - r * cell, 0]}>
+            <mesh><boxGeometry args={[cw * 0.95, cell * 0.94, 0.08]} /><meshStandardMaterial color={hl ? '#fbcfe8' : '#ffffff'} /></mesh>
+            <Line points={[[-cw * 0.47, -cell * 0.47, 0.05], [cw * 0.47, -cell * 0.47, 0.05], [cw * 0.47, cell * 0.47, 0.05], [-cw * 0.47, cell * 0.47, 0.05], [-cw * 0.47, -cell * 0.47, 0.05]]} color={hl ? '#be185d' : '#cbd5e1'} lineWidth={hl ? 2 : 1} />
+            <Label position={[0, 0, 0.07]} size={0.11} color="#0f172a">{v.toFixed(1)}</Label>
           </group>
         );
       }))}
-      {EMB_ROWS.map((_, r) => <Label key={`r${r}`} position={[ex - 2 * cell - 0.12, ey + 1.6 - r * cell, 0]} size={0.11} color={r === k + 1 ? '#be185d' : '#64748b'} anchorX="right">{`${r} ${VOCAB_IDS[r][0]}`}</Label>)}
+      {EMB_ROWS.map((_, r) => <Label key={`r${r}`} position={[ex - 2 * cw - 0.1, ey + 1.6 - r * cell, 0]} size={0.11} color={r === k + 1 ? '#be185d' : '#64748b'} anchorX="right">{`${r} ${VOCAB_IDS[r][0]}`}</Label>)}
       <Arrow2 pts={[[-3.15, 1.95 - k * 0.55, 0.1], [ex - 2 * cell - 0.75, ey + 1.6 - (k + 1) * cell, 0.1]]} on />
       {/* gathered rows = X */}
-      <Mat data={X.slice(0, k + 1)} x={3.6} y={1.6 - (k * 0.3) / 2} cell={0.3} title={`X (${k + 1} × 4)`} shape={false} rowLabels={TOKENS.slice(0, k + 1)} cells={[0, 1, 2, 3].map((c) => ({ r: k, c, color: '#fbcfe8' }))} />
+      <Mat data={X.slice(0, k + 1)} x={3.6} y={1.6 - (k * 0.3) / 2} cell={0.3} digits={1} title={`X (${k + 1} × 4)`} shape={false} rowLabels={TOKENS.slice(0, k + 1)} cells={[0, 1, 2, 3].map((c) => ({ r: k, c, color: '#fbcfe8' }))} />
     </group>
   );
 }
