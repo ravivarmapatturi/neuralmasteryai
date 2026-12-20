@@ -10,7 +10,7 @@ import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { at, Frame, type Box } from './ml1Plot';
-import { EPOCHS, LCHECK, LERR, LFIT2, LGD, LHOUSES, LR, LRESID, LTRAIN, lpredict, NEW_PRED, NEW_SIZE, type LHouse } from './linregData';
+import { EPOCHS, LCHECK, LERR, LFIT2, LGD, LHOUSES, LNORMAL, LR, LRESID, LTRAIN, lpoly, lpredict, NEW_PRED, NEW_SIZE, type LHouse } from './linregData';
 
 const TONE = { train: '#93c5fd', val: '#fcd34d', test: '#86efac' } as const;
 const EDGE = { train: '#1d4ed8', val: '#b45309', test: '#15803d' } as const;
@@ -236,6 +236,69 @@ export function AssumptionsMovie() {
     <Movie3D key={c} duration={2.2} once camera={[0, 0, 10.2]} caption={() => CHECKS.find(([k]) => k === c)![1]}
       controls={<div className="lsn-pills" role="group" aria-label="Assumption">{CHECKS.map(([k, l]) => <button key={k} type="button" aria-pressed={c === k} onClick={() => setC(k)}>{l}</button>)}</div>}>
       <AssumptionScene c={c} />
+    </Movie3D>
+  );
+}
+
+/* ---------- normal equation: the matrices with the real numbers ---------- */
+function Panel({ p, title, rows, color = '#eef2ff', w = 2.2, show = 1 }: { p: Vec3; title: string; rows: string[]; color?: string; w?: number; show?: number }) {
+  if (show <= 0) return null;
+  const h = 0.36 + rows.length * 0.27;
+  return (
+    <group position={p} scale={0.6 + 0.4 * Math.min(1, show)}>
+      <mesh><boxGeometry args={[w, h, 0.08]} /><meshStandardMaterial color={color} /><Edges color="#475569" /></mesh>
+      <Label position={[0, h / 2 + 0.18, 0.06]} size={0.13} color={INK}>{title}</Label>
+      {rows.map((r, i) => <Label key={i} position={[0, h / 2 - 0.3 - i * 0.27, 0.06]} size={0.13} color={INK}>{r}</Label>)}
+    </group>
+  );
+}
+function NormalEqScene() {
+  const t = useSceneTime(), s = (a: number) => seg(t, a, a + 0.6);
+  const N = LNORMAL, fx = (v: number) => (Math.abs(v) < 0.01 ? v.toExponential(2) : v.toFixed(Math.abs(v) < 1 ? 4 : 0));
+  const tr = LTRAIN.slice(0, 3);
+  return (
+    <group>
+      <Panel p={[-3.7, 0.9, 0]} title="X (16 × 2)" rows={[...tr.map((h) => `[ 1   ${h.size} ]`), '…  16 rows']} show={s(0.2)} />
+      <Panel p={[-3.7, -1.15, 0]} title="y (16)" rows={[...tr.map((h) => `${h.price}`), '…']} w={1.2} show={s(0.6)} />
+      {s(1.2) > 0 && <Arrow from={[-2.5, 0.9, 0]} to={[-1.75, 0.9, 0]} color={INK} width={1.6} head={0.08} label="XᵀX" />}
+      <Panel p={[-0.5, 0.9, 0]} title="XᵀX" rows={[`[ ${N.XtX[0][0]}   ${N.XtX[0][1]} ]`, `[ ${N.XtX[1][0]}   ${N.XtX[1][1]} ]`]} show={s(1.4)} w={2.3} />
+      {s(2.0) > 0 && <Label position={[-0.5, 0.0, 0]} size={0.12} color="#15803d">{`det = ${N.det.toLocaleString('en-US')} ≠ 0 → inverse exists`}</Label>}
+      {s(2.4) > 0 && <Arrow from={[0.7, 0.9, 0]} to={[1.45, 0.9, 0]} color={INK} width={1.6} head={0.08} label="invert" />}
+      <Panel p={[2.85, 0.9, 0]} title="(XᵀX)⁻¹" rows={[`[ ${fx(N.inv[0][0])}   ${fx(N.inv[0][1])} ]`, `[ ${fx(N.inv[1][0])}   ${fx(N.inv[1][1])} ]`]} show={s(2.6)} w={2.6} />
+      <Panel p={[-0.5, -1.15, 0]} title="Xᵀy" rows={[`${N.Xty[0]}`, `${N.Xty[1].toLocaleString('en-US')}`]} w={1.6} show={s(3.2)} />
+      {s(3.8) > 0 && <Arrow from={[0.4, -1.15, 0]} to={[1.75, -1.15, 0]} color="#dc2626" width={1.8} head={0.09} label="(XᵀX)⁻¹ · Xᵀy" />}
+      <Panel p={[2.85, -1.15, 0]} title="θ = [b, w]" rows={[`b = ${N.theta[0].toFixed(2)}`, `w = ${N.theta[1].toFixed(4)}`]} color="#fee2e2" w={2.0} show={s(4.0)} />
+      {s(4.6) > 0 && <Label position={[0, -2.45, 0]} size={0.13} color="#dc2626">{`price = ${N.theta[1].toFixed(3)} · size + ${N.theta[0].toFixed(2)}: the same line gradient descent reaches, in one step`}</Label>}
+    </group>
+  );
+}
+export const NormalEqMovie = () => <Movie3D duration={5.4} once camera={[0, 0, 10.4]} caption={() => 'Normal equation: θ = (XᵀX)⁻¹ Xᵀ y'}><NormalEqScene /></Movie3D>;
+
+/* ---------- types: the same data, different model shapes ---------- */
+type Kind = 1 | 3 | 8;
+function TypesScene({ d }: { d: Kind }) {
+  const t = useSceneTime(), grow = seg(t, 0.3, 1.8);
+  const P = lpoly(d);
+  const xs = Array.from({ length: 80 }, (_, k) => 45 + (k / 79) * 140).filter((_, k) => k / 79 <= grow);
+  return (
+    <group>
+      <Frame b={B} title="training houses (blue), validation (amber)" xl="size (m²)" yl="price (₹ lakh)" />
+      {LHOUSES.filter((h) => h.part !== 'test').map((h) => <mesh key={h.id} position={at(B, h.size, h.price, 0.05)}><sphereGeometry args={[0.075, 14, 14]} /><meshStandardMaterial color={EDGE[h.part]} /></mesh>)}
+      {xs.length > 1 && <Line points={xs.map((x) => at(B, x, P.f(x), 0.04))} color="#dc2626" lineWidth={3} />}
+      <group position={[-4.7, 0.6, 0]}>
+        <Label position={[0, 0.3, 0]} size={0.14} color={INK} anchorX="left">{d === 1 ? 'simple: a straight line' : `polynomial, degree ${d}`}</Label>
+        <Label position={[0, 0, 0]} size={0.13} color="#1d4ed8" anchorX="left">{`training RMSE ${P.trainRmse.toFixed(2)}`}</Label>
+        <Label position={[0, -0.3, 0]} size={0.13} color="#b45309" anchorX="left">{`validation RMSE ${P.valRmse.toFixed(2)}`}</Label>
+      </group>
+    </group>
+  );
+}
+export function TypesMovie() {
+  const [d, setD] = useState<Kind>(1);
+  return (
+    <Movie3D key={d} duration={2.4} once camera={[0, 0, 10.6]} caption={() => (d === 1 ? 'Simple linear regression' : d === 3 ? 'Polynomial regression: still linear in the weights' : 'Degree 8: wiggles through training points')}
+      controls={<div className="lsn-pills" role="group" aria-label="Model">{([1, 3, 8] as Kind[]).map((k) => <button key={k} type="button" aria-pressed={d === k} onClick={() => setD(k)}>{k === 1 ? 'simple' : `polynomial deg ${k}`}</button>)}</div>}>
+      <TypesScene d={d} />
     </Movie3D>
   );
 }

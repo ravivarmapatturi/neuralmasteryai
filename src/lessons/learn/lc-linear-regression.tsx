@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { AssumptionsMovie, LinRegStoryMovie, PlaneMovie } from '../three/learn/LinRegStory';
-import { EPOCHS, LCHECK, LERR, LFINAL, LFIT, LFIT2, LGD, LR, LTEST, LTRAIN, LVAL, NEW_PRED, NEW_SIZE } from '../three/learn/linregData';
+import { AssumptionsMovie, LinRegStoryMovie, NormalEqMovie, PlaneMovie, TypesMovie } from '../three/learn/LinRegStory';
+import { EPOCHS, LCHECK, LERR, LNORMAL, lpoly, LFINAL, LFIT, LFIT2, LGD, LR, LTEST, LTRAIN, LVAL, NEW_PRED, NEW_SIZE } from '../three/learn/linregData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
-const FLOW = ['The data', 'Split', 'Houses → points', 'Training', 'Error (MSE)', 'Predict & check', 'More features', 'Assumptions'];
+const FLOW = ['The data', 'Split', 'Houses → points', 'Normal equation', 'Gradient descent', 'Error (MSE)', 'Predict & check', 'Types', 'More features', 'Assumptions'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Linear regression flow">
@@ -52,6 +52,22 @@ const STEPS: LessonStep[] = [
     takeaway: 'Each example becomes a point (feature, target).',
   },
   {
+    title: 'The normal equation: solve for the best line directly',
+    body: (
+      <>
+        <p>Before learning step by step, notice that this problem has an exact answer. Stack the training houses into a matrix <b>X</b>, one row per house, with a column of 1s (for the bias) and a column of sizes, and the prices into a vector <b>y</b>. With θ = [b, w], all predictions at once are Xθ, and</p>
+        <Tex block>{String.raw`	ext{MSE}(	heta) = 	frac{1}{n}\,\lVert y - X	heta Vert^2`}</Tex>
+        <p>The MSE is a bowl, so its minimum is where the gradient is zero:</p>
+        <Tex block>{String.raw`
+abla_	heta 	ext{MSE} = -	frac{2}{n}\,X^	op (y - X	heta) = 0 \;\Rightarrow\; X^	op X\,	heta = X^	op y \;\Rightarrow\; 	heta = (X^	op X)^{-1} X^	op y`}</Tex>
+        <p><b>When does the inverse exist?</b> XᵀX is invertible exactly when the columns of X are linearly independent: no feature is a constant or an exact combination of others (no perfect multicollinearity), and there are at least as many houses as weights. {`For our 16 houses, XᵀX = [[${LNORMAL.XtX[0][0]}, ${LNORMAL.XtX[0][1]}], [${LNORMAL.XtX[1][0]}, ${LNORMAL.XtX[1][1]}]] with determinant ${LNORMAL.det.toLocaleString('en-US')}, not 0, so it can be inverted. The result is b = ${f2(LNORMAL.theta[0])}, w = ${LNORMAL.theta[1].toFixed(4)}.`}</p>
+        <p>Why not always use it? Inverting XᵀX costs about d³ operations for d features and needs all the data in memory; with many features, huge datasets or nearly collinear features (an almost-singular XᵀX) gradient descent is used instead. In practice libraries solve it with a stable decomposition (QR or SVD) rather than an explicit inverse.</p>
+      </>
+    ),
+    stage: at(3, <NormalEqMovie />),
+    takeaway: 'θ = (XᵀX)⁻¹Xᵀy, valid when X has independent columns.',
+  },
+  {
     title: 'Training: adjust w and b, epoch by epoch',
     body: (
       <>
@@ -60,7 +76,7 @@ const STEPS: LessonStep[] = [
         <p>{`Watch the red line swing into place and the error fall: MSE ${f1(LGD[0].mse)} at epoch 0, ${f1(LGD[5].mse)} at epoch 5, ${f1(LGD[10].mse)} at epoch 10 and ${f1(LFINAL.mse)} after ${EPOCHS} epochs. The final line, price = ${f3(LFINAL.w)} × size + ${f2(LFINAL.b)}, matches the exact least-squares answer (${f3(LFIT.w)} × size + ${f2(LFIT.b)}).`}</p>
       </>
     ),
-    stage: at(3, <LinRegStoryMovie phase={3} />),
+    stage: at(4, <LinRegStoryMovie phase={3} />),
     takeaway: 'Gradient descent: each epoch nudges w and b downhill on the MSE.',
   },
   {
@@ -72,7 +88,7 @@ const STEPS: LessonStep[] = [
         <p>{`Square each residual (so misses above and below don't cancel, and big misses count more), then average: MSE = ${f1(LERR.trainMse)}. Its square root, RMSE = ₹${f1(trainRmse)} lakh, is in the original unit: a typical training house is about ₹${f1(trainRmse)} lakh off the line. That error is not a bug: it is the part of price that size alone cannot explain.`}</p>
       </>
     ),
-    stage: at(4, <LinRegStoryMovie phase={4} />),
+    stage: at(5, <LinRegStoryMovie phase={4} />),
     takeaway: 'Residual = y − ŷ; MSE averages the squared residuals; RMSE is in price units.',
   },
   {
@@ -83,8 +99,24 @@ const STEPS: LessonStep[] = [
         <p>{`Then the held-out houses are finally used. On the ${LVAL.length} validation houses the RMSE is ₹${f1(LERR.valRmse)} lakh and on the ${LTEST.length} test houses ₹${f1(LERR.testRmse)} lakh, close to the training RMSE of ₹${f1(trainRmse)} lakh: the line generalises, it did not just memorise the training houses.`}</p>
       </>
     ),
-    stage: at(5, <LinRegStoryMovie phase={5} />),
+    stage: at(6, <LinRegStoryMovie phase={5} />),
     takeaway: 'Predict by reading off the line; trust it only after checking unseen data.',
+  },
+  {
+    title: 'Types of linear regression',
+    body: (
+      <>
+        <p>All of these are "linear" because the prediction is a weighted sum of features: linear in the <b>weights</b>, even when the features are not.</p>
+        <ul>
+          <li><b>Simple linear regression</b>: one feature, a straight line (everything so far).</li>
+          <li><b>Multiple linear regression</b>: several features, a plane or hyperplane (next step).</li>
+          <li><b>Polynomial regression</b>: add size², size³, … as extra features to fit curves. {`On our houses: degree 1 has validation RMSE ${lpoly(1).valRmse.toFixed(2)}, degree 3 ${lpoly(3).valRmse.toFixed(2)}, and degree 8 fits the training houses much better (${lpoly(8).trainRmse.toFixed(2)}) but new houses much worse (${lpoly(8).valRmse.toFixed(2)}).`} Switch the pills to see the curves.</li>
+          <li><b>Ridge, Lasso and Elastic Net</b>: linear regression plus a penalty on large weights, which keeps high-degree or collinear models from going wild (their own lessons follow).</li>
+        </ul>
+      </>
+    ),
+    stage: at(7, <TypesMovie />),
+    takeaway: 'Simple, multiple, polynomial, and regularized (ridge/lasso/elastic net) — all linear in the weights.',
   },
   {
     title: 'More features: size and bedrooms',
@@ -99,7 +131,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why scale features first?</dt><dd>Very different scales stretch the loss bowl into a narrow valley and gradient descent zigzags; here size is standardised before training.</dd></dl>
       </>
     ),
-    stage: at(6, <PlaneMovie />),
+    stage: at(8, <PlaneMovie />),
     takeaway: 'More features = a weighted sum in more dimensions; keep them only if validation improves.',
   },
   {
@@ -118,7 +150,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you detect heteroscedasticity?</dt><dd>Plot residuals against fitted values: a funnel means the variance changes; formally, the Breusch–Pagan test.</dd></dl>
       </>
     ),
-    stage: at(7, <AssumptionsMovie />),
+    stage: at(9, <AssumptionsMovie />),
     takeaway: 'Linearity, independent errors, constant variance, normal residuals, no perfect multicollinearity.',
   },
 ];

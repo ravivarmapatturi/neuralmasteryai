@@ -87,3 +87,31 @@ export const LCHECK = (() => {
     meanResid: LRESID.reduce((s, x) => s + x.r, 0) / LRESID.length,
   };
 })();
+
+/** normal equation pieces for price = b + w·size on the 16 training houses: XᵀX (2×2), its inverse, Xᵀy, θ = (XᵀX)⁻¹Xᵀy */
+export const LNORMAL = (() => {
+  const sx = LTRAIN.reduce((s, h) => s + h.size, 0), sxx = LTRAIN.reduce((s, h) => s + h.size * h.size, 0);
+  const sy = LTRAIN.reduce((s, h) => s + h.price, 0), sxy = LTRAIN.reduce((s, h) => s + h.size * h.price, 0);
+  const XtX = [[n, sx], [sx, sxx]], det = n * sxx - sx * sx;
+  const inv = [[sxx / det, -sx / det], [-sx / det, n / det]];
+  const Xty = [sy, sxy];
+  const theta = [inv[0][0] * sy + inv[0][1] * sxy, inv[1][0] * sy + inv[1][1] * sxy];
+  return { XtX, det, inv, Xty, theta };
+})();
+
+/** least squares on polynomial features of standardized size (Gaussian elimination with partial pivoting) */
+export function lpoly(degree: number) {
+  const z = (s: number) => (s - MX) / SX;
+  const feats = (s: number) => Array.from({ length: degree + 1 }, (_, k) => z(s) ** k);
+  const X = LTRAIN.map((h) => feats(h.size)), y = LTRAIN.map((h) => h.price), m = degree + 1;
+  const M = Array.from({ length: m }, (_, i) => [...Array.from({ length: m }, (_, j) => X.reduce((s, r) => s + r[i] * r[j], 0)), X.reduce((s, r, k) => s + r[i] * y[k], 0)]);
+  for (let c = 0; c < m; c++) {
+    let p = c; for (let r2 = c + 1; r2 < m; r2++) if (Math.abs(M[r2][c]) > Math.abs(M[p][c])) p = r2;
+    [M[c], M[p]] = [M[p], M[c]];
+    for (let r2 = 0; r2 < m; r2++) if (r2 !== c) { const f = M[r2][c] / M[c][c]; for (let k = c; k <= m; k++) M[r2][k] -= f * M[c][k]; }
+  }
+  const th = M.map((row, i) => row[m] / row[i]);
+  const f = (s: number) => feats(s).reduce((a, v, k) => a + v * th[k], 0);
+  const rm = (hs: LHouse[]) => Math.sqrt(hs.reduce((s, h) => s + (f(h.size) - h.price) ** 2, 0) / hs.length);
+  return { f, trainRmse: rm(LTRAIN), valRmse: rm(LVAL) };
+}
