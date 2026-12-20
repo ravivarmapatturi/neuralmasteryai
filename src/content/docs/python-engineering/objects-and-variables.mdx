@@ -1,0 +1,187 @@
+---
+title: "Objects, Variables and References"
+sidebar_position: 2.1
+description: "Learn how Python names point to objects, why b = a shares a list, how is differs from ==, and when you need a shallow or a deep copy."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import NameBindingDiagram from '../../../viz/diagrams/NameBindingDiagram';
+import CopyDepthDiagram from '../../../viz/diagrams/CopyDepthDiagram';
+
+# Objects, Variables and References
+
+<ELI5>
+Think of a Python variable as a sticky name tag, not a box. The value lives somewhere in memory as an object, and the tag is stuck on it. You can stick two tags on the same object. If that object can change, say a shopping list, then a change made through one tag is visible through the other, because there is only one list.
+</ELI5>
+
+## Why This Exists
+
+Most people meet variables in maths or in languages like C, where `x = 5` means "put 5 in the box called x". Carry that picture into Python and a whole family of bugs appears: you "copy" a list with `b = a`, change `b`, and `a` changes too; a function quietly edits the list you passed in; a grid built with `[[0] * 3] * 3` changes three rows when you set one cell.
+
+None of these are Python oddities. They all follow from one rule, and once you see it, they stop being surprising: **assignment binds a name to an object; it never copies the object.**
+
+## The Shape of It
+
+Python keeps two separate things: **names** (in a namespace, like a dictionary from strings to references) and **objects** (in memory, each with an identity, a type and a value). An assignment `name = expression` evaluates the expression to an object and makes the name refer to it.
+
+Step through the diagram. Every line of code either creates an object, binds a name, or changes an object in place.
+
+<NameBindingDiagram />
+
+## Names Point to Objects
+
+Take the first four lines of the diagram:
+
+```python
+a = [1, 2, 3]
+b = a
+b.append(4)
+print(a)        # [1, 2, 3, 4]
+```
+
+`a = [1, 2, 3]` creates one list object and binds `a` to it. `b = a` evaluates `a`, which gives that same object, and binds `b` to it as well. There is still exactly **one** list. `b.append(4)` asks that list to grow, so printing `a` shows the 4. Nothing "copied" `b` back into `a`; they were never separate.
+
+The built-in `id()` returns an object's identity (in CPython, its memory address). Two names that refer to the same object have the same `id`.
+
+### Run It Yourself
+
+<RunnableCode code={`a = [1, 2, 3]
+b = a
+b.append(4)
+c = a.copy()
+
+print("a =", a, " b =", b, " c =", c)
+print("id(a) == id(b):", id(a) == id(b))
+print("id(a) == id(c):", id(a) == id(c))
+print("a is b:", a is b, "| a is c:", a is c, "| a == c:", a == c)
+
+# Try it: change c = a.copy() to c = a and run again.
+# Now "a is c" prints True, because c names the same list.`} />
+
+## Mutable and Immutable Objects
+
+Some objects can change after they are created; others cannot.
+
+- **Mutable**: `list`, `dict`, `set`, `bytearray`, and most objects of your own classes. Methods like `append`, `update` or `add` change them in place.
+- **Immutable**: `int`, `float`, `bool`, `str`, `tuple`, `frozenset`, `bytes`. No operation changes them; "changing" one always produces a new object.
+
+That is why the last two steps of the diagram behave differently from the list. After `x = 5; y = x`, both names refer to the same int object 5. `x += 1` cannot alter that 5, so Python computes a new int 6 and rebinds `x` to it. `y` still refers to 5.
+
+<PredictFirst
+  question="s = 'hi'; t = s; s += '!'. What does t print?"
+  options={["'hi!' — t and s are the same object", "'hi' — strings are immutable, so s now names a new string", "An error: strings cannot be added to"]}
+  correctIndex={1}
+  explanation="Strings are immutable, so s += '!' builds a new string 'hi!' and rebinds s; t still names the original 'hi'. The first option is what happens with a list and +=, because list += extends the same list in place."
+/>
+
+<NotebookCallout color="amber" title="+= is not always the same">
+For a list, `a += [4]` extends the same list in place (every name sees it). For an int, str or tuple, `x += 1` builds a new object and rebinds only `x`. Same operator, different effect, because one type is mutable and the other is not.
+</NotebookCallout>
+
+## Identity Versus Equality
+
+Python has two ways to compare:
+
+- `a == b` asks: **do these objects have equal values?** It calls the type's `__eq__`.
+- `a is b` asks: **are these the same object?** It compares identities, like `id(a) == id(b)`.
+
+In the diagram, `a == c` is True (both lists hold 1, 2, 3, 4) but `a is c` is False (two different list objects). Use `is` only for identity checks, most commonly `x is None`. For values, always use `==`: CPython happens to reuse some small ints and short strings, so `is` can appear to work in a quick test and then fail with other values.
+
+<PredictFirst
+  question="x = 1000; y = 1000 (typed on separate lines in the REPL). Is x is y guaranteed to be True?"
+  options={["Yes — equal ints are always the same object", "No — equal values do not have to be the same object; compare ints with ==", "Yes, but only for numbers below 1000"]}
+  correctIndex={1}
+  explanation="Python only promises that is compares identity. CPython caches small ints (−5 to 256), so 'x is y' is True for small numbers and often False for 1000. Relying on it is a bug; == is the correct comparison for values."
+/>
+
+## Copies: Shallow and Deep
+
+When you really do want a separate object, you must ask for a copy, and you must decide how deep it goes.
+
+- `b = a` makes **no** copy: a second name.
+- **Shallow copy**: `a.copy()`, `list(a)`, `a[:]`, `dict(d)`, `copy.copy(x)`. A new outer object whose items are the **same** objects as before.
+- **Deep copy**: `copy.deepcopy(x)` copies the outer object and, recursively, everything inside it.
+
+For a flat list of numbers, a shallow copy is enough, because ints are immutable. The difference shows up as soon as the items are themselves mutable, like a list of lists. Toggle the three cases:
+
+<CopyDepthDiagram />
+
+### The Grid Trap, Run It
+
+<RunnableCode code={`import copy
+
+grid = [[0, 0], [0, 0]]
+shallow = grid.copy()
+deep = copy.deepcopy(grid)
+
+shallow[0][0] = 9
+print("after shallow[0][0] = 9 -> grid =", grid)
+
+deep[1][1] = 7
+print("after deep[1][1] = 7    -> grid =", grid)
+
+rows = [[0] * 3] * 3          # three references to ONE row
+rows[0][0] = 1
+print("[[0] * 3] * 3 after rows[0][0] = 1 ->", rows)
+
+fixed = [[0] * 3 for _ in range(3)]   # three separate rows
+fixed[0][0] = 1
+print("comprehension version            ->", fixed)
+
+# Try it: write a function make_grid(n) that returns an n×n grid of zeros
+# where changing one cell never changes another, and test it with n = 4.`} />
+
+<GoDeeper title="Go deeper: how CPython keeps track of objects">
+
+Every CPython object carries a **reference count**: how many references point to it. Binding a name adds one; rebinding or deleting a name (`del a`) removes one. When the count reaches zero, the object is freed immediately. `sys.getrefcount(obj)` shows the count (it reports one extra, for its own argument).
+
+Reference counting cannot free objects that refer to each other in a cycle, such as a list that contains itself. A separate **cyclic garbage collector** (`gc` module) periodically finds and frees such groups. That is covered on the [concurrency, memory and performance](/docs/python-engineering/concurrency-memory-and-performance) page.
+
+Names themselves live in namespaces, which are dictionaries: `globals()` and a function's locals map strings to references. That is why "a variable" in Python really is just an entry in a dictionary that points at an object.
+
+</GoDeeper>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Changing `b` also changes `a` | `b = a` made an alias, not a copy | `b = a.copy()` (flat) or `copy.deepcopy(a)` (nested) |
+| Setting one cell changes a whole column | `[[0] * n] * n` repeats one row object | `[[0] * n for _ in range(n)]` |
+| A function changes the caller's list | the argument is a reference to the caller's object | copy inside the function, or return a new list instead of mutating |
+| A default argument keeps old values between calls | `def f(items=[])` creates the list once, at definition time | `def f(items=None): items = [] if items is None else items` |
+| `x is 1000` is sometimes False | `is` checks identity, not value | use `==` for values; keep `is` for `None` |
+
+## When *Not* to Copy
+
+| Situation | Better choice |
+| --- | --- |
+| Large data you only read | Pass it as is; copying wastes time and memory |
+| You need a list that must never change | Use a `tuple` (or `frozenset`) so nobody can mutate it |
+| Copying a large nested structure in a hot loop | Rebuild only the part that changes, or use immutable structures |
+| Your function "returns" a change to its argument | Return a new object; mutating arguments surprises callers |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Assignment | binds a name to an object; it never copies |
+| Mutable | list, dict, set: change in place, seen through every name |
+| Immutable | int, float, str, tuple: "changing" makes a new object |
+| `is` vs `==` | same object vs equal values; use `is` only for `None` |
+| Shallow copy | new outer object, same inner objects |
+| Deep copy | copies everything recursively (`copy.deepcopy`) |
+| Grid trap | `[[0]*n]*n` shares rows; build rows in a comprehension |
+
+Next: [Language Fundamentals: OOP, Functional & Modern Python](/docs/python-engineering/language-fundamentals-and-oop) — now that names and objects are clear, classes are just objects that make other objects.
+
+## Sources
+
+- Python Software Foundation, [The Python Language Reference: Objects, values and types](https://docs.python.org/3/reference/datamodel.html#objects-values-and-types)
+- Python Software Foundation, [Assignment statements](https://docs.python.org/3/reference/simple_stmts.html#assignment-statements)
+- Python Software Foundation, [copy — Shallow and deep copy operations](https://docs.python.org/3/library/copy.html)
+- Python Software Foundation, [Programming FAQ: Why did changing list 'y' also change list 'x'?](https://docs.python.org/3/faq/programming.html#why-did-changing-list-y-also-change-list-x)
+- Python Software Foundation, [Programming FAQ: Why are default values shared between objects?](https://docs.python.org/3/faq/programming.html#why-are-default-values-shared-between-objects)
+- Python Software Foundation, [Built-in functions: id()](https://docs.python.org/3/library/functions.html#id)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 6 "The Dynamic Typing Interlude" (topic reference)
