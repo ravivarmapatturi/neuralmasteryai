@@ -40,8 +40,8 @@ export const SECTION_META: Record<string, SectionMetaEntry> = {
       // this folder has no roadmap.mdx (just intro.mdx), so the usual
       // `landing || /docs/<dir>/roadmap` fallback 404s without this.
       { dir: 'getting-started', label: 'Getting Started', landing: '/docs/getting-started/intro' },
-      { dir: 'cs-fundamentals', label: 'CS Fundamentals for AI Engineers' },
       { dir: 'python-engineering', label: 'Python Engineering for AI' },
+      { dir: 'cs-fundamentals', label: 'CS Fundamentals for AI Engineers' },
       { dir: 'mathematics-for-ai', label: 'Mathematics for AI' },
     ],
   },
@@ -56,15 +56,15 @@ export const SECTION_META: Record<string, SectionMetaEntry> = {
     leadsTo: 'Agents & Applications',
     subsections: [
       { dir: 'machine-learning', label: 'Machine Learning' },
-      { dir: 'search-ranking-recommendations', label: 'Search, Ranking & Recommendations', landing: '/docs/search-ranking-recommendations/overview' },
       { dir: 'deep-learning', label: 'Deep Learning' },
       { dir: 'computer-vision', label: 'Computer Vision' },
       { dir: 'nlp', label: 'NLP' },
       { dir: 'speech-audio', label: 'Speech & Audio AI' },
+      { dir: 'reinforcement-learning', label: 'Reinforcement Learning' },
       { dir: 'llms-genai', label: 'LLMs & GenAI' },
       { dir: 'training-fine-tuning', label: 'Training & Fine-tuning', landing: '/docs/training-fine-tuning/overview' },
       { dir: 'graph-ml', label: 'Graph ML' },
-      { dir: 'reinforcement-learning', label: 'Reinforcement Learning' },
+      { dir: 'search-ranking-recommendations', label: 'Search, Ranking & Recommendations', landing: '/docs/search-ranking-recommendations/overview' },
     ],
   },
   '/docs/category/agents--applications': {
@@ -78,8 +78,8 @@ export const SECTION_META: Record<string, SectionMetaEntry> = {
     leadsTo: 'Systems & Infrastructure',
     subsections: [
       { dir: 'agents', label: 'Agents' },
-      { dir: 'harness-engineering', label: 'Harness Engineering' },
       { dir: 'context-engineering', label: 'Context Engineering', landing: '/docs/context-engineering/overview' },
+      { dir: 'harness-engineering', label: 'Harness Engineering' },
       { dir: 'ai-for-science', label: 'AI for Science' },
       { dir: 'domain-applications', label: 'Domain AI Applications' },
     ],
@@ -95,15 +95,15 @@ export const SECTION_META: Record<string, SectionMetaEntry> = {
     leadsTo: 'Safety & Evaluation',
     subsections: [
       { dir: 'software-system-design', label: 'Software System Design', landing: '/docs/software-system-design/roadmap' },
+      { dir: 'databases', label: 'Databases' },
       { dir: 'ml-system-design', label: 'ML System Design' },
       { dir: 'mlops', label: 'MLOps' },
-      { dir: 'aiops', label: 'AIOps', landing: '/docs/aiops/overview' },
       { dir: 'inference-engineering', label: 'Inference Engineering & Edge AI' },
+      { dir: 'aiops', label: 'AIOps', landing: '/docs/aiops/overview' },
       { dir: 'azure', label: 'Azure for AI Engineers', landing: '/docs/azure/overview' },
-      { dir: 'atlas', label: 'Atlas', landing: '/atlas' },
-      { dir: 'databases', label: 'Databases' },
       { dir: 'frameworks', label: 'Frameworks' },
       { dir: 'cli-reference', label: 'CLI Reference' },
+      { dir: 'atlas', label: 'Atlas', landing: '/atlas' },
     ],
   },
   '/docs/category/safety--evaluation': {
@@ -118,9 +118,9 @@ export const SECTION_META: Record<string, SectionMetaEntry> = {
     subsections: [
       { dir: 'ai-evaluation', label: 'AI Evaluation' },
       { dir: 'agent-observability', label: 'Agent Observability', landing: '/docs/agent-observability/overview' },
+      { dir: 'interpretability', label: 'Interpretability' },
       { dir: 'ai-security', label: 'AI Security' },
       { dir: 'ai-safety', label: 'AI Safety & Alignment' },
-      { dir: 'interpretability', label: 'Interpretability' },
     ],
   },
   '/docs/category/research--build': {
