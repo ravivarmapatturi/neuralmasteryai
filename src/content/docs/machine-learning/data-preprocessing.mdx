@@ -1,0 +1,362 @@
+---
+title: "Data Pre-processing"
+sidebar_position: 3.3
+description: "Turn a messy table into model-ready numbers: missing values, duplicates, outliers, scaling, categorical encoding, train/validation/test splits and data leakage, feature selection and multicollinearity, with runnable NumPy code on a tiny house-price dataset."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Data Pre-processing
+
+<ELI5>
+Imagine a teacher marking quiz sheets that arrive with torn corners, blank answers, the same sheet handed in twice, and one sheet written in giant letters. Before marking, you tidy them: fill or remove the blanks, throw away the copy, shrink the giant sheet to a normal size. Pre-processing does the same tidying for a table of data before a model sees it. The one golden rule: decide how to tidy using only the practice sheets, never the exam sheets.
+</ELI5>
+
+## Why This Exists
+
+A model only sees numbers. Real tables contain blanks, repeated rows, typing mistakes, columns in wildly different units, and words such as city names. Skipping the cleaning step does not make a model fail loudly; it makes it quietly wrong. Many libraries refuse to run at all when a value is missing, and the ones that run will happily learn from a duplicated row twice or let a column measured in square feet drown out a column counting bedrooms.
+
+There is a second, subtler reason. Every cleaning step learns something from data: a median, a mean, a list of categories. If that learning touches the rows you later use to test the model, the test score becomes too optimistic. That mistake is called **data leakage**, and avoiding it decides the order of everything on this page.
+
+Throughout, we use one tiny house-price table with four columns: size (square feet), bedrooms, city, and price (in thousands). It has twelve rows and is deliberately dirty: one size and one bedroom count are missing, one row appears twice, and one house has a size of 6,000.
+
+## The Shape of It
+
+| Step | Question it answers | Typical tools |
+| --- | --- | --- |
+| Duplicates | Is any row repeated? | drop exact repeats |
+| Missing values | What do we do with blanks? | drop, impute, add a flag |
+| Outliers | Are some values extreme? | IQR fences, z-score, cap, log |
+| Scaling | Are features on comparable ranges? | standardization, min-max |
+| Encoding | How do words become numbers? | one-hot, ordinal, target/frequency |
+| Splitting | How do we test honestly? | train / validation / test |
+| Selection | Which features earn their place? | filter, wrapper, embedded |
+| Collinearity | Are features copies of each other? | correlation matrix, VIF |
+
+In production code these steps are chained with scikit-learn's `Pipeline` and `ColumnTransformer`, which remember what each step learned from the training data and replay it on new data. The snippets below do it by hand so every move is visible.
+
+## Missing Values
+
+A blank cell is called a **missing value** (often stored as `NaN`). The right response depends on why it is missing and how much is missing.
+
+| Option | What it does | Good when | Watch out |
+| --- | --- | --- | --- |
+| Drop rows | removes every row with a blank | very few rows affected, data plentiful | loses information, can bias the sample |
+| Drop a column | removes the feature | most of its values (say over half) are blank | may lose a useful signal |
+| Mean imputation | fills with the training mean | numeric, roughly symmetric | outliers drag the mean |
+| Median imputation | fills with the training median | numeric, skewed or with outliers | shrinks the spread slightly |
+| Mode imputation | fills with the most common value | categorical or small-integer columns | can over-represent one class |
+| Missingness indicator | adds a 0/1 column "was missing" | the blank itself carries meaning | adds one column per feature |
+
+**Imputation** means replacing a blank with an estimate. For house sizes the median is safer than the mean, because the one 6,000 sq ft house would pull the mean upward. For a bedroom count the mode is natural, since 2.4 bedrooms makes no sense. A **missingness indicator** is worth adding when the reason for a blank is informative: a missing "garage size" probably means no garage.
+
+Statisticians distinguish three causes: missing completely at random, missing at random (depends on other columns), and missing not at random (depends on the missing value itself). Simple imputation is only harmless in the first case, so always ask *why* before choosing.
+
+<PredictFirst
+  question="A 'size' column has 3 blanks out of 1,000 rows and is roughly bell-shaped. What is a sensible first move?"
+  options={["Drop the whole column", "Impute with the training median (or mean) and optionally add a missingness flag", "Fill the blanks with 0"]}
+  correctIndex={1}
+  explanation="Three blanks in a thousand is tiny, so the column is far too valuable to drop. Filling with 0 would invent houses of size zero and distort every statistic. A median or mean computed on the training rows is a neutral stand-in, and a flag column lets the model notice if blanks matter."
+/>
+
+## Duplicate Rows
+
+An exact duplicate is a row identical to another in every column. Duplicates appear when data is merged from two sources or a record is submitted twice. They are harmful because the model counts that house twice, and if one copy lands in the training set and another in the test set, the test score is inflated: the model has already seen the answer. Detect them by comparing whole rows, then keep the first copy. In our table the two 1,800 sq ft Bath houses are identical, so the 12 rows become 11. Near-duplicates (the same house with a slightly different price) need domain judgement, not a blind drop.
+
+## Outliers
+
+An **outlier** is a value far from the rest. It may be an error (a size typed as 6000 instead of 600) or a real, rare house. Two standard detectors:
+
+**The IQR rule.** Let Q1 and Q3 be the 25th and 75th percentiles and IQR = Q3 − Q1 the **interquartile range**. A value is flagged if it lies outside the fences:
+
+521527
+[\,Q_1 - 1.5\,\mathrm{IQR},\; Q_3 + 1.5\,\mathrm{IQR}\,]
+521527
+
+**The z-score rule.** The z-score of a value x is
+
+521527
+z = \frac{x - \mu}{\sigma}
+521527
+
+where μ is the mean and σ the standard deviation; flag |z| > 3. The IQR rule is more robust because quartiles hardly move when an outlier is present, while the mean and standard deviation are themselves pulled by it. The snippet below shows this on ten house sizes.
+
+<RunnableCode code={`import numpy as np
+
+sizes = np.array([850, 1200, 1500, 700, 950, 1800, 1350, 900, 1100, 6000], dtype=float)
+q1, q3 = np.percentile(sizes, [25, 75])
+iqr = q3 - q1
+print(f"Q1 {q1}, Q3 {q3}, IQR {iqr}")
+print(f"fences: {q1 - 1.5 * iqr} to {q3 + 1.5 * iqr}")
+print("IQR outliers:", sizes[(sizes < q1 - 1.5 * iqr) | (sizes > q3 + 1.5 * iqr)])
+z = (sizes - sizes.mean()) / sizes.std()
+print("max |z|:", round(float(np.abs(z).max()), 2), "-> flagged by |z| > 3:", int((np.abs(z) > 3).sum()))
+print("log10 of 6000 vs 1100:", round(float(np.log10(6000)), 2), round(float(np.log10(1100)), 2))
+
+# multicollinearity: size in sq ft, size in sq m (almost a copy), bedrooms
+rng = np.random.default_rng(1)
+sqft = rng.normal(1200, 300, 50)
+sqm = sqft * 0.0929 + rng.normal(0, 3, 50)
+beds = np.round(sqft / 450 + rng.normal(0, 0.7, 50))
+X = np.column_stack([sqft, sqm, beds])
+print("correlation matrix:")
+print(np.round(np.corrcoef(X, rowvar=False), 2))
+for j, name in enumerate(["sqft", "sqm", "beds"]):
+    others = np.delete(X, j, axis=1)
+    A = np.column_stack([np.ones(50), others])
+    beta, *_ = np.linalg.lstsq(A, X[:, j], rcond=None)
+    resid = X[:, j] - A @ beta
+    r2 = 1 - resid.var() / X[:, j].var()
+    print(f"{name}: R^2 = {r2:.3f}, VIF = {1 / (1 - r2):.1f}")
+
+# Try it: change the 3 in rng.normal(0, 3, 50) to 30 (noisier copy) and watch the VIFs drop.`} />
+
+The IQR rule catches the 6,000 sq ft house, but the z-score rule does not: with only ten values, the outlier inflates the standard deviation so much that its own z-score stays under 3 (the largest is 2.93). This effect is called **masking**. Likewise, the correlation matrix and VIF values printed at the end are explained in the multicollinearity section below.
+
+Once found, what do you do?
+
+| Treatment | How | Use when |
+| --- | --- | --- |
+| Remove | drop the row | clear data-entry error |
+| Cap (winsorize) | clip to the fences | value is real but extreme, model is sensitive |
+| Log-transform | replace x with log(x) | right-skewed positive data such as prices |
+| Keep | do nothing | it is real and is exactly what you want to predict |
+
+Never remove an outlier just because it is inconvenient. A fraud detector or an anomaly detector exists to find such rows.
+
+<NotebookCallout color="amber" title="Fit the fences on training data">
+The IQR fences, the mean and the median are all learned from data. Compute them on the training rows only, then apply the same numbers to validation and test rows. The next sections explain why.
+</NotebookCallout>
+
+## Feature Scaling
+
+Features often live on different ranges: size in the thousands, bedrooms in single digits. **Feature scaling** puts them on comparable ranges.
+
+**Standardization** (z-score scaling) centres each feature at 0 with standard deviation 1:
+
+521527
+x' = \frac{x - \mu}{\sigma}
+521527
+
+**Normalization** (min-max scaling) squeezes values into [0, 1]:
+
+521527
+x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
+521527
+
+Standardization is the usual default and copes better with outliers; min-max is handy when you need a bounded range, but a single outlier compresses all other values into a narrow band.
+
+Which models care? Those that use **distances** (k-nearest neighbours, k-means, SVMs) or are trained by **gradient descent** (linear and logistic regression, neural networks) are sensitive: a large-scale feature dominates distances and makes the loss surface elongated and slow to optimise. Penalised models such as ridge and lasso also need scaling, because the penalty treats all weights alike. **Tree-based models** (decision trees, random forests, gradient boosting) split on thresholds, so monotone rescaling does not change the splits; they do not need it.
+
+<PredictFirst
+  question="You standardize a feature using the mean and standard deviation of the WHOLE dataset, then split into train and test. What is wrong?"
+  options={["Nothing, standardization is just arithmetic", "The test rows influenced the mean and standard deviation, which is a mild form of data leakage", "Standardization should only be applied to the test set"]}
+  correctIndex={1}
+  explanation="The scaler learned from rows that were supposed to be unseen. The leak is usually small for scaling, but it is conceptually wrong and can be large for steps like imputation by group or target-based encoding. Split first, fit the scaler on the training rows, then apply it to the rest."
+/>
+
+## Encoding Categorical Values
+
+Words must become numbers. The choice depends on whether the categories have an order.
+
+| Method | Idea | Use for | Catch |
+| --- | --- | --- | --- |
+| One-hot | one 0/1 column per category | nominal data (city) | many columns for many categories |
+| Ordinal / label | integers in a meaningful order | ordered data (small, medium, large) | invents an order if none exists |
+| Frequency | replace by how often the category occurs | high-cardinality columns | different categories can share a value |
+| Target | replace by the mean target in that category | high-cardinality columns | leaks the answer unless done carefully |
+
+With one-hot encoding, three cities become three columns. Those columns always sum to 1, so any one is predictable from the other two: the **dummy variable trap**, a perfect collinearity that breaks plain linear regression. The fix is `drop_first`: keep k − 1 columns, with the dropped city acting as the baseline. Tree models are unaffected and often keep all columns.
+
+<PredictFirst
+  question="A column of three cities is one-hot encoded into three 0/1 columns for plain linear regression with an intercept. What goes wrong?"
+  options={["Nothing, one-hot is always safe", "The three columns always sum to 1, so they are perfectly collinear with the intercept (the dummy variable trap)", "The model can no longer read city names"]}
+  correctIndex={1}
+  explanation="Any one column equals 1 minus the other two, which duplicates the intercept's information and makes the weights not uniquely defined. Dropping one category (drop_first) removes the redundancy and makes that category the baseline."
+/>
+
+A **high-cardinality** feature has hundreds or thousands of categories (a postcode, say). One-hot becomes unwieldy, so we use frequency encoding or target encoding. Target encoding is powerful but dangerous: each row's own price helps compute its category's average, which leaks the label. Compute it with cross-fitting (out-of-fold means) and smoothing toward the global mean, and never from validation or test rows.
+
+## Splitting and Data Leakage
+
+Before fitting anything, split the data:
+
+| Set | Purpose | Used |
+| --- | --- | --- |
+| Training | the model learns from it | many times |
+| Validation | choose features, hyperparameters, models | many times |
+| Test | final, honest estimate | once, at the end |
+
+A common split is 70/15/15 or 80/10/10; with little data, replace the single validation set with cross-validation (see [Overfitting, Underfitting and Generalization](/docs/machine-learning/generalization-overfitting-regularization)). Shuffle rows with a fixed random seed, unless the data is a time series, where you split by time. For classification, a stratified split keeps class proportions equal.
+
+**Data leakage** means information from outside the training set sneaks into training. The classic form is pre-processing leakage: computing a median, mean, scaler or category list on the full table before splitting. The rule is a two-step habit:
+
+1. **Fit** every learned step (imputer, scaler, encoder, selector) on the training rows only.
+2. **Transform** training, validation and test rows with those fitted numbers.
+
+Leakage also arrives through duplicates across the split, through features built from the future, and through target encoding. A suspiciously high score is the usual symptom.
+
+The next snippet runs the whole chain in the correct order on the house table: drop duplicates, split, impute from train, cap with train fences, standardize with train statistics, one-hot with train categories. The test z-scores can legitimately be outside the training range; that is the honest behaviour.
+
+<RunnableCode code={`import numpy as np
+
+# size (sq ft), bedrooms, city, price (in thousands); nan = missing
+rows = [
+    (850, 2, "Leeds", 180), (1200, 3, "Leeds", 240), (1500, 3, "York", 310),
+    (700, 1, "York", 150), (None, 3, "Leeds", 260), (1100, None, "York", 230),
+    (950, 2, "Bath", 270), (1800, 4, "Bath", 520), (1800, 4, "Bath", 520),
+    (1350, 3, "York", 280), (900, 2, "Leeds", 195), (6000, 5, "Bath", 900),
+]
+print("rows:", len(rows))
+
+# 1. duplicates: drop exact repeats, keep first
+seen, data = set(), []
+for r in rows:
+    if r not in seen:
+        seen.add(r); data.append(r)
+print("after dropping duplicates:", len(data))
+
+# 2. split FIRST (fixed seed), so test rows never influence any statistic
+rng = np.random.default_rng(0)
+idx = rng.permutation(len(data))
+train = [data[i] for i in idx[:8]]
+test = [data[i] for i in idx[8:]]
+print("train:", len(train), "test:", len(test))
+
+def col(rs, j):
+    return np.array([np.nan if r[j] is None else r[j] for r in rs], dtype=float)
+
+size_tr, bed_tr = col(train, 0), col(train, 1)
+size_te, bed_te = col(test, 0), col(test, 1)
+
+# 3. missing values: median from TRAIN only, plus a missingness flag
+size_med = np.nanmedian(size_tr)
+bed_mode = np.bincount(bed_tr[~np.isnan(bed_tr)].astype(int)).argmax()
+print("train median size:", size_med, "| train mode bedrooms:", bed_mode)
+flag_tr = np.isnan(size_tr).astype(float)
+flag_te = np.isnan(size_te).astype(float)
+size_tr = np.where(np.isnan(size_tr), size_med, size_tr)
+size_te = np.where(np.isnan(size_te), size_med, size_te)
+bed_tr = np.where(np.isnan(bed_tr), bed_mode, bed_tr)
+bed_te = np.where(np.isnan(bed_te), bed_mode, bed_te)
+
+# 4. outliers: IQR fences from TRAIN, then cap (winsorize) both sets
+q1, q3 = np.percentile(size_tr, [25, 75])
+iqr = q3 - q1
+lo, hi = q1 - 1.5 * iqr, q3 + 1.5 * iqr
+print(f"IQR fences: {lo:.1f} to {hi:.1f}")
+print("train outliers:", int(((size_tr < lo) | (size_tr > hi)).sum()))
+size_tr = np.clip(size_tr, lo, hi)
+size_te = np.clip(size_te, lo, hi)
+
+# 5. scaling: z-score using TRAIN mean and std
+mu, sd = size_tr.mean(), size_tr.std()
+z_tr = (size_tr - mu) / sd
+z_te = (size_te - mu) / sd
+print(f"train mean {mu:.1f}, std {sd:.1f}; train z mean {z_tr.mean():.2f}, z std {z_tr.std():.2f}")
+print("test z-scores:", np.round(z_te, 2))
+
+# 6. encoding: one-hot city, categories learned from TRAIN, drop first
+cats = sorted({r[2] for r in train})
+keep = cats[1:]
+print("categories:", cats, "-> columns kept:", keep)
+oh_tr = np.array([[1.0 if r[2] == c else 0.0 for c in keep] for r in train])
+oh_te = np.array([[1.0 if r[2] == c else 0.0 for c in keep] for r in test])
+X_tr = np.column_stack([z_tr, bed_tr, flag_tr, oh_tr])
+X_te = np.column_stack([z_te, bed_te, flag_te, oh_te])
+print("X_train shape:", X_tr.shape, "X_test shape:", X_te.shape)
+print(np.round(X_te, 2))
+
+# Try it: change the seed 0 to 1 and watch which rows land in test.`} />
+
+Read the output top to bottom. The 12 rows drop to 11 after removing the duplicate, then split into 8 train and 3 test. The training median size is 1100.0 and the training mode for bedrooms is 2. The IQR fences are -50.0 to 2550.0 and exactly one training value (the 6,000 sq ft house) lies outside, so it is capped at 2550. After capping, the training mean is 1318.8 and standard deviation 571.7, so the standardized training column has mean 0.00 and standard deviation 1.00 by construction. The test column ends up with values such as -0.73, 0.05 and -0.21, computed with the *training* mean and spread. Finally Bath is the dropped baseline city, so only Leeds and York columns remain, giving 5 feature columns.
+
+<NotebookCallout color="coral" title="The test set must stay unseen">
+If you peek at the test set to choose an imputation value, a threshold or a feature, it stops being a test set. Treat it like exam answers kept in a sealed envelope.
+</NotebookCallout>
+
+## Feature Selection
+
+More features are not always better: extra columns add noise, slow training and invite overfitting. **Feature selection** keeps the useful ones. Three families:
+
+| Family | How it works | Examples |
+| --- | --- | --- |
+| Filter | scores each feature on its own, before any model | correlation with the target, mutual information, chi-squared |
+| Wrapper | trains a model repeatedly on feature subsets | recursive feature elimination (RFE) |
+| Embedded | selection happens inside training | Lasso (L1) zeroes weights, tree feature importances |
+
+**Correlation** measures a linear relationship; **mutual information** also catches non-linear dependence. Filters are fast but ignore interactions between features. **RFE** fits a model, drops the weakest feature, and repeats, which is accurate but costly. **Lasso** adds an L1 penalty that drives unhelpful weights exactly to zero, selecting features as a side effect; see [Lasso Regression](/docs/machine-learning/lasso-regression). As always, run selection inside the training folds only, or it leaks.
+
+## Multicollinearity
+
+**Multicollinearity** means two or more features carry nearly the same information, for instance size in square feet and in square metres. For prediction alone this is often harmless, but for linear models it makes weights unstable and hard to interpret: a tiny change in the data can swing one weight up and its twin down. Ridge regression was invented for this situation; see [Ridge Regression](/docs/machine-learning/ridge-regression).
+
+Detect it in two ways. First, look at the **correlation matrix**: pairs near ±1 are suspects. Second, compute the **variance inflation factor**. For feature j, regress it on all other features and take that regression's R², then
+
+521527
+\mathrm{VIF}_j = \frac{1}{1 - R_j^2}
+521527
+
+A VIF of 1 means no overlap. Common rules of thumb call VIF above 5 worrying and above 10 severe. In the earlier snippet, square feet and square metres have correlation 0.99 and VIFs of about 101 and 103, while bedrooms sits at 1.5. The fix is to drop one of the pair, combine them, or use a penalised model.
+
+<GoDeeper title="Go deeper: why VIF is called a variance inflation factor">
+
+In ordinary least squares, the variance of the estimated weight for feature j equals the noise variance divided by the feature's total variation, multiplied by 1 / (1 − R_j²). So that last factor literally multiplies how much the estimate wobbles compared with a feature that is independent of the others. A VIF of 100 means the standard error of that weight is about 10 times larger (the square root of 100) than it would be without the overlap. This is why collinear weights can flip sign between samples even though predictions stay stable.
+
+</GoDeeper>
+
+<NotebookCallout color="cobalt" title="Order of operations">
+Duplicates first, then split, then everything that learns (impute, cap, scale, encode, select) fitted on train only. Put them in a scikit-learn `Pipeline` so cross-validation repeats the fitting inside each fold automatically.
+</NotebookCallout>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Test score far better than live performance | leakage: scaler or imputer fitted on all data, or duplicates across split | split first, fit on train, use a `Pipeline` |
+| Model crashes on `NaN` | missing values left in | impute or drop before fitting |
+| Linear model weights huge or flipping sign | collinear features | check VIF, drop or combine, use ridge |
+| Unseen category at prediction time | encoder fitted on train did not see it | use an encoder option that ignores unknown categories |
+| Distance-based model ignores small-range features | no scaling | standardize |
+| Min-max scaled data squashed near 0 | one big outlier sets the maximum | cap outliers or use standardization |
+| Target-encoded feature scores too well | label leaked into the feature | out-of-fold target encoding with smoothing |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| Tree-based model with numeric features | skip scaling; trees do not need it |
+| Gradient boosting libraries that handle blanks natively | let the model route missing values itself, perhaps still add a flag |
+| Outliers are the thing you want to find | keep them; use anomaly detection |
+| Very small dataset | avoid dropping rows; prefer simple imputation and cross-validation |
+| Messy free text or images | use model-specific preparation (tokenization, resizing) rather than these table steps |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Imputation | median for skewed numbers, mode for categories, add a flag when blanks mean something |
+| Duplicates | drop exact repeats before splitting |
+| IQR rule | outside Q1 − 1.5 IQR or Q3 + 1.5 IQR |
+| z-score | flag \|z\| > 3, but beware masking in small samples |
+| Standardization | (x − mean) / std; default for distance and gradient models |
+| Min-max | squeezes to [0, 1]; sensitive to outliers |
+| One-hot | drop_first avoids the dummy variable trap |
+| Leakage | fit on train only, then transform everything |
+| Feature selection | filter, wrapper (RFE), embedded (Lasso) |
+| VIF | 1 / (1 − R²); above 5 to 10 is a warning |
+
+Next: the pre-processed features go into a model, and the question becomes whether it generalizes. Continue with [Overfitting, Underfitting and Generalization](/docs/machine-learning/generalization-overfitting-regularization). For the bigger picture of the whole loop, see [ML Workflow Fundamentals](/docs/machine-learning/ml-workflow-fundamentals), and for what the scores mean, [Model Evaluation Metrics](/docs/machine-learning/model-evaluation-metrics).
+
+## Sources
+
+- scikit-learn user guide, [Preprocessing data](https://scikit-learn.org/stable/modules/preprocessing.html)
+- scikit-learn user guide, [Imputation of missing values](https://scikit-learn.org/stable/modules/impute.html)
+- scikit-learn user guide, [Pipelines and composite estimators](https://scikit-learn.org/stable/modules/compose.html)
+- scikit-learn user guide, [Feature selection](https://scikit-learn.org/stable/modules/feature_selection.html)
+- scikit-learn user guide, [Common pitfalls: data leakage](https://scikit-learn.org/stable/common_pitfalls.html)
+- G. James, D. Witten, T. Hastie, R. Tibshirani, [*An Introduction to Statistical Learning*](https://www.statlearning.com/), ch. 3 (collinearity and VIF)
+- T. Hastie, R. Tibshirani, J. Friedman, [*The Elements of Statistical Learning*](https://hastie.su.domains/ElemStatLearn/), ch. 3 and 7
+- Wikipedia, [Variance inflation factor](https://en.wikipedia.org/wiki/Variance_inflation_factor) (secondary source)

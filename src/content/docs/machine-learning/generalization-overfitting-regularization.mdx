@@ -1,0 +1,257 @@
+---
+title: "Overfitting, Underfitting and Generalization"
+sidebar_position: 3.6
+description: "Why a model that scores perfectly on its training data can fail on new data: generalization, underfitting versus overfitting, the bias-variance trade-off, regularization (L2, L1, elastic net, early stopping, dropout) and k-fold cross-validation, with runnable NumPy examples."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+
+# Overfitting, Underfitting and Generalization
+
+<ELI5>
+Two students prepare for an exam. One only skims the headings and cannot answer anything detailed. The other memorizes last year's paper word for word, including the typos, and is lost when the questions change. The first student under-learned, the second over-learned the wrong things. The student you want learned the ideas, so new questions still make sense. A model has the same three possible fates.
+</ELI5>
+
+## Why This Exists
+
+A model is trained on examples, but it is used on examples it has never seen. Doing well on the data it practised with proves little: a lookup table that memorizes every training row scores a perfect zero error there and is useless tomorrow. The real goal is **generalization**: performing well on new data drawn from the same source.
+
+Almost every practical decision in machine learning, from how complex the model is, to how much data to collect, to which penalty to add, is a decision about generalization. This page gives you the vocabulary, the diagnosis, and the standard remedies.
+
+## The Shape of It
+
+| | Underfitting | Good fit | Overfitting |
+| --- | --- | --- | --- |
+| Model is | too simple | about right | too flexible |
+| Training error | high | low | very low |
+| Validation error | high | low, close to training | much higher than training |
+| Main problem | high **bias** | balanced | high **variance** |
+| Typical fix | richer model, better features | keep going | more data, regularization, simpler model |
+
+The **training error** is measured on the data used to fit the model. The **validation error** is measured on held-out data the fit never touched. The **generalization gap** is validation error minus training error. Your job is to make the validation error small, not the training error.
+
+## A Polynomial Example
+
+Take noisy samples from a smooth curve and fit polynomials of increasing degree. A degree-1 model is a straight line: it cannot bend, so it misses the curve everywhere, even on its own training points. That is **underfitting**. A degree-9 model has ten adjustable coefficients, enough to wiggle through every one of 15 training points, noise included. It matches training data almost exactly yet swings wildly between the points. That is **overfitting**: the model learned the noise, not the signal.
+
+<PredictFirst
+  question="You fit polynomials of degree 1, 3 and 9 to 15 noisy training points. Which will have the LOWEST training error, and which the lowest validation error?"
+  options={["Degree 9 has the lowest training error; degree 3 has the lowest validation error", "Degree 9 is lowest on both", "Degree 1 is lowest on both because simple models are safest"]}
+  correctIndex={0}
+  explanation="More flexibility can only lower training error, so degree 9 wins there. On fresh points its wiggles between the training samples cause large errors, so the moderate degree 3, which matches the true shape without chasing noise, does best on validation. Training error alone is a misleading guide."
+/>
+
+<RunnableCode code={`import numpy as np
+
+rng = np.random.default_rng(7)
+def truth(x):
+    return np.sin(2 * np.pi * x)
+x = rng.uniform(0, 1, 30)
+y = truth(x) + rng.normal(0, 0.25, 30)
+x_tr, y_tr = x[:15], y[:15]
+x_va, y_va = x[15:], y[15:]
+
+def rmse(a, b):
+    return float(np.sqrt(np.mean((a - b) ** 2)))
+
+print("degree  train RMSE  validation RMSE")
+for d in (1, 3, 9):
+    coef = np.polyfit(x_tr, y_tr, d)
+    print(f"{d:6}  {rmse(np.polyval(coef, x_tr), y_tr):10.3f}  {rmse(np.polyval(coef, x_va), y_va):15.3f}")
+
+# ridge on degree 9: penalised least squares, closed form
+def design(xs, d):
+    return np.vander(xs, d + 1, increasing=True)
+def ridge_fit(xs, ys, d, lam):
+    A = design(xs, d)
+    P = np.eye(d + 1) * lam
+    P[0, 0] = 0.0
+    return np.linalg.solve(A.T @ A + P, A.T @ ys)
+print("ridge, degree 9:")
+for lam in (0.0, 1e-4, 1e-2, 1.0):
+    w = ridge_fit(x_tr, y_tr, 9, lam)
+    print(f"  lambda {lam:<7}: train {rmse(design(x_tr, 9) @ w, y_tr):.3f}, validation {rmse(design(x_va, 9) @ w, y_va):.3f}")
+
+# 5-fold cross-validation, degree 3, all 30 points
+idx = rng.permutation(30)
+folds = np.array_split(idx, 5)
+scores = []
+for k, val in enumerate(folds):
+    tr = np.concatenate([f for j, f in enumerate(folds) if j != k])
+    coef = np.polyfit(x[tr], y[tr], 3)
+    s = rmse(np.polyval(coef, x[val]), y[val])
+    scores.append(s)
+    print(f"fold {k + 1}: validation RMSE {s:.3f}")
+print(f"mean {np.mean(scores):.3f}, std {np.std(scores):.3f}")
+
+# Try it: change degree 3 in the CV loop to 9 and compare the mean.`} />
+
+Look at the first table the code prints. Degree 1 has a training RMSE of 0.497 and a validation RMSE of 0.727: both high, the signature of underfitting. Degree 3 gives 0.221 and 0.233, low and close together. Degree 9 reaches a training RMSE of just 0.080 but a validation RMSE of 22.601, a collapse of generalization. (RMSE is the root mean squared error, the typical size of a prediction miss; see [Model Evaluation Metrics](/docs/machine-learning/model-evaluation-metrics).)
+
+The exact numbers depend on the random seed; the pattern does not. Training error falls steadily with complexity, while validation error falls and then rises, forming a U shape.
+
+<NotebookCallout color="amber" title="Training error always lies a little">
+Training error is optimistic because the model was tuned to those exact points. Only error on data that played no part in fitting tells you the truth.
+</NotebookCallout>
+
+## The Bias-Variance Trade-off
+
+Two different things can make predictions wrong. **Bias** is systematic error from wrong assumptions: a line cannot represent a curve, however much data you give it. **Variance** is sensitivity to the particular training sample: a very flexible model would change a lot if you trained it on a different set of examples from the same source. Simple models have high bias and low variance; flexible models have low bias and high variance. Making a model more complex trades one for the other, and the best generalization sits in the middle.
+
+<GoDeeper title="Go deeper: the decomposition of expected error">
+
+Suppose the data come from y = f(x) + ε, where ε is noise with mean 0 and variance σ². Train a model on many different random training sets, and call its prediction at a point x by ``f̂(x)``. For squared error, the expected error at x splits into three parts:
+
+522031
+\mathbb{E}\big[(y - \hat f(x))^2\big] = \underbrace{\big(\mathbb{E}[\hat f(x)] - f(x)\big)^2}_{\text{bias}^2} + \underbrace{\mathbb{E}\big[(\hat f(x) - \mathbb{E}[\hat f(x)])^2\big]}_{\text{variance}} + \underbrace{\sigma^2}_{\text{irreducible noise}}
+522031
+
+Bias squared is how far the average prediction is from the truth. Variance is how much predictions scatter around their own average. The last term is noise in the data itself, which no model can remove. Regularization deliberately accepts a little extra bias to buy a larger drop in variance. Note that this exact decomposition holds for squared error; for other losses the same intuition applies but the algebra differs. Modern very large neural networks can behave differently from the classic U-curve (the "double descent" effect), but the trade-off remains the right starting mental model.
+
+</GoDeeper>
+
+## How to Tell Which One You Have
+
+Compare the two errors, and watch how they move as you add training data.
+
+| Training error | Validation error | Diagnosis |
+| --- | --- | --- |
+| High | High, about equal | underfitting (high bias) |
+| Low | Much higher | overfitting (high variance) |
+| Low | Low, close to training | healthy |
+| Higher than expected | Higher than expected | check for bugs or noisy labels first |
+
+A **learning curve** plots both errors against the number of training examples. For an underfit model, the two curves meet quickly at a high error, and more data does not help. For an overfit model, there is a large gap between a low training curve and a high validation curve; the gap shrinks as data grows, so more data does help. Libraries such as scikit-learn offer `learning_curve` and `validation_curve` helpers to draw them.
+
+## Fixing Each Problem
+
+| If you are underfitting | If you are overfitting |
+| --- | --- |
+| use a more flexible model (higher degree, deeper tree, bigger network) | collect more training data |
+| add informative features or interactions | use a simpler model or fewer features |
+| reduce the regularization strength | add or strengthen regularization |
+| train for longer | stop earlier (early stopping) |
+| fix feature scaling or optimizer problems | use dropout, data augmentation, or ensembling |
+
+Always fix the diagnosis first. Adding regularization to an underfit model makes it worse; adding complexity to an overfit one makes it much worse.
+
+## Regularization
+
+**Regularization** means discouraging a model from becoming too complex, usually by adding a penalty on the size of the weights to the loss. With data loss L(w) (for example the mean squared error) and penalty strength λ ≥ 0, the penalized objective is
+
+522031
+J(w) = L(w) + \lambda \, R(w)
+522031
+
+The larger λ, the stronger the pull toward small weights; λ = 0 recovers the unpenalized fit. Different choices of R(w) give the standard family:
+
+| Method | Penalty R(w) | Effect |
+| --- | --- | --- |
+| L2 (ridge) | sum of squared weights | shrinks all weights smoothly, rarely exactly zero |
+| L1 (lasso) | sum of absolute weights | pushes some weights exactly to zero, selecting features |
+| Elastic net | a mix of L1 and L2 | sparsity plus stability with correlated features |
+
+In symbols, ridge and lasso are
+
+522031
+J_{\text{ridge}}(w) = L(w) + \lambda \sum_{j} w_j^2, \qquad J_{\text{lasso}}(w) = L(w) + \lambda \sum_{j} |w_j|
+522031
+
+and elastic net combines them with a mixing weight α between 0 and 1:
+
+522031
+J_{\text{enet}}(w) = L(w) + \lambda \Big( \alpha \sum_j |w_j| + \frac{1 - \alpha}{2} \sum_j w_j^2 \Big)
+522031
+
+The intercept is normally left out of the penalty, and features should be standardized first so that the penalty treats them fairly (see [Data Pre-processing](/docs/machine-learning/data-preprocessing)). Full treatments live in [Ridge Regression](/docs/machine-learning/ridge-regression), [Lasso Regression](/docs/machine-learning/lasso-regression) and [Elastic Net](/docs/machine-learning/elastic-net).
+
+Two more regularizers apply beyond linear models. **Early stopping** halts iterative training when the validation error stops improving, before the model has time to memorize noise. **Dropout**, used in neural networks, randomly switches off a fraction of units on every training step so that no unit can rely on specific partners; at prediction time all units are used. Data augmentation and limiting tree depth are further forms of the same idea.
+
+In the polynomial example above, applying an L2 penalty to the degree-9 model repairs most of the damage. With λ = 0 the validation RMSE is 21.938. With λ = 0.0001 it drops to 0.408 while training RMSE rises to 0.189, and λ = 0.01 gives 0.436. Pushing λ to 1.0 over-penalizes: training RMSE climbs to 0.489 and validation to 0.859, which is underfitting again. So λ is a dial between the two failure modes, and it must be tuned on validation data (see [Hyperparameter Optimization](/docs/machine-learning/hyperparameter-optimization)).
+
+<PredictFirst
+  question="You increase the L2 strength lambda from 0.0001 to 1.0 on an already well-fitted model. What most likely happens?"
+  options={["Training and validation error both fall", "Training error rises and the model may start to underfit", "Nothing changes because L2 only affects the intercept"]}
+  correctIndex={1}
+  explanation="A bigger lambda forces the weights smaller, so the model has less freedom to fit the training data and training error rises. If the shrinkage goes too far the model can no longer capture the real pattern, so validation error rises too: underfitting."
+/>
+
+## Cross-Validation
+
+A single train/validation split can be lucky or unlucky, especially with small data. **Cross-validation** (CV) averages over several splits. The standard version is **k-fold cross-validation**:
+
+1. Shuffle the data and cut it into k equal folds.
+2. For each fold in turn, train on the other k − 1 folds and score on the held-out fold.
+3. Report the mean of the k scores, and also their spread.
+
+The usual choices are k = 5 or k = 10, which balance bias and compute cost. Every point is used for validation exactly once and for training k − 1 times. The variants matter:
+
+| Variant | What it does | Use when |
+| --- | --- | --- |
+| Stratified k-fold | keeps class proportions in every fold | classification, especially imbalanced classes |
+| Time-series split | trains on the past, validates on the following block | ordered data, so no future leaks into the past |
+| Leave-one-out | k equals the number of rows | very small datasets; costly and high variance |
+| Group k-fold | keeps all rows of one group (a patient, a user) in the same fold | rows are not independent |
+
+<PredictFirst
+  question="In 5-fold cross-validation on 100 rows, how many rows are used to train in each round, and how many times is each row used for validation?"
+  options={["80 rows train; each row is validated exactly once", "20 rows train; each row is validated 4 times", "100 rows train; each row is validated 5 times"]}
+  correctIndex={0}
+  explanation="Each round holds out one fold of 20 rows and trains on the other 80. Over the five rounds every row sits in the held-out fold exactly once and in the training part four times."
+/>
+
+The same snippet above ends with a 5-fold CV of the degree-3 model on all 30 points. Its five fold scores are 0.231, 0.268, 0.249, 0.218 and 0.227, with a mean of 0.239 and a standard deviation of 0.018. A small spread tells you the estimate is stable; a large spread warns that the score depends heavily on which rows landed where.
+
+<NotebookCallout color="coral" title="The test set stays untouched">
+Cross-validation and the validation set are for making decisions: choosing the degree, the penalty, the features. Each decision made by looking at a score slightly overfits that score. So keep a final **test set** that nobody looks at until the very end, and report one number from it. If you tune against the test set, you no longer have an honest estimate. Remember too that every pre-processing step must be fitted inside each training fold.
+</NotebookCallout>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Near-perfect training score, poor validation score | overfitting | simplify, regularize, add data, stop earlier |
+| Both scores poor | underfitting, or bad features or labels | richer model or features; check data quality |
+| Validation score jumps between runs | small validation set or lucky split | use k-fold CV, report mean and spread |
+| CV score great, live performance poor | leakage, or data drift | split by group or time, fit pre-processing in folds |
+| Penalty makes everything worse | unscaled features, or lambda too large | standardize, tune lambda on validation |
+| Test score keeps shrinking as you tune | tuning against the test set | tune only on validation or CV; touch the test set once |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| Huge dataset, expensive model | one fixed validation split instead of k-fold |
+| Time-ordered data | time-series split, never random shuffling |
+| Very few rows with grouped structure | group k-fold or leave-one-group-out |
+| You need exact sparse weights but features are highly correlated | elastic net rather than pure lasso |
+| Model is clearly underfitting | add capacity before adding any penalty |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| Generalization | doing well on new data, not just training data |
+| Underfitting | high training and validation error; high bias |
+| Overfitting | low training error, high validation error; high variance |
+| Expected error | bias squared + variance + irreducible noise |
+| Learning curve | error against training size; shows which problem you have |
+| L2 / L1 / elastic net | squared, absolute, or mixed penalty on weights |
+| Early stopping, dropout | regularization for iterative and neural models |
+| k-fold CV | train on k − 1 folds, score on one, average; k is 5 or 10 |
+| Test set | touched once, at the very end |
+
+Next: [Hyperparameter Optimization](/docs/machine-learning/hyperparameter-optimization) shows how to search for the best lambda or degree systematically, and [ML Workflow Fundamentals](/docs/machine-learning/ml-workflow-fundamentals) ties splitting, training and evaluation into one loop. To see the simplest model these ideas apply to, revisit [Linear Regression](/docs/machine-learning/linear-regression).
+
+## Sources
+
+- scikit-learn user guide, [Cross-validation: evaluating estimator performance](https://scikit-learn.org/stable/modules/cross_validation.html)
+- scikit-learn user guide, [Tuning the hyper-parameters of an estimator](https://scikit-learn.org/stable/modules/grid_search.html)
+- scikit-learn user guide, [Validation curves: plotting scores to evaluate models](https://scikit-learn.org/stable/modules/learning_curve.html)
+- scikit-learn user guide, [Linear models: ridge, lasso and elastic net](https://scikit-learn.org/stable/modules/linear_model.html)
+- G. James, D. Witten, T. Hastie, R. Tibshirani, [*An Introduction to Statistical Learning*](https://www.statlearning.com/), ch. 2 (bias-variance), ch. 5 (resampling), ch. 6 (regularization)
+- T. Hastie, R. Tibshirani, J. Friedman, [*The Elements of Statistical Learning*](https://hastie.su.domains/ElemStatLearn/), ch. 7 (model assessment) and ch. 3 (shrinkage)
+- N. Srivastava et al., [Dropout: A Simple Way to Prevent Neural Networks from Overfitting](https://jmlr.org/papers/v15/srivastava14a.html), JMLR (2014)
+- Wikipedia, [Bias-variance tradeoff](https://en.wikipedia.org/wiki/Bias%E2%80%93variance_tradeoff) (secondary source)

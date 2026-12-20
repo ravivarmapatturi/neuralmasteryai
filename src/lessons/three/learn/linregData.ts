@@ -100,11 +100,11 @@ export const LNORMAL = (() => {
 })();
 
 /** least squares on polynomial features of standardized size (Gaussian elimination with partial pivoting) */
-export function lpoly(degree: number) {
+export function lpoly(degree: number, lambda = 0, train: LHouse[] = LTRAIN) {
   const z = (s: number) => (s - MX) / SX;
   const feats = (s: number) => Array.from({ length: degree + 1 }, (_, k) => z(s) ** k);
-  const X = LTRAIN.map((h) => feats(h.size)), y = LTRAIN.map((h) => h.price), m = degree + 1;
-  const M = Array.from({ length: m }, (_, i) => [...Array.from({ length: m }, (_, j) => X.reduce((s, r) => s + r[i] * r[j], 0)), X.reduce((s, r, k) => s + r[i] * y[k], 0)]);
+  const X = train.map((h) => feats(h.size)), y = train.map((h) => h.price), m = degree + 1;
+  const M = Array.from({ length: m }, (_, i) => [...Array.from({ length: m }, (_, j) => X.reduce((s, r) => s + r[i] * r[j], 0) + (i === j && i > 0 ? lambda * train.length : 0)), X.reduce((s, r, k) => s + r[i] * y[k], 0)]);
   for (let c = 0; c < m; c++) {
     let p = c; for (let r2 = c + 1; r2 < m; r2++) if (Math.abs(M[r2][c]) > Math.abs(M[p][c])) p = r2;
     [M[c], M[p]] = [M[p], M[c]];
@@ -113,5 +113,16 @@ export function lpoly(degree: number) {
   const th = M.map((row, i) => row[m] / row[i]);
   const f = (s: number) => feats(s).reduce((a, v, k) => a + v * th[k], 0);
   const rm = (hs: LHouse[]) => Math.sqrt(hs.reduce((s, h) => s + (f(h.size) - h.price) ** 2, 0) / hs.length);
-  return { f, trainRmse: rm(LTRAIN), valRmse: rm(LVAL) };
+  return { f, trainRmse: rm(train), valRmse: rm(LVAL), rmse: rm };
 }
+
+/** generalization numbers: error vs degree, ridge on degree 8, 4-fold CV of the straight line on the 16 training houses */
+export const DEGREES = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+export const DEG_CURVE = DEGREES.map((d) => { const p = lpoly(d); return { d, train: p.trainRmse, val: p.valRmse }; });
+export const LAMBDAS = [0, 0.01, 0.1, 1];
+export const RIDGE8 = LAMBDAS.map((l) => { const p = lpoly(8, l); return { l, train: p.trainRmse, val: p.valRmse }; });
+export const KFOLD = (() => {
+  const k = 4, folds = Array.from({ length: k }, (_, f) => LTRAIN.filter((_, i) => i % k === f));
+  const scores = folds.map((val, f) => { const tr = LTRAIN.filter((_, i) => i % k !== f); return lpoly(1, 0, tr).rmse(val); });
+  return { k, folds: folds.map((fo) => fo.map((h) => h.id)), scores, mean: scores.reduce((a, b) => a + b, 0) / k };
+})();
