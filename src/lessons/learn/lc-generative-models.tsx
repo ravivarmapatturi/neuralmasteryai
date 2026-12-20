@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ABAR, ForwardMovie, ReverseMovie, STATS } from '../three/learn/GenerativeScenes';
+import { GanArchMovie, UnetMovie } from '../three/learn/CnnVggScene';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const pc = (v: number) => `${(v * 100).toFixed(0)}%`;
@@ -48,9 +49,10 @@ const STEPS: LessonStep[] = [
           <li><b>No progress signal</b>: quality is measured separately, with FID.</li>
         </ol>
         <p>GANs are fast (one pass) and sharp, but unstable. Diffusion fixed that.</p>
+        <p>The stage shows a typical DCGAN for 28×28 digits. The <b>generator</b> takes 100 random numbers, a dense layer reshapes them to 7×7×128, and transposed convolutions grow that to a 28×28 image. The <b>discriminator</b> is an ordinary CNN running the other way: strided convolutions shrink the image to 7×7×128, then one sigmoid output says how likely it is to be real. They train against each other.</p>
       </>
     ),
-    stage: at(1, <ReverseMovie />),
+    stage: at(1, <GanArchMovie />),
     takeaway: 'GAN: sharp and fast, but a game that is hard to train and drops modes.',
   },
   {
@@ -76,9 +78,10 @@ const STEPS: LessonStep[] = [
         <p>Sampling starts from pure noise and removes predicted noise step by step, adding a little fresh noise each time. The predicted noise is, up to scale, the <b>score</b> ∇ log p: it points towards the data.</p>
         <p>{`The stage uses the ideal noise predictor for our 128 ring points, computed exactly, in place of a trained network. From 400 noise points (${pc(STATS.noise.on)} on the ring by chance), 200 DDPM steps put ${pc(STATS.ddpm.on)} on the ring, with every eighth of the circle getting ${STATS.ddpm.min.toFixed(3)}–${STATS.ddpm.max.toFixed(3)} of the samples. The Learn page's trained network reaches 99%.`}</p>
         <p>Honest caveat: the ideal predictor for a finite set reproduces the training points; a real network generalises because it cannot fit that exactly.</p>
+        <p>The network that predicts the noise is usually a <b>U-Net</b> (stage): a down path of convolutions that shrinks the image and gathers context, a bottleneck, and an up path that grows it back to full size. <b>Skip connections</b> copy each down level straight across to the matching up level, so fine detail is not lost. The output has the same shape as the input: one predicted noise value per pixel. The step number t is fed in too, so the same network knows how noisy its input is.</p>
       </>
     ),
-    stage: at(3, <ReverseMovie />),
+    stage: at(3, <UnetMovie />),
     takeaway: 'Diffusion = regression on noise; no adversary, no game.',
   },
   {

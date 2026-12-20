@@ -33,3 +33,30 @@ export const AUTOENCODER: ArchLayer[] = [
   { kind: 'tensor', s: { h: 28, w: 28, c: 1 }, op: 'transposed conv ×1', color: C.input, win: 'conv', label: 'reconstruction' },
 ];
 export const AutoencoderArchMovie = () => <ArchStripMovie layers={AUTOENCODER} duration={9.6} camera={[0, 2.2, 13.6]} opts={{ gap: 1.0, vecGap: 1.35 }} note="encoder (blue) squeezes 784 pixels into 16 numbers; decoder (green) rebuilds the 28×28 image from them" />;
+
+/** DCGAN on 28×28 digits: generator turns 100 random numbers into an image; discriminator scores real vs fake */
+export const DCGAN: ArchLayer[] = [
+  { kind: 'vec', n: 100, color: C.code, label: 'random noise z' },
+  { kind: 'tensor', s: { h: 7, w: 7, c: 128 }, op: 'dense + reshape', color: C.dense },
+  { kind: 'tensor', s: { h: 14, w: 14, c: 64 }, op: 'transposed conv ×64', color: C.dense, win: 'conv' },
+  { kind: 'tensor', s: { h: 28, w: 28, c: 1 }, op: 'transposed conv ×1', color: C.input, win: 'conv', label: 'fake image' },
+  { kind: 'tensor', s: { h: 14, w: 14, c: 64 }, op: 'conv stride 2 ×64', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 7, w: 7, c: 128 }, op: 'conv stride 2 ×128', color: C.conv, win: 'conv' },
+  { kind: 'vec', n: 7 * 7 * 128, op: 'flatten', color: C.flat },
+  { kind: 'vec', n: 1, op: 'dense + sigmoid', color: C.out, label: 'real or fake?' },
+];
+export const GanArchMovie = () => <ArchStripMovie layers={DCGAN} duration={9} camera={[0, 2.2, 13.6]} opts={{ gap: 1.0, vecGap: 1.35 }} note="generator (green) makes an image from noise; discriminator (blue) outputs the probability it is real" />;
+
+/** diffusion denoiser: a U-Net that takes a noisy image (and the step t) and predicts the noise in it */
+export const UNET: ArchLayer[] = [
+  { kind: 'tensor', s: { h: 64, w: 64, c: 3 }, color: C.input, label: 'noisy image x_t' },
+  { kind: 'tensor', s: { h: 64, w: 64, c: 64 }, op: 'conv ×64', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 32, w: 32, c: 128 }, op: 'down', color: C.conv, win: 'pool' },
+  { kind: 'tensor', s: { h: 16, w: 16, c: 256 }, op: 'down', color: C.conv, win: 'pool' },
+  { kind: 'tensor', s: { h: 8, w: 8, c: 512 }, op: 'down', color: C.code, win: 'pool', label: 'bottleneck' },
+  { kind: 'tensor', s: { h: 16, w: 16, c: 256 }, op: 'up', color: C.dense, win: 'conv' },
+  { kind: 'tensor', s: { h: 32, w: 32, c: 128 }, op: 'up', color: C.dense, win: 'conv' },
+  { kind: 'tensor', s: { h: 64, w: 64, c: 64 }, op: 'up', color: C.dense, win: 'conv' },
+  { kind: 'tensor', s: { h: 64, w: 64, c: 3 }, op: 'conv ×3', color: C.out, win: 'conv', label: 'predicted noise ε' },
+];
+export const UnetMovie = () => <ArchStripMovie layers={UNET} duration={9.4} camera={[0, 1.6, 14.4]} opts={{ gap: 0.85 }} skips={[[3, 5, 'skip connections copy detail across'], [2, 6], [1, 7]]} note="down path (blue) gathers context, up path (green) restores detail; purple skips copy each level across" />;

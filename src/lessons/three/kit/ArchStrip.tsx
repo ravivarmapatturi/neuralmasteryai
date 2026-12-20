@@ -27,7 +27,7 @@ function layout(layers: ArchLayer[], { k = 0.3, kc = 0.13, gap = 0.62, vecGap = 
   return out.map((o) => ({ ...o, cx: o.cx - mid }));
 }
 
-function Strip({ layers, note, opts, total }: { layers: ArchLayer[]; note?: string; opts: Opts; total: number }) {
+function Strip({ layers, note, opts, total, skips = [] }: { layers: ArchLayer[]; note?: string; opts: Opts; total: number; skips?: [number, number, string?][] }) {
   const t = useSceneTime();
   const L = layout(layers, opts), n = layers.length, per = (total - 0.6) / n;
   const shown = (i: number) => seg(t, 0.2 + i * per, 0.2 + i * per + 0.35);
@@ -63,15 +63,18 @@ function Strip({ layers, note, opts, total }: { layers: ArchLayer[]; note?: stri
         const to: Vec3 = [L[i].cx - L[i].sx / 2, py * (L[i].sy / L[i - 1].sy), pz * (L[i].sy / L[i - 1].sy)];
         return <KernelPyramid from={from} to={to} size={act.win === 'pool' ? 0.18 : 0.26} color={act.win === 'pool' ? '#dc2626' : '#f59e0b'} />;
       })()}
+      {skips.map(([a, b, lab], k) => shown(b) > 0 && (
+        <Arrow key={`s${k}`} from={[L[a].cx, -L[a].sy / 2 - 0.08, 0]} to={[L[b].cx, -L[b].sy / 2 - 0.08, 0]} bend={-0.9 - 0.12 * k} color="#7c3aed" width={1.4} head={0.08} label={k === 0 ? lab : undefined} labelOffset={-0.62} />
+      ))}
       {note && <Label position={[0, -2.75, 0]} size={0.12} color="#475569">{note}</Label>}
     </group>
   );
 }
 
-const describe = (st: ArchLayer) => (st.kind === 'tensor' ? `${st.s.h}×${st.s.w}×${st.s.c}` : `${st.n.toLocaleString('en-US')} numbers`);
+const describe = (st: ArchLayer) => (st.kind === 'tensor' ? `${st.s.h}×${st.s.w}×${st.s.c}` : `${st.n.toLocaleString('en-US')} number${st.n === 1 ? '' : 's'}`);
 
 /** a full movie: caption follows the active layer ("7×7×512 after pool") */
-export function ArchStripMovie({ layers, note, duration = 10, camera = [0, 2.4, 14.8] as Vec3, opts = {} }: { layers: ArchLayer[]; note?: string; duration?: number; camera?: Vec3; opts?: Opts }) {
+export function ArchStripMovie({ layers, note, duration = 10, camera = [0, 2.4, 14.8] as Vec3, opts = {}, skips }: { layers: ArchLayer[]; note?: string; duration?: number; camera?: Vec3; opts?: Opts; skips?: [number, number, string?][] }) {
   const per = (duration - 0.6) / layers.length;
   return (
     <Movie3D duration={duration} camera={camera} caption={(t) => {
@@ -79,7 +82,7 @@ export function ArchStripMovie({ layers, note, duration = 10, camera = [0, 2.4, 
       const st = layers[i];
       return st.op ? `${describe(st)} after ${st.op}` : `${describe(st)}${st.label ? `: ${st.label}` : ''}`;
     }}>
-      <Strip layers={layers} note={note} opts={opts} total={duration} />
+      <Strip layers={layers} note={note} opts={opts} total={duration} skips={skips} />
     </Movie3D>
   );
 }
