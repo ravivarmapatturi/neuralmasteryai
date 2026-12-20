@@ -4,11 +4,12 @@ import Tex from '../Tex';
 import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, RfMovie, sepRatio } from '../three/learn/CnnScenes';
 import { CnnPipelineMovie, MaxPoolMovie, RgbConvMovie } from '../three/learn/CnnArchScenes';
 import { runCnn } from '../three/learn/cnnArch';
+import { VggMovie } from '../three/learn/CnnVggScene';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 
-const FLOW = ['Images', 'Convolution', 'RGB channels', 'Max pooling', 'Full network', 'Equivariance', 'Lineage', 'Check'];
+const FLOW = ['Images', 'Convolution', 'RGB channels', 'Max pooling', 'Full network', 'A real CNN', 'Equivariance', 'Lineage', 'Check'];
 const WALL = runCnn('wall'), SKY = runCnn('horizon');
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
@@ -98,6 +99,18 @@ const STEPS: LessonStep[] = [
     takeaway: 'CNN = [conv → ReLU → pool] × N, then flatten → linear → softmax.',
   },
   {
+    title: 'A real CNN: VGG-16, shape by shape',
+    body: (
+      <>
+        <p>Real networks have exactly this shape, only bigger. <b>VGG-16</b> takes a 224×224×3 photo. Each block of 3×3 convolutions keeps the height and width but adds channels (64, then 128, 256, 512); each 2×2 max pool halves the height and width. After five blocks the 224×224×3 image has become a 7×7×512 stack of feature maps.</p>
+        <p>Flatten turns that into 7 × 7 × 512 = 25,088 numbers, two dense layers of 4,096 mix them, and a final dense layer with softmax gives one probability for each of 1,000 classes.</p>
+        <p>On the stage each slab is a tensor: its height and width are the image size, its thickness the number of channels. The orange pyramid is one 3×3 window producing one output value; the red one a 2×2 pooling window. Drag to look from the side to see the slabs get smaller and thicker.</p>
+      </>
+    ),
+    stage: at(5, <VggMovie />),
+    takeaway: 'Deeper = smaller and thicker: 224×224×3 → 7×7×512 → 25,088 → 4,096 → 1,000.',
+  },
+  {
     title: 'Equivariance and invariance',
     body: (
       <>
@@ -105,7 +118,7 @@ const STEPS: LessonStep[] = [
         <p>The Learn page measured what that buys on 8×8 digits: shift the test digits 2 pixels and an MLP drops from 97.2% to 16.5%; a CNN of similar size goes from 98.5% to 95.4%.</p>
       </>
     ),
-    stage: at(5, <ConvMovie />),
+    stage: at(6, <ConvMovie />),
     takeaway: 'conv(shift(x)) = shift(conv(x)); pooling turns that into invariance.',
   },
   {
@@ -122,7 +135,7 @@ const STEPS: LessonStep[] = [
         <p>{`A depthwise separable conv splits spatial filtering (k²·C_in) from channel mixing (C_in·C_out). Cost ratio 1/C_out + 1/k² = ${sepRatio(3, 256).toFixed(3)} for k = 3, C_out = 256: almost 9× cheaper.`}</p>
       </>
     ),
-    stage: at(6, <CostMovie />),
+    stage: at(7, <CostMovie />),
     takeaway: 'ResNet skips made depth trainable; separable convs made CNNs run on phones.',
   },
   {
@@ -136,7 +149,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why depthwise separable convolutions?</dt><dd>They factor spatial and channel mixing; cost ratio 1/C_out + 1/k², about 9× cheaper for 3×3.</dd></dl>
       </>
     ),
-    stage: at(7, <RfMovie />),
+    stage: at(8, <RfMovie />),
     takeaway: 'Locality, weight sharing, hierarchy: the CNN bias for images.',
   },
 ];
