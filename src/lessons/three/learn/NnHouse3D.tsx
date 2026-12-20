@@ -5,6 +5,7 @@ import { Color } from 'three';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { DataCard } from '../iso';
+import { Arrow, FlowDots } from '../kit/arch';
 import { Frame, Pills, type Box } from './ml1Plot';
 import { PTS, toZ } from './clusterHouses';
 import { BASELINE, FINAL, forward, HIDDEN, NEURON, SNAPS, Y } from './nnHouses';
@@ -79,10 +80,10 @@ function HiddenScene() {
 /** the network diagram with one house flowing through it */
 function DiagramScene() {
   const t = useSceneTime();
-  const a = ease(seg(t, 0.3, 1.4)), b = ease(seg(t, 1.6, 2.7)), c = ease(seg(t, 2.9, 3.8));
+  const a = ease(seg(t, 0.3, 1.0)), f1 = seg(t, 1.0, 2.0), b = ease(seg(t, 2.0, 2.5)), f2 = seg(t, 2.5, 3.4), c = ease(seg(t, 3.4, 3.9));
   const i = Y.findIndex((v) => v === 1);
   const z = toZ(PTS[i].size, PTS[i].ppm), { h, p } = forward(FINAL.net, z);
-  const inP: Vec3[] = [[-3.6, 0.8, 0], [-3.6, -0.8, 0]], hP: Vec3[] = [[-0.8, 1.4, 0], [-0.8, 0, 0], [-0.8, -1.4, 0]], oP: Vec3 = [2.0, 0, 0];
+  const inP: Vec3[] = [[-4.1, 0.8, 0], [-4.1, -0.8, 0]], hP: Vec3[] = [[-1.4, 1.4, 0], [-1.4, 0, 0], [-1.4, -1.4, 0]], oP: Vec3 = [1.3, 0, 0];
   const node = (pos: Vec3, label: string, val: string, on: number, col: string, key: string) => (
     <group key={key} position={pos}>
       <mesh><circleGeometry args={[0.42, 32]} /><meshBasicMaterial color={on > 0.5 ? col : '#f1f5f9'} /></mesh>
@@ -93,15 +94,37 @@ function DiagramScene() {
   );
   return (
     <group>
-      {inP.map((ip, a2) => hP.map((hp, j) => <Line key={`${a2}${j}`} points={[ip, hp]} color="#cbd5e1" lineWidth={1 + Math.abs(FINAL.net.W1[j][a2]) * 0.5} />))}
-      {hP.map((hp, j) => <Line key={`o${j}`} points={[hp, oP]} color="#cbd5e1" lineWidth={1 + Math.abs(FINAL.net.W2[j]) * 0.3} />)}
+      {inP.map((ip, a2) => hP.map((hp, j) => {
+        const w = FINAL.net.W1[j][a2], col = w >= 0 ? '#2563eb' : '#dc2626';
+        const d = [hp[0] - ip[0], hp[1] - ip[1]], L2 = Math.hypot(d[0], d[1]), u = [d[0] / L2, d[1] / L2];
+        const from: Vec3 = [ip[0] + u[0] * 0.48, ip[1] + u[1] * 0.48, 0], to: Vec3 = [hp[0] - u[0] * 0.48, hp[1] - u[1] * 0.48, 0];
+        return (
+          <group key={`${a2}${j}`}>
+            <Arrow from={from} to={to} color={col} width={1 + Math.abs(w) * 0.9} head={0.09} />
+            <Label position={[from[0] + (to[0] - from[0]) * (a2 === 0 ? 0.22 : 0.4), from[1] + (to[1] - from[1]) * (a2 === 0 ? 0.22 : 0.4) + 0.12, 0.02]} size={0.09} color={col}>{w.toFixed(1)}</Label>
+            <FlowDots from={from} to={to} u={f1} n={1} color={col} />
+          </group>
+        );
+      }))}
+      {hP.map((hp, j) => {
+        const w = FINAL.net.W2[j], col = w >= 0 ? '#2563eb' : '#dc2626';
+        const d = [oP[0] - hp[0], oP[1] - hp[1]], L2 = Math.hypot(d[0], d[1]), u = [d[0] / L2, d[1] / L2];
+        const from: Vec3 = [hp[0] + u[0] * 0.48, hp[1] + u[1] * 0.48, 0], to: Vec3 = [oP[0] - u[0] * 0.48, oP[1] - u[1] * 0.48, 0];
+        return (
+          <group key={`o${j}`}>
+            <Arrow from={from} to={to} color={col} width={1 + Math.abs(w) * 0.5} head={0.09} />
+            <Label position={[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 0.16, 0.02]} size={0.1} color={col}>{w.toFixed(1)}</Label>
+            <FlowDots from={from} to={to} u={f2} n={1} color={col} />
+          </group>
+        );
+      })}
       {node(inP[0], 'size', `${Math.round(PTS[i].size)} m²`, a, '#dbeafe', 'i0')}
       {node(inP[1], 'price/m²', `${Math.round(PTS[i].ppm)}k`, a, '#dbeafe', 'i1')}
       {hP.map((hp, j) => node(hp, `h${j + 1}`, h[j].toFixed(2), b, '#ede9fe', `h${j}`))}
       {node(oP, 'output', `p = ${p.toFixed(2)}`, c, '#bbf7d0', 'o')}
-      <Label position={[-2.2, 2.3, 0]} size={0.12} color="#475569">{'each hidden neuron: tanh(w₁·x₁ + w₂·x₂ + b)'}</Label>
-      <Label position={[0.6, -2.1, 0]} size={0.12} color="#475569">{'output: σ(sum of weighted hidden values + b)'}</Label>
-      <DataCard position={[3.9, 1.4, 0]} title="forward pass, one house" tone="green" rows={['inputs (standardized)', '→ 3 hidden values', `→ P(new towers) = ${p.toFixed(2)}`, 'line thickness = weight size']} />
+      <Label position={[-2.7, 2.3, 0]} size={0.12} color="#475569">{'each hidden neuron: tanh(w₁·x₁ + w₂·x₂ + b)'}</Label>
+      <Label position={[0.0, -2.1, 0]} size={0.12} color="#475569">{'output: σ(sum of weighted hidden values + b)'}</Label>
+      <DataCard position={[4.0, 1.5, 0]} title="forward pass, one house" tone="green" rows={['inputs (standardized)', '→ 3 hidden values', `→ P(new towers) = ${p.toFixed(2)}`, 'blue = positive weight, red = negative', 'thicker = larger weight']} />
     </group>
   );
 }
