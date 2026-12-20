@@ -1,0 +1,181 @@
+---
+title: "Lists and Tuples"
+sidebar_position: 2.3
+description: "Learn what a Python list really stores, why append is fast but insert(0, x) is slow, how tuples differ, and how packing, unpacking and slicing work."
+---
+import { ELI5, GoDeeper } from '../../../components/content/ExpandableDepth';
+import NotebookCallout from '../../../components/notebook/NotebookCallout';
+import PredictFirst from '../../../viz/primitives/PredictFirst';
+import RunnableCode from '../../../components/content/RunnableCode';
+import ListGrowthDiagram from '../../../viz/diagrams/ListGrowthDiagram';
+import TupleStepsDiagram from '../../../viz/diagrams/TupleStepsDiagram';
+
+# Lists and Tuples
+
+<ELI5>
+A list is like a row of numbered parking spaces, where each space holds a ticket pointing to a car parked elsewhere. Python keeps a few extra empty spaces at the end, so adding one more car is quick. Squeezing a car into the first space means moving every ticket one step along. A tuple is a row of spaces that is sealed once filled: you cannot swap the tickets, but you can still repaint a car they point to.
+</ELI5>
+
+## Why This Exists
+
+Lists are the workhorse container of Python: batches, token lists, rows of a CSV, results of a loop. Tuples quietly appear everywhere too: every function that returns `a, b` returns a tuple. Two misunderstandings cost real time and real bugs. People assume every list operation is equally cheap, and then `insert(0, x)` inside a loop turns a one-second job into minutes. And people treat a tuple as "fully frozen", then are surprised when the list inside it changes.
+
+## The Shape of It
+
+| | `list` | `tuple` |
+| --- | --- | --- |
+| Literal | `[1, 2, 3]` | `(1, 2, 3)` or `1, 2, 3` |
+| Mutable? | yes: append, insert, sort, `x[i] = v` | no: the references are fixed |
+| Grows? | yes, amortized O(1) append | no, fixed length |
+| Hashable (dict key)? | no | yes, if all items are hashable |
+| Typical use | a collection that changes | a fixed record, several return values |
+
+Both are **sequences**: ordered, indexed from 0, sliceable with the same rules as strings, and they both store **references** to objects, not the objects themselves.
+
+## How a List Grows
+
+A list is a contiguous array of references plus a count. To make `append` cheap, CPython reserves extra room: when the array is full, it enlarges it to about 1.125 times the new size plus a few slots. Drag the slider and watch spare capacity appear and get used up:
+
+<ListGrowthDiagram />
+
+Most appends use a spare slot and cost almost nothing. Only the appends that find the list full have to enlarge the block, and those happen less and less often. Averaged over many appends the cost per append is constant: **amortized O(1)**.
+
+### Cost of Common Operations
+
+| Operation | Cost | Why |
+| --- | --- | --- |
+| `x[i]`, `x[i] = v` | O(1) | jump straight to slot i |
+| `x.append(v)`, `x.pop()` | O(1) amortized | work at the end |
+| `x.insert(0, v)`, `x.pop(0)` | O(n) | every later reference shifts |
+| `v in x`, `x.index(v)` | O(n) | checks items one by one |
+| `x.sort()` | O(n log n) | Timsort, in place |
+| `x[a:b]` | O(b − a) | copies those references into a new list |
+
+<PredictFirst
+  question="You need to add 100,000 items to the FRONT of a sequence, one at a time. What is the right tool?"
+  options={["list.insert(0, x) — lists are fast", "collections.deque.appendleft(x)", "A tuple, because tuples are faster than lists"]}
+  correctIndex={1}
+  explanation="list.insert(0, x) shifts every existing reference, so 100,000 inserts cost about n²/2 = 5 billion moves. A deque is built for adding and removing at both ends in O(1). Tuples cannot grow at all; 'adding' builds a whole new tuple each time, which is even slower."
+/>
+
+### Run It Yourself
+
+<RunnableCode code={`import sys, struct, time
+from collections import deque
+
+ptr = struct.calcsize("P")            # size of one reference on this machine
+items, last = [], None
+for i in range(1, 34):
+    items.append(i)
+    cap = (sys.getsizeof(items) - sys.getsizeof([])) // ptr
+    if cap != last:
+        print(f"after append #{i:2}: capacity {cap}")
+        last = cap
+
+n = 20_000
+t0 = time.perf_counter(); a = []
+for i in range(n): a.insert(0, i)
+t1 = time.perf_counter(); d = deque()
+for i in range(n): d.appendleft(i)
+t2 = time.perf_counter()
+print(f"list.insert(0, x) x{n}: {t1 - t0:.3f} s")
+print(f"deque.appendleft x{n}: {t2 - t1:.3f} s")
+
+# Try it: double n to 40_000. The list time roughly quadruples (O(n²) total);
+# the deque time only doubles (O(n) total).`} />
+
+<NotebookCallout color="green" title="Pick the container by its operations">
+Appending and reading by position: `list`. Adding or removing at both ends: `collections.deque`. Fast membership tests (`x in items`): a `set`. Large numeric arrays for maths: a NumPy array.
+</NotebookCallout>
+
+## Tuples, Packing and Unpacking
+
+A tuple is a sequence whose references can never change after it is built. That makes it a good fit for fixed records and lets Python use it as a dictionary key. Step through what a tuple can and cannot do, and how packing and unpacking work:
+
+<TupleStepsDiagram />
+
+The comma, not the parentheses, makes a tuple: `point = 3, 4` is a tuple, and `(5)` is just the number 5 while `(5,)` is a one-item tuple. Unpacking is how Python returns several values (`return mean, std`) and how `for i, word in enumerate(words)` gets two names per loop.
+
+<PredictFirst
+  question="t = (1, [2, 3]). Can t be used as a dictionary key?"
+  options={["Yes — tuples are immutable, so they are always hashable", "No — it contains a list, and a list is unhashable", "Yes, but only if you never change the list"]}
+  correctIndex={1}
+  explanation="hash(t) has to hash every item, and lists are not hashable because they can change. A tuple is hashable only if everything inside it is. The tuple's own immutability is just one level deep."
+/>
+
+<RunnableCode code={`t = (1, [2, 3])
+try:
+    t[0] = 9
+except TypeError as e:
+    print("TypeError:", e)
+t[1].append(4)
+print("t after t[1].append(4):", t)
+
+try:
+    {t: "value"}
+except TypeError as e:
+    print("as a dict key ->", e)
+
+x, y = 3, 4
+x, y = y, x
+first, *rest = [1, 2, 3, 4]
+print("swap:", x, y, "| first:", first, "| rest:", rest)
+
+words = ["attention", "is", "all"]
+for i, w in enumerate(words, start=1):
+    print(i, w)
+
+# Try it: make t = (1, (2, 3)) instead. Now the dict-key line works,
+# because every item is hashable.`} />
+
+<GoDeeper title="Go deeper: why tuples are a little cheaper">
+
+A tuple knows its exact length when it is created, so CPython allocates exactly that many slots in one block, with no spare capacity and no separate array: `sys.getsizeof((1, 2, 3))` is smaller than `sys.getsizeof([1, 2, 3])`. CPython also keeps free lists of small tuples to reuse their memory, and the compiler turns constant tuples like `(1, 2, 3)` into a single pre-built object. The practical rule is unchanged: choose by meaning (fixed record vs changing collection), not by these small speed differences.
+
+</GoDeeper>
+
+## Common Problems & Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| A loop with `insert(0, x)` or `pop(0)` is very slow | every call shifts all references: O(n) | `collections.deque` |
+| `x in big_list` is slow | membership scans the whole list | convert once to a `set` |
+| `(5)` is not a tuple | parentheses alone only group | write `(5,)` |
+| `ValueError: too many values to unpack` | counts on both sides differ | match the counts or use `first, *rest = ...` |
+| "Frozen" tuple changed | it holds a mutable list | store tuples of immutables if it must never change |
+| Sorting returns `None` | `list.sort()` sorts in place | use `sorted(x)` for a new list |
+
+## When *Not* to Use It
+
+| Situation | Better choice |
+| --- | --- |
+| Frequent adds/removes at the front | `collections.deque` |
+| Many membership checks | `set` or `dict` |
+| Millions of numbers for maths | NumPy array (contiguous numbers, not references) |
+| A record with named fields | `dataclass` or `typing.NamedTuple` instead of a bare tuple |
+| A sorted collection kept sorted on insert | `bisect.insort` on a list, or a heap via `heapq` |
+
+## Remember
+
+| Idea | One line |
+| --- | --- |
+| List | growable array of references |
+| append | amortized O(1) thanks to spare capacity |
+| insert(0, x) | O(n): every later item shifts |
+| Tuple | fixed references; immutable one level deep |
+| Comma | makes the tuple: `3, 4`; `(5,)` |
+| Unpacking | `a, b = b, a`; `first, *rest = items` |
+| Hashable tuple | only if every item is hashable |
+| sort vs sorted | in place (`None`) vs new list |
+
+Next: dictionaries and sets, where Python trades the order-based lookup of lists for constant-time lookup by key. Meanwhile, [Objects, Variables and References](/docs/python-engineering/objects-and-variables) explains why copying a list of lists needs care.
+
+## Sources
+
+- Python Software Foundation, [Sequence Types — list, tuple, range](https://docs.python.org/3/library/stdtypes.html#sequence-types-list-tuple-range)
+- Python Software Foundation, [Data Structures (tutorial): lists, tuples and sequences](https://docs.python.org/3/tutorial/datastructures.html)
+- Python Software Foundation, [collections.deque](https://docs.python.org/3/library/collections.html#collections.deque)
+- Python Wiki, [TimeComplexity](https://wiki.python.org/moin/TimeComplexity)
+- CPython source, [Objects/listobject.c: list_resize](https://github.com/python/cpython/blob/main/Objects/listobject.c)
+- PEP 3132, [Extended Iterable Unpacking](https://peps.python.org/pep-3132/) (2007)
+- M. Lutz, *Learning Python*, 4th ed., O'Reilly (2009), ch. 8 and 9 (topic reference)
