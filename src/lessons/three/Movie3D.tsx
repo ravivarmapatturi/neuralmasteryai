@@ -134,11 +134,13 @@ export interface MovieProps {
   caption?: (t: number) => string;
   height?: number;
   loop?: boolean;
+  /** play forward once and hold the last frame (for step-to-step stories where the next step continues from here) */
+  once?: boolean;
   /** half of the scene width (scene units) that must stay visible; smaller = closer camera */
   fit?: number;
 }
 
-export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false, fit = 4.95 }: MovieProps) {
+export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false, once = false, fit = 4.95 }: MovieProps) {
   const reduced = usePrefersReducedMotion();
   const [t, setT] = useState(reduced ? duration : 0);
   const [playing, setPlaying] = useState(!reduced);
@@ -160,6 +162,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
     if (ph.dir === 1 && next >= duration) {
       setT(duration);
       if (loop) { setT(0); return; }
+      if (once) { setPlaying(false); return; }
       ph.dir = -1; ph.hold = HOLD;
     } else if (ph.dir === -1 && next <= 0) {
       setT(0); ph.dir = 1; ph.hold = HOLD;
