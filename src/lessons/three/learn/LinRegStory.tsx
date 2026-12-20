@@ -5,11 +5,12 @@
  *  → 4 residual arrows and MSE → 5 predict a new house, check validation/test.
  */
 import { Edges, Line } from '@react-three/drei';
+import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { at, Frame, type Box } from './ml1Plot';
-import { EPOCHS, LERR, LGD, LHOUSES, LR, lpredict, NEW_PRED, NEW_SIZE, type LHouse } from './linregData';
+import { EPOCHS, LCHECK, LERR, LFIT2, LGD, LHOUSES, LR, LRESID, LTRAIN, lpredict, NEW_PRED, NEW_SIZE, type LHouse } from './linregData';
 
 const TONE = { train: '#93c5fd', val: '#fcd34d', test: '#86efac' } as const;
 const EDGE = { train: '#1d4ed8', val: '#b45309', test: '#15803d' } as const;
@@ -140,6 +141,101 @@ export function LinRegStoryMovie({ phase }: { phase: number }) {
   return (
     <Movie3D key={phase} duration={DUR[phase]} once camera={[0, 0, 10.6]} caption={() => CAPS[phase]}>
       <Story phase={phase} />
+    </Movie3D>
+  );
+}
+
+/* ---------- step 7: two features → a plane in 3D ---------- */
+const PX = (s: number) => -3 + ((s - 40) / 150) * 6, PZ = (b: number) => -1.5 + ((b - 1) / 4) * 3, PY = (p: number) => -1.6 + ((p - 30) / 90) * 3.4;
+function PlaneScene() {
+  const t = useSceneTime();
+  const pts = seg(t, 0.2, 1.4), rise = ease(seg(t, 1.6, 3.0)), sticks = seg(t, 3.2, 4.2);
+  const f = (s: number, b: number) => LFIT2.b + LFIT2.wSize * s + LFIT2.wBeds * b;
+  const mean = LTRAIN.reduce((a, h) => a + h.price, 0) / LTRAIN.length;
+  const yAt = (s: number, b: number) => PY(lerp(mean, f(s, b), rise));
+  const corners: Vec3[] = [[40, 1], [190, 1], [190, 5], [40, 5]].map(([s, b]) => [PX(s), yAt(s, b), PZ(b)]);
+  return (
+    <group rotation={[0.05, -0.55, 0]}>
+      <Line points={[[-3, -1.6, -1.5], [3.2, -1.6, -1.5]]} color="#64748b" lineWidth={1.5} />
+      <Line points={[[-3, -1.6, -1.5], [-3, 2.0, -1.5]]} color="#64748b" lineWidth={1.5} />
+      <Line points={[[-3, -1.6, -1.5], [-3, -1.6, 1.7]]} color="#64748b" lineWidth={1.5} />
+      <Label position={[3.4, -1.6, -1.5]} size={0.13} color={INK} anchorX="left">size (m²)</Label>
+      <Label position={[-3, 2.2, -1.5]} size={0.13} color={INK}>price (₹ lakh)</Label>
+      <Label position={[-3, -1.6, 2.0]} size={0.13} color={INK}>bedrooms</Label>
+      {pts > 0 && LTRAIN.map((h, k) => k / LTRAIN.length <= pts && (
+        <mesh key={h.id} position={[PX(h.size), PY(h.price), PZ(h.beds)]}><sphereGeometry args={[0.09, 16, 16]} /><meshStandardMaterial color={EDGE.train} /></mesh>
+      ))}
+      {rise > 0 && (
+        <mesh>
+          <bufferGeometry onUpdate={(g) => g.computeVertexNormals()}>
+            <bufferAttribute attach="attributes-position" args={[new Float32Array([...corners[0], ...corners[1], ...corners[2], ...corners[0], ...corners[2], ...corners[3]]), 3]} />
+          </bufferGeometry>
+          <meshStandardMaterial color="#fca5a5" transparent opacity={0.45} side={2} />
+        </mesh>
+      )}
+      {rise > 0 && <Line points={[...corners, corners[0]]} color="#dc2626" lineWidth={2} />}
+      {sticks > 0 && LTRAIN.map((h) => <Line key={`s${h.id}`} points={[[PX(h.size), PY(h.price), PZ(h.beds)], [PX(h.size), yAt(h.size, h.beds), PZ(h.beds)]]} color={h.price >= f(h.size, h.beds) ? '#16a34a' : '#ea580c'} lineWidth={1.6} />)}
+      <Label position={[0, -2.5, 0]} size={0.14} color={INK}>{`plane: price = ${LFIT2.wSize.toFixed(3)}·size + ${LFIT2.wBeds.toFixed(2)}·bedrooms + ${LFIT2.b.toFixed(2)}`}</Label>
+    </group>
+  );
+}
+export const PlaneMovie = () => (
+  <Movie3D duration={4.6} once camera={[0, 1.2, 10.4]} caption={() => 'Two features: the line becomes a plane'}><PlaneScene /></Movie3D>
+);
+
+/* ---------- step 8: assumptions, checked on our residuals ---------- */
+type Check = 'linear' | 'spread' | 'normal' | 'independent' | 'collinear';
+const RB: Box = { x0: -3.4, y0: -1.7, w: 6.8, h: 3.3, xr: [40, 190], yr: [-16, 16] };
+function AssumptionScene({ c }: { c: Check }) {
+  const t = useSceneTime(), show = seg(t, 0.2, 1.6);
+  const sdAll = Math.sqrt(LRESID.reduce((s, x) => s + x.r ** 2, 0) / LRESID.length);
+  if (c === 'normal') {
+    const bins = [-15, -10, -5, 0, 5, 10, 15], counts = bins.slice(0, -1).map((lo, i) => LRESID.filter((x) => x.r >= lo && x.r < bins[i + 1]).length);
+    const HB: Box = { x0: -3.0, y0: -1.7, w: 6.0, h: 3.2, xr: [-15, 15], yr: [0, 7] };
+    const pdf = (x: number) => (LRESID.length * 5) / (sdAll * Math.sqrt(2 * Math.PI)) * Math.exp(-(x * x) / (2 * sdAll * sdAll));
+    return (
+      <group>
+        <Frame b={HB} title="histogram of the 16 residuals (₹ lakh)" xl="residual = real − predicted" />
+        {counts.map((n, i) => { const x0 = at(HB, bins[i] + 0.3, 0), x1 = at(HB, bins[i + 1] - 0.3, 0), h = (n / 7) * HB.h * show; return <mesh key={i} position={[(x0[0] + x1[0]) / 2, HB.y0 + h / 2, 0]}><boxGeometry args={[x1[0] - x0[0], Math.max(0.01, h), 0.1]} /><meshStandardMaterial color="#93c5fd" /></mesh>; })}
+        {bins.map((b) => <Label key={b} position={[at(HB, b, 0)[0], HB.y0 - 0.42, 0]} size={0.1} color="#64748b">{String(b)}</Label>)}
+        <Line points={Array.from({ length: 61 }, (_, k) => { const x = -15 + k * 0.5; return at(HB, x, pdf(x)); })} color="#dc2626" lineWidth={2} />
+        <Label position={[0, 2.15, 0]} size={0.12} color="#dc2626">{`red: normal curve with the same spread (σ = ${sdAll.toFixed(1)})`}</Label>
+      </group>
+    );
+  }
+  if (c === 'collinear') {
+    const CB: Box = { x0: -3.0, y0: -1.7, w: 6.0, h: 3.2, xr: [40, 190], yr: [0.5, 5.5] };
+    return (
+      <group>
+        <Frame b={CB} title="the two features against each other" xl="size (m²)" yl="bedrooms" />
+        {LTRAIN.map((h, k) => k / LTRAIN.length <= show && <mesh key={h.id} position={at(CB, h.size, h.beds, 0.04)}><sphereGeometry args={[0.08, 14, 14]} /><meshStandardMaterial color={EDGE.train} /></mesh>)}
+        <Label position={[0, 2.15, 0]} size={0.13} color={INK}>{`correlation(size, bedrooms) = ${LCHECK.corrSizeBeds.toFixed(2)}: they carry almost the same information`}</Label>
+      </group>
+    );
+  }
+  const xOf = (x: (typeof LRESID)[number], k: number) => (c === 'independent' ? 40 + (k / (LRESID.length - 1)) * 150 : x.size);
+  return (
+    <group>
+      <Frame b={RB} title={c === 'independent' ? 'residuals in the order the houses were recorded' : 'residual (real − predicted) against size'} xl={c === 'independent' ? 'record order →' : 'size (m²)'} yl="residual" />
+      <Line points={[at(RB, 40, 0), at(RB, 190, 0)]} color="#64748b" lineWidth={1.4} dashed dashSize={0.1} gapSize={0.08} />
+      {c === 'spread' && [[40, 115, LCHECK.sdSmall], [115, 190, LCHECK.sdLarge]].map(([a, b, sd], i) => {
+        const p0 = at(RB, a, -sd, -0.01), p1 = at(RB, b, sd, -0.01);
+        return <mesh key={i} position={[(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, -0.01]}><planeGeometry args={[p1[0] - p0[0], p1[1] - p0[1]]} /><meshBasicMaterial color={i ? '#fde68a' : '#bbf7d0'} transparent opacity={0.6} /></mesh>;
+      })}
+      {LRESID.map((x, k) => k / LRESID.length <= show && <mesh key={k} position={at(RB, xOf(x, k), x.r, 0.05)}><sphereGeometry args={[0.08, 14, 14]} /><meshStandardMaterial color={x.r >= 0 ? '#16a34a' : '#ea580c'} /></mesh>)}
+      {c === 'spread' && <Label position={[0, 2.15, 0]} size={0.12} color={INK}>{`spread (±1 sd): ${LCHECK.sdSmall.toFixed(1)} for smaller houses, ${LCHECK.sdLarge.toFixed(1)} for larger ones`}</Label>}
+      {c === 'linear' && <Label position={[0, 2.15, 0]} size={0.12} color={INK}>{`no curve or trend left in the residuals; their average is ${LCHECK.meanResid.toFixed(2)}`}</Label>}
+      {c === 'independent' && <Label position={[0, 2.15, 0]} size={0.12} color={INK}>no runs of same-sign residuals: one sale does not predict the next</Label>}
+    </group>
+  );
+}
+const CHECKS: [Check, string][] = [['linear', 'linearity'], ['spread', 'constant spread'], ['independent', 'independence'], ['normal', 'normal errors'], ['collinear', 'multicollinearity']];
+export function AssumptionsMovie() {
+  const [c, setC] = useState<Check>('linear');
+  return (
+    <Movie3D key={c} duration={2.2} once camera={[0, 0, 10.2]} caption={() => CHECKS.find(([k]) => k === c)![1]}
+      controls={<div className="lsn-pills" role="group" aria-label="Assumption">{CHECKS.map(([k, l]) => <button key={k} type="button" aria-pressed={c === k} onClick={() => setC(k)}>{l}</button>)}</div>}>
+      <AssumptionScene c={c} />
     </Movie3D>
   );
 }

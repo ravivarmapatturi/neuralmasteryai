@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { LinRegStoryMovie } from '../three/learn/LinRegStory';
-import { EPOCHS, LERR, LFINAL, LFIT, LFIT2, LGD, LR, LTEST, LTRAIN, LVAL, NEW_PRED, NEW_SIZE } from '../three/learn/linregData';
+import { AssumptionsMovie, LinRegStoryMovie, PlaneMovie } from '../three/learn/LinRegStory';
+import { EPOCHS, LCHECK, LERR, LFINAL, LFIT, LFIT2, LGD, LR, LTEST, LTRAIN, LVAL, NEW_PRED, NEW_SIZE } from '../three/learn/linregData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
-const FLOW = ['The data', 'Split', 'Houses → points', 'Training', 'Error (MSE)', 'Predict & check', 'More features'];
+const FLOW = ['The data', 'Split', 'Houses → points', 'Training', 'Error (MSE)', 'Predict & check', 'More features', 'Assumptions'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Linear regression flow">
@@ -90,7 +90,7 @@ const STEPS: LessonStep[] = [
     title: 'More features: size and bedrooms',
     body: (
       <>
-        <p>With two features the line becomes a plane, and the model is a weighted sum:</p>
+        <p>With two features each house is a point in 3D (size, bedrooms, price), and the model is a <b>plane</b> instead of a line: a weighted sum of both features. Watch the plane tilt from flat into its best position; the sticks are the residuals, now measured from the plane.</p>
         <Tex block>{String.raw`\widehat{\text{price}} = w_1\cdot\text{size} + w_2\cdot\text{bedrooms} + b = \mathbf{w}^\top\mathbf{x} + b`}</Tex>
         <p>{`Fitted on the same ${LTRAIN.length} training houses: price = ${f3(LFIT2.wSize)} × size + ${f2(LFIT2.wBeds)} × bedrooms + ${f2(LFIT2.b)}. Validation RMSE is ₹${f1(LFIT2.valRmse)} lakh versus ₹${f1(LERR.valRmse)} lakh with size alone, so on validation the extra feature does not help, and we would keep the simpler model. With only ${LVAL.length} validation houses one score is noisy, which is why real projects use more data or cross-validation.`}</p>
         <p>Each weight means "the change in price for one more unit of this feature, holding the others fixed". Size and bedrooms move together, which makes individual weights unstable: that is <b>multicollinearity</b>, and ridge regression (next lesson) addresses it.</p>
@@ -99,8 +99,27 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why scale features first?</dt><dd>Very different scales stretch the loss bowl into a narrow valley and gradient descent zigzags; here size is standardised before training.</dd></dl>
       </>
     ),
-    stage: at(6, <LinRegStoryMovie phase={5} />),
+    stage: at(6, <PlaneMovie />),
     takeaway: 'More features = a weighted sum in more dimensions; keep them only if validation improves.',
+  },
+  {
+    title: 'Assumptions of linear regression',
+    body: (
+      <>
+        <p>Least squares always produces a line. Whether its predictions, error bars and weights can be trusted depends on five assumptions. Each one is checked on our own residuals (residual = real price − predicted price); pick one on the stage.</p>
+        <ol className="lsn-steps">
+          <li><b>Linearity</b>: the target really is a straight-line (weighted-sum) function of the features. Check: residuals against a feature show no curve. If they do, add a transformed feature (log, square) or use a non-linear model.</li>
+          <li><b>Independence of errors</b>: one house's error says nothing about the next one's. Violated by time series or repeated measurements of the same thing. Check: residuals in recording order show no runs or waves (Durbin–Watson test).</li>
+          <li><b>Homoscedasticity</b> (constant variance): the spread of the errors is the same for small and large predictions. The opposite, <b>heteroscedasticity</b>, is a funnel shape. {`Here the spread is ${LCHECK.sdSmall.toFixed(1)} lakh for the smaller houses and ${LCHECK.sdLarge.toFixed(1)} for the larger ones: a little wider, worth watching with more data.`} Fixes: log-transform the target, weighted least squares, robust standard errors.</li>
+          <li><b>Normality of residuals</b>: errors are roughly bell-shaped around 0. Needed for confidence intervals and p-values, not for the fit itself. Check: histogram or Q–Q plot of residuals.</li>
+          <li><b>No perfect multicollinearity</b>: no feature is an exact linear combination of others, otherwise XᵀX has no inverse and the weights are not unique. {`High (not perfect) collinearity still makes weights unstable: size and bedrooms correlate at ${LCHECK.corrSizeBeds.toFixed(2)} here.`} Check: correlation matrix or variance inflation factor (VIF &gt; 5–10 is a warning).</li>
+        </ol>
+        <dl className="lsn-qa"><dt>Which assumptions matter for prediction only?</dt><dd>Mostly linearity and independence; normality and constant variance matter for confidence intervals and hypothesis tests.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you detect heteroscedasticity?</dt><dd>Plot residuals against fitted values: a funnel means the variance changes; formally, the Breusch–Pagan test.</dd></dl>
+      </>
+    ),
+    stage: at(7, <AssumptionsMovie />),
+    takeaway: 'Linearity, independent errors, constant variance, normal residuals, no perfect multicollinearity.',
   },
 ];
 

@@ -69,3 +69,21 @@ export const LFIT2 = (() => {
   const rm = (hs: LHouse[]) => Math.sqrt(hs.reduce((s, h) => s + (pred(h) - h.price) ** 2, 0) / hs.length);
   return { b: th[0], wSize: th[1], wBeds: th[2], valRmse: rm(LVAL), testRmse: rm(LTEST) };
 })();
+
+/** assumption checks on the 1-feature fit, computed on the training houses */
+export const LRESID = LTRAIN.map((h) => ({ size: h.size, fitted: lpredict(h.size, LFINAL.w, LFINAL.b), r: h.price - lpredict(h.size, LFINAL.w, LFINAL.b) }));
+const corr = (a: number[], b: number[]) => {
+  const ma = a.reduce((s, v) => s + v, 0) / a.length, mb = b.reduce((s, v) => s + v, 0) / b.length;
+  const c = a.reduce((s, v, i) => s + (v - ma) * (b[i] - mb), 0);
+  return c / Math.sqrt(a.reduce((s, v) => s + (v - ma) ** 2, 0) * b.reduce((s, v) => s + (v - mb) ** 2, 0));
+};
+/** size–bedrooms correlation (multicollinearity) and spread of residuals in the smaller vs larger half of houses */
+export const LCHECK = (() => {
+  const sorted = [...LRESID].sort((a, b) => a.size - b.size), half = sorted.length / 2;
+  const sd = (xs: { r: number }[]) => Math.sqrt(xs.reduce((s, x) => s + x.r ** 2, 0) / xs.length);
+  return {
+    corrSizeBeds: corr(LTRAIN.map((h) => h.size), LTRAIN.map((h) => h.beds)),
+    sdSmall: sd(sorted.slice(0, half)), sdLarge: sd(sorted.slice(half)),
+    meanResid: LRESID.reduce((s, x) => s + x.r, 0) / LRESID.length,
+  };
+})();
