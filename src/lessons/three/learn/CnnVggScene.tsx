@@ -60,3 +60,28 @@ export const UNET: ArchLayer[] = [
   { kind: 'tensor', s: { h: 64, w: 64, c: 3 }, op: 'conv ×3', color: C.out, win: 'conv', label: 'predicted noise ε' },
 ];
 export const UnetMovie = () => <ArchStripMovie layers={UNET} duration={9.4} camera={[0, 1.6, 14.4]} opts={{ gap: 0.85 }} skips={[[3, 5, 'skip connections copy detail across'], [2, 6], [1, 7]]} note="down path (blue) gathers context, up path (green) restores detail; purple skips copy each level across" />;
+
+/** ResNet-18 stage shapes; each stage is two residual blocks whose input is added back to their output (purple skips) */
+export const RESNET18: ArchLayer[] = [
+  { kind: 'tensor', s: { h: 224, w: 224, c: 3 }, color: C.input, label: 'input image' },
+  { kind: 'tensor', s: { h: 112, w: 112, c: 64 }, op: 'conv 7×7 /2', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 56, w: 56, c: 64 }, op: 'max pool /2', color: C.pool, win: 'pool' },
+  { kind: 'tensor', s: { h: 56, w: 56, c: 64 }, op: 'stage 1: 2 res blocks', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 28, w: 28, c: 128 }, op: 'stage 2', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 14, w: 14, c: 256 }, op: 'stage 3', color: C.conv, win: 'conv' },
+  { kind: 'tensor', s: { h: 7, w: 7, c: 512 }, op: 'stage 4', color: C.conv, win: 'conv' },
+  { kind: 'vec', n: 512, op: 'global avg pool', color: C.flat },
+  { kind: 'vec', n: 1000, op: 'dense + softmax', color: C.out },
+];
+export const ResNetMovie = () => <ArchStripMovie layers={RESNET18} duration={9} camera={[0, 1.8, 13.4]} opts={{ gap: 0.9 }} skips={[[2, 3, 'residual: x + F(x) inside every block'], [3, 4], [4, 5], [5, 6]]} note="purple arrows: each stage adds its input back to its output, so gradients flow straight through 18 layers" />;
+
+/** ViT-B/16: cut the image into 16×16 patches, embed each as a 768-number token, run a transformer encoder */
+export const VIT_B16: ArchLayer[] = [
+  { kind: 'tensor', s: { h: 224, w: 224, c: 3 }, color: C.input, label: 'input image' },
+  { kind: 'tensor', s: { h: 14, w: 14, c: 768 }, op: 'patch embed 16×16', color: C.conv, win: 'conv' },
+  { kind: 'vec', n: 197, op: '+[CLS] +pos', color: C.code },
+  { kind: 'vec', n: 197, op: '×12 transformer', color: C.dense },
+  { kind: 'vec', n: 768, op: '[CLS] out', color: C.flat },
+  { kind: 'vec', n: 1000, op: 'head + softmax', color: C.out },
+];
+export const VitMovie = () => <ArchStripMovie layers={VIT_B16} duration={7.6} camera={[0, 1.8, 12.4]} opts={{ gap: 1.1, vecGap: 1.9 }} note="14 × 14 = 196 patch tokens + 1 [CLS] = 197 tokens of 768 numbers; each of the 12 layers is self-attention + MLP" />;
