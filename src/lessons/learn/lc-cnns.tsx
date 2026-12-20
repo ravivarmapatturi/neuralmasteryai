@@ -2,11 +2,14 @@ import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, RfMovie, sepRatio } from '../three/learn/CnnScenes';
+import { CnnPipelineMovie, MaxPoolMovie, RgbConvMovie } from '../three/learn/CnnArchScenes';
+import { runCnn } from '../three/learn/cnnArch';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
 
-const FLOW = ['Images', 'Convolution', 'Channels', 'Pooling', 'Equivariance', 'Lineage', 'Check'];
+const FLOW = ['Images', 'Convolution', 'RGB channels', 'Max pooling', 'Full network', 'Equivariance', 'Lineage', 'Check'];
+const WALL = runCnn('wall'), SKY = runCnn('horizon');
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="cnns flow">
@@ -55,9 +58,10 @@ const STEPS: LessonStep[] = [
         <p>Each output channel has a filter of shape k×k×C<sub>in</sub> that reads all input channels:</p>
         <Tex block>{String.raw`\text{params} = k\cdot k\cdot C_\text{in}\cdot C_\text{out} + C_\text{out}`}</Tex>
         <p>{`64 filters of 3×3×3 cost ${n(CONV)} parameters against ${n(DENSE)} for the dense layer, and the count does not depend on image size. Compute does: H·W·k²·C_in·C_out multiply-adds, so early high-resolution layers hold most of the compute and late layers most of the parameters.`}</p>
+        <p>The stage runs one real filter. A colour image is three grids of numbers, red, green and blue. An edge filter puts the same 3×3 weights on all three, so it is 3×3×3 = 27 weights. At each position it multiplies the 27 pixels under it by the weights and adds them up: one number in the feature map. Where the image is flat the products cancel to 0; where the brightness jumps they add up. That is how a filter "finds" an edge. Switch the filter to see the vertical-edge filter find the wall's edge and the horizontal one find the horizon. A trained first layer learns filters very like these.</p>
       </>
     ),
-    stage: at(2, <CostMovie />),
+    stage: at(2, <RgbConvMovie />),
     takeaway: `3×3 conv 3→64: ${CONV.toLocaleString('en-US')} parameters, independent of image size.`,
   },
   {
@@ -68,10 +72,30 @@ const STEPS: LessonStep[] = [
         <Tex block>{String.raw`r = 1 + L\,(k-1)`}</Tex>
         <p>{`Four 3×3 layers see ${RF_PLAIN.join(', ')} pixels. Put a stride-2 step first and every later layer's growth counts double: ${RF_STRIDE.join(', ')}. Max pooling (2×2, stride 2) also halves the map with no parameters.`}</p>
         <p>That is the CNN hierarchy: edges, then textures, then parts, then objects. Modern nets end with <b>global average pooling</b> before the classifier.</p>
+        <p>The stage shows <b>ReLU</b> and <b>max pooling</b> on the feature map from the last step. ReLU turns negative responses into 0. Then each 2×2 block is replaced by its largest value: 36 numbers become 9, the strong edge response survives, and a one-pixel shift of the edge would barely change the result.</p>
       </>
     ),
-    stage: at(3, <RfMovie />),
+    stage: at(3, <MaxPoolMovie />),
     takeaway: 'Depth and downsampling grow the receptive field; that builds the feature hierarchy.',
+  },
+  {
+    title: 'The whole network: convolution to class',
+    body: (
+      <>
+        <p>Put the pieces in a row and you have a complete CNN:</p>
+        <ol className="lsn-steps">
+          <li><b>Input</b>: the 8×8 RGB image, 8×8×3 numbers.</li>
+          <li><b>Convolution + ReLU</b>: two 3×3×3 filters (vertical and horizontal edges) give two 6×6 feature maps.</li>
+          <li><b>Max pooling</b>: each map shrinks to 3×3.</li>
+          <li><b>Flatten</b>: the 2×3×3 block becomes a list of 18 numbers.</li>
+          <li><b>Linear (fully connected) layer</b>: every one of the 18 numbers connects to each class score. Here the weights are set by hand: the "vertical edge" score adds up the vertical-filter features and the "horizontal edge" score the horizontal ones, each times 0.25.</li>
+          <li><b>Softmax</b>: the two scores become probabilities that add up to 1.</li>
+        </ol>
+        <p>{`Result: the wall image is ${(WALL.probs[0] * 100).toFixed(1)}% "vertical edge"; the sky-and-grass image is ${(SKY.probs[1] * 100).toFixed(1)}% "horizontal edge". A real network such as a digit classifier has the same shape, only with many more filters, several conv-pool blocks, and weights learned by backpropagation instead of set by hand.`}</p>
+      </>
+    ),
+    stage: at(4, <CnnPipelineMovie />),
+    takeaway: 'CNN = [conv → ReLU → pool] × N, then flatten → linear → softmax.',
   },
   {
     title: 'Equivariance and invariance',
@@ -81,7 +105,7 @@ const STEPS: LessonStep[] = [
         <p>The Learn page measured what that buys on 8×8 digits: shift the test digits 2 pixels and an MLP drops from 97.2% to 16.5%; a CNN of similar size goes from 98.5% to 95.4%.</p>
       </>
     ),
-    stage: at(4, <ConvMovie />),
+    stage: at(5, <ConvMovie />),
     takeaway: 'conv(shift(x)) = shift(conv(x)); pooling turns that into invariance.',
   },
   {
@@ -98,7 +122,7 @@ const STEPS: LessonStep[] = [
         <p>{`A depthwise separable conv splits spatial filtering (k²·C_in) from channel mixing (C_in·C_out). Cost ratio 1/C_out + 1/k² = ${sepRatio(3, 256).toFixed(3)} for k = 3, C_out = 256: almost 9× cheaper.`}</p>
       </>
     ),
-    stage: at(5, <CostMovie />),
+    stage: at(6, <CostMovie />),
     takeaway: 'ResNet skips made depth trainable; separable convs made CNNs run on phones.',
   },
   {
@@ -112,7 +136,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why depthwise separable convolutions?</dt><dd>They factor spatial and channel mixing; cost ratio 1/C_out + 1/k², about 9× cheaper for 3×3.</dd></dl>
       </>
     ),
-    stage: at(6, <RfMovie />),
+    stage: at(7, <RfMovie />),
     takeaway: 'Locality, weight sharing, hierarchy: the CNN bias for images.',
   },
 ];
