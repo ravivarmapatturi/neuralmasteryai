@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { DataCard } from '../iso';
+import { Arrow, FlowDots } from '../kit/arch';
 import { getRnn, RNN_H } from './rnnHouses';
 import { MAE, MONTHS, SERIES, TEST, TRAIN_N } from './tsHouses';
 
@@ -11,25 +12,32 @@ const MN = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
 function UnrollScene() {
   const t = useSceneTime();
   const r = useMemo(() => getRnn(), []);
-  const k = Math.min(12, Math.floor(seg(t, 0.3, 4.2) * 12.99));
-  const start = TRAIN_N - 12;
+  const N = 8, start = TRAIN_N - N, DX = 1.05, X0 = -3.68;
+  const k = Math.min(N, Math.floor(seg(t, 0.3, 4.6) * (N + 0.99)));
+  const flow = ((seg(t, 0.3, 4.6) * (N + 0.99)) % 1);
   return (
     <group>
-      {Array.from({ length: 12 }, (_, i) => {
-        const x = -4.6 + i * 0.56, on = i < k, h = r.hidden[start + i];
+      {Array.from({ length: N }, (_, i) => {
+        const x = X0 + i * DX, on = i < k, h = r.hidden[start + i], m = start + i;
         return (
-          <group key={i} position={[x, 0, 0]}>
-            <mesh position={[0, 0.2, -0.02]}><planeGeometry args={[0.46, 1.4]} /><meshBasicMaterial color={on ? '#ede9fe' : '#f8fafc'} /></mesh>
-            {on && h.map((v, j) => <mesh key={j} position={[-0.18 + (j % 4) * 0.12, 0.55 - Math.floor(j / 4) * 0.55 + (v * 0.22) / 2, 0.02]}><planeGeometry args={[0.09, Math.max(0.01, Math.abs(v) * 0.22)]} /><meshBasicMaterial color={v >= 0 ? '#7c3aed' : '#db2777'} /></mesh>)}
-            <Label position={[0, -0.85, 0.02]} size={0.12} color="#2563eb">{String(SERIES[start + i])}</Label>
-            <Label position={[0, -1.15, 0.02]} size={0.11} color="#475569">{MN[(start + i) % 12]}</Label>
-            {i < 11 && on && <Line points={[[0.23, 0.2, 0.01], [0.33, 0.2, 0.01]]} color="#7c3aed" lineWidth={2.4} />}
+          <group key={i}>
+            <group position={[x, 0.15, 0]}>
+              <mesh><boxGeometry args={[0.62, 0.78, 0.22]} /><meshStandardMaterial color={on ? '#ede9fe' : '#f1f5f9'} /><Edges color={on ? '#7c3aed' : '#cbd5e1'} /></mesh>
+              {on && h.map((v, j) => <mesh key={j} position={[-0.21 + (j % 4) * 0.14, (j < 4 ? 0.17 : -0.17) + (v * 0.26) / 2, 0.12]}><boxGeometry args={[0.1, Math.max(0.01, Math.abs(v) * 0.26), 0.02]} /><meshBasicMaterial color={v >= 0 ? '#7c3aed' : '#db2777'} /></mesh>)}
+            </group>
+            {on && <Arrow from={[x, -1.05, 0]} to={[x, -0.27, 0]} color="#2563eb" width={1.8} head={0.08} />}
+            <Label position={[x, -1.25, 0]} size={0.12} color="#2563eb">{String(SERIES[m])}</Label>
+            <Label position={[x, -1.52, 0]} size={0.11} color="#475569">{MN[m % 12]}</Label>
+            {on && <Arrow from={[x, 0.56, 0]} to={[x, 1.2, 0]} color="#0f766e" width={1.6} head={0.08} />}
+            {on && <Label position={[x, 1.38, 0]} size={0.1} color="#0f766e">ŷ</Label>}
+            {i < N - 1 && i < k - 1 && <Arrow from={[x + 0.33, 0.15, 0]} to={[x + DX - 0.33, 0.15, 0]} color="#7c3aed" width={2.4} head={0.09} />}
+            {i === k - 2 && <FlowDots from={[x + 0.33, 0.15, 0]} to={[x + DX - 0.33, 0.15, 0]} u={flow} n={2} color="#7c3aed" />}
           </group>
         );
       })}
-      <Label position={[-2.95, 1.35, 0]} size={0.13} color="#334155">{`the same cell, once per month: ${RNN_H} hidden numbers carried forward`}</Label>
-      <Label position={[-2.95, -1.5, 0]} size={0.12} color="#475569">listings that month (input, with the month of year)</Label>
-      <DataCard position={[3.9, 0.6, 0]} title="a recurrent network" tone="violet" rows={['hidden state = its memory', 'h_t = tanh(W_h·h_(t−1) + W_x·x_t + b)', 'same weights every month', 'prediction = read-out of h_t']} />
+      <Label position={[X0 - 0.55, 0.15, 0]} size={0.12} color="#7c3aed" anchorX="right">h from earlier months</Label>
+      <Label position={[X0 + ((N - 1) * DX) / 2, 1.85, 0]} size={0.13} color="#334155">{`the same cell, once per month: ${RNN_H} hidden numbers (bars) carried along the purple arrows`}</Label>
+      <Label position={[X0 + ((N - 1) * DX) / 2, -1.85, 0]} size={0.12} color="#475569">blue arrows: listings that month (plus month of year) go in; green arrows: next-month prediction ŷ</Label>
     </group>
   );
 }
@@ -78,6 +86,6 @@ function GradScene() {
 }
 
 const mv = (node: React.ReactNode, dur: number, cap: string) => <Movie3D duration={dur} camera={[0, 0, 9.6]} fit={5.8} caption={() => cap}>{node}</Movie3D>;
-export const UnrollMovie = () => mv(<UnrollScene />, 4.6, 'One cell, reused every month; its hidden state carries memory forward');
+export const UnrollMovie = () => mv(<UnrollScene />, 4.6, 'One cell reused every month, memory carried forward');
 export const RnnForecastMovie = () => mv(<ForecastScene />, 2.2, 'The RNN forecasts the held-out year from its own predictions');
 export const GradBackMovie = () => mv(<GradScene />, 2.2, 'How much the last error reaches each earlier month');
