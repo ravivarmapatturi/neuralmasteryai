@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { AE_TEST_MSE, ANOM, AnomMovie, PCA_TEST_MSE, ReconMovie, VAE_CASES, VaeMovie, klGauss } from '../three/learn/AutoencoderScenes';
+import { AutoencoderArchMovie } from '../three/learn/CnnVggScene';
 
 const def = (color: string) => ({ '--def': color }) as CSSProperties;
 
@@ -25,10 +26,10 @@ const STEPS: LessonStep[] = [
         <p>An <b>encoder</b> f maps the input to a small <b>latent code</b> z = f(x); a <b>decoder</b> g maps it back. Both are trained together to reconstruct the input:</p>
         <Tex block>{String.raw`\mathcal L = \lVert \mathbf x - g(f(\mathbf x)) \rVert^2`}</Tex>
         <p>No labels: the input is its own target (self-supervised). The <b>bottleneck</b> is essential: if z were as large as x, the networks could learn the identity and learn nothing. A narrow code forces them to keep only what matters.</p>
-        <p>The stage squeezes 2-D points through a single number and back.</p>
+        <p>The stage shows a typical convolutional autoencoder for 28×28 digit images. The encoder's strided convolutions shrink 28×28×1 to 14×14×32 and 7×7×64; a dense layer squeezes those 3,136 numbers into a <b>16-number code</b>. The decoder mirrors it: a dense layer expands the code, transposed convolutions grow it back to 14×14 and 28×28, and the output is compared with the input. The next steps use a 2-D toy so every number can be shown.</p>
       </>
     ),
-    stage: at(0, <ReconMovie />),
+    stage: at(0, <AutoencoderArchMovie />),
     takeaway: 'Compress, then reconstruct; the bottleneck forces useful structure.',
   },
   {
