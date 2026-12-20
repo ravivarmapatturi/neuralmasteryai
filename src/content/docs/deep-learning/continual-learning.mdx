@@ -57,6 +57,19 @@ How hard the problem is depends on what changes between tasks:
 - **Domain-incremental**: the same output classes, but the input distribution changes, such as the same digits with a new camera, or the same medical diagnosis at a new hospital. The experiment below is of this kind.
 - **Class-incremental**: new classes appear over time and the model must choose among all classes seen so far, without being told which task an input comes from. The hardest setting: a naive model trained on classes 5 to 9 typically stops predicting 0 to 4 at all.
 
+### Online and offline continual learning
+
+The settings above say *what* changes. A second axis says *how the data arrives*:
+
+- **Offline (batch) continual learning**: each task arrives as a complete dataset. The model may loop over it for several epochs before the next task starts. Most benchmarks, including the experiment on this page, work this way.
+- **Online continual learning**: data arrives as a stream, one example or one small batch at a time, and each example is usually seen once. There are no clean task boundaries to react to, so methods that act "at the end of a task" (computing EWC's importance weights, freezing a column) need a trigger such as a detected drift. Replay from a small, fixed-size buffer is the usual default, because it needs no boundaries at all.
+
+Online streams also bring noise and outliers. A single mislabelled example can trigger an update that is never revisited, so online systems typically cap the learning rate, filter suspicious inputs before they reach the buffer, and keep the buffer balanced across classes.
+
+### Continual learning versus transfer learning
+
+**Transfer learning** starts from a model trained on one task and adapts it to a new task. Only the new task matters afterwards; losing the old skill is acceptable. **Continual learning** adds a requirement: after learning the new task, the model must still perform the old ones. Fine-tuning a pretrained model is transfer learning. Fine-tuning it while measuring and limiting what it forgets is continual learning.
+
 ## 2. Stability and Plasticity
 
 Any fix has to balance two opposing needs. **Stability** is keeping what was learned. **Plasticity** is learning new things. A network whose weights can't move is perfectly stable and learns nothing; one whose weights move freely learns everything new and forgets everything old. Every continual-learning method sets a point on that trade-off, and it's measured by two numbers:
@@ -231,6 +244,17 @@ Neither removes forgetting. A large pretrained model fine-tuned hard on a narrow
 
 </GoDeeper>
 
+## Where continual learning is used
+
+Continual learning matters wherever the data keeps changing and retraining from scratch is too slow or too costly:
+
+- **Self-driving and robotics**: a robot meets new objects, rooms and lighting after deployment. It has to adapt on the device without losing skills it already has, often with little memory to store old data.
+- **Document and character recognition (OCR)**: new fonts, scripts and form layouts appear over time; the recognizer must add them without getting worse on the old ones.
+- **Language models**: new facts, new domains and new instructions arrive continually. In practice teams mix in old data when fine-tuning and run a broad evaluation suite, or keep fast-changing facts out of the weights entirely and use retrieval.
+- **Recommendation, fraud and security**: user behaviour and attacks drift week by week, so models are updated on fresh data while old patterns that still occur must stay detectable.
+
+The common thread is a **nonstationary** data stream: the distribution the model sees today is not the one it was trained on.
+
 ## 8. Choosing an Approach
 
 | Question | If yes | If no |
@@ -290,6 +314,7 @@ Next: [Neural Network Layers](/docs/deep-learning/nn-layers-reference), a single
 
 - McCloskey and Cohen, *Catastrophic Interference in Connectionist Networks: The Sequential Learning Problem*, Psychology of Learning and Motivation (1989)
 - Kirkpatrick et al., [Overcoming catastrophic forgetting in neural networks](https://arxiv.org/abs/1612.00796) (PNAS, 2017)
+- Zenke, Poole and Ganguli, [Continual Learning Through Synaptic Intelligence](https://arxiv.org/abs/1703.04200) (ICML, 2017)
 - Li and Hoiem, [Learning without Forgetting](https://arxiv.org/abs/1606.09282) (2016)
 - Rusu et al., [Progressive Neural Networks](https://arxiv.org/abs/1606.04671) (2016)
 - Shin et al., [Continual Learning with Deep Generative Replay](https://arxiv.org/abs/1705.08690) (2017)
