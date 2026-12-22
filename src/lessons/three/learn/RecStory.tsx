@@ -15,7 +15,7 @@ import { at, Bar3, Frame, Pills, Poly, type Box } from './ml1Plot';
 import {
   CATALOGUE, CLICK_TRAIN, COLD, COLD_ITEM, COLD_USER, CONTENT_GRID, EX, EX_ALL, EX_NB, EX_PRED, FEATURE_NAMES, FOCUS, FOCUS_RANK,
   GROUP_COL, IMEAN, IMPLICIT, ICF_EX, ITEM_SIM, ITEMS, K_RANK, LAMBDAS, MF_EPOCHS, MF_FINAL, MF_HIST, MODEL_KEYS,
-  MODEL_NAMES, MODELS, NEG_SAMPLE_DEMO, NI, NU, POP, R, REG_RUNS, SIM_PICKS, TEST, TRAIN, TRUE, UMEAN, UCF_K, metricsFor, modelOf, profileOf, rankFor, scoreOf,
+  MODEL_NAMES, MODELS, NEG_SAMPLE_DEMO, NI, NU, POP, R, REG_RUNS, SIM_PICKS, TEST, TRAIN, TRUE, UMEAN, metricsFor, modelOf, profileOf, rankFor, scoreOf,
   type ModelKey,
 } from './recStoryData';
 
@@ -162,7 +162,7 @@ function SimScene({ idx }: { idx: number }) {
       <Line points={[[-1.2, base, 0], [-0.6 + pick.rows.length * 1.1, base, 0]]} color="#64748b" lineWidth={1.2} />
       <Line points={[[-1.2, base + UMEAN[EX.u] * S, 0], [-0.6 + pick.rows.length * 1.1, base + UMEAN[EX.u] * S, 0]]} color={BLUE} lineWidth={1.4} dashed dashSize={0.1} gapSize={0.08} />
       <Line points={[[-1.2, base + UMEAN[pick.v] * S, 0], [-0.6 + pick.rows.length * 1.1, base + UMEAN[pick.v] * S, 0]]} color={ORG} lineWidth={1.4} dashed dashSize={0.1} gapSize={0.08} />
-      <Label position={[1.5, 1.2, 0]} size={0.12} color="#334155">dishes both people rated (dashed lines = each person's average)</Label>
+      <Label position={[2.4, 1.2, 0]} size={0.12} color="#334155">dishes both people rated (dashed lines = each person's average)</Label>
       <Readout lines={[
         [`blue: ${who(EX.u)} · average ${f2(UMEAN[EX.u])}`, BLUE],
         [`orange: ${who(pick.v)} · average ${f2(UMEAN[pick.v])}`, ORG],
@@ -190,25 +190,29 @@ function PredictScene() {
   const rated = EX_ALL.filter((s) => R[s.v][EX.i] !== null).sort((a, b) => b.pearson - a.pearson || a.v - b.v);
   const nbIds = EX_NB.map((n) => n.v);
   const a = ease(seg(t, 0.2, 1.4)), b = ease(seg(t, 1.8, 3.2)), c = ease(seg(t, 3.6, 4.8));
-  const topY = 0.5, botY = -1.7, X = (k: number) => -1.2 + k * 0.62;
+  const topY = 0.7, botY = -1.4, X = (k: number) => -1.2 + k * 0.62;
   return (
     <group>
       <Label position={[1.6, 2.3, 0]} size={0.12} color="#334155">{`similarity (Pearson) to ${who(EX.u)}, for people who rated dish ${ITEMS[EX.i].letter}`}</Label>
       <Line points={[[X(0) - 0.3, topY, 0], [X(Math.max(rated.length, 6)) - 0.3, topY, 0]]} color="#64748b" lineWidth={1.2} />
       {rated.map((s, k) => <Bar3 key={s.v} x={X(k)} y0={topY} h={s.pearson * 1.3 * a} w={0.34} color={nbIds.includes(s.v) ? VIO : '#cbd5e1'} top={a > 0.8 ? f2(s.pearson) : undefined} />)}
-      {rated.map((s, k) => <Label key={s.v} position={[X(k), topY - 1.5, 0]} size={0.1} color={nbIds.includes(s.v) ? VIO : '#64748b'}>{`P${s.v + 1}`}</Label>)}
-      <Label position={[1.6, -2.55, 0]} size={0.12} color="#334155">{`the ${UCF_K} nearest: how far above or below their own average they rated it`}</Label>
+      {rated.map((s, k) => <Label key={s.v} position={[X(k), topY - 0.22, 0]} size={0.1} color={nbIds.includes(s.v) ? VIO : '#64748b'}>{`P${s.v + 1}`}</Label>)}
+      <Label position={[1.6, -2.75, 0]} size={0.12} color="#334155">{`the ${EX_NB.length} nearest raters: how far above or below their own average they rated it`}</Label>
+      <Line points={[[X(0) - 0.5, botY, 0], [X(Math.max(EX_NB.length - 1, 0) * 3) + 0.5, botY, 0]]} color="#64748b" lineWidth={1.2} />
       {EX_NB.map((n, k) => {
-        const dev = n.r - UMEAN[n.v];
+        const dev = n.r - UMEAN[n.v], x = X(k * 3);
         return (
           <group key={n.v}>
-            <Bar3 x={X(k * 2)} y0={botY + 0.55} h={dev * 0.4 * b} w={0.4} color={dev >= 0 ? POS : NEG} top={b > 0.8 ? `${dev >= 0 ? '+' : ''}${f2(dev)}` : undefined} />
-            <Label position={[X(k * 2), botY - 0.45 - (k % 2) * 0.22, 0]} size={0.1} color="#475569">{`P${n.v + 1}: ${n.r} vs ${f1(UMEAN[n.v])}`}</Label>
+            <Bar3 x={x} y0={botY} h={dev * 0.3 * b} w={0.4} color={dev >= 0 ? POS : NEG} />
+            {b > 0.8 && <Label position={[x, botY + 0.95, 0]} size={0.11} color={dev >= 0 ? POS : NEG}>{`${dev >= 0 ? '+' : ''}${f2(dev)}`}</Label>}
+            <Label position={[x, botY - 1.0, 0]} size={0.1} color="#475569">{`P${n.v + 1}: ${n.r} vs ${f1(UMEAN[n.v])}`}</Label>
           </group>
         );
       })}
-      <Bar3 x={3.5} y0={botY + 0.55} h={(EX_PRED.pred - 1) * 0.5 * c} w={0.4} color={ORG} top={c > 0.8 ? f2(EX_PRED.pred) : undefined} bottom="predicted" />
-      <Bar3 x={4.2} y0={botY + 0.55} h={(EX.truth - 1) * 0.5 * c} w={0.4} color={INK} top={c > 0.8 ? String(EX.truth) : undefined} bottom="true" />
+      <Bar3 x={3.4} y0={botY - 0.7} h={(EX_PRED.pred - 1) * 0.3 * c} w={0.4} color={ORG} top={c > 0.8 ? f2(EX_PRED.pred) : undefined} />
+      <Bar3 x={4.6} y0={botY - 0.7} h={(EX.truth - 1) * 0.3 * c} w={0.4} color={INK} top={c > 0.8 ? String(EX.truth) : undefined} />
+      <Label position={[3.4, botY - 1.0, 0]} size={0.1} color={ORG}>predicted</Label>
+      <Label position={[4.6, botY - 1.0, 0]} size={0.1} color={INK}>true</Label>
       <Readout lines={[
         [`predict ${who(EX.u)}, dish ${ITEMS[EX.i].letter}`, INK],
         [`their average: ${f2(UMEAN[EX.u])}`, BLUE],

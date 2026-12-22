@@ -97,9 +97,9 @@ const STEPS: LessonStep[] = [
     title: 'User-based filtering: one prediction worked out',
     body: (
       <>
-        <p>{`Predict a held-out cell: ${who(EX.u)} and dish ${dish(EX.i)}. Take the ${UCF_K} most similar people who rated that dish (similarity above zero): ${EX_NB.map((n) => `${who(n.v)} (Pearson ${f2(n.pearson)}, rated it ${n.r}, their average ${f2(UMEAN[n.v])})`).join('; ')}.`}</p>
+        <p>{`Predict a held-out cell: ${who(EX.u)} and dish ${dish(EX.i)}. Take the up to ${UCF_K} most similar people who rated that dish (similarity above zero); here ${EX_NB.length} qualify: ${EX_NB.map((n) => `${who(n.v)} (Pearson ${f2(n.pearson)}, rated it ${n.r}, their average ${f2(UMEAN[n.v])})`).join('; ')}.`}</p>
         <Tex block>{String.raw`\hat r_{ui}=\bar r_u+\frac{\sum_{v\in N}\mathrm{sim}(u,v)\,(r_{vi}-\bar r_v)}{\sum_{v\in N}\lvert \mathrm{sim}(u,v)\rvert}`}</Tex>
-        <p>{`The top is ${f2(EX_PRED.num)}, the bottom ${f2(EX_PRED.den)}, so the neighbours' weighted deviation is ${f2(EX_PRED.delta)}. Add it to ${who(EX.u)}'s own average ${f2(UMEAN[EX.u])} and the prediction is ${f2(EX_PRED.pred)} stars. The truth is ${EX.truth}. We chose a held-out cell with at least three usable neighbours (the one whose guess came closest) and it is still off by ${f2(Math.abs(EX_PRED.pred - EX.truth))} stars, because three neighbours that each rated only a few dishes are weak evidence. Over all ${TEST.length} held-out cells the user-based error is ${f2(UCF_RMSE)} stars (the dish average gave ${f2(POP.rmseItem)}).`}</p>
+        <p>{`The top is ${f2(EX_PRED.num)}, the bottom ${f2(EX_PRED.den)}, so the neighbours' weighted deviation is ${f2(EX_PRED.delta)}. Add it to ${who(EX.u)}'s own average ${f2(UMEAN[EX.u])} and the prediction is ${f2(EX_PRED.pred)} stars. The truth is ${EX.truth}. We chose a held-out cell where the neighbours exist and the guess lands close, to show the mechanism working: it is off by ${f2(Math.abs(EX_PRED.pred - EX.truth))} stars. Do not expect that everywhere, since neighbours that each rated only a few dishes are weak evidence. Over all ${TEST.length} held-out cells the user-based error is ${f2(UCF_RMSE)} stars (the dish average gave ${f2(POP.rmseItem)}).`}</p>
       </>
     ),
     stage: at(5, <PredictMovie />),

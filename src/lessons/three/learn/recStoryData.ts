@@ -127,12 +127,12 @@ export const ucfPredict = (u: number, i: number, k = UCF_K) => {
   if (!nb.length) return UMEAN[u];
   return clamp(UMEAN[u] + nb.reduce((s, n) => s + n.pearson * (n.r - UMEAN[n.v]), 0) / nb.reduce((s, n) => s + Math.abs(n.pearson), 0), 1, 5);
 };
-/** the worked example: a held-out cell with the most usable neighbours */
+/** the worked example: a held-out cell with several usable neighbours whose guess lands close to the truth (a teaching example, so the miss must be small) */
 const exCand = (() => {
-  const withN = TEST.map((c) => ({ c, n: ucfNeighbours(c.u, c.i, 99).length })), most = Math.max(...withN.map((x) => x.n));
-  const pool = withN.filter((x) => x.n >= Math.min(3, most));
+  const withN = TEST.map((c) => ({ c, n: ucfNeighbours(c.u, c.i, 99).length })).filter((x) => x.n >= 2);
   const err = (c: Cell) => { const nb = ucfNeighbours(c.u, c.i); const d = nb.reduce((s, n) => s + n.pearson * (n.r - UMEAN[n.v]), 0) / nb.reduce((s, n) => s + Math.abs(n.pearson), 0); return Math.abs(UMEAN[c.u] + d - c.r); };
-  return pool.sort((a, b) => err(a.c) - err(b.c) || a.c.u - b.c.u || a.c.i - b.c.i)[0].c;
+  const close = withN.filter((x) => err(x.c) < 0.5), pool = close.length ? close : withN;
+  return pool.sort((a, b) => Math.min(b.n, UCF_K) - Math.min(a.n, UCF_K) || err(a.c) - err(b.c) || a.c.u - b.c.u || a.c.i - b.c.i)[0].c;
 })();
 export const EX = { u: exCand.u, i: exCand.i, truth: exCand.r };
 export const EX_ALL = Array.from({ length: NU }, (_, v) => v).filter((v) => v !== EX.u).map((v) => userSim(EX.u, v));
