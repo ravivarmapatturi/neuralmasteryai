@@ -39,7 +39,7 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-sgd-classifier-regressor
 - [x] lc-time-series-forecasting
 - [x] lc-survival-analysis
-- [ ] lc-uncertainty-estimation-and-conformal-prediction
+- [x] lc-uncertainty-estimation-and-conformal-prediction
 - [ ] lc-hyperparameter-optimization
 - [ ] lc-association-rules, lc-topic-modeling, lc-learning-to-rank (later)
 - [x] lc-recommender-systems
