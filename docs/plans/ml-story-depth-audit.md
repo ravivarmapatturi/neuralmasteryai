@@ -1,0 +1,30 @@
+# ML story depth audit (2026-12-22)
+
+Method: structural read of every shipped ML story lesson against `ml-story-rollout.md`. For each lesson I counted steps,
+distinct movies, steps that reuse an unrelated movie, and concepts that appear only in step text or formulas.
+Deep read-through was done for the weakest lesson; the scores for the others come from the structural counts
+(distinct movies per step, presence of maths / knob / variants / when-to-use movies) and are a first pass, not a frame-by-frame review.
+
+Score: 5 = every concept shown, its own movie per step; 3 = core mechanism shown, several concepts text only; 1 = boxes and text.
+
+| Rank | Lesson | Steps / distinct movies | Gaps | Score |
+|---|---|---|---|---|
+| 1 | lc-logistic-regression | 12 / 3 | Regularisation (runaway weights, C knob, L1 vs L2) text only and reuses the 2-feature map; multi-class softmax text only; log-loss shape (why confident mistakes cost so much) and odds / log-odds reading of a weight not shown; assumptions step reuses the threshold movie; "linear log-odds" check never drawn | 2 |
+| 2 | lc-lasso-regression | 9 / 9 (shared RegularizeStory) | Shortest of the penalty trio, leans on Ridge movies; sparsity selection by feature count shown, but standardisation need and correlated-feature pick-one behaviour only partly shown | 3 |
+| 3 | lc-elastic-net | 8 / 6 | Fewest steps; two steps reuse Group and Compare movies; l1_ratio knob lives in one movie | 3 |
+| 4 | lc-k-nearest-neighbors | 12 / 7 | Good knob, metric, scaling, curse; no movie for speed (KD-tree / brute force cost) or class-imbalance voting | 3.5 |
+| 5 | lc-unsupervised-learning | 9 / 8 | Intro survey; each family shown once at overview depth, no step-by-step mechanism per family (by design, deep dives are elsewhere) | 3.5 |
+| 6 | lc-boosting | 13 / 5 | 8 steps share one story movie; only AdaBoost and gradient variants, no learning-rate x trees trade-off beyond the knob movie | 4 |
+| 7 | lc-naive-bayes-lda-qda | 13 / 6 | Seven story phases, good; Laplace smoothing shown only inside the text movie | 4 |
+| 8 | lc-sgd-classifier-regressor | 15 / 9 | Strong; five steps share the path movie | 4 |
+| 9 | lc-hyperparameter-optimization, lc-topic-modeling, lc-ica-tsne-umap, lc-dbscan-hdbscan, lc-gmm-spectral-clustering, lc-kmeans-hierarchical-clustering, lc-anomaly-detection, lc-pca-svd | 13 / 6-12 | Each has story + maths + knob + variants + pitfalls movie | 4 |
+| 10 | remaining (linear-regression, svm gold; metrics, ts, survival, uncertainty, recsys, rank, assoc, workflow, supervised, xgboost-family) | 11-14 / 8-13 | One movie per step or better | 4.5 |
+
+## Top 5 weakest
+1. lc-logistic-regression (2)
+2. lc-lasso-regression (3)
+3. lc-elastic-net (3)
+4. lc-k-nearest-neighbors (3.5)
+5. lc-unsupervised-learning (3.5)
+
+Not audited per instruction: data-preprocessing, random-forest, decision-tree (another agent).
