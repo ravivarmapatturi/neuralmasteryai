@@ -41,4 +41,5 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-survival-analysis
 - [ ] lc-uncertainty-estimation-and-conformal-prediction
 - [ ] lc-hyperparameter-optimization
-- [ ] lc-association-rules, lc-topic-modeling, lc-recommender-systems, lc-learning-to-rank (later)
+- [ ] lc-association-rules, lc-topic-modeling, lc-learning-to-rank (later)
+- [x] lc-recommender-systems
