@@ -263,7 +263,7 @@ function PathScene({ rows, kind, exits }: { rows: PathRow[]; kind: GeoKind; exit
       <Seg a={at(B, x0, 0, 0.02)} b={at(B, x1, 0, 0.02)} color={GRAY} dashed />
       {FEATS.map((_, j) => <Line key={j} points={rows.slice(0, upto + 1).map((r) => at(B, lg(r.lam), r.w[j], 0.05))} color={FCOL[j]} lineWidth={2.6} />)}
       {upto > 0 && <Seg a={at(B, lg(cur.lam), -wm * 0.35, 0.03)} b={at(B, lg(cur.lam), wm, 0.03)} color="#94a3b8" dashed />}
-      {kind !== 'ridge' && exits && exits.map((e, j) => isFinite(e) && lg(e) <= lg(cur.lam) && <group key={j}><Dot p={at(B, lg(e), 0, 0.09)} c={FCOL[j]} r={0.085} /><Label position={[at(B, lg(e), 0)[0], at(B, lg(e), 0)[1] - 0.2 - (j % 3) * 0.24, 0.1]} size={0.08} color={FCOL[j]}>{FEATS[j]}</Label></group>)}
+      {kind !== 'ridge' && exits && exits.map((e, j) => isFinite(e) && lg(e) <= lg(cur.lam) && <group key={j}><Dot p={at(B, lg(e), 0, 0.09)} c={FCOL[j]} r={0.085} /><Label position={[at(B, lg(e), 0)[0], at(B, lg(e), 0)[1] - 0.2 - j * 0.2, 0.1]} size={0.08} color={FCOL[j]}>{FEATS[j]}</Label></group>)}
       <group position={[1.5, 1.8, 0]}>
         {FEATS.map((n, j) => <Label key={n} position={[0, -j * 0.3, 0]} size={0.115} color={FCOL[j]} anchorX="left">{`${n}   ${Math.abs(cur.w[j]) < 1e-9 ? '0' : sg(cur.w[j])}`}</Label>)}
         <Label position={[0, -2.1, 0]} size={0.115} color={INK} anchorX="left">{`λ = ${cur.lam >= 1 ? f1(cur.lam) : cur.lam >= 0.01 ? f2(cur.lam) : cur.lam.toFixed(3)}`}</Label>
@@ -349,8 +349,8 @@ function CvScene({ kind }: { kind: CvKind }) {
         {mk > 0 && <>
           <Label position={[0, kind === 'enet' ? -1.15 : 0, 0]} size={0.12} color={RED} anchorX="left">{`best λ = ${best.lam >= 1 ? f1(best.lam) : f2(best.lam)}${bestAlpha !== null ? `, α = ${bestAlpha}` : ''}`}</Label>
           <Label position={[0, kind === 'enet' ? -1.47 : -0.32, 0]} size={0.12} color={INK} anchorX="left">{`CV error ${f2(best.mean)} ± ${f2(best.se)}`}</Label>
-          {se1 && <Label position={[0, -0.7, 0]} size={0.1} color={GREEN} anchorX="left">{`green: one-standard-error λ = ${f1(se1.lam)}`}</Label>}
-          <Label position={[0, -1.1, 0]} size={0.1} color={GRAY} anchorX="left">{'bars: ± 1 standard error across folds'}</Label>
+          {se1 && <Label position={[0, kind === 'enet' ? -1.85 : -0.7, 0]} size={0.1} color={GREEN} anchorX="left">{`green: one-standard-error λ = ${f1(se1.lam)}`}</Label>}
+          <Label position={[0, kind === 'enet' ? -2.2 : -1.1, 0]} size={0.1} color={GRAY} anchorX="left">{'bars: ± 1 standard error across folds'}</Label>
         </>}
       </group>
     </group>
@@ -505,12 +505,12 @@ function GroupScene() {
     <group>
       <mesh position={[x0 + wd / 2, mid, -0.04]}><planeGeometry args={[wd, ht]} /><meshStandardMaterial color="#f8fafc" /></mesh>
       <Seg a={[x0, mid, 0]} b={[x0 + wd, mid, 0]} color={GRAY} />
-      <Label position={[x0 + wd / 2, y0 + ht + 0.2, 0]} size={0.12} color={INK}>weights on the near-duplicate pair</Label>
+      <Label position={[x0 + wd / 2, y0 + ht + 0.55, 0]} size={0.12} color={INK}>weights on the near-duplicate pair</Label>
       {items.map(([nm, w, col], i) => {
         const cx = x0 + ((i + 0.5) * wd) / 4;
         return (
           <group key={nm}>
-            {w.map((v, j) => { const h = Math.max(-ht / 2, Math.min(ht / 2, v * k)) * g; return <group key={j}>{Math.abs(h) > 0.005 && <mesh position={[cx + (j - 0.5) * 0.3, mid + h / 2, 0]}><boxGeometry args={[0.26, Math.abs(h), 0.06]} /><meshStandardMaterial color={j ? '#fca5a5' : '#93c5fd'} /></mesh>}{g > 0.6 && <Label position={[cx + (j - 0.5) * 0.3, mid + (v >= 0 ? 1 : -1) * (Math.abs(h) + 0.14), 0.05]} size={0.085} color={INK}>{Math.abs(v) < 1e-9 ? '0' : sg(v)}</Label>}</group>; })}
+            {w.map((v, j) => { const h = Math.max(-ht / 2, Math.min(ht / 2, v * k)) * g; return <group key={j}>{Math.abs(h) > 0.005 && <mesh position={[cx + (j - 0.5) * 0.3, mid + h / 2, 0]}><boxGeometry args={[0.26, Math.abs(h), 0.06]} /><meshStandardMaterial color={j ? '#fca5a5' : '#93c5fd'} /></mesh>}{g > 0.6 && <Label position={[cx + (j - 0.5) * 0.3, mid + (v >= 0 ? 1 : -1) * (Math.abs(h) + 0.14 + (j ? 0.2 : 0)), 0.05]} size={0.085} color={INK}>{Math.abs(v) < 1e-9 ? '0' : sg(v)}</Label>}</group>; })}
             <Label position={[cx, y0 - 0.17, 0]} size={0.095} color={col}>{nm}</Label>
           </group>
         );
