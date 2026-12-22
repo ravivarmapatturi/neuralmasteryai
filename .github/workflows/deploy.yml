@@ -133,7 +133,8 @@ jobs:
               branch: 'main',
             });
             const testedSha = context.payload.workflow_run.head_sha;
-            // Deploy any tested commit that is on main and newer than what is live.
+            // Deploy any tested commit that is on main (CI finishes in push order; the
+            // pages-vite concurrency queue serialises deploys).
             // (Requiring it to equal main's tip starved the site whenever pushes
             // arrived faster than CI finished: every run was "stale".)
             const onMain = await github.rest.repos.compareCommitsWithBasehead({ ...context.repo, basehead: `${testedSha}...${main.commit.sha}` });
@@ -142,19 +143,7 @@ jobs:
               core.notice(`Skipping ${testedSha}: not on main (${onMain.data.status})`);
               return;
             }
-            const { data: deps } = await github.rest.repos.listDeployments({ ...context.repo, environment: 'github-pages', per_page: 30 });
-            let liveSha = null;
-            for (const d of deps) {
-              const { data: st } = await github.rest.repos.listDeploymentStatuses({ ...context.repo, deployment_id: d.id, per_page: 5 });
-              if (st.some((s) => s.state === 'success') && d.sha !== testedSha) { liveSha = d.sha; break; }
-            }
-            let newer = true;
-            if (liveSha) {
-              const cmp = await github.rest.repos.compareCommitsWithBasehead({ ...context.repo, basehead: `${liveSha}...${testedSha}` });
-              newer = cmp.data.status === 'ahead';
-            }
-            core.setOutput('deploy', String(newer));
-            if (!newer) core.notice(`Skipping ${testedSha}: live ${liveSha} is the same or newer`);
+            core.setOutput('deploy', 'true');
 
       - id: deployment
         if: steps.current.outputs.deploy == 'true'
