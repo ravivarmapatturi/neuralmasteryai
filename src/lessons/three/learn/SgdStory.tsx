@@ -21,7 +21,7 @@ import type { LHouse } from './linregData';
 const TONE = { train: '#93c5fd', val: '#fcd34d', test: '#86efac' } as const;
 const EDGE = { train: '#1d4ed8', val: '#b45309', test: '#15803d' } as const;
 const INK = '#0f172a', RED = '#dc2626', PURPLE = '#7c3aed';
-const B: Box = { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: [40, 190], yr: [30, 120] };
+const B: Box = { x0: 0.3, y0: -1.9, w: 5.0, h: 3.7, xr: [40, 190], yr: [30, 120] };
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 const gridP = (i: number): Vec3 => [-4.2 + (i % 8) * 1.2, 1.15 - Math.floor(i / 8) * 1.25, 0];
 const partIdx = (h: LHouse) => LHOUSES.filter((x) => x.part === h.part).indexOf(h);
@@ -45,7 +45,7 @@ function House({ p, h, scale = 1, dot = 0, label = true, dim = false }: { p: Vec
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.075, 16, 16]} /><meshStandardMaterial color={EDGE[h.part]} /></mesh>}
-      {label && dot < 0.5 && <Label position={[0, -0.22, 0.05]} size={0.095} color={INK}>{`${h.size} m² · ₹${h.price}L`}</Label>}
+      {label && dot < 0.5 && <><Label position={[0, -0.14, 0.05]} size={0.085} color={INK}>{`${h.size} m²`}</Label><Label position={[0, -0.32, 0.05]} size={0.085} color={INK}>{`₹${h.price}L`}</Label></>}
     </group>
   );
 }
@@ -74,7 +74,7 @@ function Story({ phase }: { phase: number }) {
       {showPlot && (
         <group scale={[1, plotIn, 1]} position={[0, (1 - plotIn) * -1.9, 0]}>
           <Frame b={B} title="training houses: size → price" xl="size (m²)" yl="price (₹ lakh)">
-            {[50, 100, 150].map((v) => <Label key={`x${v}`} position={[at(B, v, 30)[0], B.y0 - 0.42, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
+            {[50, 100, 150].map((v) => <Label key={`x${v}`} position={[at(B, v, 30)[0], B.y0 - 0.28, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
             {[40, 80, 120].map((v) => <Label key={`y${v}`} position={[B.x0 - 0.1, at(B, 40, v)[1], 0]} size={0.1} color="#64748b" anchorX="right">{String(v)}</Label>)}
           </Frame>
         </group>
@@ -91,7 +91,7 @@ function Story({ phase }: { phase: number }) {
         return <House key={h.id} p={p} h={h} dot={dot} dim={dim} label={label} scale={phase >= 1 && h.part !== 'train' ? 0.8 : 1} />;
       })}
       {phase >= 1 && <Label position={[-4.1, 1.95, 0]} size={0.12} color="#64748b">held out (not trained on)</Label>}
-      {phase === 0 && u > 0.6 && <Label position={[-0.4, -1.5, 0]} size={0.14} color={INK}>16 to train on, 4 to choose with, 4 to test at the end</Label>}
+      {phase === 0 && u > 0.6 && <Label position={[-0.4, -2.2, 0]} size={0.14} color={INK}>16 to train on, 4 to choose with, 4 to test at the end</Label>}
       {lineOn && <Line points={line(cur)} color={RED} lineWidth={3} />}
       {picked && prev && (() => {
         const yhat = predZ(picked.size, prev.w, prev.b), e = yhat - picked.price;
@@ -137,18 +137,19 @@ function PathScene({ runs, cfg, info }: { runs: Run[]; cfg: PathCfg; info: strin
   return (
     <group>
       <Frame b={b} title="loss contours on the (w, b) plane" xl={cfg.xl} yl={cfg.yl}>
-        {cfg.xt.map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.42, 0]} size={0.1} color="#64748b">{cfg.fx(v)}</Label>)}
+        {cfg.xt.map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.28, 0]} size={0.1} color="#64748b">{cfg.fx(v)}</Label>)}
         {cfg.yt.map((v) => <Label key={`y${v}`} position={[b.x0 - 0.1, at(b, b.xr[0], v)[1], 0]} size={0.1} color="#64748b" anchorX="right">{String(v)}</Label>)}
       </Frame>
       <Contours box={b} cont={cfg.cont} />
       <mesh position={at(b, cfg.minPt.w, cfg.minPt.b, 0.05)}><octahedronGeometry args={[0.12]} /><meshStandardMaterial color="#16a34a" /></mesh>
       {runs.map((r) => {
         const last = r.epochEnd[Math.min(ep, r.epochs)], stride = Math.max(1, Math.ceil(last / 500));
-        const pts = r.path.slice(0, last + 1).filter((_, i) => i % stride === 0 || i === last).map((p) => at(b, p.w, p.b, 0.06));
+        const cl = (q: Vec3): Vec3 => [Math.min(b.x0 + b.w, Math.max(b.x0, q[0])), Math.min(b.y0 + b.h, Math.max(b.y0, q[1])), q[2]];
+        const pts = r.path.slice(0, last + 1).filter((_, i) => i % stride === 0 || i === last).map((p) => cl(at(b, p.w, p.b, 0.06) as Vec3));
         return (
           <group key={r.name}>
             {pts.length > 1 && <Line points={pts} color={r.color} lineWidth={runs.length > 1 ? 1.8 : 2.2} />}
-            <mesh position={at(b, r.path[last].w, r.path[last].b, 0.08)}><sphereGeometry args={[0.08, 12, 12]} /><meshStandardMaterial color={r.color} /></mesh>
+            <mesh position={cl(at(b, r.path[last].w, r.path[last].b, 0.08) as Vec3)}><sphereGeometry args={[0.08, 12, 12]} /><meshStandardMaterial color={r.color} /></mesh>
           </group>
         );
       })}
@@ -157,8 +158,8 @@ function PathScene({ runs, cfg, info }: { runs: Run[]; cfg: PathCfg; info: strin
   );
 }
 type PathKind = 'paths' | 'shuffle' | 'batch' | 'momentum' | 'scale';
-const CFG_Z: PathCfg = { box: { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: WIN_Z.xr, yr: WIN_Z.yr }, cont: CONT_Z, minPt: MIN, xl: 'w: price per standard deviation of size', yl: 'b: base price', xt: [0, 10, 20], yt: [0, 30, 60], fx: String, epochs: PATH_EPOCHS, dur: 6 };
-const CFG_R: PathCfg = { box: { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: WIN_R.xr, yr: WIN_R.yr }, cont: CONT_R, minPt: { w: MIN_RAW.w, b: MIN_RAW.b }, xl: 'w: price per m² (raw size)', yl: 'b: base price', xt: [0, 0.4, 0.8], yt: [0, 30, 60], fx: (v) => v.toFixed(1), epochs: SCALE_RUNS[0].epochs, dur: 6 };
+const CFG_Z: PathCfg = { box: { x0: 0.3, y0: -1.9, w: 5.0, h: 3.7, xr: WIN_Z.xr, yr: WIN_Z.yr }, cont: CONT_Z, minPt: MIN, xl: 'w: price per standard deviation of size', yl: 'b: base price', xt: [0, 10, 20], yt: [0, 30, 60], fx: String, epochs: PATH_EPOCHS, dur: 6 };
+const CFG_R: PathCfg = { box: { x0: 0.3, y0: -1.9, w: 5.0, h: 3.7, xr: WIN_R.xr, yr: WIN_R.yr }, cont: CONT_R, minPt: { w: MIN_RAW.w, b: MIN_RAW.b }, xl: 'w: price per m² (raw size)', yl: 'b: base price', xt: [0, 0.4, 0.8], yt: [0, 30, 60], fx: (v) => v.toFixed(1), epochs: SCALE_RUNS[0].epochs, dur: 6 };
 const PATH_SETS: Record<PathKind, { aria: string; cfg: PathCfg; opts: { label: string; runs: Run[]; info: string[]; cap: string }[] }> = {
   paths: {
     aria: 'Method', cfg: CFG_Z,
@@ -213,7 +214,7 @@ function Series({ box, ys, color, upto = 1, f = (v: number) => v, w = 2.4 }: { b
 }
 
 /* ---------- learning rate pills ---------- */
-const LB: Box = { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: [0, LR_EPOCHS], yr: [1.5, 6] };
+const LB: Box = { x0: 0.3, y0: -1.9, w: 5.0, h: 3.7, xr: [0, LR_EPOCHS], yr: [1.5, 6] };
 const lg = (v: number) => Math.log10(Math.max(1, v));
 function LrScene({ k }: { k: number }) {
   const t = useSceneTime(), grow = seg(t, 0.3, 3.4), r = LR_RUNS[k];
@@ -221,7 +222,7 @@ function LrScene({ k }: { k: number }) {
   return (
     <group>
       <Frame b={LB} title="training loss after each pass (log scale)" xl="pass" yl="loss">
-        {[0, 10, 20, 30].map((v) => <Label key={v} position={[at(LB, v, 1.5)[0], LB.y0 - 0.42, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
+        {[0, 10, 20, 30].map((v) => <Label key={v} position={[at(LB, v, 1.5)[0], LB.y0 - 0.28, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
         {[2, 3, 4, 5].map((v) => <Label key={v} position={[LB.x0 - 0.1, at(LB, 0, v)[1], 0]} size={0.1} color="#64748b" anchorX="right">{`10^${v}`}</Label>)}
       </Frame>
       <Line points={[at(LB, 0, lg(MIN.loss), 0.03), at(LB, LR_EPOCHS, lg(MIN.loss), 0.03)]} color="#16a34a" lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
@@ -247,7 +248,7 @@ const SB: Box = { x0: -4.9, y0: -1.7, w: 2.7, h: 3.0, xr: [0, SCHED_EPOCHS], yr:
 function SchedScene({ k }: { k: number }) {
   const t = useSceneTime(), s = SCHED[k], show = seg(t, 0.3, 2.2), ptsShow = seg(t, 2.2, 4.2);
   const half = Math.max(0.35, 1.6 * Math.max(...s.lastPts.map((p) => Math.hypot(p.w - MIN.w, p.b - MIN.b))));
-  const ZB: Box = { x0: -1.0, y0: -1.7, w: 4.4, h: 3.0, xr: [MIN.w - half * 1.2, MIN.w + half * 1.2], yr: [MIN.b - half, MIN.b + half] };
+  const ZB: Box = { x0: 0.0, y0: -1.7, w: 4.4, h: 3.0, xr: [MIN.w - half * 1.2, MIN.w + half * 1.2], yr: [MIN.b - half, MIN.b + half] };
   const lrs = Array.from({ length: SCHED_EPOCHS }, (_, e) => s.lr(e * 16, e));
   const rings = [0.25, 0.5, 0.75, 1].map((q) => Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return at(ZB, MIN.w + Math.cos(a) * half * q * 1.2, MIN.b + Math.sin(a) * half * q * 1.2, 0.02); }));
   return (
@@ -284,15 +285,15 @@ function ClsScene({ k }: { k: number }) {
   return (
     <group>
       <Frame b={MBX} title="loss against margin m = y·score" xl="margin m (negative = wrong side)">
-        {[-2, 0, 2].map((v) => <Label key={v} position={[at(MBX, v, 0)[0], MBX.y0 - 0.45, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
+        {[-2, 0, 2].map((v) => <Label key={v} position={[at(MBX, v, 0)[0], MBX.y0 - 0.28, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
       </Frame>
       {CLS.map((q, i) => <Line key={q.name} points={Array.from({ length: 61 }, (_, j) => { const m = -3 + (j / 60) * 6; return at(MBX, m, q.f(m) * show, 0.03 + (i === k ? 0.02 : 0)); })} color={i === k ? CC[i] : '#cbd5e1'} lineWidth={i === k ? 3 : 1.4} />)}
       <Frame b={LPB} title="listings: the line each loss reaches" xl="asking price over estimate (%)" yl="size (m²)" />
       {[...GTRAIN, ...GVAL, ...GTEST].map((l) => <mesh key={l.id} position={at(LPB, l.gap, l.size, 0.05)}>{l.part === 'train' ? <sphereGeometry args={[0.075, 12, 12]} /> : <octahedronGeometry args={[0.11]} />}<meshStandardMaterial color={l.y ? '#16a34a' : '#dc2626'} /></mesh>)}
       {bpts.length > 1 && <Line points={bpts.filter((_, i) => i / bpts.length <= show).map(([g, s]) => at(LPB, g, s, 0.06))} color={CC[k]} lineWidth={3} />}
-      <Label position={[0, 1.95, 0]} size={0.12} color={INK}>{`${c.label}: ${c.note}`}</Label>
-      <Label position={[-0.1, -1.95, 0]} size={0.115} color={INK}>{`loss ${c.losses[0].toFixed(2)} → ${c.losses[CLS_EPOCHS].toFixed(2)} over ${CLS_EPOCHS} passes · right: train ${(c.train * 100).toFixed(0)}% · val ${(c.val * 100).toFixed(0)}% · test ${(c.test * 100).toFixed(0)}%`}</Label>
-      <Label position={[-0.1, -2.25, 0]} size={0.1} color="#64748b">green = sold fast, red = not; diamonds = validation/test listings</Label>
+      <Label position={[0, 2.55, 0]} size={0.12} color={INK}>{`${c.label}: ${c.note}`}</Label>
+      <Label position={[-0.1, -2.6, 0]} size={0.115} color={INK}>{`loss ${c.losses[0].toFixed(2)} → ${c.losses[CLS_EPOCHS].toFixed(2)} over ${CLS_EPOCHS} passes · right: train ${(c.train * 100).toFixed(0)}% · val ${(c.val * 100).toFixed(0)}% · test ${(c.test * 100).toFixed(0)}%`}</Label>
+      <Label position={[-0.1, -2.9, 0]} size={0.1} color="#64748b">green = sold fast, red = not; diamonds = validation/test listings</Label>
     </group>
   );
 }
@@ -315,7 +316,7 @@ function RegScene({ k }: { k: number }) {
   return (
     <group>
       <Frame b={OB} title="16 training houses + 1 mistyped price" xl="size (m²)" yl="price (₹ lakh)">
-        {[50, 100, 150].map((v) => <Label key={`x${v}`} position={[at(OB, v, 30)[0], OB.y0 - 0.42, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
+        {[50, 100, 150].map((v) => <Label key={`x${v}`} position={[at(OB, v, 30)[0], OB.y0 - 0.28, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
       </Frame>
       {train.map((h) => <mesh key={h.id} position={at(OB, h.size, h.price, 0.05)}><sphereGeometry args={[0.075, 12, 12]} /><meshStandardMaterial color={EDGE.train} /></mesh>)}
       {[...LHOUSES.filter((h) => h.part !== 'train')].map((h) => <mesh key={h.id} position={at(OB, h.size, h.price, 0.05)}><octahedronGeometry args={[0.1]} /><meshStandardMaterial color="#cbd5e1" /></mesh>)}
@@ -383,7 +384,7 @@ function StreamScene() {
       {c.pts.map((p, i) => <mesh key={i} position={at(SPB, p.size, p.price, 0.05)}><sphereGeometry args={[0.07, 10, 10]} /><meshStandardMaterial color={k >= DRIFT_AT ? '#f59e0b' : '#2563eb'} /></mesh>)}
       {l(c.before, '#94a3b8', true)}
       {upd && l(c.after, RED)}
-      <Label position={[1.75, -1.9, 0]} size={0.11} color={INK}>{upd ? `after learning from it: RMSE ${f1(c.rmseAfter)}` : `predict first: RMSE ${f1(c.rmseBefore)}`}</Label>
+      <Label position={[1.75, -2.5, 0]} size={0.11} color={INK}>{upd ? `after learning from it: RMSE ${f1(c.rmseAfter)}` : `predict first: RMSE ${f1(c.rmseBefore)}`}</Label>
     </group>
   );
 }
@@ -395,7 +396,7 @@ function CostScene() {
   const max = Math.max(...COST.map((c) => c.examples ?? 0));
   return (
     <group>
-      <Label position={[0, 2.2, 0]} size={0.13} color={INK}>examples processed before the loss is within 10% of the best</Label>
+      <Label position={[0, 2.7, 0]} size={0.13} color={INK}>examples processed before the loss is within 10% of the best</Label>
       {COST.map((c, i) => (
         <Bar3 key={c.name} x={-3 + i * 3} y0={-1.5} h={((c.examples ?? 0) / max) * 3.2 * g} w={1.2} color={c.color} top={c.examples === null ? 'never' : String(c.examples)} bottom={c.name} sub={c.updates === null ? '' : `${c.updates} updates`} />
       ))}

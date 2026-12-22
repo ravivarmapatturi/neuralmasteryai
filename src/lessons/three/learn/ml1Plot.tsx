@@ -17,8 +17,8 @@ export function Frame({ b, title, xl, yl, children }: { b: Box; title?: string; 
       <mesh position={[b.x0 + b.w / 2, b.y0 + b.h / 2, -0.03]}><planeGeometry args={[b.w, b.h]} /><meshStandardMaterial color="#f8fafc" /></mesh>
       <Line points={[[b.x0, b.y0 + b.h, 0], [b.x0, b.y0, 0], [b.x0 + b.w, b.y0, 0]]} color="#64748b" lineWidth={1.4} />
       {title && <Label position={[b.x0 + b.w / 2, b.y0 + b.h + 0.22, 0]} size={0.14} color="#334155">{title}</Label>}
-      {xl && <Label position={[b.x0 + b.w / 2, b.y0 - 0.22, 0]} size={0.12} color="#475569">{xl}</Label>}
-      {yl && <Label position={[b.x0 - 0.12, b.y0 + b.h / 2, 0]} size={0.12} color="#475569" anchorX="right">{yl}</Label>}
+      {xl && <Label position={[b.x0 + b.w / 2, b.y0 - 0.6, 0]} size={0.12} color="#475569">{xl}</Label>}
+      {yl && <Label position={[b.x0, b.y0 + b.h + 0.5, 0]} size={0.12} color="#475569" anchorX="left">{yl}</Label>}
       {children}
     </group>
   );
