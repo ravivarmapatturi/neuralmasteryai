@@ -13,7 +13,7 @@ import { at, Frame, Pills, type Box } from './ml1Plot';
 import { APTS, LTRAIN } from './boostStoryData';
 import {
   ADA_W, ALPHA_CURVE, BV, BV_TRUTH, CLEAN_FIT, DIRTY, GRID, GRID_CELL_BEST, GRID_MAX, GRID_MIN, GRID_TREES, LOG_MAX, LOG_ROWS, LOSS_FITS, OUTLIERS,
-  OVER, OVER_R, OVER_YMAX, RES, RES_MAX, RES_ROUNDS, SUB, SUB_R, type RegLoss,
+  OVER, OVER_R, RES, RES_MAX, RES_ROUNDS, SUB, SUB_R, type RegLoss,
 } from './boostExtraData';
 
 const INK = '#0f172a', ORG = '#ea580c', BLU = '#2563eb', RED = '#dc2626', GRN = '#16a34a', VIO = '#7c3aed', SLATE = '#64748b';
