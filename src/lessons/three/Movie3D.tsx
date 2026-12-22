@@ -210,7 +210,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           <StudioEnvironment />
           <PaleLift />
           <ViewShift shift={shift} />
-          <FitWidth key={resetKey} base={camera} controls={controlsRef} half={fit} />
+          <FitWidth key={`fit-${resetKey}`} base={camera} controls={controlsRef} half={fit} />
           <AuditHook />
           <Ticker playing={playing} duration={duration} onTick={onTick} />
           <TimeCtx.Provider value={t}>
@@ -218,7 +218,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           </TimeCtx.Provider>
           <ContactShadows position={[0, -2.55, 0]} opacity={0.32} scale={14} blur={2.6} far={6} resolution={512} color="#475569" />
           <OrbitControls ref={controlsRef as never} enablePan zoomToCursor enableZoom minDistance={3} maxDistance={18} minPolarAngle={0.15} maxPolarAngle={Math.PI - 0.15} />
-          <ZoomApply key={resetKey} zoom={zoom} />
+          <ZoomApply key={`zoom-${resetKey}`} zoom={zoom} />
         </Canvas>
           {caption && <p className="m3d-caption">{caption(t)}</p>}
           <div className="m3d-zoom" role="group" aria-label="Zoom">
