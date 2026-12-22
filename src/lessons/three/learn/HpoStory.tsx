@@ -10,7 +10,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { DataTexture, DoubleSide, NearestFilter, RGBAFormat } from 'three';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { Bar3, Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
+import { Bar3, FrameClear as Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
 import {
   AT_BUDGET, BO1, BO_BUDGET, BO_CURVE, BO_RUNS, DEFAULT, GRIDS, GRID_CURVE, HB, IMPORTANCE, LEAK, MANUAL, N_CELLS, N_TRAIN, NESTED, NL, PEAK, PROJECTION,
   RAND25, RAND40, RAND9, RAND_CURVE, RAND_RUNS, SETTINGS, SH_CELLS, SH_ONE, SLICE, SPACE, SURF_HI, SURF_LO, TRAIN, VAL, VAL_GRID, cOf, decisionAt, fmtKnob, gOf, type Cell,
@@ -79,7 +79,7 @@ function Surface({ grow = 1, lines = true }: { grow?: number; lines?: boolean })
       {TICKS.map((i) => <Label key={`c${i}`} position={[sx(i), Y0 - 0.02, SD / 2 + 0.28]} size={0.1} color={SLATE}>{fmtKnob(cOf(i))}</Label>)}
       {TICKS.map((i) => <Label key={`g${i}`} position={[-SW / 2 - 0.12, Y0, sz(i)]} size={0.1} color={SLATE} anchorX="right">{fmtKnob(gOf(i))}</Label>)}
       <Label position={[0, Y0 - 0.02, SD / 2 + 0.58]} size={0.12} color="#334155">C (log scale)</Label>
-      <Label position={[-SW / 2 - 0.12, Y0 + 0.28, -SD / 2 - 0.05]} size={0.12} color="#334155" anchorX="right">γ (log scale, further back = larger)</Label>
+      <Label position={[-SW / 2 - 0.12, Y0 + 0.95, -SD / 2 - 0.05]} size={0.12} color="#334155" anchorX="right">γ (log scale, further back = larger)</Label>
       <Label position={[SW / 2 + 0.18, Y0 + SHT * grow * 0.5, SD / 2]} size={0.1} color={SLATE} anchorX="left">height = validation accuracy</Label>
     </group>
   );
@@ -289,7 +289,7 @@ function ProjScene() {
           {t > 4.6 && <Label position={[p.b.x0 + p.b.w / 2, -1.5, 0]} size={0.14} color={INK}>{`${p.d} different ${AXN} values tried`}</Label>}
         </group>
       ))}
-      <Label position={[0, 2.5, 0]} size={0.12} color="#334155">{`map of the validation score (darker = better); each dot is one trial, then pushed onto the ${AXN} axis`}</Label>
+      <Label position={[0, -2.75, 0]} size={0.12} color="#334155">{`map of the validation score (darker = better); each dot is one trial, then pushed onto the ${AXN} axis`}</Label>
       {t > 5.2 && <Label position={[0, -1.95, 0]} size={0.115} color={SLATE}>{`${AXN} moves the score about ${IMPORTANCE.ratio.toFixed(1)}× as much (in variance) as the other knob`}</Label>}
     </group>
   );
@@ -530,7 +530,7 @@ function SpaceScene() {
       ))}
       <Line points={[[-4.4, y0, 0], [3.4, y0, 0]]} color="#64748b" lineWidth={1.2} />
       <Readout p={[4.0, 1.7, 0]} size={0.1} lines={[['grey: uniform in C', SLATE], ['orange: uniform in log C', '#c2410c']]} />
-      {t > 2.4 && <Readout p={[-4.9, 1.85, 0]} size={0.11} lines={[
+      {t > 2.4 && <Readout p={[-4.9, -2.85, 0]} size={0.11} lines={[
         [`20 random trials, best found (mean of 600): linear C ${pct(SPACE.bestLin)}, log C ${pct(SPACE.bestLog)}`, INK],
       ]} />}
     </group>
@@ -560,8 +560,8 @@ function BudgetScene() {
       <Line points={[[-4.7, y0, 0], [4.5, y0, 0]]} color="#64748b" lineWidth={1.2} />
       <Line points={[[-4.7, y0 + h(PEAK.score), 0], [4.5, y0 + h(PEAK.score), 0]]} color={CB} lineWidth={1.4} dashed dashSize={0.1} gapSize={0.07} />
       <Label position={[4.6, y0 + h(PEAK.score), 0]} size={0.1} color="#c2410c" anchorX="left">{`best ${pct(PEAK.score)}`}</Label>
-      <Readout p={[-4.9, -2.3, 0]} size={0.1} lines={[[`bars start at ${Math.round(lo * 100)}%; grid = largest full grid within the budget; random and Bayesian are means over ${RAND_RUNS} and ${BO_RUNS} runs (Bayesian up to ${BO_BUDGET})`, SLATE]]} />
-      <Readout p={[2.8, 1.7, 0]} size={0.1} lines={cols.map(([n, c]) => [n, c] as [string, string])} />
+      <Readout p={[-4.9, -2.3, 0]} size={0.1} lines={[[`bars start at ${Math.round(lo * 100)}%; grid = largest full grid within the budget`, SLATE], [`random and Bayesian are means over ${RAND_RUNS} and ${BO_RUNS} runs (Bayesian up to ${BO_BUDGET})`, SLATE]]} />
+      <Readout p={[5.0, 1.0, 0]} size={0.1} lines={cols.map(([n, c]) => [n, c] as [string, string])} />
     </group>
   );
 }

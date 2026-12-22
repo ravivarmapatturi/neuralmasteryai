@@ -21,3 +21,4 @@
 - lc-topic-modeling: document cards overflowed (wider cards, fewer words), matrix/tf-idf column headers overlapping (4-row stagger), Gibbs worked-token table columns/rows colliding, per-document row caption. Fixed.
 - lc-recommender-systems: readouts running into charts (moved left, lines shortened), training chart under the 3-D grid, lambda-scene axis, cold-start bar labels (re-spaced, row captions), user-CF bottom captions (partly improved; that scene is still dense). Fixed.
 - lc-learning-to-rank: document cards (feature text ran into the grade), DCG table columns, pair-weight and position-bias bar captions, funnel box labels, wrong-at-top bar names. Fixed.
+- lc-hyperparameter-optimization: 3-D landscape gamma axis caption over its ticks, projection-map note under the caption pill, trials-curve axis captions over ticks (FrameClear), final-bars footnote off the right edge, log-scale readout over the x labels. Fixed.
