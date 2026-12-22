@@ -422,12 +422,12 @@ function SplitScene({ m }: { m: Leak }) {
       {b > 0 && <Panel p={[2.9, 2.0, 0]} title={`scaler / imputer (${m === 'right' ? 'train only' : 'all rows'})`} rows={[`mean size ${f1(fitM)}, sd ${f1(fitS)}`, `median age ${m === 'right' ? S.medAgeTrain : S.medAgeAll}`]} w={3.6} color={m === 'right' ? '#dcfce7' : '#fee2e2'} edge={m === 'right' ? GRN : RED} show={b} />}
       {b > 0.4 && <Arrow from={[2.9, 1.3, 0]} to={[2.9, 0.5, 0]} color={m === 'right' ? GRN : RED} width={1.6} head={0.08} label="apply" />}
       {m === 'leaky' && b > 0.4 && <Arrow from={[0.2, 1.1, 0]} to={[1.2, 1.9, 0]} color={RED} width={2.2} head={0.09} label="test data leaks in" />}
-      <Label position={[-3.0, -0.1, 0]} size={0.11} color={INK} anchorX="left">{`test flats' size z-scores (correct scaler vs leaky scaler):`}</Label>
+      <Label position={[0, -0.15, 0]} size={0.11} color={INK}>{`test flats' size z-scores (correct scaler vs leaky scaler):`}</Label>
       {S.diffs.map((d, i) => (
-        <Label key={d.id} position={[-3.0 + i * 1.3, -0.5, 0]} size={0.1} color={i % 2 ? GREY : INK}>{`${d.size.toFixed(0)} m²: ${f2(d.zCorrect)} / ${f2(d.zLeaky)}`}</Label>
+        <Label key={d.id} position={[i < 3 ? -3.0 + i * 3.0 : -1.5 + (i - 3) * 3.0, i < 3 ? -0.55 : -1.0, 0]} size={0.1} color={i % 2 ? GREY : INK}>{`${d.size.toFixed(0)} m²: ${f2(d.zCorrect)} / ${f2(d.zLeaky)}`}</Label>
       ))}
-      {b > 0.6 && <Label position={[0, -1.3, 0]} size={0.12} color={m === 'right' ? GRN : RED}>{m === 'right' ? 'test rows are transformed with numbers learned from training rows only: like real new data' : `the test set helped choose the mean and sd: small shift here (up to ${f2(S.maxShift)} in z), large when data is tiny or has outliers`}</Label>}
-      <Label position={[0, -1.85, 0]} size={0.11} color={INK}>{`same rule for imputers, encoders, selection, PCA: fit(train) → transform(train, test). Cross-validation: refit inside every fold.`}</Label>
+      {b > 0.6 && <Label position={[0, -1.6, 0]} size={0.12} color={m === 'right' ? GRN : RED}>{m === 'right' ? 'test rows are transformed with numbers learned from training rows only: like real new data' : `the test set helped choose the mean and sd: small shift here (up to ${f2(S.maxShift)} in z), large when data is tiny or has outliers`}</Label>}
+      <Label position={[0, -2.1, 0]} size={0.11} color={INK}>{`same rule for imputers, encoders, selection, PCA: fit(train) → transform(train, test). Cross-validation: refit inside every fold.`}</Label>
     </group>
   );
 }
@@ -448,13 +448,13 @@ function SelectScene({ m }: { m: Sel }) {
         <Label position={[0, 2.4, 0]} size={0.12} color={INK}>filter: score each feature against the price alone (training rows)</Label>
         {D.FILTER.map((f, k) => (
           <group key={f.f}>
-            <Bar3 x={-4.2 + k * 1.2 - 0.17} y0={0} h={Math.abs(f.corr) * 1.8 * a} w={0.3} color="#93c5fd" top={f2(Math.abs(f.corr))} />
-            <Bar3 x={-4.2 + k * 1.2 + 0.17} y0={0} h={(f.mi / mxMi) * 1.8 * a} w={0.3} color="#86efac" top={f2(f.mi)} />
-            <Label position={[-4.2 + k * 1.2, -0.3, 0]} size={0.085} color={INK}>{f.f}</Label>
+            <Bar3 x={-4.2 + k * 1.2 - 0.3} y0={0} h={Math.abs(f.corr) * 1.8 * a} w={0.5} color="#93c5fd" top={f2(Math.abs(f.corr))} />
+            <Bar3 x={-4.2 + k * 1.2 + 0.3} y0={0} h={(f.mi / mxMi) * 1.8 * a} w={0.5} color="#86efac" top={f2(f.mi)} />
+            <Label position={[-4.2 + k * 1.2, k % 2 ? -0.58 : -0.3, 0]} size={0.085} color={INK}>{f.f}</Label>
           </group>
         ))}
-        <Label position={[-3.0, -1.0, 0]} size={0.1} color="#1d4ed8">blue: |correlation|</Label>
-        <Label position={[0.0, -1.0, 0]} size={0.1} color={GRN}>green: mutual information (nats)</Label>
+        <Label position={[-2.4, -1.15, 0]} size={0.1} color="#1d4ed8">blue: |correlation|</Label>
+        <Label position={[1.4, -1.15, 0]} size={0.1} color={GRN}>green: mutual information (nats)</Label>
         <Label position={[0, -1.6, 0]} size={0.11} color={INK}>size and size_sqft score identically (same information twice); a filter cannot see that they are redundant</Label>
         <Label position={[0, -2.0, 0]} size={0.11} color={GREY}>mutual information also catches non-linear links, but with 21 flats it is noisy (age scores 0.35 with correlation 0.13)</Label>
       </group>
@@ -506,11 +506,11 @@ function CollinScene() {
         </group>
       )))}
       {vifNames.map((nm, i) => <Label key={nm} position={[x0 - 0.35, y0 - i * C, 0]} size={0.085} color={INK} anchorX="right">{nm}</Label>)}
-      {vifNames.map((nm, j) => <Label key={nm} position={[x0 + j * C, y0 - n * C + 0.1, 0]} size={0.075} color={GREY}>{nm.replace('size_per_bed', 'per_bed').replace('size_sqft', 'sqft')}</Label>)}
+      {vifNames.map((nm, j) => <Label key={nm} position={[x0 + j * C, y0 - n * C + 0.1, 0]} size={0.075} color={GREY}>{nm.replace('size_per_bed', 'p/bed').replace('size_sqft', 'sqft')}</Label>)}
       <Label position={[2.5, 2.35, 0]} size={0.12} color={INK}>VIF (variance inflation factor)</Label>
       {D.VIF.map((v, i) => <Bar3 key={i} x={0.9 + i * 0.9} y0={-0.2} h={lg(v) * 2.2 * b} w={0.55} color={v > 10 ? '#fca5a5' : '#86efac'} top={v > 1000 ? '>1000' : f1(v)} bottom={vifNames[i].replace('size_per_bed', 'per_bed').replace('size_sqft', 'sqft')} />)}
       <Label position={[2.9, -0.95, 0]} size={0.085} color={GREY}>bar height is log scale</Label>
-      {b > 0.8 && <Lines x={-5.0} y={-1.55} size={0.1} gap={0.26} rows={[
+      {b > 0.8 && <Lines x={-5.0} y={-2.0} size={0.1} gap={0.26} rows={[
         { t: `VIF = 1 / (1 − R²), where R² comes from predicting that column from the others. Above 5-10 is a warning.`, c: INK },
         { t: `size alone: ${f2(D.COLLIN_FIT.wSizeOnly)} lakh per m². With size_sqft (same thing in other units) added: ${f1(D.COLLIN_FIT.wSizeBoth)} and +${f1(D.COLLIN_FIT.wSqftBoth)}: unstable.`, c: RED },
         { t: `drop size_sqft: VIFs ${D.VIF_AFTER.vif.map((v) => f1(v)).join(', ')} (size, beds still tangled, r = ${f2(D.CORRMAT[0][2])}); also drop beds: ${D.VIF_AFTER2.vif.map((v) => f1(v)).join(', ')}`, c: GRN },
