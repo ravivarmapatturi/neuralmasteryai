@@ -18,3 +18,4 @@
 - lc-ica-tsne-umap: ICA source/microphone titles colliding with sub-labels, mixing formulas drawn over crossing lines, readouts touching the caption pill. Fixed.
 - lc-anomaly-detection: readouts running into the plot and its amount label (plot moved right, label above the axis), hour-of-day caption over ticks, legend overlap, isolation-forest histogram under the readout, confusion-bar labels. Fixed.
 - lc-association-rules: basket item tags too narrow for their 3-letter labels (table re-spaced wider), legend collisions, Apriori funnel columns, min-confidence label over the chart title, FP-tree nodes crowded (wider tree, taller nodes), mining captions over the caption pill. Fixed.
+- lc-topic-modeling: document cards overflowed (wider cards, fewer words), matrix/tf-idf column headers overlapping (4-row stagger), Gibbs worked-token table columns/rows colliding, per-document row caption. Fixed.

@@ -85,7 +85,7 @@ function Story({ phase }: { phase: number }) {
   const t = useSceneTime();
 
   /* ---- phase 0: cards ---- */
-  const cardP = (i: number): Vec3 => [-4.4 + (i % 6) * 1.76, 1.45 - Math.floor(i / 6) * 1.0, 0];
+  const cardP = (i: number): Vec3 => [-5.2 + (i % 6) * 2.08, 1.55 - Math.floor(i / 6) * 1.05, 0];
   const cards = phase === 0 && (
     <group>
       {DOCS.map((d, i) => {
@@ -93,11 +93,11 @@ function Story({ phase }: { phase: number }) {
         const p = cardP(i);
         return (
           <group key={d.id} position={p} scale={[s, s, 1]}>
-            <mesh position={[0, 0, -0.02]}><planeGeometry args={[1.64, 0.88]} /><meshStandardMaterial color="#fffdf5" /></mesh>
-            <Line points={[[-0.82, -0.44, 0], [0.82, -0.44, 0], [0.82, 0.44, 0], [-0.82, 0.44, 0], [-0.82, -0.44, 0]]} color="#cbd5e1" lineWidth={1.2} />
-            <Label position={[-0.74, 0.31, 0.02]} size={0.075} color={SLATE} anchorX="left">{`doc ${d.id + 1}`}</Label>
-            <Label position={[0, 0.07, 0.02]} size={0.078} color={INK}>{w.slice(0, 4).join(' ')}</Label>
-            <Label position={[0, -0.14, 0.02]} size={0.078} color={INK}>{`${w.slice(4, 8).join(' ')} …`}</Label>
+            <mesh position={[0, 0, -0.02]}><planeGeometry args={[1.96, 0.92]} /><meshStandardMaterial color="#fffdf5" /></mesh>
+            <Line points={[[-0.98, -0.46, 0], [0.98, -0.46, 0], [0.98, 0.46, 0], [-0.98, 0.46, 0], [-0.98, -0.46, 0]]} color="#cbd5e1" lineWidth={1.2} />
+            <Label position={[-0.9, 0.34, 0.02]} size={0.075} color={SLATE} anchorX="left">{`doc ${d.id + 1}`}</Label>
+            <Label position={[0, 0.08, 0.02]} size={0.078} color={INK}>{w.slice(0, 2).join(' ')}</Label>
+            <Label position={[0, -0.18, 0.02]} size={0.078} color={INK}>{`${w.slice(2, 4).join(' ')} …`}</Label>
           </group>
         );
       })}
@@ -151,7 +151,7 @@ function Story({ phase }: { phase: number }) {
           const c = COUNTS[d][w], col = mixHex(countRamp(c), tfRamp(TFIDF[d][w]), toTf);
           return <mesh key={`${d}_${w}`} position={cellP(d, w, sortU)}><planeGeometry args={[CW * 0.92, RH * 0.9]} /><meshBasicMaterial color={col} /></mesh>;
         })}
-        {VOCAB.map((w, i) => <Label key={w} position={[colX(lerp(i, COL_S[i], sortU)), GTOP + 0.16 + (Math.round(lerp(i, COL_S[i], sortU)) % 3) * 0.15, 0]} size={0.075} color={SLATE}>{w}</Label>)}
+        {VOCAB.map((w, i) => <Label key={w} position={[colX(lerp(i, COL_S[i], sortU)), GTOP + 0.16 + (Math.round(lerp(i, COL_S[i], sortU)) % 4) * 0.22, 0]} size={0.075} color={SLATE}>{w}</Label>)}
         {sortU > 0.5 && DOCS.map((d) => <Rect key={d.id} p={[GX0 - 0.12, rowY(ROW_S[d.id]) - RH * 0.45]} w={0.07} h={RH * 0.9} color={domCol(d.id)} />)}
         {sortU > 0.5 && GROUPS.map((g) => (
           <group key={g.name}>
@@ -255,20 +255,20 @@ function Story({ phase }: { phase: number }) {
     <group>
       {Z_INIT.map((_, i) => <Dot key={i} p={tokP(i)} color={tokColor(i)} r={0.048} s={tokScale(i)} />)}
       {ringed >= 0 && <><Ring p={tokP(ringed)} color={INK} r={0.11} /><Box2 x={-4.95} y={GTOP - (TOK_DOC[ringed] + 1) * RH} w={3.2} h={RH} color={AMB} width={1.6} /></>}
-      <Label position={[-3.3, 1.95, 0]} size={0.1} color={SLATE}>{`one row per document, one dot per token (${N_TOK} in all)`}</Label>
+      <Label position={[-3.3, 1.95, 0]} size={0.1} color={SLATE}>{`one row per document, one dot per token`}</Label>
     </group>
   );
 
   /* ---- phase 5 right panel: the worked token ---- */
   const dt = DETAIL[0];
   const work = phase === 5 && t > 2.2 && (() => {
-    const colsX = [2.0, 3.1, 4.2];
+    const colsX = [3.0, 4.0, 5.0];
     const rows: { name: string; f: (k: number) => string; color: string }[] = [
       { name: 'tokens of this doc in the topic', f: (k) => String(dt.ndkEx[k]), color: INK },
       { name: 'this word in the topic', f: (k) => String(dt.nkwEx[k]), color: INK },
       { name: 'all tokens in the topic', f: (k) => String(dt.nkEx[k]), color: INK },
       { name: `doc factor: count + ${ALPHA}`, f: (k) => f2(dt.ndkEx[k] + ALPHA), color: '#1d4ed8' },
-      { name: `word factor: (count + ${BETA}) / (total + ${V}×${BETA})`, f: (k) => f3((dt.nkwEx[k] + BETA) / (dt.nkEx[k] + V * BETA)), color: '#b45309' },
+      { name: `word factor: (count+${BETA}) / (total+${V}×${BETA})`, f: (k) => f3((dt.nkwEx[k] + BETA) / (dt.nkEx[k] + V * BETA)), color: '#b45309' },
       { name: 'product', f: (k) => f3(dt.w[k]), color: VIO },
       { name: 'probability', f: (k) => pc(dt.p[k]), color: '#15803d' },
     ];
@@ -277,7 +277,7 @@ function Story({ phase }: { phase: number }) {
     return (
       <group>
         <Label position={[BX, 2.2, 0]} size={0.115} color={INK} anchorX="left">{`token: "${VOCAB[FOCUS_WORD]}" in document ${FOCUS_TOK_DOC_N}`}</Label>
-        {t > 3.6 && <Label position={[BX, 1.93, 0]} size={0.1} color={SLATE} anchorX="left">take it out of the counts, then score each topic</Label>}
+        {t > 3.6 && <Label position={[BX, 1.93, 0]} size={0.1} color={SLATE} anchorX="left">remove it from the counts, then score</Label>}
         {rows.map((r, i) => t > 4.0 + i * 0.8 && (
           <group key={r.name} position={[0, 1.58 - i * 0.3, 0]}>
             <Label position={[BX, 0, 0]} size={0.092} color={SLATE} anchorX="left">{r.name}</Label>
@@ -287,12 +287,12 @@ function Story({ phase }: { phase: number }) {
         {t > 4.0 && colsX.map((x, k) => <Dot key={k} p={[x, 1.88, 0]} color={TCOL[k]} r={0.07} />)}
         {t > 10.0 && (
           <group>
-            {dt.p.map((p, k) => { const x0 = BX + acc * BW; acc += p; return <Rect key={k} p={[x0, -0.78]} w={Math.max(0.01, p * BW * bIn)} h={0.3} color={TCOL[k]} />; })}
+            {dt.p.map((p, k) => { const x0 = BX + acc * BW; acc += p; return <Rect key={k} p={[x0, -1.05]} w={Math.max(0.01, p * BW * bIn)} h={0.3} color={TCOL[k]} />; })}
             {dice > 0 && <>
-              <Line points={[[BX + dt.u * BW, -0.95, 0.1], [BX + dt.u * BW, -0.35, 0.1]]} color={INK} lineWidth={3} />
-              <Label position={[BX + dt.u * BW, -0.2, 0.1]} size={0.1} color={INK}>{`random draw u = ${f2(dt.u)}`}</Label>
+              <Line points={[[BX + dt.u * BW, -1.22, 0.1], [BX + dt.u * BW, -0.72, 0.1]]} color={INK} lineWidth={3} />
+              <Label position={[BX + dt.u * BW, -0.55, 0.1]} size={0.1} color={INK}>{`random draw u = ${f2(dt.u)}`}</Label>
             </>}
-            {dice > 0.9 && <Label position={[BX, -1.2, 0]} size={0.115} color={TCOL[dt.z]} anchorX="left">{`lands in the ${TNAME[dt.z]} slice: new topic ${TNAME[dt.z]} (was ${TNAME[dt.old]})`}</Label>}
+            {dice > 0.9 && <Label position={[BX, -1.6, 0]} size={0.115} color={TCOL[dt.z]} anchorX="left">{`lands in the ${TNAME[dt.z]} slice: new topic ${TNAME[dt.z]} (was ${TNAME[dt.old]})`}</Label>}
           </group>
         )}
       </group>
