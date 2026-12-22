@@ -9,7 +9,7 @@ import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Pills, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
 import {
   BEST_INERTIA, BY_K, CUST, INITS, INIT_IDS, K, KS_ALL, KS_PILL, LIMS, LINKS, LINK_NAME, N, NEWC, NEWZ, NEW_D, NEW_H, NEW_K, NIT,
   PTS, RUN, SCALE, TREES, treeInfo, type InitKey, type Linkage, type P,
@@ -42,7 +42,7 @@ const Dot = ({ p, color, r = 0.085, s = 1 }: { p: Vec3; color: string; r?: numbe
 function PlotFrame({ title, b = BZ, xl = 'visits per month (standardised)', yl = 'spend (standardised)' }: { title?: string; b?: Box; xl?: string; yl?: string }) {
   return (
     <Frame b={b} title={title} xl={xl} yl={yl}>
-      {[-2, -1, 0, 1, 2].map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.42, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
+      {[-2, -1, 0, 1, 2].map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.28, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
       {[-2, -1, 0, 1, 2].map((v) => <Label key={`y${v}`} position={[b.x0 - 0.08, at(b, b.xr[0], v)[1], 0]} size={0.09} color="#64748b" anchorX="right">{String(v)}</Label>)}
     </Frame>
   );
@@ -58,7 +58,7 @@ function Person({ p, dot = 0, text, scale = 1 }: { p: Vec3; dot?: number; text?:
         </group>
       )}
       {dot > 0 && <mesh scale={dot} position={[0, 0, 0.02]}><sphereGeometry args={[0.085, 14, 12]} /><meshStandardMaterial color={GREY} /></mesh>}
-      {text && dot < 0.5 && <Label position={[0, -0.18, 0.05]} size={0.095} color={INK}>{text}</Label>}
+      {text && dot < 0.5 && text.split(' · ').map((tx, i) => <Label key={i} position={[0, -0.16 - i * 0.2, 0.05]} size={0.095} color={INK}>{tx}</Label>)}
     </group>
   );
 }
@@ -102,7 +102,7 @@ function Story({ phase }: { phase: number }) {
       {phase === 0 && t > 1.2 && <Label position={[0, -1.6, 0]} size={0.13} color={SLATE}>no group names, no right answers: just two numbers per customer</Label>}
       {phase === 1 && <>
         <Label position={[0, 2.2, 0]} size={0.14} color={INK}>{ease(seg(t, 0.5, 2.0)) > 0.5 ? 'after scaling: (value − mean) ÷ spread, so both features sit on the same ruler' : 'raw numbers: visits per month · spend in ₹ hundred'}</Label>
-        <Readout p={[-4.8, -1.45, 0]} lines={[
+        <Readout p={[-4.8, -1.95, 0]} lines={[
           [`visits: mean ${SCALE.mv.toFixed(1)}, spread ${SCALE.sv.toFixed(1)}`, '#1d4ed8'],
           [`spend: mean ${SCALE.ms.toFixed(1)}, spread ${SCALE.ss.toFixed(1)}`, '#b45309'],
           ['scaled values are mostly between −2 and 2', SLATE],
@@ -234,17 +234,19 @@ function ChooseScene({ k }: { k: number }) {
       <PlotFrame title={`k = ${k}: the groups k-means finds`} />
       {CUST.map((c, i) => <Dot key={c.id} p={zp(c.z)} color={PAL[b.assign[i]]} />)}
       {b.cent.map((c, ci) => <Centroid key={ci} p={zp(c)} c={ci} s={show} />)}
-      <Frame b={EB} title="elbow: inertia for each k" xl="k">
+      <Frame b={EB} title="elbow: inertia for each k">
+        <Label position={[EB.x0 + EB.w + 0.2, EB.y0 - 0.1, 0]} size={0.09} color="#475569" anchorX="left">k</Label>
         {KS_ALL.map((v) => <Label key={v} position={[at(EB, v, 0)[0], EB.y0 - 0.1, 0]} size={0.085} color="#64748b">{String(v)}</Label>)}
       </Frame>
       <Line points={BY_K.map((x) => at(EB, x.k, x.inertia, 0.04) as Vec3)} color="#7c3aed" lineWidth={2.2} />
       {BY_K.map((x) => <Dot key={x.k} p={at(EB, x.k, x.inertia, 0.06) as Vec3} color={x.k === k ? AMB : '#7c3aed'} r={x.k === k ? 0.1 : 0.06} />)}
-      <Frame b={SB} title="silhouette (higher is better)" xl="k">
+      <Frame b={SB} title="silhouette (higher is better)">
+        <Label position={[SB.x0 + SB.w + 0.2, SB.y0 - 0.1, 0]} size={0.09} color="#475569" anchorX="left">k</Label>
         {KS_ALL.filter((v) => v >= 2).map((v) => <Label key={v} position={[at(SB, v, 0)[0], SB.y0 - 0.1, 0]} size={0.085} color="#64748b">{String(v)}</Label>)}
       </Frame>
       <Line points={BY_K.filter((x) => x.sil !== null).map((x) => at(SB, x.k, x.sil!, 0.04) as Vec3)} color="#0891b2" lineWidth={2.2} />
       {BY_K.filter((x) => x.sil !== null).map((x) => <Dot key={x.k} p={at(SB, x.k, x.sil!, 0.06) as Vec3} color={x.k === k ? AMB : '#0891b2'} r={x.k === k ? 0.1 : 0.06} />)}
-      <Label position={[2.25, -2.5, 0]} size={0.12} color={INK}>{`k = ${k}: inertia ${b.inertia.toFixed(1)} · silhouette ${b.sil!.toFixed(2)} · group sizes ${b.sizes.join('/')}`}</Label>
+      <Label position={[2.25, -2.95, 0]} size={0.12} color={INK}>{`k = ${k}: inertia ${b.inertia.toFixed(1)} · silhouette ${b.sil!.toFixed(2)} · group sizes ${b.sizes.join('/')}`}</Label>
     </group>
   );
 }
@@ -277,7 +279,7 @@ function LimitScene({ ds }: { ds: string }) {
       <Frame b={rb} title="what k-means found" />
       {L.pts.map((p, i) => <group key={i}><Dot p={at(lb, p[0], p[1], 0.06) as Vec3} color={PAL[L.truth[i]]} r={0.07} /><Dot p={at(rb, p[0], p[1], 0.06) as Vec3} color={PAL[L.run.assign[i]]} r={0.07} /></group>)}
       {L.run.cent.map((c, ci) => <Centroid key={ci} p={at(rb, c[0], c[1], 0.1) as Vec3} c={ci} s={show} />)}
-      <Label position={[0, -2.3, 0]} size={0.12} color={INK}>{`k = ${L.k}: ${L.sizes.join(' and ')} points per cluster · ${(L.purity * 100).toFixed(0)}% match the real groups`}</Label>
+      <Label position={[0, -2.75, 0]} size={0.12} color={INK}>{`k = ${L.k}: ${L.sizes.join(' and ')} points per cluster · ${(L.purity * 100).toFixed(0)}% match the real groups`}</Label>
     </group>
   );
 }
@@ -334,7 +336,7 @@ function GrowScene() {
   return (
     <group>
       <TreeScene link="average" k={3} merged={merged} />
-      <Label position={[-3.05, -2.3, 0]} size={0.12} color={INK}>{cur ? `merge ${merged} of ${N - 1} · joined at distance ${cur.h.toFixed(2)} · ${N - merged} cluster${N - merged === 1 ? '' : 's'} left` : `${N} customers, ${N} clusters of one`}</Label>
+      <Label position={[-3.05, -2.85, 0]} size={0.12} color={INK}>{cur ? `merge ${merged} of ${N - 1} · joined at distance ${cur.h.toFixed(2)} · ${N - merged} cluster${N - merged === 1 ? '' : 's'} left` : `${N} customers, ${N} clusters of one`}</Label>
     </group>
   );
 }
@@ -347,7 +349,7 @@ function LinkScene({ link }: { link: Linkage }) {
   return (
     <group>
       <TreeScene link={link} k={3} merged={N - 1} cutShow={cut} />
-      <Label position={[-3.05, -2.3, 0]} size={0.12} color={INK}>{`${LINK_NAME[link]}: cluster sizes ${info.sizes.join(' / ')} · ${(info.purity * 100).toFixed(0)}% match the real groups`}</Label>
+      <Label position={[-3.05, -2.85, 0]} size={0.12} color={INK}>{`${LINK_NAME[link]}: cluster sizes ${info.sizes.join(' / ')} · ${(info.purity * 100).toFixed(0)}% match the real groups`}</Label>
     </group>
   );
 }
@@ -366,7 +368,7 @@ function CutScene({ k }: { k: number }) {
   return (
     <group>
       <TreeScene link="average" k={k} merged={N - 1} cutShow={cut} />
-      <Label position={[-3.05, -2.3, 0]} size={0.12} color={INK}>{`cut at ${info.cutH.toFixed(2)}: ${k} clusters of ${info.sizes.join(' / ')} · ${(info.purity * 100).toFixed(0)}% match the real groups`}</Label>
+      <Label position={[-3.05, -2.85, 0]} size={0.12} color={INK}>{`cut at ${info.cutH.toFixed(2)}: ${k} clusters of ${info.sizes.join(' / ')} · ${(info.purity * 100).toFixed(0)}% match the real groups`}</Label>
     </group>
   );
 }
