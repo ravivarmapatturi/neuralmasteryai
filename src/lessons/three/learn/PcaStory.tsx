@@ -113,8 +113,8 @@ function Story({ phase }: { phase: number }) {
           <Label position={W([ORAW[0], ORAW[1] - 0.15, ORAW[2] + 2.5])} size={0.13} color={INK}>rooms</Label>
         </group>
       )}
-      {phase === 1 && <group>{u > 0.15 && <AxesZ len={2.4} suffix="" />}</group>}
-      {phase >= 2 && fadeAxes > 0.02 && <AxesZ len={2.5} suffix={phase >= 2 ? ' (÷ spread)' : ''} labels={phase < 6 || a2 < 0.5} />}
+      {phase === 1 && <group>{u > 0.15 && <AxesZ len={2.0} suffix="" />}</group>}
+      {phase >= 2 && fadeAxes > 0.02 && <AxesZ len={2.0} suffix={phase >= 2 ? ' (÷ spread)' : ''} labels={phase < 6 || a2 < 0.5} />}
 
       {/* the houses */}
       {HOUSES.map((h, i) => {
@@ -125,21 +125,21 @@ function Story({ phase }: { phase: number }) {
       {phase >= 1 && (phase < 6 || a2 < 0.5) && <Label position={[mean0[0] + 0.15, mean0[1] + 0.25, mean0[2]]} size={0.11} color={RED} anchorX="left">mean</Label>}
 
       {/* phase 0: the table */}
-      {phase === 0 && <Panel p={[3.2, 0.9, 0]} title="24 houses, 3 numbers each" rows={[...HOUSES.slice(0, 4).map((h) => `#${h.id}  ${h.size} m² · ${h.rooms} rooms · ₹${h.price}L`), '… 20 more']} show={s(1.2)} w={3.1} size={0.115} />}
-      {phase === 0 && s(1.8) > 0 && <Label position={[3.2, -0.55, 0]} size={0.12} color={INK}>each house is one point in 3-D</Label>}
+      {phase === 0 && <Panel p={[4.0, 0.9, 0]} title="24 houses, 3 numbers each" rows={[...HOUSES.slice(0, 4).map((h) => `#${h.id}  ${h.size} m² · ${h.rooms} rooms · ₹${h.price}L`), '… 20 more']} show={s(1.2)} w={3.1} size={0.115} />}
+      {phase === 0 && s(1.8) > 0 && <Label position={[4.0, -0.55, 0]} size={0.12} color={INK}>each house is one point in 3-D</Label>}
       {/* phase 1: centring */}
-      {phase === 1 && <Panel p={[3.2, 0.9, 0]} title="subtract each column's mean" rows={[`size   ${MEAN[0].toFixed(1)} m²`, `rooms  ${MEAN[1].toFixed(2)}`, `price  ₹${MEAN[2].toFixed(1)} lakh`]} show={s(0.4)} />}
-      {phase === 1 && u > 0.95 && <Label position={[3.2, -0.15, 0]} size={0.12} color={INK}>the cloud is now centred on the origin</Label>}
+      {phase === 1 && <Panel p={[4.0, 0.9, 0]} title="subtract each column's mean" rows={[`size   ${MEAN[0].toFixed(1)} m²`, `rooms  ${MEAN[1].toFixed(2)}`, `price  ₹${MEAN[2].toFixed(1)} lakh`]} show={s(0.4)} />}
+      {phase === 1 && u > 0.95 && <Label position={[4.0, -0.15, 0]} size={0.12} color={INK}>the cloud is now centred on the origin</Label>}
       {/* phase 2: standardising */}
-      {phase === 2 && <Panel p={[3.2, 0.9, 0]} title="divide by each spread (sd)" rows={[`size   ${SD[0].toFixed(1)} m²`, `rooms  ${SD[1].toFixed(2)}`, `price  ₹${SD[2].toFixed(1)} lakh`]} show={s(0.4)} />}
-      {phase === 2 && u > 0.95 && <Label position={[3.2, -0.15, 0]} size={0.12} color={INK}>every axis now has spread 1: a fair start</Label>}
+      {phase === 2 && <Panel p={[4.0, 0.9, 0]} title="divide by each spread (sd)" rows={[`size   ${SD[0].toFixed(1)} m²`, `rooms  ${SD[1].toFixed(2)}`, `price  ₹${SD[2].toFixed(1)} lakh`]} show={s(0.4)} />}
+      {phase === 2 && u > 0.95 && <Label position={[4.0, -0.15, 0]} size={0.12} color={INK}>every axis now has spread 1: a fair start</Label>}
       {/* phase 3: covariance */}
       {phase === 3 && (
-        <Panel p={[3.2, 0.6, 0]} title="covariance Σ = ZᵀZ / (n−1)"
+        <Panel p={[4.0, 0.6, 0]} title="covariance Σ = ZᵀZ / (n−1)"
           rows={[`        size   rooms  price`, ...COV.map((row, i) => `${FEATS[i].padEnd(5, ' ')}  ${row.map(f3).join('  ')}`)]} show={s(0.4)} w={3.2} size={0.115} />
       )}
-      {phase === 3 && s(1.6) > 0 && <Label position={[3.2, -0.75, 0]} size={0.115} color={INK}>{`diagonal = 1 (each variance); off-diagonal ${f3(Math.min(COV[0][1], COV[0][2], COV[1][2]))} to ${f3(Math.max(COV[0][1], COV[0][2], COV[1][2]))}`}</Label>}
-      {phase === 3 && s(2.2) > 0 && <Label position={[3.2, -1.05, 0]} size={0.115} color={PURPLE}>features move together: the cloud is a long cigar</Label>}
+      {phase === 3 && s(1.6) > 0 && <Label position={[4.0, -0.75, 0]} size={0.115} color={INK}>{`diagonal = 1 (each variance); off-diagonal ${f3(Math.min(COV[0][1], COV[0][2], COV[1][2]))} to ${f3(Math.max(COV[0][1], COV[0][2], COV[1][2]))}`}</Label>}
+      {phase === 3 && s(2.2) > 0 && <Label position={[4.0, -1.05, 0]} size={0.115} color={PURPLE}>features move together: the cloud is a long cigar</Label>}
 
       {/* phase 4: the turning direction */}
       {phase === 4 && (() => {
@@ -158,11 +158,11 @@ function Story({ phase }: { phase: number }) {
                 </group>
               );
             })}
-            <Panel p={[3.2, 1.2, 0]} title="candidate direction" rows={[`angle from PC1: ${sw.deg.toFixed(1)}°`, `variance of purple dots: ${f3(sw.variance)}`, `best possible: ${f3(LAM[0])}`]} w={3.1} size={0.115} />
+            <Panel p={[4.0, 1.2, 0]} title="candidate direction" rows={[`angle from PC1: ${sw.deg.toFixed(1)}°`, `variance of purple dots: ${f3(sw.variance)}`, `best possible: ${f3(LAM[0])}`]} w={3.1} size={0.115} />
             <Frame b={{ x0: 1.7, y0: -1.7, w: 2.9, h: 1.3, xr: [0, SWEEP_N], yr: [0, 3] }} title="variance as the line turns" xl="turning →">
               {sweepIdx > 0 && <Line points={SWEEP.slice(0, sweepIdx + 1).map((p, k) => at({ x0: 1.7, y0: -1.7, w: 2.9, h: 1.3, xr: [0, SWEEP_N], yr: [0, 3] }, k, p.variance, 0.04))} color={RED} lineWidth={2.4} />}
             </Frame>
-            {sweepIdx >= SWEEP_N && <Label position={[3.2, -2.3, 0]} size={0.12} color={RED}>maximum reached: this direction is PC1</Label>}
+            {sweepIdx >= SWEEP_N && <Label position={[4.0, -2.3, 0]} size={0.12} color={RED}>maximum reached: this direction is PC1</Label>}
           </group>
         );
       })()}
@@ -184,10 +184,10 @@ function Story({ phase }: { phase: number }) {
         </group>
       )}
       {phase === 5 && (
-        <Panel p={[3.2, 0.9, 0]} title="variance along each axis" rows={LAM.map((l, k) => `PC${k + 1}  ${f3(l)}  (${(RATIO[k] * 100).toFixed(1)}%)`)} show={s(0.2)} size={0.12} />
+        <Panel p={[4.0, 0.9, 0]} title="variance along each axis" rows={LAM.map((l, k) => `PC${k + 1}  ${f3(l)}  (${(RATIO[k] * 100).toFixed(1)}%)`)} show={s(0.2)} size={0.12} />
       )}
-      {phase === 5 && s(2.0) > 0 && <Label position={[3.2, -0.2, 0]} size={0.115} color={INK}>{`right angles: PC1·PC2 = ${f3(EIG_CHECK.dot12)}, PC1·PC3 = ${f3(EIG_CHECK.dot13)}`}</Label>}
-      {phase === 5 && s(3.0) > 0 && <Label position={[3.2, -0.5, 0]} size={0.115} color={INK}>{`total variance ${f3(LAM[0] + LAM[1] + LAM[2])} is only re-shared`}</Label>}
+      {phase === 5 && s(2.0) > 0 && <Label position={[4.0, -0.2, 0]} size={0.115} color={INK}>{`right angles: PC1·PC2 = ${f3(EIG_CHECK.dot12)}, PC1·PC3 = ${f3(EIG_CHECK.dot13)}`}</Label>}
+      {phase === 5 && s(3.0) > 0 && <Label position={[4.0, -0.5, 0]} size={0.115} color={INK}>{`total variance ${f3(LAM[0] + LAM[1] + LAM[2])} is only re-shared`}</Label>}
 
       {/* phase 6: plane, drop, flatten */}
       {phase === 6 && planeIn > 0 && a2 < 0.95 && (
@@ -225,7 +225,7 @@ const CAPS = [
   'PC2 and PC3: the next-best directions, each at right angles to the ones before',
   'Project onto the PC1–PC2 plane, then lay the plane flat',
 ];
-const DUR = [3.2, 3.2, 3.2, 3.6, 7.0, 4.4, 5.6];
+const DUR = [4.0, 3.2, 3.2, 3.6, 7.0, 4.4, 5.6];
 export function PcaStoryMovie({ phase }: { phase: number }) {
   return (
     <Movie3D key={phase} duration={DUR[phase]} once camera={[0, 0.6, 10.4]} caption={() => CAPS[phase]}>
@@ -305,9 +305,9 @@ function ReconScene({ k }: { k: 1 | 2 | 3 }) {
           </group>
         );
       })}
-      <Panel p={[3.2, 1.0, 0]} title={`rebuilt from ${k} component${k > 1 ? 's' : ''}`} rows={[`variance kept ${(CUM[k - 1] * 100).toFixed(1)}%`, `mean squared error ${R.mse < 1e-9 ? '0' : f3(R.mse)}`, `typical miss: ${R.rmseOrig[0] < 1e-6 ? '0' : R.rmseOrig[0].toFixed(1)} m²`, `${R.rmseOrig[1] < 1e-6 ? '0' : R.rmseOrig[1].toFixed(2)} rooms, ₹${R.rmseOrig[2] < 1e-6 ? '0' : R.rmseOrig[2].toFixed(1)} lakh`]} w={3.1} size={0.115} />
-      <Label position={[3.2, -0.3, 0]} size={0.108} color="#475569">{`grey: real houses · ${k === 3 ? 'blue' : 'purple'}: rebuilt`}</Label>
-      {k < 3 && <Label position={[3.2, -0.6, 0]} size={0.108} color={RED}>red sticks = what was thrown away</Label>}
+      <Panel p={[4.0, 1.0, 0]} title={`rebuilt from ${k} component${k > 1 ? 's' : ''}`} rows={[`variance kept ${(CUM[k - 1] * 100).toFixed(1)}%`, `mean squared error ${R.mse < 1e-9 ? '0' : f3(R.mse)}`, `typical miss: ${R.rmseOrig[0] < 1e-6 ? '0' : R.rmseOrig[0].toFixed(1)} m²`, `${R.rmseOrig[1] < 1e-6 ? '0' : R.rmseOrig[1].toFixed(2)} rooms, ₹${R.rmseOrig[2] < 1e-6 ? '0' : R.rmseOrig[2].toFixed(1)} lakh`]} w={3.1} size={0.115} />
+      <Label position={[4.0, -0.3, 0]} size={0.108} color="#475569">{`grey: real houses · ${k === 3 ? 'blue' : 'purple'}: rebuilt`}</Label>
+      {k < 3 && <Label position={[4.0, -0.6, 0]} size={0.108} color={RED}>red sticks = what was thrown away</Label>}
     </group>
   );
 }
@@ -363,13 +363,13 @@ function SvdScene() {
   const t = useSceneTime(), s = (a: number) => seg(t, a, a + 0.5);
   return (
     <group>
-      <Panel p={[-3.9, 0.9, 0]} title="Z (24 × 3)" rows={[...Z.slice(0, 3).map(row3), '… 21 more rows']} w={2.0} size={0.095} show={s(0.2)} />
-      <Label position={[-2.65, 0.85, 0]} size={0.3} color={INK}>=</Label>
-      <Panel p={[-1.6, 0.9, 0]} title="U (24 × 3)" rows={[...SVD_U.slice(0, 3).map(row3), '… 21 more rows']} w={2.0} size={0.095} show={s(0.8)} color="#dbeafe" />
-      <Label position={[-0.3, 0.85, 0]} size={0.25} color={INK}>×</Label>
-      <Panel p={[0.7, 0.9, 0]} title="Σ (singular values)" rows={SIGMA.map((v, k) => `${k === 0 ? '' : '0   '.repeat(k)}${v.toFixed(3)}`)} w={1.6} size={0.11} show={s(1.4)} color="#fef3c7" />
-      <Label position={[1.75, 0.85, 0]} size={0.25} color={INK}>×</Label>
-      <Panel p={[3.3, 0.9, 0]} title="Vᵀ (3 × 3)" rows={SVD_VT.map(row3)} w={2.1} size={0.1} show={s(2.0)} color="#ede9fe" />
+      <Panel p={[-6.1, 0.9, 0]} title="Z (24 × 3)" rows={[...Z.slice(0, 3).map(row3), '… 21 more rows']} w={2.6} size={0.095} show={s(0.2)} />
+      <Label position={[-4.55, 0.85, 0]} size={0.3} color={INK}>=</Label>
+      <Panel p={[-3.0, 0.9, 0]} title="U (24 × 3)" rows={[...SVD_U.slice(0, 3).map(row3), '… 21 more rows']} w={2.6} size={0.095} show={s(0.8)} color="#dbeafe" />
+      <Label position={[-1.35, 0.85, 0]} size={0.25} color={INK}>×</Label>
+      <Panel p={[-0.1, 0.9, 0]} title="Σ (singular values)" rows={SIGMA.map((v, k) => `${k === 0 ? '' : '0   '.repeat(k)}${v.toFixed(3)}`)} w={1.6} size={0.11} show={s(1.4)} color="#fef3c7" />
+      <Label position={[1.25, 0.85, 0]} size={0.25} color={INK}>×</Label>
+      <Panel p={[3.0, 0.9, 0]} title="Vᵀ (3 × 3)" rows={SVD_VT.map(row3)} w={2.6} size={0.1} show={s(2.0)} color="#ede9fe" />
       <Panel p={[0, -1.4, 0]} title="singular values relate to eigenvalues: σ² / (n−1) = λ" rows={SIGMA.map((sg, k) => `σ${k + 1} = ${sg.toFixed(3)}   σ²/${N - 1} = ${f3(SVD_ROWS.lamFromSigma[k])}   λ${k + 1} = ${f3(LAM[k])}`)} w={5.6} size={0.12} show={s(2.8)} color="#dcfce7" />
       {s(3.6) > 0 && <Label position={[0, -2.6, 0]} size={0.11} color={GREEN}>{`checked: U Σ Vᵀ rebuilds Z to ${SVD_ROWS.maxRebuild.toExponential(0)}; λ gap ${SVD_ROWS.maxLamDiff.toExponential(0)}`}</Label>}
     </group>
@@ -415,7 +415,8 @@ function LimitScene({ c }: { c: Lim }) {
     const bb: Box = { x0: -4.5, y0: -1.3, w: 5.4, h: 2.6, xr: [0, 9], yr: [0, 1] };
     return (
       <group>
-        <Frame b={bb} title="how much each feature leads PC1 (absolute weight)" yl="weight">
+        <Frame b={bb} yl="weight">
+          <Label position={[bb.x0 + bb.w / 2, bb.y0 + bb.h + 0.7, 0]} size={0.12} color="#334155">how much each feature leads PC1 (absolute weight)</Label>
           {sets.map(([name, v, share], si) => (
             <group key={name}>
               {v.map((w, j) => {
@@ -423,12 +424,12 @@ function LimitScene({ c }: { c: Lim }) {
                 return (
                   <group key={j}>
                     <mesh position={[x, bb.y0 + h / 2, 0.03]}><boxGeometry args={[0.4, Math.max(0.01, h), 0.2]} /><meshStandardMaterial color={['#2563eb', '#f59e0b', '#16a34a'][j]} /></mesh>
-                    <Label position={[x, bb.y0 - 0.22, 0]} size={0.085} color="#475569">{['size', 'rooms', 'price'][j]}</Label>
+                    <Label position={[x, bb.y0 - 0.2 - (j === 1 ? 0.22 : 0), 0]} size={0.085} color="#475569">{['size', 'rooms', 'price'][j]}</Label>
                   </group>
                 );
               })}
-              <Label position={[at(bb, si * 3 + 1.5, 0)[0], bb.y0 - 0.5, 0]} size={0.115} color={INK}>{`${name}`}</Label>
-              <Label position={[at(bb, si * 3 + 1.5, 0)[0], bb.y0 + bb.h + 0.0, 0.1]} size={0.1} color={PURPLE}>{`PC1 = ${(share * 100).toFixed(1)}%`}</Label>
+              <Label position={[at(bb, si * 3 + 1.5, 0)[0], bb.y0 - 0.85, 0]} size={0.115} color={INK}>{`${name}`}</Label>
+              <Label position={[at(bb, si * 3 + 1.5, 0)[0], bb.y0 + bb.h + 0.25, 0.1]} size={0.1} color={PURPLE}>{`PC1 = ${(share * 100).toFixed(1)}%`}</Label>
             </group>
           ))}
         </Frame>

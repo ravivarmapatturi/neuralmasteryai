@@ -14,3 +14,4 @@
 - lc-kmeans-hierarchical-clustering: scaled-card labels colliding (two lines), axis captions over tick numbers (FrameClear), elbow/silhouette k captions, bottom captions under axis captions, scaled-values readout over cards. Fixed.
 - lc-dbscan-hdbscan: axis captions over tick numbers (FrameClear), readouts running into the y caption, long elbow title, bottom captions under axis captions. Fixed.
 - lc-gmm-spectral-clustering: axis captions over ticks (FrameClear), unsure-trip bar labels, long landscape title, eigenvalue gap label over bars, spectral caption under the caption pill. Fixed.
+- lc-pca-svd: 3-D axis labels under the caption pill and over the side panels (axes shortened, panels moved right), SVD factor panels overlapping (re-spaced), scale-limit bar names/titles. Fixed.
