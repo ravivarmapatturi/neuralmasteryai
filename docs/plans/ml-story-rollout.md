@@ -45,3 +45,4 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-recommender-systems
 - [x] lc-learning-to-rank
 - [x] lc-association-rules
+- [x] lc-topic-modeling
