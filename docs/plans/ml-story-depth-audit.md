@@ -13,7 +13,7 @@ Score: 5 = every concept shown, its own movie per step; 3 = core mechanism shown
 | 2 | lc-lasso-regression | 13 / 13 | DEEPENED 2026-12-23: own movies for why corners give zeros (400 random optima, circle vs diamond), soft-thresholding sieve on the six real pulls, path + CV curve + feature lamps, unit-blind penalty (standardised vs raw drop order), 200-resample selection stability, n<p | 4.5 |
 | 3 | lc-elastic-net | 12 / 12 | DEEPENED 2026-12-23: own movies for the alpha morph (same-reach shapes + sparsity-share curve), weight-plane paths and bootstrap scatter (lasso on the axes, enet on the diagonal), (lambda, l1_ratio) CV grid with kept-features view, three-method selection stability, n<p | 4.5 |
 | 4 | lc-k-nearest-neighbors | 19 / 14 | DEEPENED 2026-12-23: own movies for cosine vs Euclidean vs Manhattan neighbour sets, scaling rank reshuffle (slope graph), class imbalance (k x plain / 1/d / class-balanced votes, rare-class recall), traced k-d tree search with counted distance computations, cost vs data size and vs features, distance-concentration histograms, k-NN regression vs a line beyond the data | 4.5 |
-| 5 | lc-unsupervised-learning | 9 / 8 | Intro survey; each family shown once at overview depth, no step-by-step mechanism per family (by design, deep dives are elsewhere) | 3.5 |
+| 5 | lc-unsupervised-learning | 16 / 15 | DEEPENED 2026-12-23: 7 own movies (UnsupMovies.tsx, unsupStoryData.ts): k-means local minima from 16 starts, PCA as a turning axis with variance-kept curve, kNN density flags with masking, co-occurrence/lift table with support counts, elbow plus per-flat silhouette plot, raw-vs-scaled pitfall, k-means on uniform noise with a 30-draw baseline | 4.5 |
 | 6 | lc-boosting | 13 / 5 | 8 steps share one story movie; only AdaBoost and gradient variants, no learning-rate x trees trade-off beyond the knob movie | 4 |
 | 7 | lc-naive-bayes-lda-qda | 13 / 6 | Seven story phases, good; Laplace smoothing shown only inside the text movie | 4 |
 | 8 | lc-sgd-classifier-regressor | 15 / 9 | Strong; five steps share the path movie | 4 |
@@ -25,6 +25,6 @@ Score: 5 = every concept shown, its own movie per step; 3 = core mechanism shown
 2. lc-lasso-regression (3)
 3. lc-elastic-net (3)
 4. lc-k-nearest-neighbors (3.5)
-5. lc-unsupervised-learning (3.5)
+5. lc-unsupervised-learning (was 3.5, now 4.5)
 
 Not audited per instruction: data-preprocessing, random-forest, decision-tree (another agent).

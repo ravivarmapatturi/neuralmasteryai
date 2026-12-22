@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import { AnomMovie, EvalMovie, KmMovie, MethodMovie, NoLabelMovie, PcaMovie, RulesMovie, SemiMovie } from '../three/learn/IntroStory';
+import { AngleMovie, CoocMovie, DensityMovie, ElbowMovie, NoiseMovie, ScaleMovie, StartMovie } from '../three/learn/UnsupMovies';
+import { COOC, DENS, ELBOW, NOISE, SCALE, STARTS, SWEEP } from '../three/learn/unsupStoryData';
 import { ALL, AMEN, BEST_K, BYK, ISO, KM, MASKED, METHODS, NALL, NC, PCA, RULES, SEMI, SPLIT, TYPE_NAMES, pct } from '../three/learn/introStoryData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
-const FLOW = ['No labels', 'Clustering', 'Fewer dimensions', 'Odd flats', 'What goes together', 'Judging without labels', 'A few labels', 'Four methods', 'Questions'];
+const FLOW = ['No labels', 'Clustering', 'Starts', 'Fewer dims', 'Best axis', 'Odd flats', 'Sparse spots', 'Together', 'Lift table', 'Judging', 'Elbow', 'Scale', 'Noise', 'Few labels', 'Four methods', 'Questions'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Unsupervised learning flow">
@@ -21,6 +23,9 @@ const [mk, mh, md, mg] = ['kmeans', 'hier', 'dbscan', 'gmm'].map(meth);
 const topOdd = ISO.top.slice(0, 4);
 const nextTwo = ISO.top.slice(4, 6);
 const rule = (i: number) => RULES.top[i];
+const dk = (k: number) => DENS.byK.find((b) => b.k === k)!;
+const dAt = (k: number, m: number) => dk(k).at.find((a) => a.m === m)!;
+const pc = (v: number) => `${Math.round(v * 100)}%`;
 const caps = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const spreadRaw = KM.realCent.map((c) => `about ${Math.round(c[0])} sq m, ${f1(c[1])} km from the centre, ${Math.round(c[2])} years old`);
 
@@ -52,6 +57,18 @@ const STEPS: LessonStep[] = [
     takeaway: 'k-means = assign each flat to the nearest centre, move centres to the mean, repeat.',
   },
   {
+    title: 'k-means from different starting points',
+    body: (
+      <>
+        <p>{`k-means starts from random centres, so where it starts can change where it stops. We ran the same k = 3 clustering from ${STARTS.n} different random starts. The final total squared distance is not one number: it takes ${STARTS.distinct} different values, from ${STARTS.bestRun.inertia.toFixed(2)} (the best) to ${STARTS.worstRun.inertia.toFixed(2)} (the worst), and only ${STARTS.atBest} of the ${STARTS.n} starts reached the best one.`}</p>
+        <p>{`Each start settles at a point where assigning and moving no longer changes anything, but that point is a local one, not necessarily the best. Press the three start buttons to see where each ends up in the size and distance plane. On these flats the damage is small, since the three kinds overlap only gently and every start lands close by; on trickier data the gaps can be large. The two usual defences are to run many starts and keep the lowest total (what we did for the scores in this lesson), and to spread the starting centres apart on purpose (k-means++ starts give ${STARTS.plusplus.toFixed(2)} here).`}</p>
+        <p>See <a href="/lessons/lc-kmeans-hierarchical-clustering">k-means and hierarchical clustering</a> for the full algorithm.</p>
+      </>
+    ),
+    stage: at(2, <StartMovie />),
+    takeaway: 'Different starts can stop in different places: run several and keep the lowest total.',
+  },
+  {
     title: 'Job two: fewer dimensions',
     body: (
       <>
@@ -60,8 +77,20 @@ const STEPS: LessonStep[] = [
         <p>Use the buttons on the stage to see what each number of kept directions costs. Deep lessons: <a href="/lessons/lc-pca-svd">PCA and SVD</a>, and <a href="/lessons/lc-ica-tsne-umap">ICA, t-SNE and UMAP</a> for non-linear maps made for plotting.</p>
       </>
     ),
-    stage: at(2, <PcaMovie />),
+    stage: at(3, <PcaMovie />),
     takeaway: 'PCA keeps the directions that carry the most variation and drops the rest.',
+  },
+  {
+    title: 'Finding the best axis: PCA as a turning line',
+    body: (
+      <>
+        <p>{`Here is PCA with nothing hidden. Take just two features, size and distance (standardised, correlation ${f2(SWEEP.corr)}), and lay a line through the cloud. Drop every flat straight onto the line (the red segments); the purple dots are what is kept, and the red lengths are what is lost. Turning the line changes both.`}</p>
+        <p>{`Along the size axis alone the kept share of the variation is ${pc(SWEEP.keepSize)}, along the distance axis ${pc(SWEEP.keepDist)}. Turn the line to ${SWEEP.theta1.toFixed(0)} degrees, the diagonal along which size and distance rise together, and the kept share peaks at ${pc(SWEEP.keep1)}; the lost share is ${pc(1 - SWEEP.keep1)}. The perpendicular direction, at 135 degrees, keeps only ${pc(SWEEP.lam2 / SWEEP.tot)}. The curve on the right shows the share kept at every angle; its top is the first principal component and its bottom is the last.`}</p>
+        <p>{`With all five features the same idea gives the numbers of the last step: the first direction keeps ${pct(PCA.ratio[0])}. Kept plus lost always adds up to 100%, so the axis that keeps the most is also the one with the shortest drops. Maths and the SVD view are in <a href="/lessons/lc-pca-svd">PCA and SVD</a>.`}</p>
+      </>
+    ),
+    stage: at(4, <AngleMovie />),
+    takeaway: 'The first principal component is the turning line that keeps the most variance and drops the shortest distances.',
   },
   {
     title: 'Job three: finding the odd flats',
@@ -72,8 +101,20 @@ const STEPS: LessonStep[] = [
         <p>In real data there is no list of planted flats, so the question is where to draw the line; that is a choice about cost (how many false alarms can you afford to check?). The <a href="/lessons/lc-anomaly-detection">anomaly detection lesson</a> compares more methods.</p>
       </>
     ),
-    stage: at(3, <AnomMovie />),
+    stage: at(5, <AnomMovie />),
     takeaway: 'An isolation forest scores a point by how few random cuts it takes to isolate it.',
+  },
+  {
+    title: 'Low density: flats with no close neighbours',
+    body: (
+      <>
+        <p>{`Isolation forests are one way to find odd flats. A plainer idea is density: an ordinary flat has other flats close by, an odd one is alone. Score every flat by its average distance to its k nearest neighbours (all five standardised numbers), then flag the highest scores. A typical flat scores about ${f2(dk(5).medianScore)} with k = 5.`}</p>
+        <p>{`The choice of k matters. With k = 5, flagging the top 4 catches ${dAt(5, 4).caught} of the 4 planted flats with ${dAt(5, 4).falseAlarms} false alarms. With k = 1 the same top 4 catches only ${dAt(1, 4).caught}: the two huge flats sit next to each other, so each one's single nearest neighbour is the other, and they hide each other (this is called masking). Use the buttons to move the cut: flag 10 with k = 5 and ${dAt(5, 10).falseAlarms} ordinary flats are flagged along with the planted ones.`}</p>
+        <p>The cut is a cost decision, as in the last step. For more methods (local outlier factor, one-class models) see the <a href="/lessons/lc-anomaly-detection">anomaly detection lesson</a>.</p>
+      </>
+    ),
+    stage: at(6, <DensityMovie />),
+    takeaway: 'Anomaly = few close neighbours; too small a k lets two odd flats hide each other.',
   },
   {
     title: 'A glance at association rules',
@@ -84,8 +125,20 @@ const STEPS: LessonStep[] = [
         <p>The same idea runs shopping-basket analysis and some recommendation tricks. See <a href="/lessons/lc-association-rules">association rules</a>, and for the neighbouring ideas <a href="/lessons/lc-topic-modeling">topic modelling</a> (themes in text) and <a href="/lessons/lc-recommender-systems">recommender systems</a>.</p>
       </>
     ),
-    stage: at(4, <RulesMovie />),
+    stage: at(7, <RulesMovie />),
     takeaway: 'Support, confidence and lift: how often, how reliable, and how much better than chance.',
+  },
+  {
+    title: 'Reading the co-occurrence table',
+    body: (
+      <>
+        <p>{`The rules step showed the top five rules. Here is the whole table behind them, for all ${COOC.n} flats and six amenities. Switch between the three views. Count: how many flats have both. Confidence: given the row amenity, how often the column amenity is there too. Lift: that confidence divided by how common the column amenity is anyway.`}</p>
+        <p>{`Count and confidence mostly show which amenities are popular. Lift removes that: the highest lift is ${AMEN[COOC.hi.a]} to ${AMEN[COOC.hi.b]} at ${f2(COOC.hi.v)}, and the lowest is ${AMEN[COOC.lo.a]} to ${AMEN[COOC.lo.b]} at ${f2(COOC.lo.v)}, so flats with a ${AMEN[COOC.lo.a]} are less likely than average to have ${AMEN[COOC.lo.b]}. A rule with lift near 1 tells you nothing even when its confidence looks high.`}</p>
+        <p>{`The minimum support you set decides how many rules you must read: ${COOC.rulesAt.map((r) => `${pc(r.sup)} leaves ${r.rules}`).join(', ')}; only ${COOC.rulesAt[0].liftOver} of them have a lift of 1.2 or more. In a shop with thousands of items this table is far too big to write out, which is why <a href="/lessons/lc-association-rules">Apriori and FP-growth</a> only count the frequent sets.`}</p>
+      </>
+    ),
+    stage: at(8, <CoocMovie />),
+    takeaway: 'Count and confidence follow popularity; lift is the check that a pair really goes together.',
   },
   {
     title: 'Judging results without labels',
@@ -96,8 +149,44 @@ const STEPS: LessonStep[] = [
         <p>{`For dimensionality reduction the label-free check is reconstruction error: rebuild the data from the compressed version and see how far off it is. The lower bars on the stage fall from ${f2(PCA.recon[0])} with one direction kept to ${f2(PCA.recon[1])}, ${f2(PCA.recon[2])}, ${f3(PCA.recon[3])} and ${f3(PCA.recon[4])}. Look for the point where adding another direction stops helping. If hidden labels do exist, you can also compare the groups with them afterwards, as we do with the flat kinds.`}</p>
       </>
     ),
-    stage: at(5, <EvalMovie />),
+    stage: at(9, <EvalMovie />),
     takeaway: 'Silhouette for groups, reconstruction error for compression; both are clues, not verdicts.',
+  },
+  {
+    title: 'The elbow and the silhouette plot',
+    body: (
+      <>
+        <p>{`Two label-free checks, side by side. On the left, the total squared distance if we use k groups: ${ELBOW.inertias.map((v, i) => `${f1(v)} for k = ${i + 1}`).join(', ')}. It always falls; what matters is how much each extra group buys. Going from one group to two cuts ${pc(ELBOW.rel[0])}, from two to three another ${pc(ELBOW.rel[1])}, but from three to four only ${pc(ELBOW.rel[2])}. The bend after k = 3 is the elbow.`}</p>
+        <p>{`On the right, one bar per flat: how well it sits in its own group, from −1 to 1. Wide bars are well placed, short or negative ones sit near a border. At k = 2 the mean is ${f2(ELBOW.rows[0].sil)} with ${ELBOW.rows[0].negative} flats below zero; at k = 3 it is ${f2(ELBOW.rows[1].sil)} with ${ELBOW.rows[1].negative}. Step through k and watch how many bars shrink or cross zero as groups are forced apart.`}</p>
+        <p>{`The two clues disagree a little: the elbow says 3, the mean silhouette says ${BEST_K}. When clues disagree, pick by what the groups will be used for.`}</p>
+      </>
+    ),
+    stage: at(10, <ElbowMovie />),
+    takeaway: 'Elbow: when extra groups stop paying. Silhouette plot: which individual flats are on a border.',
+  },
+  {
+    title: 'Pitfall: features on different scales',
+    body: (
+      <>
+        <p>{`Clustering adds squared differences across features, so a feature measured in big numbers outvotes the rest. On the raw numbers, size alone supplies ${pc(SCALE.share[0])} of the squared distances and upkeep ${pc(SCALE.share[4])}; distance to the centre, age and floor together supply ${pc(SCALE.share[1] + SCALE.share[2] + SCALE.share[3])}. The groups are then really just size bands.`}</p>
+        <p>{`Standardising each feature to spread 1 gives every feature an equal 20%. Compare the two on the stage. Against the hidden kinds, the raw version agrees for ${pc(SCALE.rawPurity)} of flats and the standardised version for ${pc(SCALE.scaledPurity)}; silhouette (measured on the standardised numbers for both) is ${f2(SCALE.rawSil)} against ${f2(SCALE.scaledSil)}. The two groupings treat ${pc(SCALE.pairAgree)} of flat pairs alike, so the damage here is moderate because size is also the feature that best separates the kinds; if upkeep had been in rupees instead of hundreds, it would have taken over.`}</p>
+        <p>The fix costs one line: standardise first (or choose a distance that does it for you). The <a href="/lessons/lc-data-preprocessing">data preprocessing lesson</a> covers scalers.</p>
+      </>
+    ),
+    stage: at(11, <ScaleMovie />),
+    takeaway: 'Standardise before clustering, or the largest numbers choose the groups.',
+  },
+  {
+    title: 'Pitfall: clusters that are not real',
+    body: (
+      <>
+        <p>{`k-means always returns k groups. We drew ${NOISE.pts.length} random flats with every number uniform between the real minimum and maximum, so no groups exist at all, and asked for three. It returned three tidy-looking groups, explaining ${pc(NOISE.explainedNoise)} of the spread; the real flats at k = 3 explain ${pc(NOISE.explainedReal)}.`}</p>
+        <p>{`The silhouette tells them apart, but it is not zero on noise. Over ${NOISE.many.length} noise datasets the k = 3 silhouette ran from ${f2(NOISE.manyMin)} to ${f2(NOISE.manyMax)} (mean ${f2(NOISE.manyMean)}); the real flats score ${f2(NOISE.realSil)}, higher than ${NOISE.many.length - NOISE.beatCount} of the ${NOISE.many.length}. So a silhouette of 0.2 is no evidence of structure, and one should compare against a noise baseline like this strip, check that groups survive resampling, and ask whether they mean something.`}</p>
+        <p>{`Switch between the two data sets and change k: on noise the silhouette stays near ${f2(NOISE.byK[1].sil)} for every k, with no k standing out, where the real flats have a clear best. The same warning applies to dimensionality reduction maps: <a href="/lessons/lc-ica-tsne-umap">t-SNE and UMAP</a> will draw clumps from noise too.`}</p>
+      </>
+    ),
+    stage: at(12, <NoiseMovie />),
+    takeaway: 'A clustering of noise looks like a clustering; always compare against a noise baseline.',
   },
   {
     title: 'Between the two: a few labels',
@@ -108,7 +197,7 @@ const STEPS: LessonStep[] = [
         <p><b>Self-supervised learning</b>{` goes one step further: make the labels from the data itself. Hide one column, say the size, and predict it from the other four columns on ${MASKED.n} flats. On other flats the prediction explains ${pct(MASKED.r2)} of the variation in size (a typical miss of ${f1(MASKED.rmse)} square metres), with no human label involved. Large language models and image models are trained on exactly this kind of hidden-part prediction, at far larger scale.`}</p>
       </>
     ),
-    stage: at(6, <SemiMovie />),
+    stage: at(13, <SemiMovie />),
     takeaway: 'A few labels plus lots of structure beat the labels alone; self-supervision makes labels from the data.',
   },
   {
@@ -125,7 +214,7 @@ const STEPS: LessonStep[] = [
         <p>The other jobs have their own lessons too: <a href="/lessons/lc-pca-svd">PCA and SVD</a> and <a href="/lessons/lc-ica-tsne-umap">ICA, t-SNE and UMAP</a> for reduction, <a href="/lessons/lc-anomaly-detection">anomaly detection</a>, <a href="/lessons/lc-association-rules">association rules</a>, <a href="/lessons/lc-topic-modeling">topic modelling</a> and <a href="/lessons/lc-recommender-systems">recommender systems</a>. If you do have labels, go back to <a href="/lessons/lc-supervised-learning">supervised learning</a>.</p>
       </>
     ),
-    stage: at(7, <MethodMovie />),
+    stage: at(14, <MethodMovie />),
     takeaway: 'Same data, four methods, four answers: pick the method whose assumptions match the shape of your data.',
   },
   {
@@ -141,7 +230,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Supervised, semi-supervised or self-supervised?</dt><dd>Supervised needs a label for every example, semi-supervised a few, self-supervised makes its own from the data, as in hiding a column and predicting it.</dd></dl>
       </>
     ),
-    stage: at(8, <EvalMovie />),
+    stage: at(15, <EvalMovie />),
     takeaway: 'Groups, directions, odd points and co-occurrences; judge with shape, and treat results as hypotheses.',
   },
 ];
