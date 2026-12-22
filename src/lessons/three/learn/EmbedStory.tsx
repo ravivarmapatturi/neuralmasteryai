@@ -42,7 +42,7 @@ const fitBox = (b: Box, pts: P[]): Box => {
   return { ...b, xr: [cx - half, cx + half], yr: [cy - half, cy + half] };
 };
 
-const Readout = ({ lines, p = [-4.8, 2.4, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
+const Readout = ({ lines, p = [-4.8, 2.05, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
   <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.28, 0]} size={0.115} color={c} anchorX="left">{txt}</Label>)}</group>
 );
 const Dot = ({ p, color, r = 0.05, s = 1 }: { p: Vec3; color: string; r?: number; s?: number }) => (
@@ -80,8 +80,8 @@ function IcaScene({ phase }: { phase: number }) {
     const bs = [WB(-4.7, 0.9), WB(-4.7, -0.5)], bm = [WB(1.5, 0.9), WB(1.5, -0.5)];
     return (
       <group>
-        <Label position={[-3.05, 2.15, 0]} size={0.13} color={INK}>two sources (hidden)</Label>
-        <Label position={[3.15, 2.15, 0]} size={0.13} color={INK}>two microphones (what we record)</Label>
+        <Label position={[-3.05, 2.55, 0]} size={0.13} color={INK}>two sources (hidden)</Label>
+        <Label position={[3.15, 2.55, 0]} size={0.13} color={INK}>two microphones (what we record)</Label>
         <Frame b={bs[0]} /><Frame b={bs[1]} /><Frame b={bm[0]} /><Frame b={bm[1]} />
         <Label position={[-3.05, 1.98, 0]} size={0.1} color={TONE}>a sine tone</Label>
         <Label position={[-3.05, 0.58, 0]} size={0.1} color={SAW}>a sawtooth</Label>
@@ -93,8 +93,8 @@ function IcaScene({ phase }: { phase: number }) {
         <Label position={[3.15, 1.98, 0]} size={0.1} color="#7c3aed">microphone 1</Label>
         <Label position={[3.15, 0.58, 0]} size={0.1} color="#0d9488">microphone 2</Label>
         {fl > 0.5 && <>
-          <Label position={[0, 0.5, 0.1]} size={0.1} color={INK}>{`mic 1 = ${MIX[0][0]} tone + ${MIX[0][1]} saw`}</Label>
-          <Label position={[0, 0.22, 0.1]} size={0.1} color={INK}>{`mic 2 = ${MIX[1][0]} tone + ${MIX[1][1]} saw`}</Label>
+          <Label position={[0, -0.95, 0.1]} size={0.1} color={INK}>{`mic 1 = ${MIX[0][0]} tone + ${MIX[0][1]} saw`}</Label>
+          <Label position={[0, -1.2, 0.1]} size={0.1} color={INK}>{`mic 2 = ${MIX[1][0]} tone + ${MIX[1][1]} saw`}</Label>
         </>}
         <Label position={[0, -1.7, 0]} size={0.13} color={SLATE}>{m > 5 ? 'we only keep the two microphone tracks, and want the sources back' : 'line thickness = how loudly each source reaches each microphone'}</Label>
       </group>
@@ -177,7 +177,7 @@ function RecoverScene({ m }: { m: Meth }) {
   const good = (v: number) => (Math.abs(v) > 0.95 ? '#16a34a' : RED);
   return (
     <group>
-      <Label position={[-3.05, 2.15, 0]} size={0.13} color={INK}>the real sources</Label>
+      <Label position={[-3.05, 2.55, 0]} size={0.13} color={INK}>the real sources</Label>
       <Label position={[3.15, 2.15, 0]} size={0.13} color={INK}>{`recovered by ${m}`}</Label>
       {[0, 1].map((k) => (
         <group key={k}>
