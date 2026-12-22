@@ -16,14 +16,16 @@ describe('deployment queue and freshness', () => {
   });
 
   it.each([
-    ['workflow_run', 'latest', 'latest', 'true'],
-    ['workflow_run', 'older', 'latest', 'false'],
-    ['workflow_dispatch', 'older', 'latest', 'true'],
-  ])('%s tested=%s main=%s allows=%s', async (eventName, tested, latest, expected) => {
-    const getBranch = vi.fn().mockResolvedValue({ data: { commit: { sha: latest } } });
+    ['workflow_run', 'latest', 'identical', 'true'],
+    ['workflow_run', 'older', 'ahead', 'true'],
+    ['workflow_run', 'offmain', 'diverged', 'false'],
+    ['workflow_dispatch', 'older', 'ahead', 'true'],
+  ])('%s tested=%s compare=%s allows=%s', async (eventName, tested, status, expected) => {
+    const getBranch = vi.fn().mockResolvedValue({ data: { commit: { sha: 'latest' } } });
+    const compareCommitsWithBasehead = vi.fn().mockResolvedValue({ data: { status } });
     const core = { setOutput: vi.fn(), notice: vi.fn() };
     await runGuard({ eventName, repo: { owner: 'owner', repo: 'repo' }, payload: { workflow_run: { head_sha: tested } } },
-      { rest: { repos: { getBranch } } }, core);
+      { rest: { repos: { getBranch, compareCommitsWithBasehead } } }, core);
     expect(core.setOutput).toHaveBeenCalledWith('deploy', expected);
     expect(getBranch).toHaveBeenCalledTimes(eventName === 'workflow_dispatch' ? 0 : 1);
   });
