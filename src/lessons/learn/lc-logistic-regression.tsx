@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { LogMapMovie, LogRegStoryMovie, LogThresholdMovie } from '../three/learn/LogRegStory';
-import { ACC1, CONF, EPOCHS1, FIN1, FIT2, GAP50, GD1, GS, GTEST, GTRAIN, GVAL, LAMBDA2, LOSSES, LR1, NEW_G, NEW_P, ODDS_PER_PCT, OLS } from '../three/learn/logregStoryData';
+import { LogLossCurveMovie, LogMapMovie, LogOddsMovie, LogPenaltyMovie, LogRegStoryMovie, LogSoftmaxMovie, LogThresholdMovie } from '../three/learn/LogRegStory';
+import { ACC1, CONF, EPOCHS1, FIN1, FIT2, GAP50, GD1, GS, GTEST, GTRAIN, GVAL, KCLS, LAMBDA2, LAMS, LOSSES, LR1, NEW_G, NEW_P, ODDS_PER_PCT, OLS, PENFITS, SEP, SOFT, SOFT_GAPS } from '../three/learn/logregStoryData';
 
 const f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3), pc = (v: number) => `${Math.round(v * 100)}%`;
-const FLOW = ['The data', 'Split', 'Listings → points', 'Why not a line', 'Sigmoid', 'Log loss', 'Training', 'Predict & check', 'Threshold', 'Two features', 'Regularise & multi-class', 'Assumptions'];
+const FLOW = ['The data', 'Split', 'Listings → points', 'Why not a line', 'Sigmoid', 'Log loss', 'Why log loss', 'Training', 'Predict & check', 'Threshold', 'Two features', 'Regularise', 'Softmax', 'Assumptions'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Logistic regression flow">
@@ -16,6 +16,8 @@ const at = (i: number, movie: ReactNode) => (
 );
 const worst = LOSSES.reduce((a, b) => (b.loss > a.loss ? b : a));
 const [c3, c5, c8] = CONF;
+const SEP_N = SEP.length;
+const KCLS_TXT = KCLS.join(', ');
 
 const STEPS: LessonStep[] = [
   {
@@ -74,6 +76,17 @@ const STEPS: LessonStep[] = [
     takeaway: 'Log loss = −mean log(probability of the true label); convex and harsh on confident mistakes.',
   },
   {
+    title: 'Why log loss and not squared error',
+    body: (
+      <>
+        <p>{`Look at one listing at a time. If it really sold, the model's loss is −log(p) where p is the probability it gave to "sold". At p = 0.9 that costs ${(-Math.log(0.9)).toFixed(2)}, at p = 0.5 it costs ${(-Math.log(0.5)).toFixed(2)}, at p = 0.05 it costs ${(-Math.log(0.05)).toFixed(2)}, and it keeps climbing without limit as p approaches 0. Squared error on the same probability can never pass 1.`}</p>
+        <p>That unbounded growth is the point: a model that says "99% sure" and is wrong must be pushed hard. Flip the pills to see the mirror image for a listing that did not sell.</p>
+      </>
+    ),
+    stage: at(6, <LogLossCurveMovie />),
+    takeaway: 'Log loss punishes confident mistakes without limit; squared error caps at 1.',
+  },
+  {
     title: 'Training: gradient descent, epoch by epoch',
     body: (
       <>
@@ -82,13 +95,13 @@ const STEPS: LessonStep[] = [
         <p>{`Starting from w = 0, b = 0 (p = 0.5 for everyone, loss ${f3(GD1[0].loss)}), each epoch moves w and b a step of size ${LR1} downhill. The curve steepens and shifts: loss ${f3(GD1[5].loss)} at epoch 5, ${f3(GD1[10].loss)} at epoch 10, ${f3(FIN1.loss)} at epoch ${EPOCHS1}, with w = ${f2(FIN1.w)} and b = ${f2(FIN1.b)}. There is no closed-form answer as in linear regression, so an iterative method is always used (gradient descent, or Newton's method / L-BFGS in libraries).`}</p>
       </>
     ),
-    stage: at(6, <LogRegStoryMovie phase={5} />),
+    stage: at(7, <LogRegStoryMovie phase={5} />),
     takeaway: 'Gradient = mean of (p − y)·x; no closed form, so iterate.',
   },
   {
     title: 'Predict a new listing, then check',
     body: <p>{`A new listing priced +${NEW_G.gap}% gets p = ${f2(NEW_P)}, ${NEW_P >= 0.5 ? 'above 0.5, so the prediction is "will sell fast"' : 'below 0.5, so the prediction is "will not sell fast"'}, and the ${f2(NEW_P)} itself tells how sure the model is. On the held-out listings: training accuracy ${pc(ACC1.train)}, validation ${Math.round(ACC1.val * GVAL.length)}/${GVAL.length}, test ${Math.round(ACC1.test * GTEST.length)}/${GTEST.length}. With so few held-out listings each one moves the score by 25 points, which is why real projects use more data or cross-validation.`}</p>,
-    stage: at(7, <LogRegStoryMovie phase={7} />),
+    stage: at(8, <LogRegStoryMovie phase={7} />),
     takeaway: 'The output is a probability; the class comes from comparing it to a threshold.',
   },
   {
@@ -104,34 +117,44 @@ const STEPS: LessonStep[] = [
         <p><b>Precision</b> = of the listings we called "will sell", how many did. <b>Recall</b> = of the listings that sold, how many we caught. Pick the threshold on validation data according to which mistake costs more; the ROC and precision–recall curves summarise every threshold at once.</p>
       </>
     ),
-    stage: at(8, <LogThresholdMovie />),
+    stage: at(9, <LogThresholdMovie />),
     takeaway: 'Lower threshold → higher recall; higher threshold → higher precision.',
   },
   {
     title: 'Two features: a straight boundary, soft probabilities',
     body: <p>{`With price gap and size together, z = w₁·gap + w₂·size + b, and the p = 0.5 boundary is the straight line where z = 0. Away from it the probability fades smoothly: the colour map is the model's p everywhere. Standardised weights: gap ${f2(FIT2.w[0])}, size ${f2(FIT2.w[1])}. The gap matters far more, and bigger flats are slightly harder to sell at the same gap. Accuracy: training ${pc(FIT2.train)}, validation ${pc(FIT2.val)}, test ${pc(FIT2.test)}. Logistic regression can only draw straight boundaries; curved ones need extra features (squares, interactions) or another model.`}</p>,
-    stage: at(9, <LogMapMovie />),
+    stage: at(10, <LogMapMovie />),
     takeaway: 'The decision boundary is linear: w·x + b = 0.',
   },
   {
-    title: 'Regularisation and more than two classes',
+    title: 'Regularisation: stopping runaway weights',
     body: (
       <>
-        <p>{`If the classes can be perfectly separated, the log loss keeps falling as the weights grow, and w runs off to infinity (the curve becomes a step). A penalty fixes this and reduces overfitting: L2 (ridge) adds λ/2·‖w‖² (we used λ = ${LAMBDA2} for the two-feature model), L1 (lasso) adds λ·Σ|w| and can switch features off. In common libraries the parameter C is 1/λ: smaller C, stronger penalty.`}</p>
-        <p>For k classes, <b>multinomial (softmax) regression</b> gives each class its own score and normalises:</p>
-        <Tex block>{String.raw`p(\text{class } k \mid \mathbf x) = \frac{e^{z_k}}{\sum_j e^{z_j}},\qquad z_k = \mathbf w_k^\top \mathbf x + b_k`}</Tex>
-        <p>Alternatively, one-vs-rest trains one binary model per class. Softmax regression is exactly the last layer of a neural network classifier.</p>
+        <p>{`Keep only the training listings that one gap threshold separates perfectly (${SEP_N} of 16). Now the log loss can always be lowered by making the step steeper, so with no penalty the weight never stops growing: ${PENFITS[0].hist.map((h) => Math.abs(h.w).toFixed(1)).join(', ')} after 10, 50, 200, 1000 and 3000 epochs. A penalty fixes it. L2 (ridge) adds λ/2·‖w‖²; L1 (lasso) adds λ·Σ|w| and can switch features off. In common libraries the parameter C is 1/λ: smaller C, stronger penalty.`}</p>
+        <p>{`Use the pills to try λ = ${LAMS.slice(1).join(', ')}: the weight settles at ${PENFITS.slice(1).map((f) => f.w.toFixed(2)).join(', ')} and the curve turns back into a soft S, at the price of a higher training loss (${PENFITS.slice(1).map((f) => f.loss.toFixed(2)).join(', ')}). For the two-feature model we used λ = ${LAMBDA2}.`}</p>
       </>
     ),
-    stage: at(10, <LogMapMovie />),
-    takeaway: 'Penalise weights (L1/L2) to avoid runaway weights; softmax for many classes.',
+    stage: at(11, <LogPenaltyMovie />),
+    takeaway: 'On separable data an unpenalised weight runs off to infinity; L1/L2 keeps it finite.',
+  },
+  {
+    title: 'More than two classes: softmax',
+    body: (
+      <>
+        <p>{`Suppose we also want to know how fast a flat sells: ${KCLS_TXT}. Give each class its own score z_k = w_k·x + b_k, exponentiate so every score is positive, and divide by the total so they sum to 1:`}</p>
+        <Tex block>{String.raw`p(\text{class } k \mid \mathbf x) = \frac{e^{z_k}}{\sum_j e^{z_j}}`}</Tex>
+        <p>{`Pick a price with the pills. At +${SOFT_GAPS[1]}% the three probabilities are ${SOFT.probs(SOFT_GAPS[1]).map((v) => v.toFixed(2)).join(' / ')}; at +${SOFT_GAPS[2]}% they are ${SOFT.probs(SOFT_GAPS[2]).map((v) => v.toFixed(2)).join(' / ')}. Training accuracy is ${pc(SOFT.acc)}. With two classes this collapses to the sigmoid. Alternatively one-vs-rest trains one binary model per class. Softmax regression is exactly the last layer of a neural network classifier.`}</p>
+      </>
+    ),
+    stage: at(12, <LogSoftmaxMovie />),
+    takeaway: 'Softmax: one score per class, exponentiate and normalise to probabilities.',
   },
   {
     title: 'Assumptions and when to use it',
     body: (
       <>
         <ol className="lsn-steps">
-          <li><b>Linear log-odds</b>: the log-odds change linearly with each feature. Check by binning a feature and plotting the empirical log-odds; fix with transforms or splines.</li>
+          <li><b>Linear log-odds</b>: the log-odds change linearly with each feature. Check it by binning a feature and plotting the empirical log-odds, as the movie does: the dots should hug the line. Fix a bend with transforms or splines.</li>
           <li><b>Independent observations</b>: one listing does not influence another (no repeated measures of the same thing).</li>
           <li><b>Little multicollinearity</b>: highly correlated features make individual weights unstable (check VIF); predictions can still be fine.</li>
           <li><b>Enough examples per feature</b>, especially of the rarer class; with heavy class imbalance use class weights or adjust the threshold.</li>
@@ -142,7 +165,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>How do you read a weight?</dt><dd>e^w is the factor by which the odds multiply for one unit more of that feature, holding the others fixed.</dd></dl>
       </>
     ),
-    stage: at(11, <LogThresholdMovie />),
+    stage: at(13, <LogOddsMovie />),
     takeaway: 'Linear log-odds, independent rows, limited collinearity; a strong, interpretable baseline.',
   },
 ];

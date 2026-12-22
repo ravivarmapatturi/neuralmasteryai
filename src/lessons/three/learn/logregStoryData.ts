@@ -89,3 +89,62 @@ export const ODDS_PER_PCT = Math.exp(FIN1.w / GS.sg);
 
 export const NEW_G = { gap: 4, size: 120 };
 export const NEW_P = p1(NEW_G.gap);
+
+/* ---------- extra movies: regularisation, softmax, log-loss shape, log-odds check ---------- */
+
+/** training listings that a single gap threshold separates perfectly (the overlapping ones removed) */
+export const SEP = GTRAIN.filter((l) => (l.gap < GAP50 ? l.y === 1 : l.y === 0));
+/** L2 strength knob (λ = 1 / C); 0 = no penalty */
+export const LAMS = [0, 0.01, 0.1, 1] as const;
+const fitSep = (lam: number, epochs: number) => {
+  let w = 0, b = 0; const hist: { epoch: number; w: number }[] = [];
+  for (let e = 1; e <= epochs; e++) {
+    let gw = 0, gb = 0;
+    for (const l of SEP) { const d = sig(w * zg(l.gap) + b) - l.y; gw += d * zg(l.gap); gb += d; }
+    w -= 0.5 * (gw / SEP.length + lam * w); b -= (0.5 * gb) / SEP.length;
+    if ([10, 50, 200, 1000, 3000].includes(e)) hist.push({ epoch: e, w });
+  }
+  const loss = SEP.reduce((a, l) => a + logloss(sig(w * zg(l.gap) + b), l.y), 0) / SEP.length;
+  return { lam, w, b, hist, loss, gap50: GS.mg - (b / w) * GS.sg };
+};
+export const PENFITS = LAMS.map((lam) => fitSep(lam, 3000));
+export const pSep = (gap: number, f: { w: number; b: number }) => sig(f.w * zg(gap) + f.b);
+
+/* three-class version: how quickly did the flat sell? 0 = under 5 weeks', '5 to 8 weeks', 'slower */
+export const KCLS = ['under 5 weeks', '5 to 8 weeks', 'slower'] as const;
+export const SOFTL = (() => {
+  const r = rng(77);
+  return GLIST.map((l) => {
+    const noise = (r() + r() + r() - 1.5) * 14;
+    const days = 30 + 2.6 * l.gap + noise;
+    return { ...l, k: (days < 32 ? 0 : days < 56 ? 1 : 2) as 0 | 1 | 2 };
+  });
+})();
+const SOFTTR = SOFTL.filter((l) => l.part === 'train');
+export const softmax = (z: number[]) => { const m = Math.max(...z), e = z.map((v) => Math.exp(v - m)), s = e.reduce((a, b) => a + b, 0); return e.map((v) => v / s); };
+export const SOFT = (() => {
+  const W = [0, 0, 0], B0 = [0, 0, 0];
+  for (let e = 0; e < 1500; e++) {
+    const gW = [0, 0, 0], gB = [0, 0, 0];
+    for (const l of SOFTTR) {
+      const p = softmax(W.map((w, k) => w * zg(l.gap) + B0[k]));
+      for (let k = 0; k < 3; k++) { const d = p[k] - (l.k === k ? 1 : 0); gW[k] += d * zg(l.gap); gB[k] += d; }
+    }
+    for (let k = 0; k < 3; k++) { W[k] -= (0.5 * gW[k]) / SOFTTR.length; B0[k] -= (0.5 * gB[k]) / SOFTTR.length; }
+  }
+  const scores = (gap: number) => W.map((w, k) => w * zg(gap) + B0[k]);
+  const probs = (gap: number) => softmax(scores(gap));
+  const acc = SOFTTR.filter((l) => probs(l.gap).indexOf(Math.max(...probs(l.gap))) === l.k).length / SOFTTR.length;
+  return { W, B: B0, scores, probs, acc };
+})();
+export const SOFT_GAPS = [-2, 7, 16] as const;
+
+/* log-odds check: bin all 24 listings by gap into 4 equal groups, compare the observed log-odds with the fitted line */
+export const BINS = (() => {
+  const s = [...GLIST].sort((a, b) => a.gap - b.gap), out: { gap: number; n: number; sold: number; logodds: number; fitted: number; rate: number }[] = [];
+  for (let i = 0; i < 4; i++) {
+    const g = s.slice(i * 6, i * 6 + 6), sold = g.filter((l) => l.y).length, gap = g.reduce((a, l) => a + l.gap, 0) / g.length;
+    out.push({ gap, n: g.length, sold, rate: sold / g.length, logodds: Math.log((sold + 0.5) / (g.length - sold + 0.5)), fitted: FIN1.w * zg(gap) + FIN1.b });
+  }
+  return out;
+})();

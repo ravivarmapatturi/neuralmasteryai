@@ -10,7 +10,7 @@ import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Heat, type Box } from './ml1Plot';
-import { ACC1, CONF, EPOCHS1, FIN1, FIT2, GAP50, GD1, GLIST, GS, GTEST, GTRAIN, GVAL, LOSSES, LR1, NEW_G, NEW_P, OLS, p1, THRESH, type GL } from './logregStoryData';
+import { ACC1, BINS, CONF, EPOCHS1, FIN1, FIT2, GAP50, GD1, GLIST, GS, GTEST, GTRAIN, GVAL, KCLS, LAMS, LOSSES, LR1, NEW_G, NEW_P, ODDS_PER_PCT, OLS, p1, PENFITS, pSep, SEP, SOFT, SOFT_GAPS, SOFTL, THRESH, type GL } from './logregStoryData';
 
 const INK = '#0f172a', POS = '#16a34a', NEG = '#dc2626', CURVE = '#7c3aed';
 const COL = (y: number) => (y ? POS : NEG), FILL = (y: number) => (y ? '#bbf7d0' : '#fecaca');
@@ -38,8 +38,8 @@ function Card({ p, l, dot = 0, label = true, dim = false, scale = 1 }: { p: Vec3
     </group>
   );
 }
-const Readout = ({ lines, p = [-4.7, -0.75, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
-  <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.3, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}</group>
+const Readout = ({ lines, p = [-4.7, -0.75, 0], gap = 0.3 }: { lines: [string, string][]; p?: Vec3; gap?: number }) => (
+  <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * gap, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}</group>
 );
 function Sigmoid({ w, b, grow = 1, color = CURVE }: { w: number; b: number; grow?: number; color?: string }) {
   const pts = Array.from({ length: 121 }, (_, k) => -10 + (k / 120) * 32).filter((_, k) => k / 120 <= grow).map((g) => at(B, g, p1(g, { epoch: 0, w, b, loss: 0 }), 0.04));
@@ -186,3 +186,121 @@ function MapScene() {
   );
 }
 export const LogMapMovie = () => <Movie3D duration={1.6} once camera={[0, 0, 10.6]} caption={() => 'Two features: a straight boundary, soft probabilities'}><MapScene /></Movie3D>;
+
+
+/* ---------- regularisation: separable data, the penalty knob ---------- */
+const KCOL = ['#16a34a', '#2563eb', '#dc2626'];
+function PenaltyScene({ k }: { k: number }) {
+  const t = useSceneTime(), f = PENFITS[k], grow = ease(seg(t, 0.2, 1.4));
+  const maxW = Math.max(...PENFITS[0].hist.map((h) => Math.abs(h.w)));
+  return (
+    <group>
+      <Frame b={B} title="only separable listings: a perfect split exists">
+        <Label position={[B.x0 + B.w / 2, B.y0 - 0.45, 0]} size={0.12} color="#475569">asking price over estimate (%)</Label>
+      </Frame>
+      {SEP.map((l) => <mesh key={l.id} position={at(B, l.gap, l.y + jit(l), 0.05)}><sphereGeometry args={[0.075, 14, 14]} /><meshStandardMaterial color={COL(l.y)} /></mesh>)}
+      <Line points={Array.from({ length: 121 }, (_, i) => { const g = -10 + (i / 120) * 32; return at(B, g, 0.5 + (pSep(g, f) - 0.5) * grow, 0.04); })} color={CURVE} lineWidth={3} />
+      <Readout gap={0.38} p={[-4.7, 1.6, 0]} lines={[[f.lam === 0 ? 'no penalty (λ = 0)' : `penalty λ = ${f.lam}  (C = ${(1 / f.lam).toFixed(f.lam < 0.1 ? 0 : 1)})`, INK], [`weight w = ${f.w.toFixed(2)}`, CURVE], [`log loss = ${f.loss.toFixed(3)}`, INK]]} />
+      <Label position={[-4.7, 0.25, 0]} size={0.1} color="#475569" anchorX="left">|w| at epoch 10, 50, 200,</Label><Label position={[-4.7, -0.02, 0]} size={0.1} color="#475569" anchorX="left">1000 and 3000</Label>
+      {f.hist.map((h, i) => { const hh = Math.max(0.02, (Math.abs(h.w) / maxW) * 1.4 * grow); return <mesh key={i} position={[-4.55 + i * 0.5, -1.85 + hh / 2, 0.02]}><boxGeometry args={[0.34, hh, 0.06]} /><meshStandardMaterial color={f.lam === 0 ? NEG : CURVE} /></mesh>; })}
+      <Label position={[-4.7, -2.1, 0]} size={0.1} color={f.lam === 0 ? NEG : '#475569'} anchorX="left">{f.lam === 0 ? 'never stops growing' : 'settles on a finite weight'}</Label>
+    </group>
+  );
+}
+export function LogPenaltyMovie() {
+  const [k, setK] = useState(0);
+  return (
+    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'No penalty: the step gets steeper forever' : 'The penalty caps the weight; the curve stays soft')}
+      controls={<div className="lsn-pills" role="group" aria-label="Penalty strength">{LAMS.map((x, i) => <button key={x} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{x === 0 ? 'no penalty' : `λ = ${x}`}</button>)}</div>}>
+      <PenaltyScene k={k} />
+    </Movie3D>
+  );
+}
+
+/* ---------- softmax: three classes, scores to probabilities ---------- */
+const SB: Box = { x0: -4.7, y0: -1.7, w: 4.3, h: 3.2, xr: [-10, 22], yr: [0, 1] };
+function SoftScene({ k }: { k: number }) {
+  const t = useSceneTime(), g = SOFT_GAPS[k], z = SOFT.scores(g), e = z.map(Math.exp), pr = SOFT.probs(g), u = ease(seg(t, 0.2, 1.6));
+  return (
+    <group>
+      <Frame b={SB} title="probability of each selling speed">
+        <Label position={[SB.x0 + SB.w / 2, SB.y0 - 0.45, 0]} size={0.12} color="#475569">asking price over estimate (%)</Label>
+      </Frame>
+      {KCOL.map((c, kk) => <Line key={kk} points={Array.from({ length: 81 }, (_, i) => { const gg = -10 + (i / 80) * 32; return at(SB, gg, SOFT.probs(gg)[kk], 0.04); })} color={c} lineWidth={2.6} />)}
+      {SOFTL.filter((l) => l.part === 'train').map((l) => <mesh key={l.id} position={at(SB, l.gap, -0.06, 0.05)}><sphereGeometry args={[0.06, 12, 12]} /><meshStandardMaterial color={KCOL[l.k]} /></mesh>)}
+      <Line points={[at(SB, g, 0, 0.05), at(SB, g, 1, 0.05)]} color={INK} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
+      <Label position={[0.6, 1.85, 0]} size={0.12} color={INK} anchorX="left">{`a flat at +${g}%: score, exponentiate, normalise`}</Label>
+      {KCLS.map((name, kk) => (
+        <group key={name} position={[0.6, 1.2 - kk * 1.0, 0]}>
+          <Label position={[0, 0.3, 0]} size={0.11} color={KCOL[kk]} anchorX="left">{`${name}:  z = ${z[kk].toFixed(2)}  →  e^z = ${e[kk].toFixed(2)}`}</Label>
+          <mesh position={[0.02 + (pr[kk] * 2.8 * u) / 2, -0.15, 0]}><boxGeometry args={[Math.max(0.02, pr[kk] * 2.8 * u), 0.2, 0.06]} /><meshStandardMaterial color={KCOL[kk]} /></mesh>
+          <Label position={[3.0, -0.15, 0]} size={0.12} color={INK} anchorX="left">{`p = ${pr[kk].toFixed(2)}`}</Label>
+        </group>
+      ))}
+      <Label position={[0.6, -1.85, 0]} size={0.11} color="#475569" anchorX="left">{`p = e^z / ${e.reduce((a, b) => a + b, 0).toFixed(2)} (sum of e^z): the three add up to 1`}</Label>
+    </group>
+  );
+}
+export function LogSoftmaxMovie() {
+  const [k, setK] = useState(1);
+  return (
+    <Movie3D key={k} duration={2.2} once camera={[0, 0, 10.6]} caption={() => 'Softmax: one score per class, turned into probabilities that sum to 1'}
+      controls={<div className="lsn-pills" role="group" aria-label="Asking price">{SOFT_GAPS.map((x, i) => <button key={x} type="button" aria-pressed={k === i} onClick={() => setK(i)}>{`priced ${x > 0 ? '+' : ''}${x}%`}</button>)}</div>}>
+      <SoftScene k={k} />
+    </Movie3D>
+  );
+}
+
+/* ---------- log loss versus squared error, on the probability axis ---------- */
+const LB: Box = { x0: -3.4, y0: -1.7, w: 5.0, h: 3.3, xr: [0, 1], yr: [0, 3.2] };
+function LossCurveScene({ y }: { y: 0 | 1 }) {
+  const t = useSceneTime(), grow = ease(seg(t, 0.2, 1.6)), pt = (p: number) => (y ? p : 1 - p);
+  const pts = LOSSES.filter((x) => x.y === y);
+  return (
+    <group>
+      <Frame b={LB} title={`loss when the listing really ${y ? 'sold' : 'did not sell'}`}>
+        <Label position={[LB.x0 + LB.w / 2, LB.y0 - 0.65, 0]} size={0.12} color="#475569">probability the model gave to "sold"</Label>
+        {[0, 0.5, 1].map((v) => <Label key={v} position={[at(LB, v, 0)[0], LB.y0 - 0.22, 0]} size={0.1} color="#64748b">{String(v)}</Label>)}
+      </Frame>
+      <Line points={Array.from({ length: 100 }, (_, i) => { const p = 0.043 + (i / 99) * 0.95; return at(LB, y ? p : 1 - p, Math.min(3.2, -Math.log(pt(p)) * grow), 0.04); })} color="#f59e0b" lineWidth={3} />
+      <Line points={Array.from({ length: 41 }, (_, i) => { const p = i / 40; return at(LB, p, (1 - pt(p)) ** 2 * grow, 0.04); })} color="#64748b" lineWidth={2} dashed dashSize={0.08} gapSize={0.06} />
+      {pts.map((x) => <mesh key={x.id} position={at(LB, x.p, Math.min(3.2, x.loss), 0.06)}><sphereGeometry args={[0.08, 14, 14]} /><meshStandardMaterial color={COL(y)} /></mesh>)}
+      <Readout gap={0.36} p={[2.2, 1.3, 0]} lines={[['orange: log loss −log(p of truth)', '#b45309'], ['grey dashes: squared error', '#64748b'], ['dots: our training listings', INK], [y ? 'p → 0 means loss → ∞' : 'p → 1 means loss → ∞', NEG], ['squared error never passes 1,', '#64748b'], ['so it barely punishes a', '#64748b'], ['confident mistake', '#64748b']]} />
+    </group>
+  );
+}
+export function LogLossCurveMovie() {
+  const [y, setY] = useState<0 | 1>(1);
+  return (
+    <Movie3D key={y} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Log loss grows without limit as the model becomes confidently wrong'}
+      controls={<div className="lsn-pills" role="group" aria-label="True label">{([1, 0] as const).map((v) => <button key={v} type="button" aria-pressed={y === v} onClick={() => setY(v)}>{v ? 'really sold' : 'really not sold'}</button>)}</div>}>
+      <LossCurveScene y={y} />
+    </Movie3D>
+  );
+}
+
+/* ---------- log-odds are a straight line in the features (and how to read a weight) ---------- */
+const OB: Box = { x0: -1.2, y0: -1.7, w: 5.2, h: 3.3, xr: [-8, 24], yr: [-3.6, 3.6] };
+function LogOddsScene() {
+  const t = useSceneTime(), grow = ease(seg(t, 0.2, 1.4)), dots = seg(t, 1.4, 2.6);
+  const f = (g: number) => FIN1.w * ((g - GS.mg) / GS.sg) + FIN1.b;
+  return (
+    <group>
+      <Frame b={OB} title="log-odds of a fast sale against asking price">
+        <Label position={[OB.x0 + OB.w / 2, OB.y0 - 0.45, 0]} size={0.12} color="#475569">asking price over estimate (%)</Label>
+        {[-2, 0, 2].map((v) => <Label key={v} position={[OB.x0 - 0.1, at(OB, 0, v)[1], 0]} size={0.1} color="#64748b" anchorX="right">{String(v)}</Label>)}
+        <Line points={[at(OB, -8, 0, -0.01), at(OB, 24, 0, -0.01)]} color="#cbd5e1" lineWidth={1} dashed dashSize={0.08} gapSize={0.06} />
+      </Frame>
+      <Line points={[at(OB, -8, f(-8), 0.04), at(OB, -8 + 32 * grow, f(-8 + 32 * grow), 0.04)]} color={CURVE} lineWidth={3} />
+      {BINS.map((b, i) => (
+        <group key={i} scale={dots}>
+          <Line points={[at(OB, b.gap, b.logodds, 0.05), at(OB, b.gap, b.fitted, 0.05)]} color="#f59e0b" lineWidth={1.4} />
+          <mesh position={at(OB, b.gap, b.logodds, 0.07)}><sphereGeometry args={[0.1, 14, 14]} /><meshStandardMaterial color="#0f172a" /></mesh>
+        </group>
+      ))}
+      {dots > 0.5 && BINS.map((b, i) => <Label key={i} position={[at(OB, b.gap, 0)[0] + 0.62, at(OB, 0, b.logodds)[1] + 0.1, 0.08]} size={0.1} color={INK}>{`${b.sold}/${b.n} sold`}</Label>)}
+      <Readout gap={0.36} p={[-4.9, 1.3, 0]} lines={[['purple line: fitted log-odds', CURVE], ['dots: observed in 4 groups', INK], ['orange: gap between them', '#b45309'], [`slope: ×${ODDS_PER_PCT.toFixed(2)}`, CURVE], ['on the odds per +1%', CURVE], ['(log-odds +0.5 correction)', '#64748b']]} />
+    </group>
+  );
+}
+export const LogOddsMovie = () => <Movie3D duration={3} once camera={[0, 0, 10.6]} caption={() => 'Check: do the observed log-odds follow a straight line?'}><LogOddsScene /></Movie3D>;
