@@ -36,7 +36,7 @@ function Bars({ w, x0, y0, wd, ht, vmax = 40, show = 1, title, ghost, hi, names 
     <group>
       <mesh position={[x0 + wd / 2, mid, -0.04]}><planeGeometry args={[wd, ht]} /><meshStandardMaterial color="#f8fafc" /></mesh>
       <Seg a={[x0, mid, 0]} b={[x0 + wd, mid, 0]} color={GRAY} />
-      {title && <Label position={[x0 + wd / 2, y0 + ht + 0.2, 0]} size={0.12} color={INK}>{title}</Label>}
+      {title && <Label position={[x0 + wd / 2, y0 + ht + 0.45, 0]} size={0.12} color={INK}>{title}</Label>}
       {w.map((v, j) => {
         const cx = x0 + ((j + 0.5) * wd) / w.length, h = Math.max(-ht / 2, Math.min(ht / 2, v * k)) * show, zero = Math.abs(v) < 1e-9;
         return (
@@ -44,7 +44,7 @@ function Bars({ w, x0, y0, wd, ht, vmax = 40, show = 1, title, ghost, hi, names 
             {Math.abs(h) > 0.004 && <mesh position={[cx, mid + h / 2, 0]}><boxGeometry args={[bw, Math.abs(h), 0.06]} /><meshStandardMaterial color={cols[j]} transparent opacity={hi === undefined || hi === j ? 1 : 0.35} /></mesh>}
             {ghost && <Seg a={[cx - bw / 2 - 0.04, mid + Math.max(-ht / 2, Math.min(ht / 2, ghost[j] * k)), 0.08]} b={[cx + bw / 2 + 0.04, mid + Math.max(-ht / 2, Math.min(ht / 2, ghost[j] * k)), 0.08]} color={INK} width={2} />}
             {show > 0.5 && <Label position={[cx, mid + (v >= 0 ? 1 : -1) * (Math.abs(h) + 0.13), 0.05]} size={valSize} color={zero ? RED : INK}>{zero ? '0' : sg(v)}</Label>}
-            {names && <Label position={[cx, y0 - 0.17, 0]} size={0.085} color={cols[j]}>{FEATS[j]}</Label>}
+            {names && <Label position={[cx, y0 - 0.17 - (j % 2) * 0.22, 0]} size={0.085} color={cols[j]}>{FEATS[j]}</Label>}
           </group>
         );
       })}
@@ -150,23 +150,24 @@ export function PenaltyMovie({ kind }: { kind: 'l2' | 'l1' }) {
 function EigenScene() {
   const t = useSceneTime(), g = ease(seg(t, 0.3, 1.8)), a = ease(seg(t, 2.4, 3.8));
   const lam = BEST_RIDGE.lam, mu = EIG.values;
-  const A: Box = { x0: -4.8, y0: -1.8, w: 4.2, h: 3.4, xr: [0, 6], yr: [0, 14] };
+  const A: Box = { x0: -5.0, y0: -1.8, w: 5.6, h: 3.4, xr: [0, 6], yr: [0, 14] };
   const hB = (v: number) => (v / 14) * A.h;
   const Bw = 0.38;
   return (
     <group>
-      <Frame b={A} title="how well pinned down is each direction?" xl="direction k (strongest → weakest)" yl="uncertainty 1/μ" />
+      <Frame b={A} title="how well pinned down is each direction?" yl="uncertainty 1/μ" />
+      <Label position={[A.x0 + A.w / 2, A.y0 - 0.75, 0]} size={0.1} color="#475569">direction k (strongest → weakest)</Label>
       {mu.map((m, k) => {
         const x = at(A, k + 0.5, 0)[0], h0 = hB(1 / m) * g, h1 = hB(1 / (m + lam)) * g;
         return (
           <group key={k}>
             <mesh position={[x - Bw / 2 - 0.02, A.y0 + h0 / 2, 0.02]}><boxGeometry args={[Bw, Math.max(0.01, h0), 0.05]} /><meshStandardMaterial color="#fca5a5" /></mesh>
             {a > 0 && <mesh position={[x + Bw / 2 + 0.02, A.y0 + (h1 * a) / 2, 0.02]}><boxGeometry args={[Bw, Math.max(0.01, h1 * a), 0.05]} /><meshStandardMaterial color="#86efac" /></mesh>}
-            <Label position={[x, A.y0 - 0.15, 0]} size={0.085} color={INK}>{`μ=${m >= 10 ? f1(m) : f2(m)}`}</Label>
+            <Label position={[x, A.y0 - 0.15 - (k % 2) * 0.22, 0]} size={0.085} color={INK}>{`μ=${m >= 10 ? f1(m) : f2(m)}`}</Label>
           </group>
         );
       })}
-      <group position={[0.0, 1.5, 0]}>
+      <group position={[1.0, 1.5, 0]}>
         <Label position={[0, 0, 0]} size={0.12} color={RED} anchorX="left">{`red: 1 / μ  (smallest μ = ${f2(mu[5])} → ${f1(1 / mu[5])})`}</Label>
         {a > 0 && <Label position={[0, -0.32, 0]} size={0.12} color={GREEN} anchorX="left">{`green: 1 / (μ + λ),  λ = ${f2(lam)} → ${f2(1 / (mu[5] + lam))}`}</Label>}
         <Label position={[0, -0.85, 0]} size={0.11} color={INK} anchorX="left">{`μ = eigenvalues of XᵀX (6 × 6)`}</Label>
@@ -326,7 +327,8 @@ function CvScene({ kind }: { kind: CvKind }) {
   const bestAlpha = kind === 'enet' ? BEST_ENET.alpha : null;
   return (
     <group>
-      <Frame b={B} title="4-fold cross-validation error against λ" xl="log10 λ (stronger penalty →)" yl="error (₹ lakh)" />
+      <Frame b={B} title="4-fold cross-validation error against λ" xl="log10 λ (stronger penalty →)" />
+      <Label position={[B.x0 - 0.7, B.y0 + B.h / 2, 0]} size={0.11} color="#475569" anchorX="right">error (₹ lakh)</Label>
       {[10, 15, 20].map((v) => <Label key={v} position={[B.x0 - 0.08, at(B, xa, v)[1], 0]} size={0.09} color={GRAY} anchorX="right">{String(v)}</Label>)}
       {curves.map((cv, ci) => {
         const n = Math.max(2, Math.round(cv.c.length * prog));
@@ -372,7 +374,7 @@ function ScaleScene() {
           <group key={nm}>
             {series.map((s, si) => { const h = Math.max(-ht / 2, Math.min(ht / 2, s.w[j] * k)) * g; return Math.abs(h) > 0.005 && <mesh key={si} position={[cx + (si - 1) * 0.27, mid + h / 2, 0]}><boxGeometry args={[0.24, Math.abs(h), 0.06]} /><meshStandardMaterial color={s.c} /></mesh>; })}
             <Label position={[cx, y0 - 0.17, 0]} size={0.085} color={FCOL[j]}>{nm}</Label>
-            {n > 0 && <Label position={[cx, y0 - 0.38, 0]} size={0.075} color={GRAY}>{`spread ${f1(SCALE.sdFeat[j])}`}</Label>}
+            {n > 0 && <Label position={[cx, y0 - 0.68 - (j % 2) * 0.22, 0]} size={0.075} color={GRAY}>{`spread ${f1(SCALE.sdFeat[j])}`}</Label>}
           </group>
         );
       })}
@@ -400,7 +402,8 @@ function BvScene() {
   const line = (key: 'variance' | 'bias2' | 'total', col: string) => <Line points={BV.slice(0, n).map((r, i) => at(B, i, r[key], 0.05))} color={col} lineWidth={2.8} />;
   return (
     <group>
-      <Frame b={B} title="error of 60 refits on 8 unseen houses" xl="λ (stronger penalty →)" yl="squared error" />
+      <Frame b={B} title="error of 60 refits on 8 unseen houses" yl="squared error" />
+      <Label position={[B.x0 + B.w / 2, B.y0 - 0.8, 0]} size={0.11} color="#475569">λ (stronger penalty →)</Label>
       {BV.map((r, i) => <Label key={i} position={[at(B, i, 0)[0], B.y0 - 0.4, 0]} size={0.085} color={GRAY}>{String(r.lam)}</Label>)}
       {line('variance', RED)}{line('bias2', BLUE)}{line('total', INK)}
       {g >= 1 && <Dot p={at(B, bestI, BV[bestI].total, 0.1)} c={GREEN} r={0.1} />}
