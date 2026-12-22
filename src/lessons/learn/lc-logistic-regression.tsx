@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { BoundaryMovie2, LineFailMovie, ListingsMovie, LogGDMovie, SigmoidMovie, ThresholdMovie } from '../three/learn/LogisticHouse3D';
-import { ACC1, ACC2, confusion, ALL, FIT_L, GAP50, GD_RUNS, LINE, LISTINGS, SPLIT } from '../three/learn/logisticHouses';
+import { LogMapMovie, LogRegStoryMovie, LogThresholdMovie } from '../three/learn/LogRegStory';
+import { ACC1, CONF, EPOCHS1, FIN1, FIT2, GAP50, GD1, GS, GTEST, GTRAIN, GVAL, LAMBDA2, LOSSES, LR1, NEW_G, NEW_P, ODDS_PER_PCT, OLS } from '../three/learn/logregStoryData';
 
-const f2 = (v: number) => v.toFixed(2), pct = (v: number) => `${Math.round(v * 100)}%`;
-const FLOW = ['The question', 'Why not a line', 'Sigmoid', 'Log loss', 'Train', 'Threshold', 'Two features'];
+const f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3), pc = (v: number) => `${Math.round(v * 100)}%`;
+const FLOW = ['The data', 'Split', 'Listings → points', 'Why not a line', 'Sigmoid', 'Log loss', 'Training', 'Predict & check', 'Threshold', 'Two features', 'Regularise & multi-class', 'Assumptions'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Logistic regression flow">
@@ -14,116 +14,136 @@ const at = (i: number, movie: ReactNode) => (
     {movie}
   </div>
 );
-const fast = LISTINGS.filter((l) => l.fast).length;
-const run = (lr: number) => GD_RUNS.find((r) => r.lr === lr)!.hist;
-const c5 = confusion(ALL, 0.5), c3 = confusion(ALL, 0.3), c7 = confusion(ALL, 0.7);
+const worst = LOSSES.reduce((a, b) => (b.loss > a.loss ? b : a));
+const [c3, c5, c8] = CONF;
 
 const STEPS: LessonStep[] = [
   {
     title: 'What logistic regression is',
     body: (
       <>
-        <p className="lsn-definition"><b>Logistic regression</b> is a supervised classification algorithm that models the probability of a binary label as the sigmoid of a weighted sum of the input features, p(y = 1 | x) = σ(w·x + b), with weights learned by minimizing log loss (binary cross-entropy).</p>
-        <p><b>In plain words:</b> linear regression answers "how much?"; logistic regression answers "yes or no, and how sure?".</p>
-        <p>{`We continue with the houses from linear regression. ${LISTINGS.length} houses were listed for sale; ${fast} sold within 30 days (green flag) and ${LISTINGS.length - fast} did not (red flag). The feature is the `}<b>price gap</b>{`: asking price minus the fair price our linear-regression line predicts for that size. Question: will a new listing sell fast? We split once again: ${SPLIT.train.length} to train, ${SPLIT.val.length} to validate, ${SPLIT.test.length} to test.`}</p>
+        <p className="lsn-definition"><b>Logistic regression</b> is a classifier: it predicts the <b>probability</b> that an example belongs to the positive class by passing a weighted sum of the features through the <b>sigmoid</b> function, p = σ(w·x + b). Training picks w and b to minimise the <b>log loss</b> (cross-entropy). A threshold on p, usually 0.5, turns the probability into a yes/no decision.</p>
+        <p><b>In plain words:</b> it is linear regression whose output is squeezed into 0…1 so it can be read as a chance.</p>
+        <p>Our data: 24 flat listings, each with its asking price relative to a fair-value estimate (%) and its size, and whether it sold within 30 days. Overpriced listings tend not to sell, but not always: real labels overlap.</p>
       </>
     ),
-    stage: at(0, <ListingsMovie />),
-    takeaway: 'Binary label, probability out: p(sold fast | price gap).',
+    stage: at(0, <LogRegStoryMovie phase={0} />),
+    takeaway: 'Logistic regression: p = σ(w·x + b), trained with log loss, thresholded for a decision.',
+  },
+  {
+    title: 'Split the listings before training',
+    body: <p>{`${GTRAIN.length} listings for training, ${GVAL.length} for validation (to choose settings like the threshold or the penalty) and ${GTEST.length} for a final test. The model must be judged on listings it never saw. Features are standardised on the training listings (the price gap has mean ${GS.mg.toFixed(1)}% and spread ${GS.sg.toFixed(1)}), which keeps gradient descent well behaved.`}</p>,
+    stage: at(1, <LogRegStoryMovie phase={1} />),
+    takeaway: 'Train / validation / test, and scale features on training data only.',
+  },
+  {
+    title: 'Listings become points at 0 or 1',
+    body: <p>With one feature, each training listing becomes a point: its price gap along the bottom, and its label on the side, 1 if it sold fast, 0 if not. Low gaps sit mostly at 1, high gaps mostly at 0, with a few surprises in the middle. That middle zone is where a probability is more honest than a hard yes or no.</p>,
+    stage: at(2, <LogRegStoryMovie phase={2} />),
+    takeaway: 'A binary target: every point sits at y = 0 or y = 1.',
   },
   {
     title: 'Why a straight line does not work',
-    body: (
-      <>
-        <p>Code the label as 1 (sold fast) and 0 (did not) and fit a linear regression line to it. The line keeps going: for very underpriced houses it predicts more than 1, for very overpriced ones less than 0. Neither is a probability.</p>
-        <p>{`Our line is ŷ = ${f2(LINE.w)} × gap + ${f2(LINE.b)}. A few extreme listings also tilt it a lot, because squared error punishes the far points hardest, even though those points are the easiest to classify.`}</p>
-        <p>We need a curve that stays between 0 and 1.</p>
-      </>
-    ),
-    stage: at(1, <LineFailMovie />),
-    takeaway: 'Regression lines escape [0, 1]; classification needs a bounded output.',
+    body: <p>{`Fitting ordinary linear regression to the 0/1 labels gives a line that keeps going: at a gap of −10% it predicts ${f2(OLS.atMinus10)}, at +22% it predicts ${f2(OLS.f(22))}. Neither is a probability. A line also lets far-away points tilt it, although they are already obviously classified. We need an S-shaped curve that flattens at 0 and 1.`}</p>,
+    stage: at(3, <LogRegStoryMovie phase={3} />),
+    takeaway: 'A line on 0/1 labels predicts values outside 0…1.',
   },
   {
-    title: 'Squash the score: the sigmoid',
+    title: 'The sigmoid turns a score into a probability',
     body: (
       <>
-        <p>Keep the weighted sum, now called the <b>score</b> or <b>logit</b>, z = w·gap + b, and pass it through the <b>sigmoid</b>:</p>
-        <Tex block>{String.raw`\sigma(z) = \frac{1}{1 + e^{-z}} \in (0, 1)`}</Tex>
-        <p>Large positive z gives a probability near 1, large negative near 0, and z = 0 gives exactly 0.5. Turned around, z is the <b>log-odds</b>: log(p / (1 − p)) = w·gap + b, so each weight says how much one unit of a feature changes the log-odds.</p>
-        <p>{`Our trained model: p = σ(${f2(FIT_L.w)} × gap + ${f2(FIT_L.b)}). The weight is negative: the more overpriced, the less likely a fast sale. p crosses 50% at a gap of ${f2(GAP50)} L.`}</p>
+        <p>Keep the linear score z = w·x + b (any real number), then squash it:</p>
+        <Tex block>{String.raw`p = \sigma(z) = \frac{1}{1 + e^{-z}},\qquad \log\frac{p}{1-p} = z = \mathbf w^\top\mathbf x + b`}</Tex>
+        <p>{`The second form says the log-odds are linear in the features; that is what "logistic regression" means. A big negative z gives p near 0, a big positive z gives p near 1, and z = 0 gives exactly 0.5. With the trained model, p = 0.5 at a gap of ${GAP50.toFixed(1)}%: that is the decision boundary. Each extra percentage point of overpricing multiplies the odds of a fast sale by ${f2(ODDS_PER_PCT)}.`}</p>
       </>
     ),
-    stage: at(2, <SigmoidMovie />),
-    takeaway: 'p = σ(w·x + b): a linear score squashed into a probability.',
+    stage: at(4, <LogRegStoryMovie phase={4} />),
+    takeaway: 'σ(z) maps any score into 0…1; log-odds are linear in x.',
   },
   {
-    title: 'Measure how wrong: log loss',
+    title: 'Log loss: how wrong is a probability?',
     body: (
       <>
-        <p>For each house the model gives p = probability of "sold fast". If it did sell fast, we want p near 1; if not, near 0. <b>Log loss</b> (binary cross-entropy) charges −log of the probability given to what really happened:</p>
-        <Tex block>{String.raw`\mathcal{L} = -\frac{1}{m}\sum_{i=1}^{m}\Big[y^{(i)}\log p^{(i)} + (1-y^{(i)})\log\big(1-p^{(i)}\big)\Big]`}</Tex>
-        <p>Being confident and wrong is very expensive: p = 0.01 for a house that did sell fast costs −log 0.01 ≈ 4.6, while p = 0.9 costs only 0.11. It comes from maximum likelihood, and unlike squared error through a sigmoid it gives a convex bowl with one minimum.</p>
-        <p>{`Our model's log loss on the training houses is ${FIT_L.loss.toFixed(3)}. It cannot reach 0: some houses sold against the trend (an overpriced one sold fast, an underpriced one did not).`}</p>
+        <p>For a listing with label y and predicted p, the probability the model gave to what really happened is p if y = 1 and 1 − p if y = 0. Multiply these over all listings (the likelihood), take the negative log and average:</p>
+        <Tex block>{String.raw`L = -\frac1n\sum_i \big[y_i\log p_i + (1-y_i)\log(1-p_i)\big]`}</Tex>
+        <p>{`Each orange bar is one listing's −log(probability of its true label). Confident right answers cost almost nothing; confident mistakes are very expensive. Our worst is a listing priced ${worst.gap > 0 ? '+' : ''}${worst.gap}% that ${worst.y ? 'did sell' : 'did not sell'} although the model gave it ${f2(worst.y ? worst.p : 1 - worst.p)}: loss ${f2(worst.loss)}. The mean over all 16 is ${f3(FIN1.loss)}.`}</p>
+        <p>Why not squared error? Combined with the sigmoid it makes a bumpy loss with flat regions; log loss is convex, so there is one minimum and gradient descent finds it.</p>
       </>
     ),
-    stage: at(3, <SigmoidMovie />),
-    takeaway: 'Log loss punishes confident mistakes hardest; it is convex for logistic regression.',
+    stage: at(5, <LogRegStoryMovie phase={6} />),
+    takeaway: 'Log loss = −mean log(probability of the true label); convex and harsh on confident mistakes.',
   },
   {
-    title: 'Train it: gradient descent',
+    title: 'Training: gradient descent, epoch by epoch',
     body: (
       <>
-        <p>There is no closed-form solution, so we use gradient descent. The gradient has the same shape as in linear regression, error times input:</p>
-        <Tex block>{String.raw`\frac{\partial \mathcal{L}}{\partial w} = \frac{1}{m}\sum_i \big(p^{(i)} - y^{(i)}\big)\,x^{(i)}, \qquad w \leftarrow w - \alpha\,\frac{\partial \mathcal{L}}{\partial w}`}</Tex>
-        <p>{`Start from w = b = 0 (p = 0.5 for every house, log loss ${run(0.1)[0].loss.toFixed(3)}). After 80 steps: α = 0.01 reaches ${run(0.01)[80].loss.toFixed(3)}, α = 0.1 ${run(0.1)[80].loss.toFixed(3)}, α = 0.5 ${run(0.5)[80].loss.toFixed(3)}. Watch the S-curve tilt as w grows.`}</p>
-        <p>If the classes can be separated perfectly, the weights grow without limit (the curve becomes a step). Regularization (an L2 penalty, scikit-learn's default) stops that.</p>
+        <p>The gradient of the log loss has a remarkably simple form: prediction minus label, times the feature.</p>
+        <Tex block>{String.raw`\frac{\partial L}{\partial w} = \frac1n\sum_i (p_i - y_i)\,x_i,\qquad \frac{\partial L}{\partial b} = \frac1n\sum_i (p_i - y_i)`}</Tex>
+        <p>{`Starting from w = 0, b = 0 (p = 0.5 for everyone, loss ${f3(GD1[0].loss)}), each epoch moves w and b a step of size ${LR1} downhill. The curve steepens and shifts: loss ${f3(GD1[5].loss)} at epoch 5, ${f3(GD1[10].loss)} at epoch 10, ${f3(FIN1.loss)} at epoch ${EPOCHS1}, with w = ${f2(FIN1.w)} and b = ${f2(FIN1.b)}. There is no closed-form answer as in linear regression, so an iterative method is always used (gradient descent, or Newton's method / L-BFGS in libraries).`}</p>
       </>
     ),
-    stage: at(4, <LogGDMovie />),
-    takeaway: 'Same recipe as before: gradient = (p − y)·x, averaged; step downhill.',
+    stage: at(6, <LogRegStoryMovie phase={5} />),
+    takeaway: 'Gradient = mean of (p − y)·x; no closed form, so iterate.',
   },
   {
-    title: 'From probability to a decision: the threshold',
+    title: 'Predict a new listing, then check',
+    body: <p>{`A new listing priced +${NEW_G.gap}% gets p = ${f2(NEW_P)}, ${NEW_P >= 0.5 ? 'above 0.5, so the prediction is "will sell fast"' : 'below 0.5, so the prediction is "will not sell fast"'}, and the ${f2(NEW_P)} itself tells how sure the model is. On the held-out listings: training accuracy ${pc(ACC1.train)}, validation ${Math.round(ACC1.val * GVAL.length)}/${GVAL.length}, test ${Math.round(ACC1.test * GTEST.length)}/${GTEST.length}. With so few held-out listings each one moves the score by 25 points, which is why real projects use more data or cross-validation.`}</p>,
+    stage: at(7, <LogRegStoryMovie phase={7} />),
+    takeaway: 'The output is a probability; the class comes from comparing it to a threshold.',
+  },
+  {
+    title: 'The threshold: trading precision for recall',
     body: (
       <>
-        <p>To act, we turn p into yes/no with a <b>threshold</b>: predict "sells fast" when p ≥ threshold. The default 0.5 is not sacred. The right threshold depends on which mistake costs more.</p>
+        <p>0.5 is only a default. Moving the threshold changes which mistakes the model makes. On the 16 training listings:</p>
         <ul>
-          <li><b>Precision</b>: of the houses we said would sell fast, how many did. <b>Recall</b>: of the houses that sold fast, how many we caught.</li>
-          <li>{`Threshold 0.3: precision ${pct(c3.precision)}, recall ${pct(c3.recall)}.`}</li>
-          <li>{`Threshold 0.5: precision ${pct(c5.precision)}, recall ${pct(c5.recall)}, accuracy ${pct(c5.acc)}.`}</li>
-          <li>{`Threshold 0.7: precision ${pct(c7.precision)}, recall ${pct(c7.recall)}.`}</li>
+          <li>{`threshold ${c3.t}: ${c3.tp} true positives, ${c3.fp} false positives, ${c3.fn} missed: precision ${pc(c3.precision)}, recall ${pc(c3.recall)}`}</li>
+          <li>{`threshold ${c5.t}: precision ${pc(c5.precision)}, recall ${pc(c5.recall)}`}</li>
+          <li>{`threshold ${c8.t}: ${c8.fp} false positives but ${c8.fn} missed: precision ${pc(c8.precision)}, recall ${pc(c8.recall)}`}</li>
         </ul>
-        <p>{`Pick the threshold on the validation houses, then report the test score once. At 0.5, accuracy is ${pct(ACC1.train)} on train, ${pct(ACC1.val)} on validation and ${pct(ACC1.test)} on test.`}</p>
+        <p><b>Precision</b> = of the listings we called "will sell", how many did. <b>Recall</b> = of the listings that sold, how many we caught. Pick the threshold on validation data according to which mistake costs more; the ROC and precision–recall curves summarise every threshold at once.</p>
       </>
     ),
-    stage: at(5, <ThresholdMovie />),
-    takeaway: 'Lower threshold = more recall, less precision; tune it on validation data.',
+    stage: at(8, <LogThresholdMovie />),
+    takeaway: 'Lower threshold → higher recall; higher threshold → higher precision.',
   },
   {
-    title: 'Two features: the decision boundary',
-    body: (
-      <>
-        <p>Instead of the hand-made gap, give the model the two raw features, size and asking price (standardized). The boundary p = 0.5 is where the score is 0:</p>
-        <Tex block>{String.raw`w_1\,\text{size} + w_2\,\text{ask} + b = 0`}</Tex>
-        <p>{`That is a straight line in the plane. Houses above it (asking too much for their size) are predicted slow; below it, fast. The model rediscovers the fair-price line on its own, and scores the same (${pct(ACC2.val)} validation accuracy), because the gap was already a linear combination of these two features.`}</p>
-        <p>Logistic regression can only draw straight boundaries. For curved ones, add feature crosses or polynomial features, or use trees or neural networks. For more than two classes, softmax regression gives one weight vector per class.</p>
-      </>
-    ),
-    stage: at(6, <BoundaryMovie2 />),
-    takeaway: 'The decision boundary of logistic regression is always linear in its features.',
+    title: 'Two features: a straight boundary, soft probabilities',
+    body: <p>{`With price gap and size together, z = w₁·gap + w₂·size + b, and the p = 0.5 boundary is the straight line where z = 0. Away from it the probability fades smoothly: the colour map is the model's p everywhere. Standardised weights: gap ${f2(FIT2.w[0])}, size ${f2(FIT2.w[1])}. The gap matters far more, and bigger flats are slightly harder to sell at the same gap. Accuracy: training ${pc(FIT2.train)}, validation ${pc(FIT2.val)}, test ${pc(FIT2.test)}. Logistic regression can only draw straight boundaries; curved ones need extra features (squares, interactions) or another model.`}</p>,
+    stage: at(9, <LogMapMovie />),
+    takeaway: 'The decision boundary is linear: w·x + b = 0.',
   },
   {
-    title: 'Interview check',
+    title: 'Regularisation and more than two classes',
     body: (
       <>
-        <dl className="lsn-qa"><dt>Why not use MSE for logistic regression?</dt><dd>MSE through a sigmoid is non-convex and gives tiny gradients for confident mistakes; log loss is convex and comes from maximum likelihood.</dd></dl>
-        <dl className="lsn-qa"><dt>How do you read a weight?</dt><dd>One unit more of that feature changes the log-odds by w, i.e. multiplies the odds by e^w.</dd></dl>
-        <dl className="lsn-qa"><dt>Is logistic regression linear?</dt><dd>Its decision boundary is linear in the features; the probability is not.</dd></dl>
-        <dl className="lsn-qa"><dt>Classes are imbalanced. What changes?</dt><dd>Accuracy misleads; use precision/recall or PR-AUC, class weights, and tune the threshold on validation data.</dd></dl>
+        <p>{`If the classes can be perfectly separated, the log loss keeps falling as the weights grow, and w runs off to infinity (the curve becomes a step). A penalty fixes this and reduces overfitting: L2 (ridge) adds λ/2·‖w‖² (we used λ = ${LAMBDA2} for the two-feature model), L1 (lasso) adds λ·Σ|w| and can switch features off. In common libraries the parameter C is 1/λ: smaller C, stronger penalty.`}</p>
+        <p>For k classes, <b>multinomial (softmax) regression</b> gives each class its own score and normalises:</p>
+        <Tex block>{String.raw`p(\text{class } k \mid \mathbf x) = \frac{e^{z_k}}{\sum_j e^{z_j}},\qquad z_k = \mathbf w_k^\top \mathbf x + b_k`}</Tex>
+        <p>Alternatively, one-vs-rest trains one binary model per class. Softmax regression is exactly the last layer of a neural network classifier.</p>
       </>
     ),
-    stage: at(6, <ThresholdMovie />),
-    takeaway: 'Score → sigmoid → probability → log loss → gradient descent → threshold.',
+    stage: at(10, <LogMapMovie />),
+    takeaway: 'Penalise weights (L1/L2) to avoid runaway weights; softmax for many classes.',
+  },
+  {
+    title: 'Assumptions and when to use it',
+    body: (
+      <>
+        <ol className="lsn-steps">
+          <li><b>Linear log-odds</b>: the log-odds change linearly with each feature. Check by binning a feature and plotting the empirical log-odds; fix with transforms or splines.</li>
+          <li><b>Independent observations</b>: one listing does not influence another (no repeated measures of the same thing).</li>
+          <li><b>Little multicollinearity</b>: highly correlated features make individual weights unstable (check VIF); predictions can still be fine.</li>
+          <li><b>Enough examples per feature</b>, especially of the rarer class; with heavy class imbalance use class weights or adjust the threshold.</li>
+        </ol>
+        <p>No normality or constant-variance assumptions are needed, unlike linear regression. Use it as the first baseline for any classification problem: fast, interpretable (each weight is a log-odds ratio) and well calibrated.</p>
+        <dl className="lsn-qa"><dt>Why is it called regression if it classifies?</dt><dd>It regresses the log-odds on the features; the classification comes only from thresholding the probability.</dd></dl>
+        <dl className="lsn-qa"><dt>Logistic regression vs SVM?</dt><dd>Same linear boundary family, different loss: log loss gives probabilities from every point; hinge loss gives a max-margin boundary from support vectors only.</dd></dl>
+        <dl className="lsn-qa"><dt>How do you read a weight?</dt><dd>e^w is the factor by which the odds multiply for one unit more of that feature, holding the others fixed.</dd></dl>
+      </>
+    ),
+    stage: at(11, <LogThresholdMovie />),
+    takeaway: 'Linear log-odds, independent rows, limited collinearity; a strong, interpretable baseline.',
   },
 ];
 
