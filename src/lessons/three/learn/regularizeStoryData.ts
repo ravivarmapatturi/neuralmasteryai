@@ -299,16 +299,18 @@ export const PAIR_BOOT = (() => {
   const r = rng(321), B = 200, lam = PAIR_LASSO_LAM;
   const cnt = { lasso: { size: 0, copy: 0, both: 0 }, enet: { size: 0, copy: 0, both: 0 } };
   const avg = { lasso: [0, 0], enet: [0, 0], ridge: [0, 0] };
+  const pts: Record<'lasso' | 'enet', [number, number][]> = { lasso: [], enet: [] };
   for (let b = 0; b < B; b++) {
     const rows = Array.from({ length: N }, () => TR[Math.floor(r() * N)]), pp = prep(rows, PAIR_COLS);
     for (const [name, a] of [['lasso', 1], ['enet', 0.5]] as const) {
       const w = cdSolve(pp.Xs, pp.yc, lam, a).w, s = Math.abs(w[0]) > 1e-9, c = Math.abs(w[1]) > 1e-9;
+      pts[name].push([w[0], w[1]]);
       if (s && c) cnt[name].both++; else if (s) cnt[name].size++; else if (c) cnt[name].copy++;
       avg[name][0] += Math.abs(w[0]) / B; avg[name][1] += Math.abs(w[1]) / B;
     }
     const wr = cdSolve(pp.Xs, pp.yc, lam * 0.05, 0).w; avg.ridge[0] += Math.abs(wr[0]) / B; avg.ridge[1] += Math.abs(wr[1]) / B;
   }
-  return { B, cnt, avg, lam };
+  return { B, cnt, avg, lam, pts };
 })();
 /** n < p: the same six features but only 4 training houses */
 export const NLP = (() => {
@@ -335,3 +337,137 @@ export const RIDGE_NZ_ALL = RIDGE_PATH.every((r) => r.w.every((v) => Math.abs(v)
 
 /** the 2-D picture's medium settings (what the geometry movies land on by default) */
 export const PAIR_MED = { ridge: pairSolve(PAIR_LMAX * 0.15, 0), lasso: pairSolve(PAIR_LMAX * 0.15, 1), lasso0: pairSolve(PAIR_LMAX * 0.03, 1), lassoStrong: pairSolve(PAIR_LMAX * 0.5, 1), lam: PAIR_LMAX * 0.15 };
+
+/* ---------- 13. extras for the deepened lasso and elastic-net stories (all seeded, exact) ---------- */
+/** Euclidean projection of c onto the L1 ball of radius t (what a diamond does to a round loss centre) */
+function projL1(c: [number, number], t: number): [number, number] {
+  const a = [Math.abs(c[0]), Math.abs(c[1])];
+  if (a[0] + a[1] <= t) return c;
+  const u = [...a].sort((x, y) => y - x);
+  let th = (u[0] - t) / 1;
+  if (u[1] > th) th = (u[0] + u[1] - t) / 2;
+  return [Math.sign(c[0]) * Math.max(0, a[0] - th), Math.sign(c[1]) * Math.max(0, a[1] - th)];
+}
+const projL2 = (c: [number, number], t: number): [number, number] => { const n = Math.hypot(c[0], c[1]); return n <= t ? c : [(c[0] * t) / n, (c[1] * t) / n]; };
+/** 400 random loss centres outside the unit budget; where does the penalty region catch them? (round loss contours) */
+export const CORNER = (() => {
+  const r = rng(77), pts: { c: [number, number]; l1: [number, number]; l2: [number, number] }[] = [];
+  while (pts.length < 400) {
+    const c: [number, number] = [(r() - 0.5) * 4, (r() - 0.5) * 4];
+    if (Math.abs(c[0]) + Math.abs(c[1]) <= 1.05) continue;
+    pts.push({ c, l1: projL1(c, 1), l2: projL2(c, 1) });
+  }
+  const sparse = (k: 'l1' | 'l2') => pts.filter((p) => Math.abs(p[k][0]) < 1e-9 || Math.abs(p[k][1]) < 1e-9).length;
+  return { pts, n: pts.length, sparseL1: sparse('l1'), sparseL2: sparse('l2') };
+})();
+
+/** the pull ρ_j of each feature (with the other weights held at their current lasso values) along the lasso path, ascending λ.
+ *  KKT: a weight is exactly 0 precisely when its pull is inside the dead zone |ρ| ≤ λ. */
+export const SIEVE = (() => {
+  const Xs = PP.Xs, yc = PP.yc, n = N;
+  return LASSO_PATH.map((row) => {
+    const res = yc.map((y, i) => y - Xs[i].reduce((s, v, j) => s + v * row.w[j], 0));
+    const rho = FEATS.map((_, j) => { let a = 0; for (let i = 0; i < n; i++) a += Xs[i][j] * (res[i] + Xs[i][j] * row.w[j]); return a / n; });
+    return { lam: row.lam, w: row.w, rho };
+  });
+})();
+
+/** the lasso path on the CV grid with the cross-validation error, number of weights kept and the validation error */
+export const PATH_CV = (() => {
+  let w: number[] | undefined;
+  const rows = [...L_GRID].reverse().map((lam) => {
+    w = cdSolve(PP.Xs, PP.yc, lam, 1, w).w;
+    return { lam, w: [...w], nz: w.filter((v) => Math.abs(v) > 1e-9).length, val: valOf(w) };
+  }).reverse();
+  return rows.map((r, i) => ({ ...r, cv: CV_LASSO[i].mean, se: CV_LASSO[i].se }));
+})();
+
+/** why standardising matters for the L1 penalty: initial pulls and the order features leave, standardised vs raw units */
+export const SCALE_L1 = (() => {
+  const ppR = prep(TR, FEATS.map((_, i) => i), false);
+  const pull = (pp: Prep) => FEATS.map((_, j) => Math.abs(pp.Xs.reduce((s, r, i) => s + r[j] * pp.yc[i], 0) / N));
+  const lmaxR = Math.max(...pull(ppR));
+  const grid = logGrid(lmaxR * 1e-3, lmaxR * 1.05, 80).reverse();
+  /* lasso on raw columns: each update divides by the column's own mean square, because the columns are no longer unit-variance */
+  const vr = FEATS.map((_, j) => ppR.Xs.reduce((s, r) => s + r[j] ** 2, 0) / N);
+  const rawSolve = (lam: number, w0: number[]) => {
+    const w = [...w0], r = ppR.yc.map((y, i) => y - ppR.Xs[i].reduce((s, v, j) => s + v * w[j], 0));
+    for (let sw = 0; sw < 20000; sw++) {
+      let md = 0;
+      for (let j = 0; j < P; j++) {
+        let rho = 0; for (let i = 0; i < N; i++) rho += ppR.Xs[i][j] * (r[i] + ppR.Xs[i][j] * w[j]);
+        rho /= N;
+        const nw = softT(rho, lam) / vr[j], d = nw - w[j];
+        if (d !== 0) for (let i = 0; i < N; i++) r[i] -= ppR.Xs[i][j] * d;
+        md = Math.max(md, Math.abs(d)); w[j] = nw;
+      }
+      if (md < 1e-11) break;
+    }
+    return w;
+  };
+  let w: number[] = new Array(P).fill(0);
+  const rows = grid.map((lam) => { w = rawSolve(lam, w); return { lam, w: [...w] }; }).reverse();
+  const exit = FEATS.map((_, j) => { let k = rows.length - 1; while (k >= 0 && Math.abs(rows[k].w[j]) <= 1e-9) k--; return k + 1 < rows.length ? rows[k + 1].lam : Infinity; });
+  const order = FEATS.map((_, j) => j).sort((a, b) => exit[a] - exit[b]);
+  const pStd = pull(PP), pRaw = pull(ppR);
+  const rank = (v: number[]) => FEATS.map((_, j) => j).sort((a, b) => v[b] - v[a]);
+  return { pStd, pRaw, rankStd: rank(pStd), rankRaw: rank(pRaw), dropStd: DROP_ORDER, dropRaw: order, sd: PP.sd };
+})();
+
+/** selection stability: 200 resamples of the 16 training houses, which features survive? lasso at its CV λ, elastic net at its CV (λ, α) */
+export const STAB = (() => {
+  const r = rng(555), B = 200, cols = FEATS.map((_, i) => i);
+  const cnt = { lasso: new Array(P).fill(0), enet: new Array(P).fill(0), ridge: new Array(P).fill(0) };
+  const sizes = { lasso: new Array(P + 1).fill(0), enet: new Array(P + 1).fill(0) };
+  for (let b = 0; b < B; b++) {
+    const rows = Array.from({ length: N }, () => TR[Math.floor(r() * N)]), pp = prep(rows, cols);
+    for (const [name, lam, a] of [['lasso', BEST_LASSO.lam, 1], ['enet', BEST_ENET.lam, BEST_ENET.alpha]] as const) {
+      const w = cdSolve(pp.Xs, pp.yc, lam, a).w; let k = 0;
+      w.forEach((v, j) => { if (Math.abs(v) > 1e-9) { cnt[name][j]++; k++; } });
+      sizes[name][k]++;
+    }
+    cnt.ridge.forEach((_, j) => cnt.ridge[j]++);
+  }
+  return { B, cnt, sizes };
+})();
+
+/** 2-D grid: cross-validation error for every (λ, l1_ratio) cell, plus the number of weights kept on the full fit */
+export const GRID_RATIOS = [0.1, 0.25, 0.5, 0.75, 0.9, 1];
+export const GRID_LAMS = logGrid(LAM_MAX * 1e-3, LAM_MAX * 1.2, 28);
+export const GRID = (() => {
+  const cells = GRID_RATIOS.map((a) => GRID_LAMS.map((lam) => {
+    const c = cv('enet', lam, a), m = fit('enet', lam, a);
+    return { lam, alpha: a, cv: c.mean, se: c.se, nz: m.w.filter((v) => Math.abs(v) > 1e-9).length };
+  }));
+  let bi = 0, bj = 0;
+  cells.forEach((row, i) => row.forEach((c, j) => { if (c.cv < cells[bi][bj].cv) { bi = i; bj = j; } }));
+  const all = cells.flat(), cvMin = cells[bi][bj].cv, cvMax = Math.max(...all.map((c) => c.cv));
+  return { cells, bi, bj, best: cells[bi][bj], cvMin, cvMax, cvTop: Math.min(cvMax, cvMin * 2.2) };
+})();
+
+/** the mixed constraint family: every shape passes through the same four axis points (±R0, 0), (0, ±R0). */
+export const MORPH_R0 = 3;
+export const morphPen = (alpha: number, w: number[]) => alpha * (Math.abs(w[0]) + Math.abs(w[1])) + ((1 - alpha) / 2) * (w[0] ** 2 + w[1] ** 2);
+export function morphShape(alpha: number, k = 240): [number, number][] {
+  const R = MORPH_R0, tt = alpha * R + ((1 - alpha) / 2) * R * R;
+  return Array.from({ length: k + 1 }, (_, i) => {
+    const th = (2 * Math.PI * i) / k, c = Math.abs(Math.cos(th)) + Math.abs(Math.sin(th));
+    const rr = alpha >= 0.999 ? tt / c : (-alpha * c + Math.sqrt(alpha * alpha * c * c + 2 * (1 - alpha) * tt)) / (1 - alpha);
+    return [rr * Math.cos(th), rr * Math.sin(th)] as [number, number];
+  });
+}
+/** share of 600 random round-loss centres (outside the shape) whose nearest allowed point is an exact corner on an axis */
+export const MORPH = (() => {
+  const r = rng(4242), cs: [number, number][] = [];
+  while (cs.length < 600) { const c: [number, number] = [(r() - 0.5) * 4 * MORPH_R0, (r() - 0.5) * 4 * MORPH_R0]; if (Math.abs(c[0]) + Math.abs(c[1]) > 1.1 * MORPH_R0 + 1) cs.push(c); }
+  return Array.from({ length: 21 }, (_, i) => {
+    const a = i / 20, sh = morphShape(a, 1440);
+    let hit = 0;
+    for (const c of cs) {
+      let bd = Infinity, bk = 0;
+      for (let k = 0; k < 1440; k++) { const d = (sh[k][0] - c[0]) ** 2 + (sh[k][1] - c[1]) ** 2; if (d < bd) { bd = d; bk = k; } }
+      if (a > 0 && bk % 360 === 0) hit++;
+    }
+    return { alpha: a, sparse: hit / cs.length };
+  });
+})();

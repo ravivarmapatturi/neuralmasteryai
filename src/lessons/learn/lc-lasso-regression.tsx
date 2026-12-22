@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { CdMovie, CompareMovie, CvMovie, DataMovie, GeoMovie, KnobMovie, LimitsMovie, PathMovie, PenaltyMovie } from '../three/learn/RegularizeStory';
+import { CdMovie, CompareMovie, CvMovie, DataMovie, GeoMovie, KnobMovie, LimitsMovie, PenaltyMovie } from '../three/learn/RegularizeStory';
+import { CornerMovie, PathCvMovie, ScaleL1Movie, SieveMovie, StabMovie } from '../three/learn/LassoEnetMovies';
 import {
   BEST_LASSO, CD, CD_LAM, CORR_NOISE, CORR_PAIR, DROP_ORDER, EXIT, FEATS, LAM_MAX, LASSO_KNOB, M_LASSO, NLP, OLS_S, ONE_D, PAIR_BOOT, PAIR_MED,
-  PAIR_OLS, S_LASSO, SE1_LASSO, TE, TR, VA,
+  PAIR_OLS, S_LASSO, SE1_LASSO, SCALE_L1, SIEVE, STAB, CORNER, TE, TR, VA,
 } from '../three/learn/regularizeStoryData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
 const sg = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
-const FLOW = ['The data', 'The L1 penalty', 'Diamond geometry', 'Coordinate descent', 'The path', 'Feature selection', 'Choosing λ', 'Limits', 'Check and Q&A'];
+const FLOW = ['The data', 'The L1 penalty', 'Why corners', 'Real geometry', 'The sieve', 'Coordinate descent', 'The path', 'Feature selection', 'Choosing λ', 'Stability', 'Few houses', 'Units', 'Check and Q&A'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Lasso regression flow">
@@ -26,6 +27,9 @@ const ord = (k: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixt
 const s0 = CD.steps;
 const zeroAt = (w: number[]) => w.findIndex((v) => Math.abs(v) < 1e-9);
 const [kA, kB, kC, kD] = LASSO_KNOB;
+const sv = SIEVE.reduce((a, b) => (Math.abs(Math.log(b.lam / BEST_LASSO.lam)) < Math.abs(Math.log(a.lam / BEST_LASSO.lam)) ? b : a));
+const kmax = sv.rho.reduce((m, v, j) => (Math.abs(v) > Math.abs(sv.rho[m]) ? j : m), 0);
+const zeroNow = FEATS.map((_, j) => j).filter((j) => Math.abs(sv.w[j]) < 1e-9);
 
 const STEPS: LessonStep[] = [
   {
@@ -56,7 +60,19 @@ const STEPS: LessonStep[] = [
     takeaway: 'An |w| penalty has a corner at 0, so the minimum can land exactly on 0 (soft-thresholding).',
   },
   {
-    title: 'The geometry: a diamond with corners',
+    title: 'Why a diamond catches zeros and a circle does not',
+    body: (
+      <>
+        <p>Here is the whole idea with the clutter removed. The penalty draws a budget region around the origin. The data alone would like to put the weights at some point outside it; the answer is the nearest allowed point. We draw that data optimum as a grey dot and the budget as an orange outline, and ask which allowed point is nearest.</p>
+        <p>{`For a circle, the nearest point lies straight along the line to the centre. It sits exactly on an axis only if the grey dot already did: a measure-zero accident. For a diamond, every grey dot in the wedge beyond a corner has that corner as its nearest point, because the sides slope away from it. The wedge has real area, so a real share of all possible data optima end up with an exact zero. We drew ${CORNER.n} random data optima outside the budget: the circle gave an exact zero in ${CORNER.sparseL2}, the diamond in ${CORNER.sparseL1} (${Math.round((100 * CORNER.sparseL1) / CORNER.n)}%). The stage replays the first 60.`}</p>
+        <p>This is the geometric twin of the V-shaped penalty in the last step: a kink in the penalty is a corner in the budget.</p>
+      </>
+    ),
+    stage: at(2, <CornerMovie />),
+    takeaway: 'A budget with corners on the axes turns a whole wedge of data optima into exact zeros; a round budget never does.',
+  },
+  {
+    title: 'The same picture on the real houses',
     body: (
       <>
         <p>As with ridge, there is an equivalent budget view: minimise the squared error subject to |w₁| + |w₂| + … ≤ t. In two dimensions that region is a <b>diamond</b>, with its corners exactly on the axes.</p>
@@ -64,8 +80,19 @@ const STEPS: LessonStep[] = [
         <p>{`At the medium setting the touch point is (${f1(PAIR_MED.lasso[0])}, ${f1(PAIR_MED.lasso[1])}): ${zeroAt(PAIR_MED.lasso) >= 0 ? `the weight on ${zeroAt(PAIR_MED.lasso) === 0 ? 'size' : 'the size copy'} is exactly 0 and the other carries the whole effect` : 'both weights are still non-zero at this strength'}. In higher dimensions the diamond becomes a polyhedron with many corners and edges on the axes, which is why lasso zeroes out whole groups of features. Pick the weak penalty and the strong penalty to watch the corner appear and move.`}</p>
       </>
     ),
-    stage: at(2, <GeoMovie kind="lasso" />),
+    stage: at(3, <GeoMovie kind="lasso" />),
     takeaway: 'Lasso = least squares inside a diamond; the solution usually sits at a corner, where a weight is 0.',
+  },
+  {
+    title: 'Soft-thresholding as a sieve',
+    body: (
+      <>
+        <p>{`Back to the real houses. For each weight, the pull ρ is how hard the data tugs it, with the other weights held where they are. Lasso charges λ out of every pull. If the pull is bigger than λ, what remains is the weight (for standardised columns, weight = pull − λ). If the pull is no bigger than λ, nothing remains and the weight is exactly 0. That is soft-thresholding again, now drawn on all six features at once.`}</p>
+        <p>{`Press play and let λ grow. At λ = ${f2(sv.lam)} (the value cross-validation will choose), ${FEATS[kmax]} has a pull of ${f1(Math.abs(sv.rho[kmax]))}; minus ${f2(sv.lam)} leaves its weight ${f1(sv.w[kmax])}. ${list(zeroNow)} ${zeroNow.length === 1 ? 'has' : 'have'} a pull inside the pink band, so ${zeroNow.length === 1 ? 'its weight is' : 'their weights are'} exactly 0. As λ rises the band climbs and swallows the shortest bars first. A big feature is never fully eaten; it is just trimmed by λ, which is why lasso also shrinks the weights it keeps.`}</p>
+      </>
+    ),
+    stage: at(4, <SieveMovie />),
+    takeaway: 'weight = pull − λ when the pull is larger, and exactly 0 otherwise: the penalty is a sieve with a rising threshold.',
   },
   {
     title: 'Coordinate descent: one weight at a time',
@@ -76,19 +103,19 @@ const STEPS: LessonStep[] = [
         <p>{`After three sweeps the weights are still moving: size and its copy keep handing the credit to each other, because they carry nearly the same information. The solver needs ${CD.sweeps} sweeps to settle, and the final answer drops ${list(FEATS.map((_, j) => j).filter((j) => Math.abs(CD.final[j]) < 1e-9))} and keeps ${list(FEATS.map((_, j) => j).filter((j) => Math.abs(CD.final[j]) >= 1e-9))}. Libraries use this algorithm with tricks (warm starts, active sets) to be fast.`}</p>
       </>
     ),
-    stage: at(3, <CdMovie />),
+    stage: at(5, <CdMovie />),
     takeaway: 'Coordinate descent: update one weight with soft-thresholding, cycle until nothing moves.',
   },
   {
     title: 'The lasso path: features leave one by one',
     body: (
       <>
-        <p>{`Let λ grow from tiny to ${f1(LAM_MAX)} (the value at which every weight is 0). The stage draws all six weights; a dot marks the λ at which each one reaches 0 and stays there.`}</p>
+        <p>{`Let λ grow from tiny to ${f1(LAM_MAX)} (the value at which every weight is 0). The upper panel draws all six weights; a dot marks the λ at which each one reaches 0 and stays there. The lower panel is the cross-validation error at the same λ: it falls while useless features are shed, bottoms out at the green line, and climbs once real signal is cut. The coloured lamps on the right go grey as features die.`}</p>
         <p>{`The order in which features leave is a ranking of how much the model needs them. From the real path: ${DROP_ORDER.map((j) => `${FEATS[j]} (leaves at λ = ${f2(EXIT[j])})`).join(', ')}.`}</p>
         <p>{`Two lessons. The near-duplicate leaves ${ord(DROP_ORDER.indexOf(0) + 1)} and its twin, ${FEATS[5]}, leaves ${ord(DROP_ORDER.indexOf(5) + 1)}: lasso did not keep both, it kept one (here the copy, not the original). The noise column, street number, leaves ${ord(noiseRank)}, not first: with only ${TR.length} training houses a random column can look slightly related to price by luck (its correlation with price here is ${f2(CORR_NOISE)}), and lasso is only as good as the evidence it sees. Bigger data or a cross-validated λ is the defence.`}</p>
       </>
     ),
-    stage: at(4, <PathMovie kind="lasso" />),
+    stage: at(6, <PathCvMovie />),
     takeaway: 'As λ grows, weights hit exactly 0 one by one; the order ranks the features.',
   },
   {
@@ -105,7 +132,7 @@ const STEPS: LessonStep[] = [
         <p>{`A sparse model is easier to explain, cheaper to run and has fewer places to overfit. The price is that selection depends on λ: drop too much and real signal goes too.`}</p>
       </>
     ),
-    stage: at(5, <KnobMovie kind="lasso" />),
+    stage: at(7, <KnobMovie kind="lasso" />),
     takeaway: 'Larger λ → fewer features; the sparsity is the point, but it must be tuned.',
   },
   {
@@ -117,11 +144,22 @@ const STEPS: LessonStep[] = [
         <p>In scikit-learn this is LassoCV. Standardise inside the same pipeline so each fold is scaled on its own training part.</p>
       </>
     ),
-    stage: at(6, <CvMovie kind="lasso" />),
+    stage: at(8, <CvMovie kind="lasso" />),
     takeaway: 'Cross-validate λ; the best value gives a sparse model with lower unseen-data error.',
   },
   {
-    title: 'Limits of lasso: correlated features and too few houses',
+    title: 'Picking among correlated features is a coin toss',
+    body: (
+      <>
+        <p>{`Selection is only worth trusting if it is repeatable. We redrew the ${TR.length} training houses ${STAB.B} times with replacement and refit lasso at the chosen λ = ${f2(BEST_LASSO.lam)} each time. The stage counts how often each feature kept a non-zero weight.`}</p>
+        <p>{`Size survived ${STAB.cnt.lasso[0]} of ${STAB.B} times and its near-copy ${STAB.cnt.lasso[5]}: the same information, but lasso hands it to whichever one the sample happens to favour. With the pair alone and a fixed penalty (${PAIR_BOOT.B} resamples), lasso kept only size ${PAIR_BOOT.cnt.lasso.size} times, only the copy ${PAIR_BOOT.cnt.lasso.copy} times and both ${PAIR_BOOT.cnt.lasso.both} times. The noise column street number survived ${STAB.cnt.lasso[4]} times, since sixteen houses are too few to tell luck from signal. Read a lasso selection as one plausible short list, not as the true list.`}</p>
+      </>
+    ),
+    stage: at(9, <StabMovie methods={['lasso']} caption="Refit lasso on 200 resampled training sets: the chosen features change from sample to sample" />),
+    takeaway: 'Among near-duplicates lasso picks one almost arbitrarily, and with few houses even noise columns slip in.',
+  },
+  {
+    title: 'With fewer houses than features',
     body: (
       <>
         <p>Lasso has two well-known weak spots; the stage shows both with real refits.</p>
@@ -132,8 +170,19 @@ const STEPS: LessonStep[] = [
         <p>Also, lasso shrinks the weights it keeps (they are biased towards 0); a common fix is to refit ordinary least squares on only the selected features. The remedy for the first two problems is the elastic net, next lesson.</p>
       </>
     ),
-    stage: at(7, <LimitsMovie start="group" />),
+    stage: at(10, <LimitsMovie start="np" />),
     takeaway: 'Lasso picks arbitrarily among correlated features and keeps at most n features when n < p.',
+  },
+  {
+    title: 'Why the features must be standardised first',
+    body: (
+      <>
+        <p>{`The sieve compares pulls with one shared λ, so it treats a pull measured in square metres and a pull measured in rooms as comparable. They are not. Left in raw units, the pull of a feature is proportional to how large its numbers are, not to how useful it is. Our real houses show it: standardised, the pulls of size, bedrooms and the size copy are all about ${f1(SCALE_L1.pStd[0])}, and ${FEATS[SCALE_L1.rankStd.at(-1)!]} is tiny. In raw units the pulls become ${FEATS.map((n, j) => `${n} ${SCALE_L1.pRaw[j] >= 100 ? SCALE_L1.pRaw[j].toFixed(0) : f1(SCALE_L1.pRaw[j])}`).join(', ')}.`}</p>
+        <p>{`The order in which features leave the model changes with it. Standardised: ${SCALE_L1.dropStd.map((j) => FEATS[j]).join(', then ')}. Raw units: ${SCALE_L1.dropRaw.map((j) => FEATS[j]).join(', then ')}. The street number, a pure noise column, ${SCALE_L1.dropRaw.indexOf(4) > SCALE_L1.dropStd.indexOf(4) ? 'survives longer' : 'leaves earlier'} in raw units only because its numbers go up to 60. Standardise inside the same pipeline, with each training fold's own mean and spread.`}</p>
+      </>
+    ),
+    stage: at(11, <ScaleL1Movie />),
+    takeaway: 'The L1 penalty is unit-blind; standardise so that λ compares usefulness, not the size of the numbers.',
   },
   {
     title: 'Check on unseen houses, and interview questions',
@@ -147,7 +196,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Is the solution unique?</dt><dd>The loss is convex, so there is always a best value, but with exactly duplicated features many weight pairs tie.</dd></dl>
       </>
     ),
-    stage: at(8, <CompareMovie />),
+    stage: at(12, <CompareMovie />),
     takeaway: 'Lasso: sparse, interpretable models; watch out for correlated groups and n < p.',
   },
 ];
