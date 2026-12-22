@@ -114,7 +114,7 @@ function NaiveScene({ g }: { g: 'A' | 'B' }) {
 export function SurvNaiveMovie() {
   const [g, setG] = useState<'A' | 'B'>('A');
   return (
-    <Movie3D key={g} duration={3.6} once camera={[0, 0, 10.6]} caption={() => 'Treating censored rows as events, or dropping them, biases the average down'}
+    <Movie3D key={g} duration={3.6} once camera={[0, 0, 10.6]} caption={() => 'Mishandling censored rows biases the average down'}
       controls={<Pills label="Plan" opts={['A', 'B'] as const} value={g} set={setG} name={(v) => `plan ${v}`} />}>
       <NaiveScene g={g} />
     </Movie3D>
@@ -202,7 +202,7 @@ function KmScene({ g, phase }: { g: 'A' | 'B'; phase: number }) {
   );
 }
 const KM_DUR = (g: 'A' | 'B', phase: number) => (phase === 0 ? 1.4 + 0.65 * KMS[g].length : phase === 1 ? 3.6 : 2.6);
-const KM_CAP = ['Kaplan-Meier: multiply by (1 − d/n) at each churn time', 'Censored subscribers leave the at-risk group; the median is read off at 0.5', 'Greenwood confidence band: wide where few subscribers remain'];
+const KM_CAP = ['Kaplan-Meier: multiply by (1 − d/n) at each churn time', 'Censored subscribers leave the at-risk count; read the median at 0.5', 'Greenwood band: wide where few remain'];
 export function SurvKmMovie({ phase }: { phase: number }) {
   const [g, setG] = useState<'A' | 'B'>('A');
   return (
@@ -237,7 +237,7 @@ function LogrankScene() {
     </group>
   );
 }
-export const SurvLogrankMovie = () => <Movie3D duration={5.4} once camera={[0, 0, 10.6]} caption={() => 'Log-rank: observed against expected churn if both plans were the same'}><LogrankScene /></Movie3D>;
+export const SurvLogrankMovie = () => <Movie3D duration={5.4} once camera={[0, 0, 10.6]} caption={() => 'Log-rank: observed against expected churn'}><LogrankScene /></Movie3D>;
 
 /* ------------------------------------------------------------------ 7: Nelson-Aalen cumulative hazard */
 const NAMAX = Math.ceil(Math.max(NA.A[NA.A.length - 1].H, NA.B[NA.B.length - 1].H) * 2) / 2 + 0.5;
@@ -358,7 +358,7 @@ function PhScene() {
     </group>
   );
 }
-export const SurvPhMovie = () => <Movie3D duration={4.2} once camera={[0, 0, 10.6]} caption={() => 'Parallel log-log curves and flat residuals: the hazard ratio stays constant'}><PhScene /></Movie3D>;
+export const SurvPhMovie = () => <Movie3D duration={4.2} once camera={[0, 0, 10.6]} caption={() => 'Parallel curves, flat residuals: constant hazard ratio'}><PhScene /></Movie3D>;
 
 /* ------------------------------------------------------------------ 11: predict a new subscriber */
 const PB: Box = { x0: -4.6, y0: -1.6, w: 5.4, h: 3.3, xr: [0, STUDY_END], yr: [0, 1] };
@@ -387,7 +387,7 @@ function PredScene({ k }: { k: number }) {
 export function SurvPredMovie() {
   const [k, setK] = useState<0 | 1 | 2>(SCENARIOS.indexOf(EXAMPLE_NEW) as 0 | 1 | 2);
   return (
-    <Movie3D key={k} duration={3.0} once camera={[0, 0, 10.6]} caption={() => 'The Cox model gives a whole survival curve for any new subscriber'}
+    <Movie3D key={k} duration={3.0} once camera={[0, 0, 10.6]} caption={() => 'Cox gives a whole survival curve for a new subscriber'}
       controls={<Pills label="New subscriber" opts={[0, 1, 2] as const} value={k} set={setK} name={(v) => SCENARIOS[v].label} />}>
       <PredScene k={k} />
     </Movie3D>
