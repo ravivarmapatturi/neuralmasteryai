@@ -11,7 +11,7 @@ import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Heat, mx, my, Pills, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Heat, mx, my, Pills, type Box } from './ml1Plot';
 import {
   ALL_DS, ANOM_IDS, BY_K, BY_TYPE, CHECKPOINTS, COMPARE, COMP_SHAPE, COV_NAME, COV_TYPES, DENS_PEAK, DS_BY_KEY, ellipse, FIT, FOCUS,
   GAP_KEYS, GAP_NAME, ITS, K, KM, KM_RADIUS, KM_WRONG, KS, LL, METHODS, METHOD_NAME, N, NIT, NN_K, NSHOW, PROBE_ODD, PROBE_TYPICAL,
@@ -60,7 +60,7 @@ function PlotFrame({ title, b = BZ, ticks = true }: { title?: string; b?: Box; t
     <Frame b={b} title={title}>
       {ticks && KM_TICKS.map((v) => { const z = (v - SCALE.mk) / SCALE.sk; return z > b.xr[0] && z < b.xr[1] ? <Label key={`x${v}`} position={[mx(b, z), b.y0 - 0.12, 0]} size={0.09} color="#64748b">{String(v)}</Label> : null; })}
       {ticks && MIN_TICKS.map((v) => { const z = (v - SCALE.mm) / SCALE.sm; return z > b.yr[0] && z < b.yr[1] ? <Label key={`y${v}`} position={[b.x0 - 0.08, my(b, z), 0]} size={0.09} color="#64748b" anchorX="right">{String(v)}</Label> : null; })}
-      {ticks && <Label position={[b.x0 + b.w / 2, b.y0 - 0.3, 0]} size={0.11} color="#475569">distance (km)</Label>}
+      {ticks && <Label position={[b.x0 + b.w / 2, b.y0 - 0.55, 0]} size={0.11} color="#475569">distance (km)</Label>}
       {ticks && <Label position={[b.x0 - 0.1, b.y0 + b.h + 0.2, 0]} size={0.11} color="#475569" anchorX="right">minutes</Label>}
     </Frame>
   );
@@ -161,7 +161,7 @@ function Story({ phase }: { phase: number }) {
       })}
 
       {phase === 0 && <Label position={[0, 2.2, 0]} size={0.14} color={INK}>each van: kilometres driven · minutes it took</Label>}
-      {phase === 0 && t > 1.2 && <Label position={[0, -1.95, 0]} size={0.13} color={SLATE}>no route names, no right answers: just two numbers per trip</Label>}
+      {phase === 0 && t > 1.2 && <Label position={[0, -2.35, 0]} size={0.13} color={SLATE}>no route names, no right answers: just two numbers per trip</Label>}
       {phase === 1 && <Readout lines={[
         [u1 < 0.5 ? 'raw numbers: km · minutes' : 'scaled: (value − mean) ÷ spread', INK],
         [`distance: mean ${SCALE.mk.toFixed(0)} km, spread ${SCALE.sk.toFixed(0)}`, '#1d4ed8'],
@@ -229,7 +229,7 @@ function Story({ phase }: { phase: number }) {
           ...(inFF ? [[`log-likelihood ${lerp(ITS[NSHOW].ll, LL[NIT - 1], uFF).toFixed(1)}`, '#7c3aed']] as [string, string][] : []),
         ]} p={[-4.8, 2.05, 0]} />
         {t >= T_INIT && <>
-          <Label position={[-3.0, 0.15, 0]} size={0.1} color={AMB}>ringed trip: its three probabilities</Label>
+          <Label position={[-3.0, 0.55, 0]} size={0.1} color={AMB}>ringed trip: its three probabilities</Label>
           <ProbBars probs={probs} base={[-4.1, -0.35, 0]} />
         </>}
         <Frame b={CB} title="log-likelihood (higher is better)" xl="round" />
@@ -251,7 +251,7 @@ function Story({ phase }: { phase: number }) {
           ...(unsureOn > 0.5 ? [[`${UNSURE.length} trips below ${pc(UNSURE_T)} sure (ringed)`, '#b45309'], [`the other ${N - UNSURE.length} are above ${pc(UNSURE_T)}`, SLATE]] as [string, string][] : []),
         ]} />
         {unsureOn > 0.5 && <>
-          <Label position={[-3.0, 0.05, 0]} size={0.1} color={AMB}>the most unsure trip: its probabilities</Label>
+          <Label position={[-3.0, 0.5, 0]} size={0.1} color={AMB}>the most unsure trip: its probabilities</Label>
           <ProbBars probs={FIT.resp[UNSURE[0].i]} base={[-4.1, -0.45, 0]} />
         </>}
       </>}
@@ -342,12 +342,14 @@ function BicScene({ k }: { k: number }) {
       <PlotFrame title={`k = ${k} components`} />
       {TRIPS.map((c, i) => <Dot key={c.id} p={zp(c.z)} color={PAL[f.assign[i] % PAL.length]} />)}
       {f.params.mu.map((m, c) => <group key={c}><Ell mu={m} cov={f.params.cov[c]} k={1.5} color={PAL[c % PAL.length]} grow={g} width={2.2} /><Centroid p={zp(m)} color={PAL[c % PAL.length]} s={g} /></group>)}
-      <Frame b={EB} title="BIC for each k (lower is better)" xl="k">
+      <Frame b={EB} title="BIC for each k (lower is better)">
+        <Label position={[EB.x0 + EB.w + 0.2, EB.y0 - 0.1, 0]} size={0.09} color="#475569" anchorX="left">k</Label>
         {KS.map((v) => <Label key={v} position={[at(EB, v, bicLo)[0], EB.y0 - 0.1, 0]} size={0.085} color="#64748b">{String(v)}</Label>)}
       </Frame>
       <Line points={BY_K.map((x) => at(EB, x.k, x.bic, 0.04) as Vec3)} color="#7c3aed" lineWidth={2.2} />
       {BY_K.map((x) => <Dot key={x.k} p={at(EB, x.k, x.bic, 0.06) as Vec3} color={x.k === k ? AMB : '#7c3aed'} r={x.k === k ? 0.1 : 0.06} />)}
-      <Frame b={AB} title="AIC for each k (lower is better)" xl="k">
+      <Frame b={AB} title="AIC for each k (lower is better)">
+        <Label position={[AB.x0 + AB.w + 0.2, AB.y0 - 0.1, 0]} size={0.09} color="#475569" anchorX="left">k</Label>
         {KS.map((v) => <Label key={v} position={[at(AB, v, aicLo)[0], AB.y0 - 0.1, 0]} size={0.085} color="#64748b">{String(v)}</Label>)}
       </Frame>
       <Line points={BY_K.map((x) => at(AB, x.k, x.aic, 0.04) as Vec3)} color="#0891b2" lineWidth={2.2} />
@@ -376,7 +378,7 @@ function DensScene({ mode }: { mode: DMode }) {
   const typ = PROBE_TYPICAL, odd = PROBE_ODD;
   return (
     <group>
-      <PlotFrame title="the mixture as a landscape: orange = high density" />
+      <PlotFrame title="landscape: orange = dense" />
       <Heat b={BZ} f={DENS_F} res={60} />
       {TRIPS.map((c, i) => <Dot key={c.id} p={zp(c.z)} color={mode === 'anomalies' && ANOM_IDS.includes(i) ? RED : mode === 'samples' ? GREY : '#334155'} r={mode === 'anomalies' && ANOM_IDS.includes(i) ? 0.1 : 0.06} />)}
       {mode === 'anomalies' && ANOM_IDS.map((i) => <Ring key={i} p={zp(PTS[i])} color={RED} r={0.2 * g} />)}
@@ -387,7 +389,7 @@ function DensScene({ mode }: { mode: DMode }) {
         <Label position={[zp(odd.z)[0] - 0.1, zp(odd.z)[1] - 0.3, 0.1]} size={0.1} color={RED} anchorX="right">strange new trip</Label>
       </>}
       {mode === 'samples' && SAMPLES.pts.map((p, i) => <mesh key={i} position={zp(p, 0.1)} scale={g}><octahedronGeometry args={[0.1]} /><meshStandardMaterial color={PAL[SAMPLES.comp[i]]} /></mesh>)}
-      {mode === 'density' && <Readout lines={[['height of the landscape = how common a trip like this is', INK], [`the model is the sum of ${K} bells`, SLATE], ['dark dots: the 90 trips it learned from', SLATE]]} />}
+      {mode === 'density' && <Readout lines={[['height = how common a trip is', INK], [`the model is the sum of ${K} bells`, SLATE], ['dark dots: the 90 trips it learned from', SLATE]]} />}
       {mode === 'anomalies' && <Readout lines={[
         ['anomaly score = low density', INK],
         [`red: the ${ANOM_IDS.length} lowest of ${N} trips`, RED],
@@ -452,7 +454,7 @@ function SpectralScene({ ds }: { ds: string }) {
         })}
       </group>}
       <Label position={[0, -2.4, 0]} size={0.12} color={INK}>{stage}</Label>
-      <Label position={[0, 2.25, 0]} size={0.12} color={SLATE}>{`${D.name}: ${S.components} connected piece${S.components === 1 ? '' : 's'} in the graph, ${S.crossEdges} link${S.crossEdges === 1 ? '' : 's'} between the real groups`}</Label>
+      <Label position={[0, -3.0, 0]} size={0.12} color={SLATE}>{`${D.name}: ${S.components} connected piece${S.components === 1 ? '' : 's'} in the graph, ${S.crossEdges} link${S.crossEdges === 1 ? '' : 's'} between the real groups`}</Label>
     </group>
   );
 }
@@ -480,7 +482,7 @@ function GapScene({ ds }: { ds: string }) {
       {vals.map((v, i) => <Bar3 key={i} x={X0 + i * DX} y0={-1.5} h={Math.max(0.02, (Math.max(0, v) / mxv) * H * g)} w={0.5} color={i < S.gapK ? '#2563eb' : '#cbd5e1'} top={g > 0.7 ? v.toFixed(3) : undefined} bottom={String(i + 1)} />)}
       {g > 0.9 && <>
         <Line points={[top(S.gapK - 1), top(S.gapK)]} color={AMB} lineWidth={3.2} />
-        <Label position={[(top(S.gapK - 1)[0] + top(S.gapK)[0]) / 2, Math.max(top(S.gapK - 1)[1], top(S.gapK)[1]) + 0.55, 0.2]} size={0.11} color="#b45309">{`largest gap: after ${S.gapK}`}</Label>
+        <Label position={[top(S.gapK - 1)[0] - 0.25, -0.4, 0.2]} size={0.11} color="#b45309" anchorX="right">{`largest gap: after ${S.gapK}`}</Label>
       </>}
       <Label position={[1.7, -2.4, 0]} size={0.115} color={INK}>{`rule picks k = ${S.gapK} (truth: ${S.k}) · ${S.components} connected piece${S.components === 1 ? '' : 's'} in the graph`}</Label>
     </group>

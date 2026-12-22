@@ -13,3 +13,4 @@
 - lc-model-evaluation-metrics: strip axis collided with confusion matrix (strip raised, cell labels shortened), cut label under caption, ROC strip over its frame, accuracy-bar titles over bars, axis captions over ticks (FrameClear), calibration bin labels, 3-class caption over matrix, CV title/fold labels. Fixed.
 - lc-kmeans-hierarchical-clustering: scaled-card labels colliding (two lines), axis captions over tick numbers (FrameClear), elbow/silhouette k captions, bottom captions under axis captions, scaled-values readout over cards. Fixed.
 - lc-dbscan-hdbscan: axis captions over tick numbers (FrameClear), readouts running into the y caption, long elbow title, bottom captions under axis captions. Fixed.
+- lc-gmm-spectral-clustering: axis captions over ticks (FrameClear), unsure-trip bar labels, long landscape title, eigenvalue gap label over bars, spectral caption under the caption pill. Fixed.
