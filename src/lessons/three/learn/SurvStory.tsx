@@ -9,7 +9,7 @@ import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
 import {
   C_FULL, C_PLAN, C_USE, COX, COX_PLAN, EXAMPLE_NEW, H_MEAN, HAZ_BINS, KM_A, KM_ALL, KM_B, KMS, LL_GAP_MEAN, LL_GAP_RANGE, LOGIN_SD, llAt, LOGLOG, LOGRANK, MED, N, N_CENS, N_EVENTS, NA,
   NA12, NAIVE, PAIR_SAMPLE, PLAN, predictCurve, ROWS, SA, SB, SCENARIOS, SCHOEN, SCHOEN_TREND, STUDY_END, survAt, USE, censTicks, medianOf, bandAt, type KMRow,
@@ -190,10 +190,10 @@ function KmScene({ g, phase }: { g: 'A' | 'B'; phase: number }) {
       {phase === 2 && <Head p={[-4.7, 2.5, 0]} lines={[['band = S ± 1.96 × se, with se = S × √( Σ d / (n (n − d)) )  (Greenwood)', INK], [`at month 6: S = ${f2(survAt(km, 6))}, 95% range ${f2(bandAt(km, 6).lo)} to ${f2(bandAt(km, 6).hi)}`, col]]} />}
       {colsX.map((x, i) => <Label key={head[i]} position={[x, 2.25, 0]} size={0.1} color="#334155">{head[i]}</Label>)}
       {(phase === 0 ? used : km).map((r: KMRow, i) => {
-        const y = 1.98 - i * 0.2, last = phase === 0 && i === k - 1, cells = phase === 2 ? [f1(r.t), f2(r.S), f2(r.se), `${f2(r.lo)}–${f2(r.hi)}`] : [f1(r.t), String(r.n), String(r.d), f3(r.S)];
+        const y = 1.98 - i * 0.27, last = phase === 0 && i === k - 1, cells = phase === 2 ? [f1(r.t), f2(r.S), f2(r.se), `${f2(r.lo)}–${f2(r.hi)}`] : [f1(r.t), String(r.n), String(r.d), f3(r.S)];
         return (
           <group key={r.t}>
-            {last && <mesh position={[2.75, y, -0.01]}><planeGeometry args={[3.5, 0.19]} /><meshBasicMaterial color="#fef3c7" /></mesh>}
+            {last && <mesh position={[2.75, y, -0.01]}><planeGeometry args={[3.5, 0.26]} /><meshBasicMaterial color="#fef3c7" /></mesh>}
             {cells.map((c, j) => <Label key={j} position={[colsX[j], y, 0]} size={0.1} color={last ? INK : '#475569'}>{c}</Label>)}
           </group>
         );
@@ -218,7 +218,7 @@ const LB: Box = { x0: -4.7, y0: -1.5, w: 4.6, h: 3.1, xr: [0, STUDY_END], yr: [0
 function LogrankScene() {
   const t = useSceneTime(), showRows = Math.min(6, Math.floor(seg(t, 0.4, 3.0) * 6.99)), fin = ease(seg(t, 3.4, 4.6));
   const rows = LOGRANK.rows.slice(0, 6), maxV = Math.max(LOGRANK.O_A, LOGRANK.E_A, LOGRANK.O_B, LOGRANK.E_B), sc = 1.5 / maxV;
-  const bars: [string, number, string][] = [['A observed', LOGRANK.O_A, ORG], ['A expected', LOGRANK.E_A, '#fdba74'], ['B observed', LOGRANK.O_B, BLU], ['B expected', LOGRANK.E_B, '#93c5fd']];
+  const bars: [string, number, string][] = [['A obs.', LOGRANK.O_A, ORG], ['A exp.', LOGRANK.E_A, '#fdba74'], ['B obs.', LOGRANK.O_B, BLU], ['B exp.', LOGRANK.E_B, '#93c5fd']];
   return (
     <group>
       <Frame b={LB} title="both curves" xl="months since sign-up"><Axis b={LB} xs={[0, 6, 12, 18, 24]} ys={[0, 0.5, 1]} /></Frame>
@@ -226,12 +226,12 @@ function LogrankScene() {
       <Poly b={LB} xy={stairs(KM_B, STUDY_END)} color={BLU} width={2.8} />
       <Label position={[mx(LB, 3), my(LB, 0.08), 0.05]} size={0.11} color={ORG}>plan A</Label>
       <Label position={[mx(LB, 21), my(LB, 0.62), 0.05]} size={0.11} color={BLU}>plan B</Label>
-      {['month', 'at risk', 'plan B at risk', 'churned', 'E for B'].map((h, i) => <Label key={h} position={[[1.0, 1.75, 2.65, 3.6, 4.4][i], 2.35, 0]} size={0.09} color="#334155">{h}</Label>)}
+      {['month', 'at risk', 'plan B at risk', 'churned', 'E for B'].map((h, i) => <Label key={h} position={[[0.9, 1.9, 3.3, 4.7, 5.8][i], 2.35, 0]} size={0.09} color="#334155">{h}</Label>)}
       {rows.slice(0, showRows).map((r, i) => {
-        const y = 2.1 - i * 0.2, cells = [f1(r.t), String(r.n), String(r.nB), String(r.d), f3(r.E_B)];
-        return <group key={r.t}>{cells.map((c, j) => <Label key={j} position={[[1.0, 1.75, 2.65, 3.6, 4.4][j], y, 0]} size={0.1} color="#475569">{c}</Label>)}</group>;
+        const y = 2.1 - i * 0.27, cells = [f1(r.t), String(r.n), String(r.nB), String(r.d), f3(r.E_B)];
+        return <group key={r.t}>{cells.map((c, j) => <Label key={j} position={[[0.9, 1.9, 3.3, 4.7, 5.8][j], y, 0]} size={0.1} color="#475569">{c}</Label>)}</group>;
       })}
-      {showRows >= 6 && <Label position={[2.7, 0.88, 0]} size={0.1} color="#64748b">{`… ${LOGRANK.rows.length - 6} more churn times: E for B = d × (plan B at risk) / (at risk)`}</Label>}
+      {showRows >= 6 && <Label position={[3.2, 0.3, 0]} size={0.1} color="#64748b">{`… ${LOGRANK.rows.length - 6} more churn times: E for B = d × (plan B at risk) / (at risk)`}</Label>}
       {bars.map(([name, v, c], i) => <Bar3 key={name} x={1.0 + i * 1.1} y0={-1.5} h={v * sc * fin} w={0.7} color={c} top={fin > 0.9 ? f1(v) : undefined} bottom={name} />)}
       {fin > 0.9 && <Head p={[-4.7, 2.5, 0]} lines={[[`χ² = (O_B − E_B)² / Var = (${LOGRANK.O_B} − ${f2(LOGRANK.E_B)})² / ${f2(LOGRANK.V)} = ${f2(LOGRANK.chi2)}  →  p = ${f3(LOGRANK.p)}`, INK]]} />}
     </group>
@@ -408,8 +408,8 @@ function CScene() {
         return show > 0 ? (
           <group key={i}>
             <Label position={[-4.7, y, 0]} size={0.1} color="#334155" anchorX="left">{`churn at ${f1(p.i.time)} vs seen to ${f1(p.j.time)}`}</Label>
-            <Label position={[-2.0, y, 0]} size={0.1} color="#475569" anchorX="left">{`score ${f2(p.ri)} vs ${f2(p.rj)}`}</Label>
-            <Label position={[-0.7, y, 0]} size={0.1} color={col} anchorX="left">{p.ok === 'concordant' ? 'riskier first: right' : p.ok === 'tied' ? 'tie' : 'wrong'}</Label>
+            <Label position={[-1.6, y, 0]} size={0.1} color="#475569" anchorX="left">{`score ${f2(p.ri)} vs ${f2(p.rj)}`}</Label>
+            <Label position={[0.6, y, 0]} size={0.1} color={col} anchorX="left">{p.ok === 'concordant' ? 'riskier first: right' : p.ok === 'tied' ? 'tie' : 'wrong'}</Label>
           </group>
         ) : null;
       })}
@@ -436,9 +436,9 @@ export const SurvCindexMovie = () => <Movie3D duration={6.2} once camera={[0, 0,
 function MlScene() {
   const t = useSceneTime();
   const cards: { x: number; title: string; l1: string; l2: string; l3: string; c: string }[] = [
-    { x: -3.0, title: 'Cox model', l1: 'log hazard = β · x', l2: 'a straight line in the features', l3: 'easy to explain; our fit above', c: VIO },
+    { x: -4.6, title: 'Cox model', l1: 'log hazard = β · x', l2: 'a straight line in the features', l3: 'easy to explain; our fit above', c: VIO },
     { x: 0.0, title: 'Random survival forest', l1: 'many trees, each split on features', l2: 'a leaf keeps its own survival curve', l3: 'average the curves; no PH needed', c: GRN },
-    { x: 3.0, title: 'DeepSurv', l1: 'a neural net replaces β · x', l2: 'same partial-likelihood loss', l3: 'can learn curved effects', c: AMB },
+    { x: 4.6, title: 'DeepSurv', l1: 'a neural net replaces β · x', l2: 'same partial-likelihood loss', l3: 'can learn curved effects', c: AMB },
   ];
   return (
     <group>
@@ -446,7 +446,7 @@ function MlScene() {
         const u = ease(seg(t, 0.3 + i * 0.8, 1.1 + i * 0.8));
         return (
           <group key={c.title} position={[c.x, 0.5, 0]} scale={u}>
-            <mesh><boxGeometry args={[2.7, 2.2, 0.15]} /><meshStandardMaterial color="#f8fafc" /><Edges color={c.c} /></mesh>
+            <mesh><boxGeometry args={[4.3, 2.2, 0.15]} /><meshStandardMaterial color="#f8fafc" /><Edges color={c.c} /></mesh>
             <Label position={[0, 0.8, 0.1]} size={0.13} color={c.c}>{c.title}</Label>
             <Label position={[0, 0.2, 0.1]} size={0.1} color={INK}>{c.l1}</Label>
             <Label position={[0, -0.2, 0.1]} size={0.1} color="#475569">{c.l2}</Label>
