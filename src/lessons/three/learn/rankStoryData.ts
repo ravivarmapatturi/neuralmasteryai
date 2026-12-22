@@ -17,7 +17,7 @@ export const TRAIN_Q = [0, 1, 2, 3, 4, 5], TEST_Q = [6, 7, 8];
 export const FEATS = ['text match', 'freshness', 'popularity'] as const;
 export const GRADE_NAME = ['not relevant', 'weak', 'good', 'perfect'] as const;
 export type Doc = { id: number; q: number; k: number; name: string; x: [number, number, number]; rel: 0 | 1 | 2 | 3 };
-const DATA_SEED = Number(process.env.SEED ?? 9);
+const DATA_SEED = 9;
 export const DOCS: Doc[] = (() => {
   const r = rng(DATA_SEED), out: Doc[] = [];
   const fw = [0.6, 0.5, 1.5, 0.4, 0.8, 1.0, 0.5, 1.3, 0.9]; // how much each query cares about freshness
