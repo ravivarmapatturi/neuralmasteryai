@@ -47,3 +47,5 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-association-rules
 - [x] lc-topic-modeling
 - [x] lc-ml-workflow-fundamentals
+- [x] lc-supervised-learning
+- [x] lc-unsupervised-learning
