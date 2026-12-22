@@ -351,7 +351,7 @@ function NoLabelScene() {
           </group>
         ))}
       </group>
-      {fade > 0.5 && <Label position={[-1.5, -1.5, 0]} size={0.12} color={SLATE}>price and sold-fast are gone: there is nothing to predict</Label>}
+      {fade > 0.5 && <Label position={[-3.4, -2.2, 0]} size={0.12} color={SLATE}>price and sold-fast are gone: there is nothing to predict</Label>}
       {toDots > 0 && (
         <group>
           <UPlot title="every flat is one grey point" />
@@ -413,7 +413,7 @@ function PcaScene({ m }: { m: number }) {
       {PCA.ratio.map((v, i) => <Bar3 key={i} x={at(SCB, i + 1, 0)[0]} y0={SCB.y0} h={v * 2.4 * a * 1.0} w={0.34} color={i < m ? VIO : '#cbd5e1'} top={pc0(v)} bottom={`PC${i + 1}`} />)}
       <Frame b={b} title={m === 1 ? 'one number per flat' : 'a two-number map of the flats'} xl="PC1" yl="PC2" />
       {MAP.map((p, i) => <Dot key={i} p={at(b, p[0], m === 1 ? 0 : p[1], 0.06) as Vec3} color={PAL[KM.run.assign[i]]} r={0.05} s={a} />)}
-      <Readout p={[-4.8, 2.1, 0]} lines={[[`keep ${m} direction${m === 1 ? '' : 's'}: ${pc0(kept)} of the variation kept`, INK], [`rebuild the 5 numbers: typical squared error ${err.toFixed(3)} (units of spread²)`, SLATE]]} size={0.115} />
+      <Readout p={[-4.8, 2.1, 0]} lines={[[`keep ${m} direction${m === 1 ? '' : 's'}: ${pc0(kept)} of the variation kept`, INK], [`rebuilt 5 numbers: squared error ${err.toFixed(3)}`, SLATE]]} size={0.115} />
     </group>
   );
 }
@@ -492,7 +492,7 @@ function EvalScene({ k }: { k: number }) {
         {[1, 2, 3, 4, 5].map((v) => <Label key={v} position={[at(RB2, v, 0)[0], RB2.y0 - 0.1, 0]} size={0.085} color={SLATE}>{String(v)}</Label>)}
       </Frame>
       {PCA.recon.map((v, i) => <Bar3 key={i} x={at(RB2, i + 1, 0)[0]} y0={RB2.y0} h={(Math.min(v, 0.6) / 0.6) * RB2.h * a} w={0.4} color="#fdba74" top={v.toFixed(2)} />)}
-      <Label position={[-3.3, -2.15, 0]} size={0.11} color={INK}>{`k = ${k}: silhouette ${f2(b.sil)} · total squared distance ${f1(b.inertia)}`}</Label>
+      <Label position={[-3.3, -2.75, 0]} size={0.11} color={INK}>{`k = ${k}: silhouette ${f2(b.sil)} · total squared distance ${f1(b.inertia)}`}</Label>
     </group>
   );
 }
@@ -519,7 +519,7 @@ function SemiScene({ mode }: { mode: 'nn' | 'cl' }) {
       <Readout p={[-4.8, 1.6, 0]} lines={[
         [`only ${SEMI.nLab} flats have a label (ringed)`, INK], [`${SEMI.nUnlab} flats have none`, SLATE], ['', INK],
         [`guesses for the ${SEMI.nUnlab}: ${pc0(acc)} correct`, mode === 'nn' ? BLUE : GRN],
-        [`with all ${SPLIT.train} training labels, the best model above: ${pc0(SEMI.fullVal)}`, SLATE],
+        [`all ${SPLIT.train} labels, best model: ${pc0(SEMI.fullVal)}`, SLATE],
       ]} />
     </group>
   );

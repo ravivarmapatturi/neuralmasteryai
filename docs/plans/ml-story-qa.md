@@ -27,3 +27,4 @@
 - lc-uncertainty-estimation-and-conformal-prediction: house cards (two-line labels, taller grid), axis captions over ticks (FrameClear, y caption above axis), conformal readouts under the sorted-score chart caption. Fixed.
 - lc-ml-workflow-fundamentals: wrapped side notes overlapping (wider, moved), loop diagram boxes too small for their text (bigger ring and boxes). Other steps were fine.
 - lc-supervised-learning (shared IntroStory.tsx): REAL BUG, decision-region heat maps were offset by the frame origin (drawn outside their plots) in three scenes; two-label headings, regression/classification captions, loss-chart captions, per-model readout and the seven-model grid labels also collided. Fixed.
+- lc-unsupervised-learning (shared IntroStory.tsx): scene captions over axis ticks and plot titles, long readout lines touching plots; the heat-map origin bug fixed in the supervised commit also applied here. Fixed.
