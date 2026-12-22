@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { CurvesMovie, PlaneMovie } from '../three/learn/SgdHouse3D';
-import { BEST_MSE, RUNS } from '../three/learn/sgdHouses';
+import { ClsMovie, CostMovie, LrMovie, PathMovie, PenMovie, RegMovie, SchedMovie, SgdStoryMovie, StreamMovie } from '../three/learn/SgdStory';
+import {
+  BATCH, CHUNKS, CLS, CLS_ALPHA, COST, DRIFT, DRIFT_AT, GD_EPOCHS, LR_RUNS, LR_VALUES, LTEST, LTRAIN, LVAL, MB, MIN, MOM, MX, N, OUTLIER, PATH_STATS, PEN, PEN_ALPHA,
+  REG, REG_DELTA, REG_EPS, REG_REF, SCALE, SCHED, SCHED_EPOCHS, SGD1, SGD_FINAL, SGD_LR, SHUF, STREAM, MB_EPOCHS, NEW_SIZE,
+} from '../three/learn/sgdStoryData';
 
-const f2 = (v: number) => v.toFixed(2);
-const FLOW = ['Batch GD', 'One house at a time', 'The noise', 'Decaying step', 'Classifier too'];
+const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2);
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+const FLOW = ['Definition', 'Batch GD', 'One house', 'Paths', 'Step size', 'Schedules', 'Shuffling', 'Mini-batch', 'Momentum', 'Classifier', 'Regressor', 'Penalties', 'Streaming', 'Scaling', 'Pros & cons'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="SGD flow">
@@ -14,80 +18,240 @@ const at = (i: number, movie: ReactNode) => (
     {movie}
   </div>
 );
-const { batch, sgd, sgdBig, decay } = RUNS;
+const [pBatch, pSgd, pMini] = PATH_STATS;
+const [small, good, large] = LR_RUNS;
+const blow = large.epochLoss.findIndex((l) => l > 1e6);
+const [cConst, cInv, cStep] = SCHED;
+const [sorted, shuffled] = SHUF;
+const [m1, m4, m16] = MB;
+const [plain, mom] = MOM;
+const [rSq, rHu, rEp] = REG;
+const [pNone, pL2, pL1, pEn] = PEN;
+const cls = Object.fromEntries(CLS.map((c) => [c.name, c])) as Record<string, (typeof CLS)[number]>;
+const costBatch = COST[0], costMini = COST[1], costSgd = COST[2];
+const chunkErr = STREAM.map((s) => f1(s.rmseBefore)).join(', ');
+const spike = STREAM[DRIFT_AT];
 
 const STEPS: LessonStep[] = [
   {
-    title: 'What SGD is: start from batch gradient descent',
+    title: 'What stochastic gradient descent is',
     body: (
       <>
-        <p className="lsn-definition"><b>Stochastic gradient descent (SGD)</b> trains a model by updating its weights after each single example (or small mini-batch) instead of after the whole dataset, using that example's gradient as a cheap, noisy estimate of the full one. scikit-learn's <code>SGDRegressor</code> and <code>SGDClassifier</code> fit linear models this way.</p>
-        <p>Recall gradient descent from linear regression: compute the error on <b>all</b> training houses, average the gradient, take one step. That is <b>batch gradient descent</b>.</p>
-        <p>{`Watch it on the plane of the two weights (w: price per standard deviation of size, b: base price). Starting at (0, 0), each pass over the 9 houses gives one smooth step towards the best point. After 12 passes, 12 updates, the training error is ${f2(batch.finalMse)} (the best possible is ${f2(BEST_MSE)}).`}</p>
-        <p>With 9 houses that is cheap. With 100 million rows, every single step means reading all 100 million.</p>
+        <p className="lsn-definition"><b>Stochastic gradient descent (SGD)</b> trains a model by updating its weights after each single example (or small mini-batch) instead of after the whole dataset. That one example's gradient is a cheap, noisy estimate of the full gradient, so each step is fast and roughly right. It is the engine behind linear models on huge data and behind neural networks. In scikit-learn, <code>SGDRegressor</code> and <code>SGDClassifier</code> are linear models trained this way.</p>
+        <p><b>In plain words:</b> instead of reading every house before taking one careful step, look at one house, nudge the line towards it, and move on to the next.</p>
+        <p>{`We reuse the 24 houses of the linear-regression lesson: size in m², price in ₹ lakh. ${LTRAIN.length} are for training, ${LVAL.length} for validation and ${LTEST.length} for test. The model is a line, price = w × size + b, and we measure it with the mean squared error. Size is standardised (centred on ${f1(MX)} m²) so that w means "extra price per typical spread of size".`}</p>
       </>
     ),
-    stage: at(0, <PlaneMovie start="batch" />),
-    takeaway: 'Batch GD: one careful step per full pass over the data.',
+    stage: at(0, <SgdStoryMovie phase={0} />),
+    takeaway: 'SGD: update the weights after one example or a small batch, not the whole dataset.',
   },
   {
-    title: 'SGD: update after every single house',
+    title: 'Recap: full-batch gradient descent',
     body: (
       <>
-        <p>SGD takes one house at a time, in a shuffled order, and updates the weights right away using only that house's error:</p>
+        <p>In the linear-regression lesson, gradient descent looked at <b>all</b> training houses, averaged their gradients and took one step. That is <b>full-batch</b> gradient descent. Each house becomes a point, and the red line starts flat at w = 0, b = 0.</p>
+        <Tex block>{String.raw`w \leftarrow w - \alpha\,\frac{1}{n}\sum_{i=1}^{n} 2\,(\hat y_i - y_i)\,x_i,\qquad b \leftarrow b - \alpha\,\frac{1}{n}\sum_{i=1}^{n} 2\,(\hat y_i - y_i)`}</Tex>
+        <p>{`With a step size of 0.1, one pass over the ${N} houses is one update. The training error falls from ${f1(BATCH.epochLoss[0])} to ${f1(BATCH.epochLoss[5])} after 5 updates and ${f1(BATCH.epochLoss[GD_EPOCHS])} after ${GD_EPOCHS}, close to the best possible ${f1(MIN.loss)}.`}</p>
+        <p>With 16 houses that is nothing. With 100 million rows, every single step means reading all 100 million. That cost is what SGD removes.</p>
+      </>
+    ),
+    stage: at(1, <SgdStoryMovie phase={1} />),
+    takeaway: 'Full batch: one careful step per full pass over the data.',
+  },
+  {
+    title: 'One house at a time',
+    body: (
+      <>
+        <p>SGD picks a single house, measures its error and updates straight away. The orange arrow is that house's error: the line is pulled towards it, and only it.</p>
         <Tex block>{String.raw`w \leftarrow w - \alpha\cdot 2\,(\hat y_i - y_i)\,x_i,\qquad b \leftarrow b - \alpha\cdot 2\,(\hat y_i - y_i)`}</Tex>
-        <p>{`One pass over the 9 houses is now 9 updates. With step size α = 0.05, after the first pass the error is already ${f2(sgd.afterOne)} where batch GD, with its single update, is still at ${f2(batch.afterOne)}.`}</p>
-        <p>Each step is cheap and roughly right, so SGD makes progress long before it has seen all the data. It can even learn from a stream of data that never ends (<code>partial_fit</code>).</p>
+        <p>{`One pass over the ${N} houses is now ${N} updates instead of one. With a step size of ${SGD_LR}, the training error after the first pass is already ${f1(SGD1.epochLoss[1])}, where full-batch GD with its single update stands at ${f1(BATCH.epochLoss[1])}.`}</p>
+        <p>{`After 20 passes the line sits at w = ${f1(SGD_FINAL.w)}, b = ${f1(SGD_FINAL.b)} with training error ${f1(SGD1.epochLoss[20])}. On houses it never saw, the validation RMSE is ₹${f1(SGD_FINAL.val)} lakh and the test RMSE ₹${f1(SGD_FINAL.test)} lakh, and a new ${NEW_SIZE} m² house is predicted at ₹${f1(SGD_FINAL.pred)} lakh.`}</p>
+        <p>Because each step needs only one example, SGD can also learn from data that never fits in memory, or never ends.</p>
       </>
     ),
-    stage: at(1, <PlaneMovie start="sgd" />),
-    takeaway: 'SGD: many cheap updates, one per example.',
+    stage: at(2, <SgdStoryMovie phase={2} />),
+    takeaway: 'SGD: many cheap updates, one per example, long before the data is read once.',
   },
   {
-    title: 'The price: noisy steps',
+    title: 'The path across the loss landscape',
     body: (
       <>
-        <p>One house is a noisy hint about the whole dataset, so SGD's path zigzags. Compare all four runs by the amount of data they have looked at:</p>
+        <p>Every (w, b) pair has a training error. Drawn as contour lines, the error is a bowl: the rings are equal-error lines and the green diamond is the best pair. Each method starts at (0, 0) and walks downhill; pick one to watch it, or all three together.</p>
         <ul>
-          <li>{`Batch GD: smooth, but one step per pass. Final error ${f2(batch.finalMse)}.`}</li>
-          <li>{`SGD, α = 0.05: fast early progress, then hovers around the best (${f2(sgd.finalMse)}).`}</li>
-          <li>{`SGD, α = 0.2: bigger steps, bigger bounces. Over the last passes the error keeps jumping (${sgdBig.lastEpochs.map(f2).join(', ')}): it never settles.`}</li>
+          <li>{`Full batch: ${pBatch.updates} updates, a smooth straight walk. Error after 5 passes ${f1(pBatch.loss5)}, after 15 passes ${f1(pBatch.loss15)}.`}</li>
+          <li>{`SGD, one house per update: ${pSgd.updates} updates and a zig-zag, because each house points slightly differently. But it is already at ${f1(pSgd.loss5)} after 5 passes and ${f1(pSgd.loss15)} after 15.`}</li>
+          <li>{`Mini-batch of 4: ${pMini.updates} updates, in between. Error ${f1(pMini.loss5)} after 5 passes, ${f1(pMini.loss15)} after 15.`}</li>
         </ul>
-        <p>In practice <b>mini-batches</b> (say 32 to 512 examples per step) sit in between: less noise than single examples, and they keep a GPU busy. That is how neural networks are trained.</p>
+        <p>The cost of speed is noise: SGD never lands exactly on the diamond, it wanders around it. The next steps are about taming that.</p>
       </>
     ),
-    stage: at(2, <CurvesMovie />),
-    takeaway: 'SGD trades smoothness for speed; a big fixed step keeps bouncing.',
+    stage: at(3, <PathMovie kind="paths" />),
+    takeaway: 'Full batch walks smoothly; SGD zig-zags but gets close much sooner.',
   },
   {
-    title: 'Fix the bouncing: shrink the step over time',
+    title: 'The step size (learning rate)',
     body: (
       <>
-        <p>Big steps help early, small steps help at the end. So shrink the learning rate as training goes on, a <b>learning-rate schedule</b>. Here α starts at 0.2 and shrinks every pass: α = 0.2 / (1 + 0.5 × pass).</p>
-        <p>{`The decaying run moves fast at first and then settles exactly at the best point: final error ${f2(decay.finalMse)}. scikit-learn's SGD models use a decaying schedule ("optimal" or "invscaling") by default; neural networks use warm-up then cosine or step decay.`}</p>
-        <p>Two more practical rules: <b>shuffle</b> the data every pass, and <b>standardise</b> the features, or one feature's large scale makes every step zigzag.</p>
-      </>
-    ),
-    stage: at(3, <PlaneMovie start="decay" />),
-    takeaway: 'Decay the learning rate: fast start, calm finish.',
-  },
-  {
-    title: 'The same engine for classification',
-    body: (
-      <>
-        <p>SGD is an optimizer, not a model. Swap the loss and the same loop trains a classifier:</p>
+        <p>The step size α decides how far each update moves. It is the most important knob. Same houses, same shuffling, three values of α:</p>
         <ul>
-          <li><code>SGDRegressor</code>: squared error, as on the houses. Add <code>penalty="l2"</code>, <code>"l1"</code> or <code>"elasticnet"</code> to get ridge, lasso or elastic net.</li>
-          <li><code>SGDClassifier(loss="log_loss")</code>: logistic regression, for example "will this listing sell within 30 days?".</li>
-          <li><code>SGDClassifier(loss="hinge")</code>: a linear support vector machine.</li>
+          <li>{`Too small (${LR_VALUES[0]}): safe but crawling. After ${small.epochs} passes the error is still ${f1(small.epochLoss[small.epochs])}.`}</li>
+          <li>{`Good (${LR_VALUES[1]}): the error drops to ${f1(good.epochLoss[2])} within 2 passes and then flattens near the best (${f1(MIN.loss)}).`}</li>
+          <li>{`Too large (${LR_VALUES[2]}): every update overshoots the best point by more than it started, so the error grows instead of shrinking. ${blow >= 0 ? `It passes a million by pass ${blow}` : 'It explodes'} and never recovers.`}</li>
         </ul>
-        <dl className="lsn-qa"><dt>Batch GD, SGD or mini-batch?</dt><dd>Batch for small data; SGD for huge or streaming data; mini-batch (the default for neural networks) for the best of both.</dd></dl>
-        <dl className="lsn-qa"><dt>Why does SGD need a decaying learning rate?</dt><dd>Each step uses a noisy gradient; with a fixed step the weights keep bouncing around the minimum instead of settling.</dd></dl>
-        <dl className="lsn-qa"><dt>Why shuffle?</dt><dd>Ordered data (all cheap houses first) makes consecutive steps biased and the path swings.</dd></dl>
+        <p>A useful rule of thumb: if the loss goes up or turns into NaN, cut α by 10; if it barely moves, raise it.</p>
       </>
     ),
-    stage: at(4, <CurvesMovie />),
-    takeaway: 'SGD = the optimizer; the loss decides regressor vs classifier.',
+    stage: at(4, <LrMovie />),
+    takeaway: 'Too small crawls, too large diverges; the right step size drops the loss fast then flattens.',
+  },
+  {
+    title: 'Shrinking the step: learning-rate schedules',
+    body: (
+      <>
+        <p>With a fixed α, SGD never settles. At the best point the average gradient is zero, but each single house still pulls somewhere, so the weights keep jumping around the minimum: a <b>noise ball</b>. A big step early on is good (cover ground), a big step at the end is bad (it is the ball's size). So shrink α over time.</p>
+        <ul>
+          <li>{`Constant (${cConst.note}): in the last pass the 16 updates sit on average ${f2(cConst.radius)} away from the best (w, b). Final training error ${f2(cConst.finalLoss)}, best is ${f2(MIN.loss)}.`}</li>
+          <li>{`1/t decay (${cInv.note}): the step falls to ${cInv.lastLr.toFixed(4)} by the end and the ball shrinks to ${f2(cInv.radius)}. Final error ${f2(cInv.finalLoss)}.`}</li>
+          <li>{`Step decay (${cStep.note}): the step ends at ${cStep.lastLr.toFixed(4)}, ball ${f2(cStep.radius)}, final error ${f2(cStep.finalLoss)}.`}</li>
+        </ul>
+        <p>{`All three ran ${SCHED_EPOCHS} passes from the same start. Pick a schedule on the stage to see the step size shrink on the left and the last pass of updates around the best point on the right. scikit-learn's "optimal" and "invscaling" schedules are decays of this kind; deep learning adds a warm-up first, then cosine or step decay.`}</p>
+      </>
+    ),
+    stage: at(5, <SchedMovie />),
+    takeaway: 'A fixed step leaves a noise ball around the minimum; decay the step to settle.',
+  },
+  {
+    title: 'Shuffle the data every pass',
+    body: (
+      <>
+        <p>SGD assumes each update is a fair sample of the data. If the data arrives in a fixed order, that breaks. Here the same SGD runs twice for the same number of passes: once with the houses sorted from cheapest to dearest on every pass, once reshuffled every pass.</p>
+        <p>{`Sorted: the last pass starts with the cheap houses pulling the line down and ends with the dear ones pulling it up, so the training error swings by ${f1(sorted.swing)} inside that single pass, and ends at ${f1(sorted.loss)} after ${15} passes. Shuffled: the swing is ${f1(shuffled.swing)} and the error ends at ${f1(shuffled.loss)}.`}</p>
+        <p>The fix costs nothing: shuffle every pass (scikit-learn's <code>shuffle=True</code> is the default). The same problem appears in real data whenever files are grouped by time, by customer, or by label.</p>
+      </>
+    ),
+    stage: at(6, <PathMovie kind="shuffle" />),
+    takeaway: 'Shuffle every pass, or the last examples seen pull the weights towards themselves.',
+  },
+  {
+    title: 'Mini-batches: between one and all',
+    body: (
+      <>
+        <p>A mini-batch averages the gradients of a few houses before each update. That keeps most of SGD's speed and removes some of its noise. Three sizes on the same 16 houses over {MB_EPOCHS} passes:</p>
+        <ul>
+          <li>{`Batch 1: ${m1.perEpoch} updates per pass, ${m1.updates} in total. Error ${f1(m1.loss5)} after 5 passes, but the weights wobble ${f1(m1.radius)} around the best point.`}</li>
+          <li>{`Batch 4: ${m4.perEpoch} updates per pass. Error ${f1(m4.loss5)} after 5 passes and a smaller wobble, ${f1(m4.radius)}.`}</li>
+          <li>{`Batch 16 (the whole training set): ${m16.perEpoch} update per pass. Smooth, but only ${f1(m16.loss5)} after 5 passes because it has made only 5 steps.`}</li>
+        </ul>
+        <p>Small batches give more updates for the same data and more noise; large batches are steadier and keep a GPU busy, but give fewer updates. Neural networks typically use 32 to 512 examples per batch.</p>
+      </>
+    ),
+    stage: at(7, <PathMovie kind="batch" />),
+    takeaway: 'Bigger batches: less noise, fewer updates per pass. Smaller: more updates, more noise.',
+  },
+  {
+    title: 'Momentum: keep some of the last step',
+    body: (
+      <>
+        <p>Momentum adds a memory. Instead of using only the newest gradient, the update keeps a running average, so steps in a consistent direction build up speed and random wiggles partly cancel:</p>
+        <Tex block>{String.raw`v \leftarrow \beta\,v + g,\qquad w \leftarrow w - \alpha\,v`}</Tex>
+        <p>{`Same mini-batches of 4 and the same step ${0.02}, with β = 0 (plain) and β = 0.8. After 5 passes the error is ${f1(plain.loss5)} for plain steps and ${f1(mom.loss5)} with momentum; after 10 passes ${f1(plain.loss10)} against ${f1(mom.loss10)}. Momentum reaches within 20% of the best error after ${mom.first ?? 'more than 20'} passes, plain steps after ${plain.first ?? 'more than 20'}.`}</p>
+        <p>{`It is not free: the built-up speed can carry the weights past the best point and curl back. Measured as path length divided by the straight distance from the start to the best point, plain steps give ${f2(plain.wiggle)} and momentum ${f2(mom.wiggle)}. The pay-off is arriving sooner, which is why nearly every neural-network optimiser carries a momentum term.`}</p>
+      </>
+    ),
+    stage: at(8, <PathMovie kind="momentum" />),
+    takeaway: 'Momentum speeds up consistent directions, at the price of some overshoot.',
+  },
+  {
+    title: 'SGDClassifier: same engine, different losses',
+    body: (
+      <>
+        <p>SGD is an optimiser, not a model. Change the loss and the same update loop trains a different classifier. Here it learns to separate 24 house listings that sold within 30 days from those that did not, from the asking price over the estimate and the size. The loss is a function of the <b>margin</b> m = y·score: positive when the listing is on the correct side, large and positive when confidently correct.</p>
+        <ul>
+          <li><b>hinge</b> (a linear support vector machine): zero once m ≥ 1, so well-classified listings stop pulling. {`Training accuracy ${pct(cls.hinge.train)}, validation ${pct(cls.hinge.val)}, test ${pct(cls.hinge.test)}.`}</li>
+          <li><b>log loss</b> (logistic regression): never exactly zero, gives probabilities. {`Training ${pct(cls.log_loss.train)}, validation ${pct(cls.log_loss.val)}, test ${pct(cls.log_loss.test)}.`}</li>
+          <li><b>modified Huber</b>: a smooth squared hinge that grows only linearly for badly wrong points, so outliers matter less. {`Training ${pct(cls.modified_huber.train)}, validation ${pct(cls.modified_huber.val)}, test ${pct(cls.modified_huber.test)}.`}</li>
+          <li><b>perceptron</b>: only counts mistakes, and updates only on them. {`Training ${pct(cls.perceptron.train)}, validation ${pct(cls.perceptron.val)}, test ${pct(cls.perceptron.test)}.`}</li>
+        </ul>
+        <p>{`Each ran ${60} passes with a decaying step and a small L2 penalty (α = ${CLS_ALPHA}). The pills show each loss curve and the boundary it reaches on the same listings. With only 16 training listings, and 4 each for validation and test, the accuracies are rough guides; the shapes of the losses are the lesson.`}</p>
+      </>
+    ),
+    stage: at(9, <ClsMovie />),
+    takeaway: 'The loss decides the classifier: hinge = linear SVM, log loss = logistic regression.',
+  },
+  {
+    title: 'SGDRegressor: squared, Huber, ε-insensitive',
+    body: (
+      <>
+        <p>{`For regression the loss is a function of the error e = predicted − real. To show the difference, one listing in the training set has a mistyped price: ${OUTLIER.size} m² for ₹${OUTLIER.price} lakh (the orange diamond). Grey dashes show the line fitted without it.`}</p>
+        <ul>
+          <li><b>Squared error</b> (<code>squared_error</code>, the default): the bad price costs e², a huge amount, so it drags the line up. {`Slope ${f2(rSq.slope)} lakh per m², error on the 8 clean unseen houses ${f1(rSq.clean)} (clean-fit reference ${f1(REG_REF.clean)}).`}</li>
+          <li><b>Huber</b> (<code>huber</code>, switch at {`${REG_DELTA}`} lakh): squared for small errors, only linear for big ones, so the outlier pulls less. {`Slope ${f2(rHu.slope)}, error on clean houses ${f1(rHu.clean)}.`}</li>
+          <li><b>ε-insensitive</b> (<code>epsilon_insensitive</code>, ε = {`${REG_EPS}`} lakh): errors smaller than ε cost nothing, larger ones grow linearly (the loss behind support vector regression). {`Slope ${f2(rEp.slope)}, error on clean houses ${f1(rEp.clean)}.`}</li>
+        </ul>
+        <p>All three used the same decaying step, 200 passes and the same start. The choice matters when the data has outliers; on clean data squared error is usually fine.</p>
+      </>
+    ),
+    stage: at(10, <RegMovie />),
+    takeaway: 'Squared error is sensitive to outliers; Huber and ε-insensitive limit their pull.',
+  },
+  {
+    title: 'Regularisation inside the update',
+    body: (
+      <>
+        <p>SGD models take a <code>penalty</code> that is simply an extra term in the update, pulling every weight towards zero:</p>
+        <Tex block>{String.raw`w_j \leftarrow w_j - \alpha\left(\underbrace{2(\hat y - y)\,x_j}_{\text{data}} + \underbrace{\lambda\,w_j}_{\text{L2}}\right),\qquad w_j \leftarrow \operatorname{sign}(w_j)\,\max(0,\ |w_j| - \alpha\lambda_1)\ \ \text{(L1)}`}</Tex>
+        <p>L2 shrinks each weight in proportion to its size (ridge). L1 subtracts a fixed amount each step and snaps small weights to exactly zero (lasso). Elastic net mixes the two. The stage uses two features, size and bedrooms, which move together, with penalty strength α = {PEN_ALPHA}.</p>
+        <p>{`Weights (size, bedrooms): no penalty ${f1(pNone.w[0])}, ${f1(pNone.w[1])}; L2 ${f1(pL2.w[0])}, ${f1(pL2.w[1])}; L1 ${f1(pL1.w[0])}, ${f1(pL1.w[1])}; elastic net ${f1(pEn.w[0])}, ${f1(pEn.w[1])}. Validation RMSE: ${f1(pNone.val)}, ${f1(pL2.val)}, ${f1(pL1.val)} and ${f1(pEn.val)}.`}</p>
+        <p>On 16 clean houses the penalty does not help, because there is little noise to guard against, and L2 costs some accuracy. Penalties pay off with many features, correlated features or noisy labels. Larger α pushes L1 weights all the way to zero; because SGD updates are noisy, L1 weights in SGD tend to hover near zero rather than sit exactly there unless the step has decayed.</p>
+      </>
+    ),
+    stage: at(11, <PenMovie />),
+    takeaway: 'penalty = "l2", "l1" or "elasticnet" adds a pull towards zero to every update.',
+  },
+  {
+    title: 'Online learning with partial_fit',
+    body: (
+      <>
+        <p>Because SGD only needs the current example, a model can learn from data that arrives in pieces. <code>partial_fit</code> runs one pass over whatever chunk you give it and keeps the weights. Here houses arrive in {CHUNKS} chunks of 10. For each chunk the model first predicts (that error is the honest one, since it has not seen these houses), then learns from it.</p>
+        <p>{`RMSE on each new chunk before learning from it: ${chunkErr}. The first chunk is bad because the model starts at zero; by chunk 4 it is close to the noise floor.`}</p>
+        <p>{`From chunk ${DRIFT_AT + 1} on, every price in the stream rises by ₹${DRIFT} lakh (the market moved). The old model is suddenly wrong, with RMSE ${f1(spike.rmseBefore)} on that chunk, and the next updates pull it back: after learning from that chunk its error on it is ${f1(spike.rmseAfter)}, and the following chunks stay low. A model trained once and frozen would keep making that error.`}</p>
+        <p>Practical notes: scale features with a fixed scaler (the statistics cannot be recomputed on a stream), set the classes up front for classifiers, and keep a fixed step size if the data can drift, because a fully decayed step stops adapting.</p>
+      </>
+    ),
+    stage: at(12, <StreamMovie />),
+    takeaway: 'partial_fit: predict on the new chunk, then learn from it; the model keeps adapting.',
+  },
+  {
+    title: 'Feature scaling is not optional',
+    body: (
+      <>
+        <p>The step size that is safe for one weight may be far too big or small for another when features live on different scales. With the raw size in m² (around 100) the loss bowl becomes a long thin valley: a step that is safe across the valley barely moves along it.</p>
+        <p>{`Both runs below are plain gradient descent, each with the largest step that is still stable for its data. With standardised size the bowl is round (ratio of curvatures ${SCALE.kappaZ.toFixed(0)}) and the best fit is reached in ${SCALE.z.reach} pass. With raw size the ratio is ${Math.round(SCALE.kappaR).toLocaleString('en-US')}: after 60 passes the training error is still ${f1(SCALE.r.lossKeep)} against ${f1(SCALE.z.lossKeep)}, and it needs ${SCALE.r.reach === null ? 'more than the passes tried' : SCALE.r.reach.toLocaleString('en-US')} passes to get within 1% of the best.`}</p>
+        <p>The rule: always standardise inputs for SGD (<code>StandardScaler</code> in a pipeline, fitted on the training data only). Also scale or centre the target when it is far from zero, as the bias then starts far from its answer.</p>
+      </>
+    ),
+    stage: at(13, <PathMovie kind="scale" />),
+    takeaway: 'Standardise features first, or SGD crawls along a long thin valley.',
+  },
+  {
+    title: 'When to use SGD, and interview questions',
+    body: (
+      <>
+        <p>{`How much data must be processed to get within 10% of the best error, starting from nothing? Full batch: ${costBatch.examples} examples (${costBatch.updates} updates). Mini-batch of 4: ${costMini.examples} examples. Single-example SGD: ${costSgd.examples} examples. On a tiny set the gaps are small; on millions of rows they decide whether training is possible at all.`}</p>
+        <ul>
+          <li><b>Strengths:</b> works on data too big for memory, learns online, each step is cheap, one code path covers many losses and penalties.</li>
+          <li><b>Weaknesses:</b> sensitive to the step size and its schedule, needs feature scaling, noisy (never exactly at the minimum unless the step decays), several hyperparameters (loss, penalty strength, passes, step schedule).</li>
+          <li><b>Rule of thumb:</b> for small tabular data prefer the exact solvers (<code>LinearRegression</code>, <code>LogisticRegression</code>); reach for SGD when rows number in the hundreds of thousands or more, data streams in, or you are training a neural network.</li>
+        </ul>
+        <dl className="lsn-qa"><dt>Batch GD, SGD or mini-batch?</dt><dd>Batch for small data and exact steps; SGD for huge or streaming data; mini-batch (the neural-network default) for a balance of noise and speed.</dd></dl>
+        <dl className="lsn-qa"><dt>Why does SGD need a decaying learning rate?</dt><dd>Each step uses a noisy gradient, so with a fixed step the weights keep bouncing in a ball around the minimum. Shrinking the step shrinks the ball.</dd></dl>
+        <dl className="lsn-qa"><dt>What do SGDClassifier(loss="hinge") and loss="log_loss" give?</dt><dd>A linear SVM and logistic regression, trained with the same SGD loop. Log loss also gives probabilities.</dd></dl>
+        <dl className="lsn-qa"><dt>Why shuffle each epoch, and why scale features?</dt><dd>Shuffling keeps each update a fair sample of the data; scaling makes one step size suit every weight.</dd></dl>
+        <dl className="lsn-qa"><dt>What does partial_fit do?</dt><dd>One pass over the chunk you give it, keeping the current weights, so a model can learn from a stream.</dd></dl>
+      </>
+    ),
+    stage: at(14, <CostMovie />),
+    takeaway: 'SGD wins on huge or streaming data; scale features, tune and decay the step.',
   },
 ];
 
