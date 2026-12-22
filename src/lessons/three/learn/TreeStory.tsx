@@ -22,7 +22,7 @@ const INK = '#0f172a', POS = '#16a34a', NEG = '#dc2626', AMBER = '#f59e0b', GREY
 const FILL = { 1: '#bbf7d0', 0: '#fecaca' } as Record<number, string>;
 const COL = (y: number) => (y > 0 ? POS : NEG);
 const WORD = (y: number) => (y > 0 ? 'renew' : 'leave');
-const B_FULL: Box = { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: XR, yr: YR };
+const B_FULL: Box = { x0: 0.8, y0: -1.9, w: 4.8, h: 3.7, xr: XR, yr: YR };
 const B_LEFT: Box = { x0: -4.9, y0: -1.9, w: 4.2, h: 3.7, xr: XR, yr: YR };
 const boxAt = (k: number): Box => ({ ...B_FULL, x0: lerp(B_FULL.x0, B_LEFT.x0, k), w: lerp(B_FULL.w, B_LEFT.w, k) });
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
@@ -52,7 +52,7 @@ function Card({ p, c, dot = 0, label = true, dim = false, scale = 1 }: { p: Vec3
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.085, 16, 16]} /><meshStandardMaterial color={COL(c.y)} /></mesh>}
-      {label && dot < 0.5 && s > 0.01 && <Label position={[0, -0.2, 0.05]} size={0.085} color={INK}>{`${c.logins} lg · ${c.tickets} tk`}</Label>}
+      {label && dot < 0.5 && s > 0.01 && <><Label position={[0, -0.16, 0.05]} size={0.085} color={INK}>{`${c.logins} lg`}</Label><Label position={[0, -0.34, 0.05]} size={0.085} color={INK}>{`${c.tickets} tk`}</Label></>}
     </group>
   );
 }
@@ -136,7 +136,7 @@ function TreeDiagram({ tree, stop, a, shown, hi, textOf, fillOf }: { tree: Node;
     <group>
       {nodes.filter((n) => n.id !== tree.id).map((n) => {
         const par = nodes.find((m) => m.left === n || m.right === n)!, [px, py] = xy(par), [cx, cy] = xy(n), on = hi && hi.has(n.id) && hi.has(par.id);
-        return <Line key={`e${n.id}`} points={[[px, py - 0.14, -0.01], [cx, cy + 0.17, -0.01]]} color={on ? AMBER : '#94a3b8'} lineWidth={on ? 3 : 1.4} />;
+        return <Line key={`e${n.id}`} points={[[px, py - 0.15, -0.01], [cx, cy + 0.3, -0.01]]} color={on ? AMBER : '#94a3b8'} lineWidth={on ? 3 : 1.4} />;
       })}
       {nodes.map((n) => {
         const [x, y] = xy(n), inner = isInner(n) || (!!n.left && !(stop && stop.has(n.id)) && !shown), on = !!(hi && hi.has(n.id));
@@ -144,23 +144,23 @@ function TreeDiagram({ tree, stop, a, shown, hi, textOf, fillOf }: { tree: Node;
         if (inner || (n.left && n.right && !(stop && stop.has(n.id)) && isInner(n))) {
           return (
             <group key={n.id} position={[x, y, 0]}>
-              <mesh><boxGeometry args={[0.8, 0.28, 0.05]} /><meshStandardMaterial color={fillOf ? fillOf(n) : '#f8fafc'} /><Edges color={edge} lineWidth={on ? 2 : 1} /></mesh>
+              <mesh><boxGeometry args={[1.4, 0.3, 0.05]} /><meshStandardMaterial color={fillOf ? fillOf(n) : '#f8fafc'} /><Edges color={edge} lineWidth={on ? 2 : 1} /></mesh>
               <Label position={[0, 0, 0.05]} size={0.085} color={INK}>{textOf ? textOf(n) : rule2(n)}</Label>
             </group>
           );
         }
         return (
           <group key={n.id} position={[x, y, 0]}>
-            <mesh><boxGeometry args={[0.56, 0.4, 0.05]} /><meshStandardMaterial color={FILL[n.pred]} /><Edges color={on ? AMBER : COL(n.pred)} /></mesh>
-            <Label position={[0, 0.07, 0.05]} size={0.085} color={INK}>{WORD(n.pred)}</Label>
-            <Label position={[0, -0.09, 0.05]} size={0.075} color="#334155">{`${n.c[0]}|${n.c[1]}`}</Label>
+            <mesh><boxGeometry args={[0.7, 0.58, 0.05]} /><meshStandardMaterial color={FILL[n.pred]} /><Edges color={on ? AMBER : COL(n.pred)} /></mesh>
+            <Label position={[0, 0.13, 0.05]} size={0.085} color={INK}>{WORD(n.pred)}</Label>
+            <Label position={[0, -0.13, 0.05]} size={0.075} color="#334155">{`${n.c[0]}|${n.c[1]}`}</Label>
           </group>
         );
       })}
     </group>
   );
 }
-const AREA_R: Area = { x0: 0.4, w: 4.5, top: 1.7, dy: 0.78 };
+const AREA_R: Area = { x0: -0.1, w: 6.4, top: 1.7, dy: 0.78 };
 
 /* ---------- the story ---------- */
 const CAPS = ['24 customers: did each renew?', 'Split before training', 'Customers become points', 'How mixed is a group?', 'Try every threshold on both features', 'Split again and again: boxes and a tree', 'Predict a new customer, then check'];
@@ -247,7 +247,7 @@ function Story({ phase }: { phase: number }) {
   const nSplit = STORY_NODES.filter((n) => n.left).length;
   const j = phase === 5 ? Math.min(nSplit, 1 + Math.floor(seg(t, 1.3, 8.4) * (nSplit - 1 + 0.99))) : nSplit;
   const shown = new Set(STORY_NODES.slice(0, 2 * j + 1).map((n) => n.id));
-  const cur = STORY_NODES[j - 1];
+  const cur = STORY_NODES.filter((n) => n.left)[j - 1];
 
   /* phase 6 */
   const swap = phase === 6 ? seg(t, 0.2, 0.7) : 1;
@@ -287,7 +287,7 @@ function Story({ phase }: { phase: number }) {
         <Label position={[2.6, 1.95, 0]} size={0.14} color="#15803d">{`test: ${TEST.length}`}</Label>
       </>}
       {phase >= 2 && phase <= 3 && asideScale > 0.05 && <Label position={[-4.1, 1.95, 0]} size={0.12} color={GREY}>held out (not trained on)</Label>}
-      {phase === 2 && u > 0.5 && <Label position={[-2.3, -2.62, 0]} size={0.12} color={INK}>each customer becomes a point: x = logins per week, y = open tickets</Label>}
+      {phase === 2 && u > 0.5 && <Label position={[-1.4, -3.0, 0]} size={0.12} color={INK}>each customer becomes a point: x = logins per week, y = open tickets</Label>}
 
       {phase === 3 && <ImpurityBars t={t} />}
       {phase === 4 && <Scan t={t} b={b} />}
@@ -313,16 +313,14 @@ function Story({ phase }: { phase: number }) {
             <mesh position={plotP(b, NEW_C, 0.08)} scale={newIn}><octahedronGeometry args={[0.16]} /><meshStandardMaterial color={AMBER} /></mesh>
           )}
           {pathN >= NEW_PATH.length && <Regions b={b} tree={CHOSEN.tree} op={0} hi={leaf} />}
-          {newIn > 0.5 && <Readout p={[0.3, -0.2, 0]} gap={0.27} lines={[
+          {newIn > 0.5 && <Readout p={[0.3, -0.7, 0]} gap={0.27} lines={[
             [`new customer: ${NEW_C.logins} logins, ${NEW_C.tickets} tickets`, INK],
             ...(pathN > 0 ? [[NEW_PATH.slice(0, pathN).map((n) => (n.left ? `${rule2(n)}?` : '')).filter(Boolean).join('  →  ') + (pathN >= NEW_PATH.length ? `  →  ${WORD(leaf.pred)}` : ''), AMBER]] as [string, string][] : []),
             ...(pathN >= NEW_PATH.length ? [[`leaf holds ${leaf.c[0]} leave | ${leaf.c[1]} renew → predict ${WORD(leaf.pred)}`, leaf.pred ? POS : NEG]] as [string, string][] : []),
           ]} />}
-          {held > 0 && <Label position={[1.2, -1.05, 0]} size={0.1} color="#b45309" anchorX="right">validation</Label>}
-          {held > 0 && <Label position={[1.2, -1.85, 0]} size={0.1} color="#15803d" anchorX="right">test</Label>}
           {marks > 0 && <>
             {[...VAL, ...TEST].map((c) => { const ok = predict(CHOSEN.tree, c) === c.y; return <Ring key={c.id} p={plotP(b, c)} color={ok ? POS : NEG} r={0.2 * marks} />; })}
-            <Label position={[0.3, -0.95, 0]} size={0.12} color={INK} anchorX="left">{`validation ${Math.round(CHOSEN.val * VAL.length)}/${VAL.length} · test ${Math.round(CHOSEN.test * TEST.length)}/${TEST.length} correct`}</Label>
+            <Label position={[0.3, -1.9, 0]} size={0.12} color={INK} anchorX="left">{`validation ${Math.round(CHOSEN.val * VAL.length)}/${VAL.length} · test ${Math.round(CHOSEN.test * TEST.length)}/${TEST.length} correct`}</Label>
           </>}
         </>
       )}
@@ -344,7 +342,7 @@ function DepthScene({ i }: { i: number }) {
       <Regions b={b} tree={d.tree} op={0.5 * show} />
       <Pts b={b} ls={TRAIN} />
       <Pts b={b} ls={[...VAL, ...TEST]} held wrong={wrong} />
-      <Label position={[b.x0 + b.w, b.y0 + b.h + 0.2, 0]} size={0.1} color={GREY} anchorX="right">dots = training · diamonds = held out · red ring = wrong</Label>
+      <Label position={[b.x0 + b.w, b.y0 + b.h + 0.8, 0]} size={0.1} color={GREY} anchorX="right">dots = training · diamonds = held out · red ring = wrong</Label>
       <Label position={[2.5, 1.7, 0]} size={0.14} color={INK}>{`depth ${d.label}: ${d.leaves} leaves (boxes)`}</Label>
       <Bar3 x={1.0} y0={-1.6} h={d.train * 2.6 * show} color="#3b82f6" top={`${Math.round(d.train * 100)}%`} bottom="train" />
       <Bar3 x={2.5} y0={-1.6} h={d.val * 2.6 * show} color={AMBER} top={`${Math.round(d.val * 100)}%`} bottom="validation" />
@@ -394,7 +392,7 @@ export function PruneMovie() {
 }
 
 /* ---------- regression trees ---------- */
-const RB: Box = { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: [40, 190], yr: [30, 120] };
+const RB: Box = { x0: 0.5, y0: -1.9, w: 5.0, h: 3.7, xr: [40, 190], yr: [30, 120] };
 const regStep = (t: RNode) => {
   const ls: RNode[] = [], rec = (n: RNode) => { if (n.l && n.r) { rec(n.l); rec(n.r); } else ls.push(n); };
   rec(t); return ls;
@@ -424,7 +422,7 @@ function RegScene({ i }: { i: number }) {
         [`MSE  validation ${d.val.toFixed(1)}`, '#b45309'],
         [`MSE  test ${d.test.toFixed(1)}`, '#15803d'],
       ]} />
-      <Label position={[1.7, -2.62, 0]} size={0.1} color={GREY}>blue = training houses · amber = held-out · purple = leaf means</Label>
+      <Label position={[2.9, -2.8, 0]} size={0.1} color={GREY}>blue = training houses · amber = held-out · purple = leaf means</Label>
     </group>
   );
 }
@@ -450,7 +448,7 @@ function ImportanceScene() {
   inner.forEach((n) => { if (done.includes(n)) innerShown.add(n.id); });
   return (
     <group>
-      <TreeDiagram tree={tree} a={{ x0: 0.0, w: 4.9, top: 1.7, dy: 0.76 }} fillOf={(n) => FEAT_COL[n.feat!]} textOf={(n) => `${FSHORT[n.feat!]} ${nodeDecrease(n).toFixed(3)}`} hi={innerShown} />
+      <TreeDiagram tree={tree} a={{ x0: -0.4, w: 6.5, top: 1.7, dy: 0.76 }} fillOf={(n) => FEAT_COL[n.feat!]} textOf={(n) => `${FSHORT[n.feat!]} ${nodeDecrease(n).toFixed(3)}`} hi={innerShown} />
       <Label position={[2.45, 2.15, 0]} size={0.115} color={INK}>each split: size-weighted impurity drop</Label>
       {[0, 1].map((f) => <Bar3 key={f} x={-3.4 + f * 1.7} y0={-1.5} h={acc[f] * 3.0} color={FEAT_BAR[f]} top={`${Math.round(acc[f] * 100)}%`} bottom={FSHORT[f]} />)}
       <Label position={[-2.55, 2.05, 0]} size={0.125} color={INK}>{`share of total impurity decrease`}</Label>
