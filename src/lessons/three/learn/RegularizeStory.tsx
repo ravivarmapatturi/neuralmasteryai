@@ -28,8 +28,8 @@ const Seg = ({ a, b, color = GRAY, width = 1.4, dashed = false }: { a: Vec3; b: 
 );
 
 /* ---------- weight bars: one bar per feature ---------- */
-function Bars({ w, x0, y0, wd, ht, vmax = 40, show = 1, title, ghost, hi, names = true, cols = FCOL, valSize = 0.095 }: {
-  w: number[]; x0: number; y0: number; wd: number; ht: number; vmax?: number; show?: number; title?: string; ghost?: number[]; hi?: number; names?: boolean; cols?: string[]; valSize?: number;
+function Bars({ w, x0, y0, wd, ht, vmax = 40, show = 1, title, ghost, hi, names = true, cols = FCOL, valSize = 0.095, rows = 2 }: {
+  w: number[]; x0: number; y0: number; wd: number; ht: number; vmax?: number; show?: number; title?: string; ghost?: number[]; hi?: number; names?: boolean; cols?: string[]; valSize?: number; rows?: number;
 }) {
   const bw = (wd / w.length) * 0.58, mid = y0 + ht / 2, k = (ht / 2) / vmax;
   return (
@@ -44,7 +44,7 @@ function Bars({ w, x0, y0, wd, ht, vmax = 40, show = 1, title, ghost, hi, names 
             {Math.abs(h) > 0.004 && <mesh position={[cx, mid + h / 2, 0]}><boxGeometry args={[bw, Math.abs(h), 0.06]} /><meshStandardMaterial color={cols[j]} transparent opacity={hi === undefined || hi === j ? 1 : 0.35} /></mesh>}
             {ghost && <Seg a={[cx - bw / 2 - 0.04, mid + Math.max(-ht / 2, Math.min(ht / 2, ghost[j] * k)), 0.08]} b={[cx + bw / 2 + 0.04, mid + Math.max(-ht / 2, Math.min(ht / 2, ghost[j] * k)), 0.08]} color={INK} width={2} />}
             {show > 0.5 && <Label position={[cx, mid + (v >= 0 ? 1 : -1) * (Math.abs(h) + 0.13), 0.05]} size={valSize} color={zero ? RED : INK}>{zero ? '0' : sg(v)}</Label>}
-            {names && <Label position={[cx, y0 - 0.17 - (j % 2) * 0.22, 0]} size={0.085} color={cols[j]}>{FEATS[j]}</Label>}
+            {names && <Label position={[cx, y0 - 0.17 - (j % rows) * 0.22, 0]} size={0.085} color={cols[j]}>{FEATS[j]}</Label>}
           </group>
         );
       })}
@@ -263,7 +263,7 @@ function PathScene({ rows, kind, exits }: { rows: PathRow[]; kind: GeoKind; exit
       <Seg a={at(B, x0, 0, 0.02)} b={at(B, x1, 0, 0.02)} color={GRAY} dashed />
       {FEATS.map((_, j) => <Line key={j} points={rows.slice(0, upto + 1).map((r) => at(B, lg(r.lam), r.w[j], 0.05))} color={FCOL[j]} lineWidth={2.6} />)}
       {upto > 0 && <Seg a={at(B, lg(cur.lam), -wm * 0.35, 0.03)} b={at(B, lg(cur.lam), wm, 0.03)} color="#94a3b8" dashed />}
-      {kind !== 'ridge' && exits && exits.map((e, j) => isFinite(e) && lg(e) <= lg(cur.lam) && <group key={j}><Dot p={at(B, lg(e), 0, 0.09)} c={FCOL[j]} r={0.085} /><Label position={[at(B, lg(e), 0)[0], at(B, lg(e), 0)[1] - 0.2 - (j % 2) * 0.15, 0.1]} size={0.08} color={FCOL[j]}>{FEATS[j]}</Label></group>)}
+      {kind !== 'ridge' && exits && exits.map((e, j) => isFinite(e) && lg(e) <= lg(cur.lam) && <group key={j}><Dot p={at(B, lg(e), 0, 0.09)} c={FCOL[j]} r={0.085} /><Label position={[at(B, lg(e), 0)[0], at(B, lg(e), 0)[1] - 0.2 - (j % 3) * 0.24, 0.1]} size={0.08} color={FCOL[j]}>{FEATS[j]}</Label></group>)}
       <group position={[1.5, 1.8, 0]}>
         {FEATS.map((n, j) => <Label key={n} position={[0, -j * 0.3, 0]} size={0.115} color={FCOL[j]} anchorX="left">{`${n}   ${Math.abs(cur.w[j]) < 1e-9 ? '0' : sg(cur.w[j])}`}</Label>)}
         <Label position={[0, -2.1, 0]} size={0.115} color={INK} anchorX="left">{`λ = ${cur.lam >= 1 ? f1(cur.lam) : cur.lam >= 0.01 ? f2(cur.lam) : cur.lam.toFixed(3)}`}</Label>
@@ -297,7 +297,7 @@ export function KnobMovie({ kind }: { kind: 'ridge' | 'lasso' }) {
     const t = useSceneTime(), g = ease(seg(t, 0.2, 1.6));
     return (
       <group>
-        <Bars w={k.w} x0={-4.8} y0={-1.5} wd={6.2} ht={3.4} show={g} ghost={OLS.w} title={`${kind === 'ridge' ? 'ridge' : 'lasso'} weights, λ = ${k.lam}  (black ticks: least squares)`} />
+        <Bars w={k.w} x0={-4.8} y0={-1.5} wd={6.2} ht={3.4} show={g} ghost={OLS.w} title={`${kind === 'ridge' ? 'ridge' : 'lasso'} weights, λ = ${+k.lam.toFixed(2)}  (black ticks: least squares)`} />
         <Label position={[2.2, 1.3, 0]} size={0.12} color={BLUE} anchorX="left">{`training error ${f2(k.train)}`}</Label>
         <Label position={[2.2, 0.95, 0]} size={0.12} color={RED} anchorX="left">{`validation error ${f2(k.val)}`}</Label>
         <Label position={[2.2, 0.6, 0]} size={0.1} color={GRAY} anchorX="left">{`least squares: ${f2(OLS_S.train)} / ${f2(OLS_S.val)}`}</Label>
@@ -307,7 +307,7 @@ export function KnobMovie({ kind }: { kind: 'ridge' | 'lasso' }) {
     );
   };
   return (
-    <Movie3D key={`${kind}${i}`} duration={2.6} once camera={[0, 0, 10.4]} caption={() => `${kind === 'ridge' ? 'Ridge' : 'Lasso'} with λ = ${k.lam}`}
+    <Movie3D key={`${kind}${i}`} duration={2.6} once camera={[0, 0, 10.4]} caption={() => `${kind === 'ridge' ? 'Ridge' : 'Lasso'} with λ = ${+k.lam.toFixed(2)}`}
       controls={<Pills label="Penalty strength" v={i} set={setI} items={list.map((l, n) => [n, `λ = ${l.lam}`] as [number, string])} />}>
       <Scene />
     </Movie3D>
@@ -434,16 +434,17 @@ function CdScene() {
   return (
     <group>
       <Bars w={w} x0={-4.9} y0={-1.5} wd={5.2} ht={3.4} vmax={22} hi={t > 8.6 ? undefined : st.j} title="weights, updated one at a time" />
-      <Frame b={TB} title="soft-thresholding rule" xl="pull ρ from the data" yl="new weight" />
+      <Frame b={TB} title="soft-thresholding rule" xl="pull ρ from the data" />
+      <Label position={[TB.x0 + 0.08, TB.y0 + TB.h - 0.2, 0]} size={0.1} color="#475569" anchorX="left">new weight</Label>
       <mesh position={[at(TB, 0, 0)[0], TB.y0 + TB.h / 2, -0.01]}><planeGeometry args={[(2 * lam / (2 * rm)) * TB.w, TB.h]} /><meshBasicMaterial color="#fecaca" transparent opacity={0.7} /></mesh>
       <Seg a={at(TB, -rm, 0, 0.02)} b={at(TB, rm, 0, 0.02)} color="#cbd5e1" />
       <Seg a={at(TB, 0, -rm, 0.02)} b={at(TB, 0, rm, 0.02)} color="#cbd5e1" />
       <Line points={[at(TB, -rm, -(rm - lam), 0.04), at(TB, -lam, 0, 0.04), at(TB, lam, 0, 0.04), at(TB, rm, rm - lam, 0.04)]} color={PURPLE} lineWidth={3} />
       {t <= 8.6 && <Dot p={at(TB, st.rho, st.after, 0.1)} c={FCOL[st.j]} r={0.1} />}
       <Label position={[at(TB, 0, rm * 0.9)[0] + 0.1, at(TB, 0, rm * 0.9)[1], 0.05]} size={0.085} color={RED} anchorX="left">{`dead zone ±${f2(lam)}`}</Label>
-      <Label position={[-2.3, 2.2, 0]} size={0.12} color={INK}>{t > 8.6 ? `converged after ${CD.sweeps} sweeps` : `sweep ${st.sweep}, now updating ${FEATS[st.j]}`}</Label>
-      {t <= 8.6 && <Label position={[-2.3, -2.05, 0]} size={0.115} color={FCOL[st.j]}>{`pull ρ = ${f2(st.rho)},  λ = ${f2(lam)}  →  new weight ${f2(st.after)}${Math.abs(st.after) < 1e-9 ? ' (exactly 0)' : ''}`}</Label>}
-      {t > 8.6 && <Label position={[-2.3, -2.05, 0]} size={0.115} color={INK}>{`the first ${CD.steps.length / 6} sweeps are only the start; the final answer keeps ${CD.final.filter((v) => Math.abs(v) > 1e-9).length} weights`}</Label>}
+      <Label position={[-2.3, -2.2, 0]} size={0.12} color={INK}>{t > 8.6 ? `converged after ${CD.sweeps} sweeps` : `sweep ${st.sweep}, now updating ${FEATS[st.j]}`}</Label>
+      {t <= 8.6 && <Label position={[-2.3, -2.5, 0]} size={0.115} color={FCOL[st.j]}>{`pull ρ = ${f2(st.rho)},  λ = ${f2(lam)}  →  new weight ${f2(st.after)}${Math.abs(st.after) < 1e-9 ? ' (exactly 0)' : ''}`}</Label>}
+      {t > 8.6 && <Label position={[-2.3, -2.5, 0]} size={0.115} color={INK}>{`the first ${CD.steps.length / 6} sweeps are only the start; the final answer keeps ${CD.final.filter((v) => Math.abs(v) > 1e-9).length} weights`}</Label>}
     </group>
   );
 }
@@ -539,10 +540,10 @@ function CompareScene() {
     <group>
       {items.map(([nm, w, par, v, te], i) => (
         <group key={nm}>
-          <Bars w={w} x0={-5.0 + i * 3.4} y0={-1.1} wd={3.1} ht={2.8} vmax={24} show={g} title={`${nm} (${par})`} valSize={0.08} />
-          <Label position={[-3.45 + i * 3.4, -1.75, 0]} size={0.1} color={RED}>{`validation ${f2(v)}`}</Label>
-          <Label position={[-3.45 + i * 3.4, -2.05, 0]} size={0.1} color={GRAY}>{`test ${f2(te)}`}</Label>
-          <Label position={[-3.45 + i * 3.4, -2.35, 0]} size={0.1} color={INK}>{`${w.filter((x) => Math.abs(x) > 1e-9).length} non-zero weights`}</Label>
+          <Bars w={w} x0={-5.0 + i * 3.4} y0={-1.1} wd={3.1} ht={2.8} vmax={24} show={g} title={`${nm} (${par})`} valSize={0.08} rows={3} />
+          <Label position={[-3.45 + i * 3.4, -2.35, 0]} size={0.1} color={RED}>{`validation ${f2(v)}`}</Label>
+          <Label position={[-3.45 + i * 3.4, -2.65, 0]} size={0.1} color={GRAY}>{`test ${f2(te)}`}</Label>
+          <Label position={[-3.45 + i * 3.4, -2.95, 0]} size={0.1} color={INK}>{`${w.filter((x) => Math.abs(x) > 1e-9).length} non-zero weights`}</Label>
         </group>
       ))}
     </group>

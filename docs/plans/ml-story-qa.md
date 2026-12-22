@@ -7,3 +7,4 @@
 - lc-xgboost-lightgbm-catboost: library cards overflowed (widened), readouts over plot, g/h bar labels colliding (staggered, h moved to own row), gain/leaf/hist labels over bars, grown-tree leaf labels, EFB headers + overflowing conflicts line, early-stopping titles/captions. Fixed.
 - lc-naive-bayes-lda-qda: card labels, readouts over held-out cards and plot, y-axis caption colliding with titles, word-count labels, rule caption over dots. Fixed.
 - lc-ridge-regression (shared RegularizeStory.tsx): bar names/titles/top values colliding, eigen-chart labels, CV y-label over ticks, bias-variance x caption, scale-bars spread labels. Fixed.
+- lc-lasso-regression (shared RegularizeStory.tsx): coordinate-descent captions/new-weight label, path exit labels, raw lambda decimals in title and caption, three-model name rows. Fixed.
