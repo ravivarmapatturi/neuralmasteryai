@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { DoubleSide } from 'three';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Pills, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
 import {
   ALPHAS, CAL, CLASSES, CLASS_COL, CLS, CONF, CONF_W, CONST_COV, CONST_HALF, CQR_COV, CQR_Q, CQR_RAW_COV, CQR_WIDTH, ECE, ENS, ENS_AT, ENS_DATA_AVG, ENS_GAP, ENS_WORST, ensHi, ensLo, ensPreds,
   EX, GAP, MAX_ENT, N_CAL, N_ENS, NEAR_NEW, NEW_PRED, NEW_SIZE, PIN, pinball, predict, q05, q95, QHAT, QR_COV, QR_WIDTH, QSNAPS, REG_EDGES, REG_NAMES, REG_SHORT, REL,
@@ -38,7 +38,7 @@ function PlotBase({ regions = false, title = 'house price against size' }: { reg
   const gx0 = at(B, GAP[0], 20)[0], gx1 = at(B, GAP[1], 20)[0];
   return (
     <Frame b={B} title={title} xl="size (m²)" yl="price (₹ lakh)">
-      {[50, 100, 150, 200, 250].map((v) => <Label key={`x${v}`} position={[at(B, v, 20)[0], B.y0 - 0.42, 0]} size={0.1} color={SLATE}>{String(v)}</Label>)}
+      {[50, 100, 150, 200, 250].map((v) => <Label key={`x${v}`} position={[at(B, v, 20)[0], B.y0 - 0.28, 0]} size={0.1} color={SLATE}>{String(v)}</Label>)}
       {[50, 100, 150, 200].map((v) => <Label key={`y${v}`} position={[B.x0 - 0.1, at(B, 20, v)[1], 0]} size={0.1} color={SLATE} anchorX="right">{String(v)}</Label>)}
       <mesh position={[(gx0 + gx1) / 2, B.y0 + B.h / 2, -0.02]}><planeGeometry args={[gx1 - gx0, B.h]} /><meshBasicMaterial color="#fde68a" transparent opacity={0.35} /></mesh>
       <Label position={[(gx0 + gx1) / 2, B.y0 + 0.2, 0.02]} size={0.085} color={AMB}>no houses</Label>
@@ -84,7 +84,7 @@ const CAPS = [
   'Twenty refits on resampled houses: they disagree most where there is no data',
 ];
 const DUR = [3.6, 7.2, 7.0, 7.4, 7.0];
-const gridC = (i: number): Vec3 => [-4.6 + (i % 10) * 1.0, 1.95 - Math.floor(i / 10) * 0.55, 0];
+const gridC = (i: number): Vec3 => [-4.6 + (i % 10) * 1.0, 2.05 - Math.floor(i / 10) * 0.66, 0];
 
 function Story({ phase }: { phase: number }) {
   const t = useSceneTime();
@@ -94,11 +94,11 @@ function Story({ phase }: { phase: number }) {
       <group>
         {TRAIN.map((h, i) => (
           <group key={h.id} position={gridC(i)}>
-            <mesh><planeGeometry args={[0.88, 0.44]} /><meshStandardMaterial color="#f1f5f9" /><Edges color={TRAINC} /></mesh>
-            <Label position={[0, 0, 0.02]} size={0.095} color={INK}>{`${h.size} m² · ₹${h.price}L`}</Label>
+            <mesh><planeGeometry args={[0.9, 0.58]} /><meshStandardMaterial color="#f1f5f9" /><Edges color={TRAINC} /></mesh>
+            <Label position={[0, 0.12, 0.02]} size={0.095} color={INK}>{`${h.size} m²`}</Label><Label position={[0, -0.12, 0.02]} size={0.095} color={INK}>{`₹${h.price}L`}</Label>
           </group>
         ))}
-        {a > 0.2 && <Readout p={[-4.9, -1.2, 0]} size={0.115} lines={[
+        {a > 0.2 && <Readout p={[-4.9, -2.3, 0]} size={0.115} lines={[
           ['aleatoric: noise in the data. Two 200 m² houses sell for different prices', '#ea580c'],
           ['and no model can remove that. Bigger houses are noisier.', '#ea580c'],
           ['epistemic: what the model has not seen. There are no houses', '#2563eb'],
@@ -122,7 +122,7 @@ function Story({ phase }: { phase: number }) {
           const g = gridC(i), s = 1 - u;
           return (
             <group key={h.id} position={mix(g, P(h), u)}>
-              {s > 0.05 && <group scale={s}><mesh><planeGeometry args={[0.88, 0.44]} /><meshStandardMaterial color="#f1f5f9" /><Edges color={TRAINC} /></mesh></group>}
+              {s > 0.05 && <group scale={s}><mesh><planeGeometry args={[0.9, 0.58]} /><meshStandardMaterial color="#f1f5f9" /><Edges color={TRAINC} /></mesh></group>}
               {u > 0 && <Dot p={[0, 0, 0.03]} color={TRAINC} s={u} />}
             </group>
           );
@@ -311,7 +311,7 @@ function ConfScene({ alpha, pr, showTest = true }: { alpha: number; pr: Prog; sh
           <Label position={[at(BR, c.k, 0)[0], BR.y0 - 0.42, 0.05]} size={0.095} color="#ea580c">{`rank ${c.k}`}</Label>
         </>}
       </Frame>
-      <Readout p={[0.7, -0.75, 0]} size={0.105} gap={0.27} lines={lines} />
+      <Readout p={[0.7, -1.3, 0]} size={0.105} gap={0.27} lines={lines} />
       {pr.test > 0.95 && <Readout p={[-4.9, -2.7, 0]} size={0.105} lines={[[`on ${TEST.length} fresh houses the interval covers ${pc1(c.cov.all)} (target ${pc(1 - alpha)})`, INK]]} />}
     </group>
   );
@@ -326,7 +326,7 @@ function AlphaScene({ alpha }: { alpha: number }) {
   return (
     <group>
       <ConfScene alpha={alpha} pr={{ cal: 1, resid: 1, bars: 1, mark: 1, band: u, test: seg(t, 1.0, 1.8) }} />
-      <Readout p={[0.7, -2.0, 0]} size={0.1} gap={0.26} lines={[
+      <Readout p={[0.7, -2.3, 0]} size={0.1} gap={0.26} lines={[
         [`500 fresh calibration sets: average coverage ${pc1(c.redraw.mean)}`, INK],
         [`one set can land anywhere from ${pc(c.redraw.min)} to ${pc(c.redraw.max)}`, SLATE],
       ]} />
@@ -404,7 +404,7 @@ function SetsScene({ idx }: { idx: number }) {
               </group>
             );
           })}
-          <Label position={[cx(i), -0.35, 0]} size={0.11} color={e.set.length > 1 ? BAD : GOOD}>{`set size ${e.set.length}`}</Label>
+          <Label position={[cx(i), -0.4, 0]} size={0.11} color={e.set.length > 1 ? BAD : GOOD}>{`set size ${e.set.length}`}</Label>
         </group>
       ))}
       <Readout p={[-4.9, -0.95, 0]} size={0.108} gap={0.28} lines={idx === 0 ? [

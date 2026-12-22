@@ -24,3 +24,4 @@
 - lc-hyperparameter-optimization: 3-D landscape gamma axis caption over its ticks, projection-map note under the caption pill, trials-curve axis captions over ticks (FrameClear), final-bars footnote off the right edge, log-scale readout over the x labels. Fixed.
 - lc-time-series-forecasting: lag-feature table columns overlapping each other and the plot (re-spaced, plot moved right, notes moved under it). Other steps were already clean.
 - lc-survival-analysis: axis captions over tick numbers (FrameClear), KM/Greenwood/log-rank table rows overlapping (taller rows, wider columns), C-index pair rows colliding, bar names, model-comparison cards overflowing. Fixed (the Head lines still touch the caption pill in two steps).
+- lc-uncertainty-estimation-and-conformal-prediction: house cards (two-line labels, taller grid), axis captions over ticks (FrameClear, y caption above axis), conformal readouts under the sorted-score chart caption. Fixed.
