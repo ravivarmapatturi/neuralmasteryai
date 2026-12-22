@@ -17,7 +17,7 @@ import {
 const INK = '#0f172a', POS = '#16a34a', NEG = '#dc2626', AMB = '#f59e0b';
 const COL = (y: number) => (y ? POS : NEG), FILL = (y: number) => (y ? '#bbf7d0' : '#fecaca');
 const FCOL = ['#2563eb', '#ea580c']; // price gap, size
-const PB: Box = { x0: -1.4, y0: -1.9, w: 5.0, h: 3.7, xr: [-10, 22], yr: [40, 190] };
+const PB: Box = { x0: 0.0, y0: -1.9, w: 5.0, h: 3.7, xr: [-10, 22], yr: [40, 190] };
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 const gridP = (i: number): Vec3 => [-4.2 + (i % 8) * 1.2, 1.15 - Math.floor(i / 8) * 1.25, 0];
 const partIdx = (l: Row) => LIST.filter((x) => x.part === l.part).indexOf(l);
@@ -38,7 +38,7 @@ function CardX({ p, l, dot = 0, label = true, dim = false, scale = 1 }: { p: Vec
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.075, 16, 16]} /><meshStandardMaterial color={COL(l.y)} /></mesh>}
-      {label && dot < 0.5 && <Label position={[0, -0.22, 0.05]} size={0.09} color={INK}>{`${sgn(l.gap)} · ${l.y ? 'sold' : 'not'}`}</Label>}
+      {label && dot < 0.5 && <><Label position={[0, -0.14, 0.05]} size={0.085} color={INK}>{sgn(l.gap)}</Label><Label position={[0, -0.32, 0.05]} size={0.085} color={INK}>{l.y ? 'sold' : 'not'}</Label></>}
     </group>
   );
 }
@@ -47,8 +47,8 @@ const Readout = ({ lines, p = [-4.8, -0.75, 0], size = 0.125 }: { lines: [string
 );
 const Axes = ({ b, title }: { b: Box; title: string }) => (
   <Frame b={b} title={title} yl="size (m²)">
-    <Label position={[b.x0 + b.w / 2, b.y0 - 0.3, 0]} size={0.12} color="#475569">asking price over estimate (%)</Label>
-    {[-5, 5, 15].map((v) => <Label key={v} position={[at(b, v, 40)[0], b.y0 - 0.12, 0]} size={0.09} color="#64748b">{`${v}%`}</Label>)}
+    <Label position={[b.x0 + b.w / 2, b.y0 - 0.55, 0]} size={0.12} color="#475569">asking price over estimate (%)</Label>
+    {[-5, 5, 15].map((v) => <Label key={v} position={[at(b, v, 40)[0], b.y0 - 0.2, 0]} size={0.09} color="#64748b">{`${v}%`}</Label>)}
   </Frame>
 );
 const Dots = ({ b, rows, held = false, wrong }: { b: Box; rows: Row[]; held?: boolean; wrong?: (l: Row) => boolean }) => (
@@ -103,7 +103,7 @@ function Story({ phase }: { phase: number }) {
         <Readout lines={[...LEGEND, [`splits so far: ${d} of ${SINGLE.depth} levels`, INK]]} p={[-4.8, -0.2, 0]} size={0.11} />
         {held > 0.9 && <>
           <Dots b={PB} rows={HELD.filter((l) => l.part === 'val' || l.part === 'test')} held wrong={(l) => SINGLE.pred(l) !== l.y} />
-          <Readout p={[-4.8, -1.0, 0]} lines={[[`${SINGLE.leaves} leaves, depth ${SINGLE.depth}`, INK], [`train ${pct(SINGLE.train)}  (${TRAIN.length}/${TRAIN.length})`, POS], [`validation ${SINGLE.valOk}/${VAL.length} · test ${SINGLE.testOk}/${TEST.length}`, NEG], ['amber rings = wrong on held-out', '#b45309']]} />
+          <Readout p={[-4.8, -1.45, 0]} lines={[[`${SINGLE.leaves} leaves, depth ${SINGLE.depth}`, INK], [`train ${pct(SINGLE.train)}  (${TRAIN.length}/${TRAIN.length})`, POS], [`validation ${SINGLE.valOk}/${VAL.length} · test ${SINGLE.testOk}/${TEST.length}`, NEG], ['amber rings = wrong on held-out', '#b45309']]} />
         </>}
       </>}
     </group>
@@ -135,7 +135,7 @@ function BootScene() {
         <group key={l.id}>
           <Chip p={origP(i)} y={l.y} text={`#${l.id}`} dim={done && cnt[i] === 0} ring={cnt[i] > 1 ? AMB : undefined} />
           {cnt[i] > 0 && <Label position={[origP(i)[0] + 0.3, origP(i)[1] + 0.3, 0.1]} size={0.13} color={cnt[i] > 1 ? '#b45309' : '#475569'}>{`×${cnt[i]}`}</Label>}
-          {done && cnt[i] === 0 && <Label position={[origP(i)[0], origP(i)[1] - 0.47, 0.1]} size={0.09} color="#64748b">out-of-bag</Label>}
+          {done && cnt[i] === 0 && <Label position={[origP(i)[0], origP(i)[1] - 0.43, 0.1]} size={0.09} color="#64748b">oob</Label>}
         </group>
       ))}
       {BOOT0.draws.slice(0, n).map((r, i) => <Chip key={i} p={slotP(i)} y={TRAIN[r].y} text={`#${TRAIN[r].id}`} ring={cnt[r] > 1 ? AMB : undefined} />)}
@@ -143,7 +143,7 @@ function BootScene() {
       {last >= 0 && !done && <Line points={[[origP(last)[0] + 0.35, origP(last)[1], 0.05], [slotP(n - 1)[0] - 0.35, slotP(n - 1)[1], 0.05]]} color="#7c3aed" lineWidth={2} />}
       <Readout p={[-4.7, -1.75, 0]} lines={[
         [`draws so far: ${n} of ${TRAIN.length} · distinct rows: ${distinct}`, INK],
-        done ? [`${BOOT0.distinct} distinct (${pct(BOOT0.distinct / TRAIN.length)}) · ${BOOT0.oob.length} never drawn · most repeated row ×${BOOT0.maxDup}`, '#b45309'] : ['each draw picks any row at random, even one already drawn', '#475569'],
+        done ? [`${BOOT0.distinct} distinct (${pct(BOOT0.distinct / TRAIN.length)}) · ${BOOT0.oob.length} never drawn (oob) · most repeated row ×${BOOT0.maxDup}`, '#b45309'] : ['each draw picks any row at random, even one already drawn', '#475569'],
         ...(done ? [[`over all ${FOREST.length} trees the average sample holds ${pct(MEAN_UNIQUE)} distinct rows`, '#475569']] as [string, string][] : []),
       ]} size={0.12} />
     </group>
@@ -153,7 +153,7 @@ export const BootMovie = () => <Movie3D duration={8} once camera={[0, 0, 10.6]} 
 
 /* ---------- random feature at each split (tree 1) ---------- */
 function FeatScene() {
-  const t = useSceneTime(), pos = (x: number, y: number): Vec3 => [x * 4.8, 1.65 - y * 1.45, 0];
+  const t = useSceneTime(), pos = (x: number, y: number): Vec3 => [x * 5.6 + 3.6, 1.65 - y * 1.45, 0];
   return (
     <group>
       {TREE0_NODES.map((q, i) => {
@@ -169,22 +169,22 @@ function FeatScene() {
         return (
           <group key={i} position={p} scale={ease(show)}>
             <mesh><boxGeometry args={[2.0, 1.0, 0.1]} /><meshStandardMaterial color={nd.leaf ? FILL(nd.counts[1] > nd.counts[0] ? 1 : 0) : '#f8fafc'} /><Edges color={forced ? AMB : c} /></mesh>
-            <Label position={[0, 0.33, 0.08]} size={0.1} color="#475569">{`${nd.n} listings: ${nd.counts[1]} sold, ${nd.counts[0]} not`}</Label>
+            <Label position={[0, 0.33, 0.08]} size={0.1} color="#475569">{`${nd.counts[1]} sold · ${nd.counts[0]} not`}</Label>
             {nd.leaf
               ? <Label position={[0, -0.05, 0.08]} size={0.13} color={INK}>{`leaf: ${nd.counts[1] > nd.counts[0] ? 'sold' : 'not sold'}`}</Label>
               : <>
-                <Label position={[0, 0.07, 0.08]} size={0.095} color={c}>{`may look at: ${FEATS[nd.allowed[0]]}`}</Label>
+                <Label position={[0, 0.07, 0.08]} size={0.095} color={c}>{`sees: ${FEATS[nd.allowed[0]]}`}</Label>
                 <Label position={[0, -0.14, 0.08]} size={0.105} color={INK}>{`${FEATS[nd.feat!]} ≤ ${nd.thr!.toFixed(1)}${nd.feat === 0 ? '%' : ' m²'}?`}</Label>
-                {forced && <Label position={[0, -0.35, 0.08]} size={0.085} color="#b45309">{`not the best: ${FEATS[nd.bestAll!]} would split better`}</Label>}
+                {forced && <Label position={[0, -0.35, 0.08]} size={0.085} color="#b45309">{`better: ${FEATS[nd.bestAll!]}`}</Label>}
               </>}
           </group>
         );
       })}
-      <Readout p={[-4.8, -1.55, 0]} size={0.115} lines={[
-        [`max_features = ${MTRY} of ${FEATS.length}: every node is shown ${MTRY === 1 ? 'one random feature' : `${MTRY} random features`}`, INK],
-        [`this tree: ${T0_FORCED} of its ${TREE0_NODES.filter((q) => !q.node.leaf).length} shown splits were pushed off the best feature`, '#b45309'],
-        [`all ${FOREST.length} trees: top split used price gap ${ROOT_USE[0]} times, size ${ROOT_USE[1]} times`, '#475569'],
-        [`${SPLITS.total} splits in the forest, ${SPLITS.forced} (${pct(SPLITS.forced / SPLITS.total)}) off the best feature`, '#475569'],
+      <Readout p={[-4.8, 0.2, 0]} size={0.115} lines={[
+        [`max_features = ${MTRY} of ${FEATS.length}`, INK], [`each node sees ${MTRY === 1 ? 'one random feature' : `${MTRY} random features`}`, INK],
+        [`this tree: ${T0_FORCED} of ${TREE0_NODES.filter((q) => !q.node.leaf).length} splits`, '#b45309'], ['were pushed off the best feature', '#b45309'],
+        [`all ${FOREST.length} trees, top split:`, '#475569'], [`price gap ${ROOT_USE[0]}× · size ${ROOT_USE[1]}×`, '#475569'],
+        [`${SPLITS.total} splits in total,`, '#475569'], [`${SPLITS.forced} (${pct(SPLITS.forced / SPLITS.total)}) off the best feature`, '#475569'],
       ]} />
     </group>
   );
@@ -280,13 +280,13 @@ function OobScene() {
     <group>
       <Label position={[0, 2.35, 0]} size={0.14} color={INK}>each training listing is judged only by the trees that never saw it</Label>
       {OOB_ROWS.map((r, i) => {
-        const s = ease(seg(t, 0.3 + i * 0.28, 0.8 + i * 0.28)), x = -4.1 + (i % 8) * 1.18, y = 1.2 - Math.floor(i / 8) * 1.85, vote = r.trees ? r.sold / r.trees : 0;
+        const s = ease(seg(t, 0.3 + i * 0.28, 0.8 + i * 0.28)), x = -4.9 + (i % 8) * 1.4, y = 1.2 - Math.floor(i / 8) * 1.85, vote = r.trees ? r.sold / r.trees : 0;
         return (
           <group key={r.id} position={[x, y, 0]} scale={s}>
-            <mesh><boxGeometry args={[1.05, 1.5, 0.1]} /><meshStandardMaterial color={FILL(r.y)} /><Edges color={r.trees === 0 ? '#94a3b8' : r.ok ? POS : NEG} /></mesh>
+            <mesh><boxGeometry args={[1.25, 1.5, 0.1]} /><meshStandardMaterial color={FILL(r.y)} /><Edges color={r.trees === 0 ? '#94a3b8' : r.ok ? POS : NEG} /></mesh>
             <Label position={[0, 0.55, 0.08]} size={0.12} color={INK}>{`#${r.id} · ${r.y ? 'sold' : 'not'}`}</Label>
-            <Label position={[0, 0.25, 0.08]} size={0.09} color="#475569">{`${r.trees} trees skipped it`}</Label>
-            <Label position={[0, 0.03, 0.08]} size={0.09} color="#475569">{r.trees ? `${r.sold} said sold` : 'no vote'}</Label>
+            <Label position={[0, 0.25, 0.08]} size={0.09} color="#475569">{`${r.trees} skipped`}</Label>
+            <Label position={[0, 0.03, 0.08]} size={0.09} color="#475569">{r.trees ? `${r.sold} said yes` : 'no vote'}</Label>
             <Label position={[0, -0.3, 0.08]} size={0.13} color={r.ok ? POS : NEG}>{r.trees === 0 ? '–' : r.ok ? 'right' : 'wrong'}</Label>
             {r.trees > 0 && <mesh position={[-0.4 + (0.8 * vote) / 2, -0.58, 0.08]}><boxGeometry args={[Math.max(0.01, 0.8 * vote), 0.07, 0.04]} /><meshStandardMaterial color={POS} /></mesh>}
           </group>
@@ -313,14 +313,14 @@ function ImpScene() {
         </group>
       ))}
       <Label position={[-2.6, -2.35, 0]} size={0.095} color="#475569">how much each feature lowered gini impurity, summed over the 100 trees</Label>
-      <Label position={[2.7, -2.35, 0]} size={0.095} color="#475569">{`mean over ${PERM_REPEATS} shuffles on the ${HELD.length} held-out listings (accuracy ${pct(PERMUTATION.base)})`}</Label>
+      <Label position={[2.7, -2.75, 0]} size={0.095} color="#475569">{`mean over ${PERM_REPEATS} shuffles on the ${HELD.length} held-out listings (accuracy ${pct(PERMUTATION.base)})`}</Label>
     </group>
   );
 }
 export const ImpMovie = () => <Movie3D duration={3} once camera={[0, 0, 10.6]} caption={() => 'Two ways to ask which feature matters'}><ImpScene /></Movie3D>;
 
 /* ---------- regression forest ---------- */
-const RB: Box = { x0: -1.2, y0: -1.7, w: 5.2, h: 3.5, xr: [-10, 22], yr: [0, 70] };
+const RB: Box = { x0: 0.2, y0: -1.7, w: 5.2, h: 3.5, xr: [-10, 22], yr: [0, 70] };
 function RegScene() {
   const t = useSceneTime(), one = seg(t, 0.3, 1.5), nt = Math.floor(seg(t, 1.8, 3.8) * 5.99), fo = seg(t, 4.0, 5.0), nw = seg(t, 5.2, 5.8);
   const grid = Array.from({ length: 161 }, (_, i) => -10 + (i / 160) * 32);
@@ -338,11 +338,11 @@ function RegScene() {
       {ptsF.length > 1 && <Line points={ptsF} color="#0f766e" lineWidth={4} />}
       {nw > 0 && <mesh position={at(RB, NEW_REG.gap, NEW_REG_PRED.forest, 0.09)} scale={nw}><octahedronGeometry args={[0.14]} /><meshStandardMaterial color={AMB} /><Edges color={INK} /></mesh>}
       <Readout p={[-4.8, 1.2, 0]} size={0.115} lines={[
-        ['grey dots = training, diamonds = held-out', '#475569'],
-        ['red = one deep tree: a staircase through every dot', NEG],
+        ['grey dots = training', '#475569'], ['diamonds = held-out', '#475569'],
+        ['red = one deep tree: staircase', NEG],
         ['thin = 5 of the 25 bootstrap trees', '#2563eb'],
         ['teal = their average: a smoother curve', '#0f766e'],
-        ...(fo > 0.9 ? [[`error on held-out listings: one tree ${REG.heldOne.toFixed(0)}, forest ${REG.heldForest.toFixed(0)} (days²)`, INK], [`new listing at ${sgn(NEW_REG.gap)}: ${NEW_REG_PRED.forest.toFixed(1)} days`, '#b45309']] as [string, string][] : []),
+        ...(fo > 0.9 ? [[`held-out error (days²):`, INK], [`one tree ${REG.heldOne.toFixed(0)}, forest ${REG.heldForest.toFixed(0)}`, INK], [`new listing at ${sgn(NEW_REG.gap)}: ${NEW_REG_PRED.forest.toFixed(1)} days`, '#b45309']] as [string, string][] : []),
       ]} />
     </group>
   );
@@ -374,7 +374,7 @@ function CompareScene() {
           <group key={i}>
             <Tr p={[-3.6 + i * 1.3, -1.6, 0]} c="#7c3aed" s={s * 0.8} />
             {i > 0 && s > 0.9 && <Line points={[[-3.6 + (i - 1) * 1.3 + 0.35, -1.5, 0], [-3.6 + i * 1.3 - 0.35, -1.5, 0]]} color="#7c3aed" lineWidth={2} />}
-            {s > 0.9 && <Label position={[-3.6 + i * 1.3, -2.2, 0]} size={0.085} color="#475569">{i === 0 ? 'first guess' : `fixes tree ${i}'s errors`}</Label>}
+            {s > 0.9 && <Label position={[-3.6 + i * 1.3, -2.2, 0]} size={0.085} color="#475569">{i === 0 ? 'guess' : `fixes #${i}`}</Label>}
           </group>
         );
       })}
