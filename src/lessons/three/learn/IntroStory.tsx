@@ -8,7 +8,7 @@ import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Heat, Pills, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Heat, Pills, type Box } from './ml1Plot';
 import {
   AMEN, BYK, BEST_K, DEGS, DEMO, DESC, DESC_STEPS, ALL, ISO, KM, LIN1, MAP, MAP_RANGE, METHODS, MODEL, MODELS, PCA, PM, POLYS,
   PTS_TRAIN, PTS_VAL, RULES, SEMI, SMALL, SPLIT, SUP, TEST, TRAIN, VAL, XC, XZ, UM, US, ZS, toZ, type Clf, type P,
@@ -111,7 +111,7 @@ function TableScene() {
         </group>
       ))}
       <Label position={[xs[1] - 0.2, 2.2, 0]} size={0.13} color={BLUE}>features: what we know</Label>
-      <Label position={[(xs[3] + xs[4]) / 2, 2.2, 0]} size={0.13} color={ORG}>two labels: what we want to predict</Label>
+      <Label position={[(xs[3] + xs[4]) / 2, 2.6, 0]} size={0.13} color={ORG}>two labels: what we want to predict</Label>
       {rows.map((h, r) => {
         const a = ease(seg(t, 0.3 + r * 0.14, 0.7 + r * 0.14)), y = 1.3 - r * 0.38;
         const cells = [`${h.x[0]}`, `${h.x[1]}`, `${h.x[2]}`, `${h.price}`, h.fast ? 'yes' : 'no'];
@@ -142,21 +142,21 @@ function TwoScene() {
   return (
     <group>
       <Frame b={RB} title="regression: a line for the price" xl="size (sq m)" yl="price (₹ L)">
-        {[40, 80, 120].map((v) => <Label key={v} position={[at(RB, v, RB.yr[0])[0], RB.y0 - 0.1, 0]} size={0.085} color={SLATE}>{String(v)}</Label>)}
+        {[40, 80, 120].map((v) => <Label key={v} position={[at(RB, v, RB.yr[0])[0], RB.y0 - 0.25, 0]} size={0.085} color={SLATE}>{String(v)}</Label>)}
         {[20, 40, 60].map((v) => <Label key={v} position={[RB.x0 - 0.07, at(RB, 20, v)[1], 0]} size={0.085} color={SLATE} anchorX="right">{String(v)}</Label>)}
       </Frame>
       {TRAIN.map((h) => <Dot key={h.id} p={at(RB, h.x[0], h.price, 0.06) as Vec3} color={GREY} r={0.055} />)}
       {VAL.map((h) => <Ring key={h.id} p={at(RB, h.x[0], h.price) as Vec3} color={BLUE} r={0.08} w={0.015} />)}
       <Line points={[at(RB, 25, LIN1.f(25), 0.05) as Vec3, at(RB, lerp(25, 145, line), LIN1.f(lerp(25, 145, line)), 0.05) as Vec3]} color={VIO} lineWidth={3} />
-      <Label position={[-3.0, -2.3, 0]} size={0.12} color={INK}>{`price ≈ ${f1(LIN1.b)} + ${f2(LIN1.w)} × size · typical miss on new flats ₹${f1(LIN1.val)} L`}</Label>
+      <Label position={[-4.8, -2.55, 0]} size={0.12} color={INK} anchorX="left">{`price ≈ ${f1(LIN1.b)} + ${f2(LIN1.w)} × size · typical miss on new flats ₹${f1(LIN1.val)} L`}</Label>
       <FlatPlot b={CB} title="classification: a boundary for sold fast" />
-      <group scale={[heat, heat, 1]} position={[CB.x0 + CB.w / 2 * (1 - heat), CB.y0 + CB.h / 2 * (1 - heat), 0]}>
+      <group scale={[heat, heat, 1]} position={[(CB.x0 + CB.w / 2) * (1 - heat), (CB.y0 + CB.h / 2) * (1 - heat), 0]}>
         <Heat b={CB} f={knn.prob} res={44} />
       </group>
       {PTS_TRAIN.map((p) => <Dot key={p.id} p={zp(p.z, 0.06, CB)} color={yesNo(p.y)} r={0.055} />)}
       {PTS_VAL.map((p) => <Ring key={p.id} p={zp(p.z, 0.06, CB)} color={INK} r={0.085} w={0.015} />)}
-      <Label position={[2.9, -2.3, 0]} size={0.12} color={INK}>{`orange = sold fast · blue = slow · accuracy on new flats ${pc0(knn.val)}`}</Label>
-      <Label position={[-0.05, 2.05, 0]} size={0.1} color={SLATE}>rings = flats held back to check</Label>
+      <Label position={[-4.8, -2.9, 0]} size={0.12} color={INK} anchorX="left">{`orange = sold fast · blue = slow · accuracy on new flats ${pc0(knn.val)}`}</Label>
+      <Label position={[-4.8, -3.25, 0]} size={0.1} color={SLATE} anchorX="left">rings = flats held back to check</Label>
     </group>
   );
 }
@@ -183,7 +183,7 @@ function LossScene({ step }: { step: number }) {
       {path.map((s, i) => <Dot key={i} p={at(SB, s.w, s.loss, 0.07) as Vec3} color={i === step ? AMB : VIO} r={i === step ? 0.11 : 0.06} />)}
       <Dot p={at(SB, DESC.wBest, DESC.lossBest, 0.07) as Vec3} color={GRN} r={0.07} />
       <Label position={[at(SB, DESC.wBest, DESC.lossBest)[0], at(SB, DESC.wBest, DESC.lossBest)[1] - 0.22, 0.1]} size={0.09} color={GRN}>lowest</Label>
-      <Label position={[-1.5, -2.25, 0]} size={0.12} color={INK}>{`step ${step}: slope ${f2(st.w)} · loss ${st.loss.toFixed(3)} · typical miss ₹${f1(st.rmse)} L`}</Label>
+      <Label position={[-1.5, -2.85, 0]} size={0.12} color={INK}>{`step ${step}: slope ${f2(st.w)} · loss ${st.loss.toFixed(3)} · typical miss ₹${f1(st.rmse)} L`}</Label>
     </group>
   );
 }
@@ -264,15 +264,15 @@ function ModelScene({ m }: { m: Clf }) {
   return (
     <group>
       <FlatPlot b={MB} title={m.name} />
-      <group scale={[a, a, 1]} position={[MB.x0 + (MB.w / 2) * (1 - a), MB.y0 + (MB.h / 2) * (1 - a), 0]}><Heat b={MB} f={m.prob} res={52} /></group>
+      <group scale={[a, a, 1]} position={[(MB.x0 + MB.w / 2) * (1 - a), (MB.y0 + MB.h / 2) * (1 - a), 0]}><Heat b={MB} f={m.prob} res={52} /></group>
       {PTS_TRAIN.map((p) => <Dot key={p.id} p={zp(p.z, 0.06, MB)} color={yesNo(p.y)} r={0.055} />)}
       {PTS_VAL.map((p) => <group key={p.id}><Dot p={zp(p.z, 0.07, MB)} color={yesNo(p.y)} r={0.07} /><Ring p={zp(p.z, 0.07, MB)} color={INK} r={0.1} w={0.02} /></group>)}
-      <Readout p={[-4.8, 1.7, 0]} lines={[
+      <Readout p={[-5.7, 1.7, 0]} lines={[
         [m.name, INK], [`boundary: ${m.lesson}`, SLATE], ['', INK],
         [`accuracy on training flats: ${pc0(m.train)}`, BLUE], [`accuracy on held-back flats: ${pc0(m.val)}`, ORG], [`held-back flats it gets wrong: ${wrong} of ${PTS_VAL.length}`, '#dc2626'],
       ]} />
-      <Label position={[-3.3, -1.4, 0]} size={0.11} color={SLATE}>{`always guessing "slow" would score ${pc0(1 - mean01(VAL.map((h) => h.fast)))}`}</Label>
-      <Label position={[-3.3, -1.7, 0]} size={0.1} color={SLATE}>rings = held-back flats · orange = sold fast</Label>
+      <Label position={[-4.3, -1.4, 0]} size={0.11} color={SLATE}>{`always guessing "slow" would score ${pc0(1 - mean01(VAL.map((h) => h.fast)))}`}</Label>
+      <Label position={[-4.3, -1.7, 0]} size={0.1} color={SLATE}>rings = held-back flats · orange = sold fast</Label>
     </group>
   );
 }
@@ -299,19 +299,20 @@ function GridScene() {
     <group>
       {GRID.map(({ m, b }) => (
         <group key={m.key}>
-          <Frame b={b} title={m.name.split(' (')[0]} />
-          <group scale={[a, a, 1]} position={[b.x0 + (b.w / 2) * (1 - a), b.y0 + (b.h / 2) * (1 - a), 0]}><Heat b={b} f={m.prob} res={30} /></group>
+          <Frame b={b} title={m.name.split(' (')[0].replace('k-nearest neighbours', 'kNN').replace('Support vector machine', 'SVM').replace('Gradient boosting', 'Boosting').replace('Logistic regression', 'Logistic')} />
+          <group scale={[a, a, 1]} position={[(b.x0 + b.w / 2) * (1 - a), (b.y0 + b.h / 2) * (1 - a), 0]}><Heat b={b} f={m.prob} res={30} /></group>
           {PTS_TRAIN.map((p) => <Dot key={p.id} p={zp(p.z, 0.06, b)} color={yesNo(p.y)} r={0.03} />)}
           {PTS_VAL.map((p) => <Ring key={p.id} p={zp(p.z, 0.06, b)} color={INK} r={0.05} w={0.012} />)}
-          <Label position={[b.x0 + b.w / 2, b.y0 - 0.16, 0]} size={0.1} color={m.val === Math.max(...MODELS.map((q) => q.val)) ? GRN : INK}>{`held-back accuracy ${pc0(m.val)}`}</Label>
+          <Label position={[b.x0 + b.w / 2, b.y0 - 0.16, 0]} size={0.1} color={m.val === Math.max(...MODELS.map((q) => q.val)) ? GRN : INK}>{pc0(m.val)}</Label>
         </group>
       ))}
-      <Slab p={[3.35, -1.1, 0]} w={2.2} h={2.0} color="#f8fafc" />
-      <Label position={[3.35, -0.35, 0.05]} size={0.11} color={INK}>same 72 + 24 flats</Label>
-      <Label position={[3.35, -0.65, 0.05]} size={0.1} color={SLATE}>orange = sold fast</Label>
-      <Label position={[3.35, -0.95, 0.05]} size={0.1} color={SLATE}>blue = slow</Label>
-      <Label position={[3.35, -1.35, 0.05]} size={0.1} color={SLATE}>{`guess-"slow" baseline ${pc0(1 - mean01(VAL.map((h) => h.fast)))}`}</Label>
-      <Label position={[3.35, -1.7, 0.05]} size={0.095} color={SLATE}>small test: ±8% is noise</Label>
+      <Slab p={[3.35, -1.55, 0]} w={2.8} h={2.0} color="#f8fafc" />
+      <Label position={[3.35, -0.75, 0.05]} size={0.11} color={INK}>same 72 + 24 flats</Label>
+      <Label position={[3.35, -1.05, 0.05]} size={0.1} color={INK}>number = held-back accuracy</Label>
+      <Label position={[3.35, -1.35, 0.05]} size={0.1} color={SLATE}>orange = sold fast</Label>
+      <Label position={[3.35, -1.65, 0.05]} size={0.1} color={SLATE}>blue = slow</Label>
+      <Label position={[3.35, -2.0, 0.05]} size={0.1} color={SLATE}>{`guess-"slow" baseline ${pc0(1 - mean01(VAL.map((h) => h.fast)))}`}</Label>
+      <Label position={[3.35, -2.3, 0.05]} size={0.095} color={SLATE}>small test: ±8% is noise</Label>
     </group>
   );
 }
