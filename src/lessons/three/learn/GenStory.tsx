@@ -7,7 +7,7 @@ import { Line } from '@react-three/drei';
 import { useState, type ReactNode } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, type Box } from './ml1Plot';
 import { LTEST, LTRAIN, LVAL, lpoly } from './linregData';
 import * as G from './genStoryData';
 
@@ -40,7 +40,7 @@ const B: Box = { x0: -4.9, y0: -1.8, w: 5.6, h: 3.6, xr: [40, 200], yr: [0, 140]
 const XT = [60, 100, 140, 180], YT = [0, 50, 100];
 const Ticks = ({ b, xs = XT, ys = YT }: { b: Box; xs?: number[]; ys?: number[] }) => (
   <>
-    {xs.map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.42, 0]} size={0.09} color={GREY}>{String(v)}</Label>)}
+    {xs.map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.28, 0]} size={0.09} color={GREY}>{String(v)}</Label>)}
     {ys.map((v) => <Label key={`y${v}`} position={[b.x0 - 0.1, at(b, b.xr[0], v)[1], 0]} size={0.09} color={GREY} anchorX="right">{String(v)}</Label>)}
   </>
 );
@@ -62,13 +62,13 @@ function FitScene({ deg, reveal }: { deg: number; reveal: boolean }) {
       {reveal && LTEST.map((h, i) => i / LTEST.length <= r && <Dot key={h.id} p={at(B, h.size, h.price, 0.05)} c={GRN} r={0.09} />)}
       {!reveal && LTEST.map((h) => <Dot key={h.id} p={at(B, h.size, h.price, 0.05)} c={GRN} r={0.09} />)}
       {xs.length > 1 && <Line points={xs.map((x) => at(B, x, P.f(x), 0.04))} color={RED} lineWidth={3} />}
-      <Label position={[-4.9, 2.2, 0]} size={0.1} color={GREY} anchorX="left">blue: training houses · amber: validation · green: test (never trained on)</Label>
+      <Label position={[-4.9, 2.75, 0]} size={0.1} color={GREY} anchorX="left">blue: training houses · amber: validation · green: test (never trained on)</Label>
       <Label position={[3.55, 1.95, 0]} size={0.12} color={INK}>error (RMSE, ₹ lakh)</Label>
       <Bar3 x={2.6} y0={-1.5} h={(trn / worst) * 2.9 * ease(g)} w={0.6} color="#93c5fd" top={f1(trn)} bottom="train" />
       <Bar3 x={3.5} y0={-1.5} h={(val / worst) * 2.9 * ease(g)} w={0.6} color="#fcd34d" top={f1(val)} bottom="validation" />
       <Bar3 x={4.4} y0={-1.5} h={(te / worst) * 2.9 * ease(g)} w={0.6} color="#86efac" top={f1(te)} bottom="test" />
       {g > 0.9 && <Label position={[3.5, -2.45, 0]} size={0.11} color={deg === 0 || deg >= 6 ? RED : GRN}>{verdict}</Label>}
-      {g > 0.9 && gap > 0 && deg !== 1 && <Label position={[3.5, 1.65, 0]} size={0.1} color={GREY}>{`gap (unseen − train): ${f1(gap)}`}</Label>}
+      {g > 0.9 && gap > 0 && deg !== 1 && <Label position={[3.5, -2.8, 0]} size={0.1} color={GREY}>{`gap (unseen − train): ${f1(gap)}`}</Label>}
     </group>
   );
 }
@@ -124,9 +124,9 @@ function DecompScene() {
         );
       })}
       <Label position={[0.2, -1.95, 0]} size={0.11} color={INK}>model complexity (polynomial degree) →</Label>
-      <Label position={[-4.6, 1.9, 0]} size={0.1} color="#1d4ed8" anchorX="left">blue: bias²</Label>
-      <Label position={[-4.6, 1.65, 0]} size={0.1} color={ORG} anchorX="left">orange: variance</Label>
-      <Label position={[-4.6, 1.4, 0]} size={0.1} color={GREY} anchorX="left">grey: noise</Label>
+      <Label position={[0.6, 1.9, 0]} size={0.1} color="#1d4ed8" anchorX="left">blue: bias²</Label>
+      <Label position={[0.6, 1.65, 0]} size={0.1} color={ORG} anchorX="left">orange: variance</Label>
+      <Label position={[0.6, 1.4, 0]} size={0.1} color={GREY} anchorX="left">grey: noise</Label>
       {a > 0.9 && <Label position={[0, -2.4, 0]} size={0.11} color={GRN}>{`the lowest total is at degree ${G.BV_DEGREE_BEST} (${f1(G.BV[G.BV_DEGREE_BEST].total)}): bias fell, variance has not grown yet`}</Label>}
     </group>
   );
@@ -147,7 +147,7 @@ function LearnScene({ v }: { v: LcView }) {
   return (
     <group>
       <Frame b={LB} title="error as the training set grows" xl="training examples (log scale)" yl="RMSE" />
-      {[10, 20, 50, 100].map((n) => <Label key={n} position={[xy(n, 0)[0], LB.y0 - 0.42, 0]} size={0.09} color={GREY}>{String(n)}</Label>)}
+      {[10, 20, 50, 100].map((n) => <Label key={n} position={[xy(n, 0)[0], LB.y0 - 0.28, 0]} size={0.09} color={GREY}>{String(n)}</Label>)}
       {[0, 10, 20, 30].map((e) => <Label key={e} position={[LB.x0 - 0.1, xy(8, e)[1], 0]} size={0.09} color={GREY} anchorX="right">{String(e)}</Label>)}
       <Line points={[xy(8, G.NOISE_SD), xy(120, G.NOISE_SD)]} color={GREY} lineWidth={1.6} dashed dashSize={0.1} gapSize={0.08} />
       <Label position={[xy(120, G.NOISE_SD)[0], xy(8, G.NOISE_SD)[1] + 0.15, 0]} size={0.09} color={GREY} anchorX="right">{`noise floor ${G.NOISE_SD}`}</Label>
@@ -176,7 +176,7 @@ function ValScene({ v }: { v: VcView }) {
   return (
     <group>
       <Frame b={VB} title={v === 'real' ? 'our 24 houses: error against model complexity' : 'averaged over 300 training sets of 16 houses'} xl="polynomial degree (complexity) →" yl="RMSE" />
-      {rows.map((r) => <Label key={r.d} position={[at(VB, r.d, 0)[0], VB.y0 - 0.42, 0]} size={0.09} color={GREY}>{String(r.d)}</Label>)}
+      {rows.map((r) => <Label key={r.d} position={[at(VB, r.d, 0)[0], VB.y0 - 0.28, 0]} size={0.09} color={GREY}>{String(r.d)}</Label>)}
       <Line points={rows.slice(0, k).map((r) => at(VB, r.d, r.train, 0.05))} color={BLUE} lineWidth={3} />
       <Line points={rows.slice(0, k).map((r) => at(VB, r.d, r.val, 0.05))} color={RED} lineWidth={3} />
       {u > 0.95 && <Dot p={at(VB, best, rows[best].val, 0.08)} c={GRN} r={0.12} />}
@@ -265,7 +265,7 @@ function EarlyScene() {
       <Line points={E.curve.slice(0, upTo + 1).map((c) => at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(c.epoch), c.train, 0.05))} color={BLUE} lineWidth={2.6} />
       <Line points={E.curve.slice(0, upTo + 1).map((c) => at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(c.epoch), c.val, 0.05))} color={RED} lineWidth={2.6} />
       <Dot p={at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(E.best.epoch), E.best.val, 0.1)} c={GRN} r={0.1} />
-      {[0, 500, 2000, 4000].map((e) => <Label key={e} position={[at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(e), 0)[0], CB.y0 - 0.42, 0]} size={0.085} color={GREY}>{String(e)}</Label>)}
+      {[0, 500, 2000, 4000].map((e) => <Label key={e} position={[at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(e), 0)[0], CB.y0 - 0.28, 0]} size={0.085} color={GREY}>{String(e)}</Label>)}
       <Label position={[at({ ...CB, x0: CB.x0 + 0.5, w: CB.w - 0.5 }, sq(E.best.epoch), E.best.val)[0] + 0.1, at(CB, 0, E.best.val)[1] + 0.35, 0]} size={0.09} color={GRN} anchorX="left">{`stop at epoch ${E.best.epoch}: validation ${f1(E.best.val)}`}</Label>
       <Label position={[2.6, 2.1, 0]} size={0.1} color={stopped ? RED : INK}>{`train ${f1(cur.train)} · validation ${f1(cur.val)}${stopped ? ' (rising: too late)' : ''}`}</Label>
       {u > 0.98 && <Label position={[-1.0, -2.45, 0]} size={0.11} color={INK}>{`training on keeps lowering train error to ${f1(E.last.train)} while validation drifts up to ${f1(E.last.val)}`}</Label>}
