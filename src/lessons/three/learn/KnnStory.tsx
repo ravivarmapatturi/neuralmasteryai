@@ -20,7 +20,7 @@ import {
 const INK = '#0f172a', POS = '#16a34a', NEG = '#dc2626', AMB = '#f59e0b', GREY = '#94a3b8', VIO = '#7c3aed';
 const FILL = { 1: '#bbf7d0', [-1]: '#fecaca' } as Record<number, string>;
 const COL = (y: number) => (y > 0 ? POS : NEG);
-const B: Box = { x0: -1.0, y0: -1.9, w: 5.4, h: 3.7, xr: [40, 190], yr: [0, 4.5] };
+const B: Box = { x0: 0.2, y0: -1.9, w: 5.4, h: 3.7, xr: [40, 190], yr: [0, 4.5] };
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 
 /* where each flat sits in each phase */
@@ -45,7 +45,7 @@ function Card({ p, l, dot = 0, label = true, dim = false, scale = 1 }: { p: Vec3
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.075, 16, 16]} /><meshStandardMaterial color={COL(l.y)} /></mesh>}
-      {label && dot < 0.5 && <Label position={[0, -0.22, 0.05]} size={0.09} color={INK}>{`${l.size} m² · ${l.km} km`}</Label>}
+      {label && dot < 0.5 && <><Label position={[0, -0.14, 0.05]} size={0.085} color={INK}>{`${l.size} m²`}</Label><Label position={[0, -0.32, 0.05]} size={0.085} color={INK}>{`${l.km} km`}</Label></>}
     </group>
   );
 }
@@ -53,7 +53,7 @@ const Ring = ({ p, color = INK, r = 0.14 }: { p: Vec3; color?: string; r?: numbe
   <mesh position={[p[0], p[1], 0.06]}><torusGeometry args={[r, 0.018, 8, 32]} /><meshBasicMaterial color={color} /></mesh>
 );
 const Query = ({ p, s = 1 }: { p: Vec3; s?: number }) => <mesh position={p} scale={s}><octahedronGeometry args={[0.15]} /><meshStandardMaterial color={AMB} /></mesh>;
-const Readout = ({ lines, p = [-4.7, -0.5, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
+const Readout = ({ lines, p = [-4.7, -0.3, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
   <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.3, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}</group>
 );
 function PlotFrame({ title = 'green: sold within 30 days · red: did not' }: { title?: string }) {
@@ -108,7 +108,7 @@ function Story({ phase }: { phase: number }) {
         <Label position={[2.6, 1.95, 0]} size={0.14} color="#15803d">{`test: ${KTEST.length}`}</Label>
       </>}
       {phase >= 2 && <Label position={[-4.1, 1.95, 0]} size={0.12} color="#64748b">held out (not stored)</Label>}
-      {phase === 2 && u > 0.5 && <Label position={[1.7, -2.55, 0]} size={0.13} color={INK}>each flat becomes a point: x = size, y = distance to the metro</Label>}
+      {phase === 2 && u > 0.5 && <Label position={[2.9, -3.0, 0]} size={0.13} color={INK}>each flat becomes a point: x = size, y = distance to the metro</Label>}
 
       {/* phase 3 and 4: the new flat, its distances, the vote */}
       {phase >= 3 && phase <= 4 && q > 0 && <Query p={plotP(QUERY, 0.08)} s={q} />}
@@ -131,7 +131,7 @@ function Story({ phase }: { phase: number }) {
       {phase === 4 && ringU > 0.5 && (
         <Line points={[[barX(0) - 0.1, BAR_BASE - 0.08, 0], [barX(K_VOTE - 1) + 0.1, BAR_BASE - 0.08, 0]]} color={VIO} lineWidth={3} />
       )}
-      {phase === 3 && nLines >= 1 && <Readout lines={[[`new flat: ${QUERY.size} m², ${QUERY.km} km (label unknown)`, INK], [`${Math.min(nLines, KTRAIN.length)} of ${KTRAIN.length} distances measured`, '#64748b']]} />}
+      {phase === 3 && nLines >= 1 && <Readout lines={[[`new flat: ${QUERY.size} m², ${QUERY.km} km → ?`, INK], [`${Math.min(nLines, KTRAIN.length)} of ${KTRAIN.length} distances measured`, '#64748b']]} />}
       {phase === 4 && voteU > 0 && <Readout lines={[[`k = ${K_VOTE} nearest are ringed`, VIO], [`votes: ${QVOTE.pos} sold fast · ${QVOTE.neg} not`, INK], [QVOTE.y > 0 ? '→ predict: sells within 30 days' : '→ predict: does not sell', COL(QVOTE.y)]]} />}
 
       {/* phase 5: held-out flats arrive, scored with the chosen k */}
@@ -263,10 +263,10 @@ function WeightScene({ weighted }: { weighted: boolean }) {
           <mesh position={[-4.5 + i * 0.5, -1.6 + (grow * (weighted ? 1.7 * (W.w[i] / wmax) : 0.5)) / 2, 0]}>
             <boxGeometry args={[0.32, Math.max(0.02, grow * (weighted ? 1.7 * (W.w[i] / wmax) : 0.5)), 0.1]} /><meshStandardMaterial color={COL(n.f.y)} />
           </mesh>
-          <Label position={[-4.5 + i * 0.5, -1.82, 0]} size={0.09} color="#475569">{n.d.toFixed(2)}</Label>
+          <Label position={[-4.5 + i * 0.5, -1.82 - (i % 2) * 0.2, 0]} size={0.09} color="#475569">{n.d.toFixed(2)}</Label>
         </group>
       ))}
-      <Label position={[-3.0, -2.1, 0]} size={0.1} color="#64748b">distance under each bar</Label>
+      <Label position={[-3.0, -2.4, 0]} size={0.1} color="#64748b">distance under each bar</Label>
       <Readout lines={[
         [weighted ? 'weight = 1 / distance' : 'every neighbour: one vote', INK],
         [weighted ? `sold ${tot.pos.toFixed(2)} · not ${tot.neg.toFixed(2)}` : `sold ${tot.pos} · not ${tot.neg}`, VIO],
