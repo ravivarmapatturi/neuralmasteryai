@@ -29,7 +29,7 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-naive-bayes-lda-qda
 - [ ] lc-ridge-regression / lc-lasso-regression / lc-elastic-net
 - [ ] lc-sgd-classifier-regressor
-- [ ] lc-kmeans-hierarchical-clustering
+- [x] lc-kmeans-hierarchical-clustering
 - [ ] lc-dbscan-hdbscan
 - [ ] lc-gmm-spectral-clustering
 - [ ] lc-pca-svd
