@@ -27,14 +27,14 @@ const mixHex = (a: string, b: string, u: number) => { const x = hexRgb(a), y = h
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 
 /* the main plot: hour of day across, amount up */
-const PB: Box = { x0: 0.5, y0: -1.85, w: 3.9, h: 3.6, xr: [0, 24], yr: [0, YMAX] };
+const PB: Box = { x0: 1.3, y0: -1.85, w: 3.7, h: 3.6, xr: [0, 24], yr: [0, YMAX] };
 const ap = (h: number, a: number, z = 0.06): Vec3 => at(PB, h, a, z) as Vec3;
 const tp = (i: number, z = 0.06) => ap(TX[i].hour, TX[i].amount, z);
 const rawLine = (pts: P[], z = 0.08): Vec3[] => pts.map((q) => ap(q[0], Math.max(0, Math.min(YMAX, q[1])), z));
 const AMT_TICKS = [0, 50, 100, 150, 200].filter((v) => v <= YMAX);
 
 const Readout = ({ lines, p = [-4.8, 2.05, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
-  <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.27, 0]} size={0.115} color={c} anchorX="left">{txt}</Label>)}</group>
+  <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.3, 0]} size={0.115} color={c} anchorX="left">{txt}</Label>)}</group>
 );
 const Ring = ({ p, color = INK, r = 0.14 }: { p: Vec3; color?: string; r?: number }) => (
   <mesh position={[p[0], p[1], 0.07]}><torusGeometry args={[r, 0.02, 8, 28]} /><meshBasicMaterial color={color} /></mesh>
@@ -47,8 +47,8 @@ function PlotFrame({ title }: { title?: string }) {
     <Frame b={PB} title={title}>
       {[0, 6, 12, 18, 24].map((v) => <Label key={`x${v}`} position={[mx(PB, v), PB.y0 - 0.12, 0]} size={0.09} color={SLATE}>{String(v)}</Label>)}
       {AMT_TICKS.map((v) => <Label key={`y${v}`} position={[PB.x0 - 0.08, my(PB, v), 0]} size={0.09} color={SLATE} anchorX="right">{String(v)}</Label>)}
-      <Label position={[PB.x0 + PB.w / 2, PB.y0 - 0.3, 0]} size={0.11} color="#475569">hour of day</Label>
-      <Label position={[PB.x0 - 0.1, PB.y0 + PB.h + 0.2, 0]} size={0.11} color="#475569" anchorX="right">amount ($)</Label>
+      <Label position={[PB.x0 + PB.w / 2, PB.y0 - 0.5, 0]} size={0.11} color="#475569">hour of day</Label>
+      <Label position={[PB.x0, PB.y0 + PB.h + 0.5, 0]} size={0.11} color="#475569" anchorX="left">amount ($)</Label>
     </Frame>
   );
 }
@@ -69,10 +69,10 @@ const caught = (c: Caught, extra: [string, string][] = []): [string, string][] =
   [`global ${c.byKind[1]}/${KIND_N[1]} · contextual ${c.byKind[2]}/${KIND_N[2]} · collective ${c.byKind[3]}/${KIND_N[3]}`, '#b45309'],
   ...extra,
 ];
-const KeyLegend = ({ p = [-4.8, -2.2, 0] }: { p?: Vec3 }) => (
+const KeyLegend = ({ p = [-4.8, -2.6, 0] }: { p?: Vec3 }) => (
   <group position={p}>
-    {([1, 2, 3] as Kind[]).map((k, i) => <group key={k}><Dot p={[0.1 + i * 1.45, 0, 0]} color={KC[k]} r={0.06} /><Label position={[0.22 + i * 1.45, 0, 0]} size={0.09} color={SLATE} anchorX="left">{KIND_SHORT[k]}</Label></group>)}
-    <Ring p={[4.55, 0, 0]} color={AMB} r={0.07} /><Label position={[4.7, 0, 0]} size={0.09} color={SLATE} anchorX="left">flagged</Label>
+    {([1, 2, 3] as Kind[]).map((k, i) => <group key={k}><Dot p={[0.1 + i * 1.7, 0, 0]} color={KC[k]} r={0.06} /><Label position={[0.22 + i * 1.7, 0, 0]} size={0.09} color={SLATE} anchorX="left">{KIND_SHORT[k]}</Label></group>)}
+    <Ring p={[5.3, 0, 0]} color={AMB} r={0.07} /><Label position={[5.45, 0, 0]} size={0.09} color={SLATE} anchorX="left">flagged</Label>
   </group>
 );
 
@@ -291,8 +291,8 @@ export function IsoCutMovie() {
 }
 
 /* ---------- Isolation Forest: the whole forest ---------- */
-const HB: Box = { x0: -4.7, y0: -1.1, w: 3.7, h: 2.2, xr: [0, 12], yr: [0, 40] };
-const SB: Box = { x0: -4.7, y0: -1.1, w: 3.7, h: 2.2, xr: [0, 4], yr: [0, 1] };
+const HB: Box = { x0: -4.7, y0: -2.0, w: 3.7, h: 2.2, xr: [0, 12], yr: [0, 40] };
+const SB: Box = { x0: -4.7, y0: -2.0, w: 3.7, h: 2.2, xr: [0, 4], yr: [0, 1] };
 function ForestScene({ mode }: { mode: 'paths' | 'scores' }) {
   const t = useSceneTime(), g = ease(seg(t, 0.3, 1.5)), rg = ease(seg(t, 1.5, 2.3));
   const ho = ISO.hist(ISO.oddH), hn = ISO.hist(ISO.normalH);
@@ -303,8 +303,9 @@ function ForestScene({ mode }: { mode: 'paths' | 'scores' }) {
       {TX.map((x) => <Dot key={x.id} p={tp(x.id)} color={mode === 'scores' ? col(x.id) : x.id === ISO_ODD_ID ? RED : x.id === ISO_NORMAL_ID ? '#2563eb' : GREY} s={mode === 'paths' && (x.id === ISO_ODD_ID || x.id === ISO_NORMAL_ID) ? 1.8 : 1} />)}
       {mode === 'scores' && ISO.res.flag.map((i) => <Ring key={i} p={tp(i)} color={AMB} r={0.17 * rg} />)}
       {mode === 'paths' && <>
-        <Frame b={HB} title={`path length over ${ISO.nTrees} trees`} xl="cuts needed (h)" yl="trees">
+        <Frame b={HB} title={`path length over ${ISO.nTrees} trees`} yl="trees">
           {[0, 3, 6, 9].map((v) => <Label key={v} position={[mx(HB, v + 0.5), HB.y0 - 0.1, 0]} size={0.085} color={SLATE}>{String(v)}</Label>)}
+          <Label position={[HB.x0 + HB.w / 2, HB.y0 - 0.42, 0]} size={0.1} color="#475569">cuts needed (h)</Label>
         </Frame>
         {ho.map((v, i) => <mesh key={`o${i}`} position={[mx(HB, i + 0.3), HB.y0 + (v / 40) * HB.h * g * 0.5, 0.02]}><boxGeometry args={[0.13, Math.max(0.01, (v / 40) * HB.h * g), 0.1]} /><meshStandardMaterial color={RED} /></mesh>)}
         {hn.map((v, i) => <mesh key={`n${i}`} position={[mx(HB, i + 0.7), HB.y0 + (v / 40) * HB.h * g * 0.5, 0.02]}><boxGeometry args={[0.13, Math.max(0.01, (v / 40) * HB.h * g), 0.1]} /><meshStandardMaterial color="#2563eb" /></mesh>)}
@@ -417,7 +418,7 @@ function KnobScene({ c }: { c: number }) {
       <PlotFrame title={`flag the ${k.m} highest Isolation Forest scores`} />
       <Scatter flag={res.flag} grow={g} />
       <Bar3 x={-4.0} y0={-1.5} h={k.tp * 0.12 * g} w={0.5} color={GREEN} top={String(k.tp)} bottom="caught" />
-      <Bar3 x={-3.0} y0={-1.5} h={k.fp * 0.12 * g} w={0.5} color={AMB} top={String(k.fp)} bottom="false alarm" />
+      <Bar3 x={-3.0} y0={-1.5} h={k.fp * 0.12 * g} w={0.5} color={AMB} top={String(k.fp)} bottom="false" />
       <Bar3 x={-2.0} y0={-1.5} h={k.fn * 0.12 * g} w={0.5} color={RED} top={String(k.fn)} bottom="missed" />
       <Readout lines={[
         [`contamination ${pct(k.c)}: threshold score ${k.thr.toFixed(3)}`, INK],

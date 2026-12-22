@@ -16,3 +16,4 @@
 - lc-gmm-spectral-clustering: axis captions over ticks (FrameClear), unsure-trip bar labels, long landscape title, eigenvalue gap label over bars, spectral caption under the caption pill. Fixed.
 - lc-pca-svd: 3-D axis labels under the caption pill and over the side panels (axes shortened, panels moved right), SVD factor panels overlapping (re-spaced), scale-limit bar names/titles. Fixed.
 - lc-ica-tsne-umap: ICA source/microphone titles colliding with sub-labels, mixing formulas drawn over crossing lines, readouts touching the caption pill. Fixed.
+- lc-anomaly-detection: readouts running into the plot and its amount label (plot moved right, label above the axis), hour-of-day caption over ticks, legend overlap, isolation-forest histogram under the readout, confusion-bar labels. Fixed.
