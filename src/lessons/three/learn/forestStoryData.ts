@@ -142,7 +142,7 @@ export const TREE0_NODES = (() => {
   const out: { node: Node; x: number; y: number }[] = [], q: { n: Node; x: number; y: number }[] = [{ n: BOOT0.tree, x: 0, y: 0 }];
   while (q.length && out.length < 7) {
     const { n, x, y } = q.shift()!; out.push({ node: n, x, y });
-    if (!n.leaf) { const dx = 1 / 2 ** (y + 1); q.push({ n: n.l!, x: x - dx, y: y + 1 }, { n: n.r!, x: x + dx, y: y + 1 }); }
+    if (!n.leaf) { const dx = y >= 2 ? 0.2 : 1 / 2 ** (y + 1); q.push({ n: n.l!, x: x - dx, y: y + 1 }, { n: n.r!, x: x + dx, y: y + 1 }); }
   }
   return out;
 })();
