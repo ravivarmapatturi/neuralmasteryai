@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
-import { at, Bar3, Frame, Pills, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
 import { GTEST, GTRAIN, GVAL } from './logregStoryData';
 import {
   BATCH, CHUNKS, CLS, CLS_EPOCHS, COST, CONT_R, CONT_Z, DRIFT_AT, FEATURES, GD_EPOCHS, LHOUSES, LR_EPOCHS, LR_RUNS, LR_VALUES, MB, MB_EPOCHS,
