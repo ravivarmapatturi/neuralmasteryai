@@ -9,7 +9,7 @@ import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Bar3, Frame, Pills, Poly, type Box } from './ml1Plot';
+import { at, Bar3, FrameClear as Frame, Pills, Poly, type Box } from './ml1Plot';
 import { LFINAL, lpredict } from './linregData';
 import {
   AP, AP_SCALED, ALWAYS_NEG, AT_R, AUC, BINS, BRIER, BRIER_BASE, C0, catOf, CLASSES, CM3, conf, CONFS, CV_F1, CV_HOUSE, ECE, EXS, LOGLOSS, LOGLOSS_BASE, M3, MISS_COSTS,
@@ -52,8 +52,8 @@ function StripAxis({ base, title = true }: { base: number; title?: boolean }) {
 const CX = -1.0, ROWY = [-0.15, -1.55], CELLW = 2.2, CELLH = 1.3;
 const CELL: Record<Cat, { c: [number, number]; name: string; col: string }> = {
   tp: { c: [CX - 1.15, ROWY[0]], name: 'true positive', col: GOOD },
-  fn: { c: [CX + 1.15, ROWY[0]], name: 'miss (false negative)', col: BAD },
-  fp: { c: [CX - 1.15, ROWY[1]], name: 'false alarm (false positive)', col: BAD },
+  fn: { c: [CX + 1.15, ROWY[0]], name: 'miss (FN)', col: BAD },
+  fp: { c: [CX - 1.15, ROWY[1]], name: 'false alarm (FP)', col: BAD },
   tn: { c: [CX + 1.15, ROWY[1]], name: 'true negative', col: GOOD },
 };
 function layoutFor(th: number) {
@@ -65,15 +65,15 @@ const cellDot = (cat: Cat, k: number): Vec3 => {
   const cols = 9, c = CELL[cat].c;
   return [c[0] + ((k % cols) - (cols - 1) / 2) * 0.19, c[1] + 0.2 - Math.floor(k / cols) * 0.19, 0.05];
 };
-function Matrix({ th, fly, hi = [], strip = 1.0, cut = true, readout, title }: { th: number; fly: (rank: number) => number; hi?: Cat[]; strip?: number; cut?: boolean; readout?: [string, string][]; title?: string }) {
+function Matrix({ th, fly, hi = [], strip = 1.8, cut = true, readout, title }: { th: number; fly: (rank: number) => number; hi?: Cat[]; strip?: number; cut?: boolean; readout?: [string, string][]; title?: string }) {
   const lay = layoutFor(th), n: Record<Cat, number> = { tp: 0, fn: 0, fp: 0, tn: 0 };
   for (const e of EXS) if (fly(RANK[e.id]) >= 0.98) n[lay[e.id].cat]++;
   return (
     <group>
       <StripAxis base={strip} />
-      {title && <Label position={[0, strip + 1.35, 0]} size={0.14} color="#334155">{title}</Label>}
-      {cut && <Line points={[[SX(th), strip - 0.1, 0.02], [SX(th), strip + 1.25, 0.02]]} color={INK} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />}
-      {cut && <Label position={[SX(th), strip + 1.45, 0]} size={0.1} color={INK}>{`cut ${th}`}</Label>}
+      {title && <Label position={[-4.4, strip + 1.05, 0]} size={0.14} color="#334155" anchorX="left">{title}</Label>}
+      {cut && <Line points={[[SX(th), strip - 0.1, 0.02], [SX(th), strip + 0.95, 0.02]]} color={INK} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />}
+      {cut && !title && <Label position={[SX(th), strip + 1.1, 0]} size={0.1} color={INK}>{`cut ${th}`}</Label>}
       <Label position={[CX - 1.15, 0.78, 0]} size={0.11} color={INK}>says "will sell"</Label>
       <Label position={[CX + 1.15, 0.78, 0]} size={0.11} color={INK}>says "will not"</Label>
       <Label position={[CX - 2.3, ROWY[0], 0]} size={0.11} color={INK} anchorX="right">did sell</Label>
@@ -104,9 +104,9 @@ function Story({ phase }: { phase: number }) {
     const u = phase === 1 ? ease(seg(t, 0.5, 3.0)) : 0;
     return (
       <group>
-        {phase === 1 && <StripAxis base={1.0} />}
+        {phase === 1 && <StripAxis base={1.8} />}
         {EXS.map((e) => {
-          const g = gridC(e.id), s = stripP(e, 1.0), p = mix(g, s, u);
+          const g = gridC(e.id), s = stripP(e, 1.8), p = mix(g, s, u);
           return (
             <group key={e.id} position={p}>
               {u < 0.95 && (
@@ -124,8 +124,8 @@ function Story({ phase }: { phase: number }) {
           {t > 0.8 && <Readout p={[-4.4, -1.8, 0]} lines={[['card = the model\'s score (its chance of "sells fast")', INK], ['edge colour = what really happened', SLATE]]} />}
         </>}
         {phase === 1 && <>
-          <Legend p={[-4.4, 0.3, 0]} />
-          {u > 0.9 && <Readout p={[-4.4, -0.1, 0]} lines={[[`orange dots cluster on the right, but ${POSS.filter((e) => e.p < 0.5).length} of ${N_POS} sit left of 0.5`, INK], ['the model ranks well, not perfectly', SLATE]]} />}
+          <Legend p={[-4.4, 0.7, 0]} />
+          {u > 0.9 && <Readout p={[-4.4, 0.3, 0]} lines={[[`orange dots cluster on the right, but ${POSS.filter((e) => e.p < 0.5).length} of ${N_POS} sit left of 0.5`, INK], ['the model ranks well, not perfectly', SLATE]]} />}
         </>}
       </group>
     );
@@ -138,8 +138,8 @@ function Story({ phase }: { phase: number }) {
     const k = 3.0, y0 = -1.5, a = ease(seg(t, 0.3, 1.5)), b = ease(seg(t, 1.6, 2.8));
     return (
       <group>
-        <Label position={[-2.7, 0.2, 0]} size={0.13} color={INK}>accuracy</Label>
-        <Label position={[1.1, 0.2 + 0.2, 0]} size={0.13} color={INK}>recall (positives caught)</Label>
+        <Label position={[-2.7, 1.75, 0]} size={0.13} color={INK}>accuracy</Label>
+        <Label position={[1.1, 1.75, 0]} size={0.13} color={INK}>recall (positives caught)</Label>
         <Bar3 x={-3.3} y0={y0} h={k * C0.acc * a} color={NEGC} top={pct(C0.acc)} bottom="model" />
         <Bar3 x={-2.1} y0={y0} h={k * ALWAYS_NEG.acc * a} color="#94a3b8" top={pct(ALWAYS_NEG.acc)} bottom="always no" />
         <Bar3 x={0.5} y0={y0} h={k * C0.recall * b} color={NEGC} top={pct(C0.recall)} bottom="model" />
@@ -189,7 +189,7 @@ const Ticks = ({ b }: { b: Box }) => (
 );
 function RocTrace() {
   const t = useSceneTime(), kk = Math.min(N, Math.floor(seg(t, 0.4, 5.2) * (N + 0.99))), s = SWEEP[kk];
-  const base = 1.45, step = 0.07;
+  const base = 1.95, step = 0.07;
   return (
     <group>
       <StripAxis base={base} title={false} />
@@ -294,11 +294,11 @@ function CalibScene() {
     <group>
       <Frame b={CB} title="reliability diagram" xl="average predicted chance in the bin" yl="share that really sold"><Ticks b={CB} /></Frame>
       <Line points={[at(CB, 0, 0, 0.02), at(CB, 1, 1, 0.02)]} color="#94a3b8" lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
-      {BINS.slice(0, shown).map((b) => b.n > 0 && (
+      {BINS.slice(0, shown).map((b, bi) => b.n > 0 && (
         <group key={b.b}>
           <Line points={[at(CB, b.meanP, b.meanP, 0.04), at(CB, b.meanP, b.frac, 0.04)]} color={AMB} lineWidth={2} />
           <mesh position={at(CB, b.meanP, b.frac, 0.06)}><sphereGeometry args={[0.05 + 0.02 * Math.sqrt(b.n), 14, 12]} /><meshStandardMaterial color={CURVE} /></mesh>
-          <Label position={[at(CB, b.meanP, 0, 0)[0], at(CB, 0, b.frac)[1] + 0.3, 0.1]} size={0.085} color={INK}>{`${b.pos} of ${b.n}`}</Label>
+          <Label position={[at(CB, b.meanP, 0, 0)[0], at(CB, 0, b.frac)[1] + (bi % 2 ? -0.3 : 0.3), 0.1]} size={0.085} color={INK}>{`${b.pos} of ${b.n}`}</Label>
         </group>
       ))}
       <Readout p={[-0.8, 2.1, 0]} size={0.108} lines={[
@@ -345,7 +345,7 @@ function MultiScene({ avg }: { avg: Avg }) {
         ...(avg === 'micro' ? [[`equals accuracy: ${M3.acc.toFixed(3)} = ${CM3.reduce((s, r, i) => s + r[i], 0)}/${M3.n}`, SLATE]] as [string, string][] : []),
         ...(avg === 'macro' ? [['rare "feature" class counts as much as billing', SLATE]] as [string, string][] : []),
       ]} />
-      {show > 0 && <Label position={[x0 + 1.15, -1.2, 0]} size={0.1} color={SLATE}>{`${M3.n} tickets · accuracy ${pct(M3.acc)}`}</Label>}
+      {show > 0 && <Label position={[x0 + 1.15, -1.7, 0]} size={0.1} color={SLATE}>{`${M3.n} tickets · accuracy ${pct(M3.acc)}`}</Label>}
     </group>
   );
 }
@@ -408,10 +408,10 @@ function CvScene({ kind }: { kind: 'house' | 'f1' }) {
   const mY = y0 + d.mean * sc * grow;
   return (
     <group>
-      <Label position={[-1.9, 1.5, 0]} size={0.12} color="#334155">{kind === 'house' ? 'house price error (RMSE, lakh) on each held-out fold' : 'F1 on each held-out fold'}</Label>
+      <Label position={[-4.3, 2.3, 0]} size={0.12} color="#334155" anchorX="left">{kind === 'house' ? 'house price error (RMSE, lakh) on each held-out fold' : 'F1 on each held-out fold'}</Label>
       <Line points={[[-4.3, y0, 0], [-4.3 + k * 0.8 + 0.5, y0, 0]]} color="#64748b" lineWidth={1.4} />
       <mesh position={[-3.9 + ((k - 1) * 0.8) / 2, mY, -0.02]}><planeGeometry args={[k * 0.8 + 0.3, 2 * d.sd * sc * grow]} /><meshBasicMaterial color="#ddd6fe" transparent opacity={0.55} /></mesh>
-      {d.scores.map((s, i) => <Bar3 key={i} x={x(i)} y0={y0} h={s * sc * grow} w={0.5} color={kind === 'f1' && s === 0 ? BAD : NEGC} top={f2(s)} bottom={`fold ${i + 1}`} sub={kind === 'f1' ? `${CV_F1.sizes[i].pos} pos.` : undefined} />)}
+      {d.scores.map((s, i) => <Bar3 key={i} x={x(i)} y0={y0} h={s * sc * grow} w={0.5} color={kind === 'f1' && s === 0 ? BAD : NEGC} top={f2(s)} bottom={`f${i + 1}`} sub={kind === 'f1' ? `${CV_F1.sizes[i].pos} pos.` : undefined} />)}
       <Line points={[[-4.3, mY, 0.1], [-4.3 + k * 0.8 + 0.5, mY, 0.1]]} color={CURVE} lineWidth={2.5} dashed dashSize={0.1} gapSize={0.06} />
       <Readout p={[1.2, 1.8, 0]} size={0.115} lines={kind === 'house' ? [
         [`${CV_HOUSE.k}-fold cross-validation, 24 houses`, SLATE],
