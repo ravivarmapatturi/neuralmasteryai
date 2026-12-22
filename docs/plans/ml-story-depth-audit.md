@@ -10,8 +10,8 @@ Score: 5 = every concept shown, its own movie per step; 3 = core mechanism shown
 | Rank | Lesson | Steps / distinct movies | Gaps | Score |
 |---|---|---|---|---|
 | 1 | lc-logistic-regression | 12 / 3 | Regularisation (runaway weights, C knob, L1 vs L2) text only and reuses the 2-feature map; multi-class softmax text only; log-loss shape (why confident mistakes cost so much) and odds / log-odds reading of a weight not shown; assumptions step reuses the threshold movie; "linear log-odds" check never drawn | 2 |
-| 2 | lc-lasso-regression | 9 / 9 (shared RegularizeStory) | Shortest of the penalty trio, leans on Ridge movies; sparsity selection by feature count shown, but standardisation need and correlated-feature pick-one behaviour only partly shown | 3 |
-| 3 | lc-elastic-net | 8 / 6 | Fewest steps; two steps reuse Group and Compare movies; l1_ratio knob lives in one movie | 3 |
+| 2 | lc-lasso-regression | 13 / 13 | DEEPENED 2026-12-23: own movies for why corners give zeros (400 random optima, circle vs diamond), soft-thresholding sieve on the six real pulls, path + CV curve + feature lamps, unit-blind penalty (standardised vs raw drop order), 200-resample selection stability, n<p | 4.5 |
+| 3 | lc-elastic-net | 12 / 12 | DEEPENED 2026-12-23: own movies for the alpha morph (same-reach shapes + sparsity-share curve), weight-plane paths and bootstrap scatter (lasso on the axes, enet on the diagonal), (lambda, l1_ratio) CV grid with kept-features view, three-method selection stability, n<p | 4.5 |
 | 4 | lc-k-nearest-neighbors | 12 / 7 | Good knob, metric, scaling, curse; no movie for speed (KD-tree / brute force cost) or class-imbalance voting | 3.5 |
 | 5 | lc-unsupervised-learning | 9 / 8 | Intro survey; each family shown once at overview depth, no step-by-step mechanism per family (by design, deep dives are elsewhere) | 3.5 |
 | 6 | lc-boosting | 13 / 5 | 8 steps share one story movie; only AdaBoost and gradient variants, no learning-rate x trees trade-off beyond the knob movie | 4 |
