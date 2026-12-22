@@ -32,7 +32,7 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-kmeans-hierarchical-clustering
 - [ ] lc-dbscan-hdbscan
 - [ ] lc-gmm-spectral-clustering
-- [ ] lc-pca-svd
+- [x] lc-pca-svd
 - [ ] lc-ica-tsne-umap
 - [ ] lc-anomaly-detection
 - [ ] lc-association-rules, lc-topic-modeling, lc-recommender-systems, lc-learning-to-rank (later)
