@@ -9,7 +9,7 @@ import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
-import { at, Frame, Pills, Poly, type Box } from './ml1Plot';
+import { at, FrameClear as Frame, Pills, Poly, type Box } from './ml1Plot';
 import {
   BORDER_OWNER, DB, EPS, EPS_NAME, EPS_SET, EX, EX_COUNT, GRID_RES, HDB_MCS, HV, HV_MATCH, KD, KD_ABOVE, KM, KM_MATCH, MINPTS, MP_SET,
   N, PTS, QUERY_INFO, SEED, VP, VT, V_BEST, V_DB, V_EPS, V_EPS_NAME, V_PAIR, V_SWEEP, V_EX, WAVE, WAVE_COUNT, dbscan, kdFor, type P,
@@ -44,7 +44,7 @@ const Dot = ({ p, color, r = 0.07, s = 1 }: { p: Vec3; color: string; r?: number
 function PlotFrame({ title, b = BZ, xl = 'km east of the depot', yl = 'km north' }: { title?: string; b?: Box; xl?: string; yl?: string }) {
   return (
     <Frame b={b} title={title} xl={xl} yl={yl}>
-      {[-2, -1, 0, 1, 2].map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.42, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
+      {[-2, -1, 0, 1, 2].map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.28, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
       {[-2, -1, 0, 1, 2].map((v) => <Label key={`y${v}`} position={[b.x0 - 0.08, at(b, b.xr[0], v)[1], 0]} size={0.09} color="#64748b" anchorX="right">{String(v)}</Label>)}
     </Frame>
   );
@@ -257,7 +257,7 @@ function KDScene({ m }: { m: number }) {
     <group>
       <PlotFrame title="red pings sit above the elbow" />
       {PTS.map((p, i) => <Dot key={i} p={zp(p)} color={K.kd[i] > K.elbow ? RED : '#2563eb'} />)}
-      <Frame b={KB} title={`distance to the ${m}th nearest ping (itself counts as 1st), sorted`} xl="pings, sorted by that distance" yl="km">
+      <Frame b={KB} title={`distance to the ${m}th nearest ping (itself is 1st)`} xl="pings, sorted by that distance" yl="km">
         {[0, 0.5, 1, 1.5].map((v) => <Label key={v} position={[KB.x0 - 0.08, at(KB, 0, v)[1], 0]} size={0.09} color="#64748b" anchorX="right">{String(v)}</Label>)}
       </Frame>
       <Poly b={KB} xy={K.sorted.slice(0, n).map((y, i) => [i, y] as [number, number])} color="#7c3aed" width={2.6} />
@@ -267,7 +267,7 @@ function KDScene({ m }: { m: number }) {
         <Dot p={at(KB, K.elbowIdx, K.elbow, 0.08) as Vec3} color={AMB} r={0.1} />
         <Label position={[KB.x0 + 0.1, at(KB, 0, K.elbow)[1] + 0.2, 0.1]} size={0.12} color="#b45309" anchorX="left">{`elbow: eps ≈ ${f2(K.elbow)} km`}</Label>
       </>}
-      <Label position={[-2.9, -2.3, 0]} size={0.12} color={INK}>{`minPts = ${m}: ${KD_ABOVE(m)} of ${N} pings lie above the elbow`}</Label>
+      <Label position={[-2.9, -2.8, 0]} size={0.12} color={INK}>{`minPts = ${m}: ${KD_ABOVE(m)} of ${N} pings lie above the elbow`}</Label>
     </group>
   );
 }
@@ -415,7 +415,7 @@ function HierScene({ mode }: { mode: HMode }) {
       {mode === 'mst' && <>
         <Frame b={WB} title="link lengths, lightest first" xl="links added so far" yl="mutual reachability (km)" />
         <Poly b={WB} xy={HV.sorted.slice(0, showN).map((e, i) => [i, e.w] as [number, number])} color="#7c3aed" width={2.4} />
-        <Label position={[0.5, -2.3, 0]} size={0.12} color={INK} anchorX="left">{`${showN} of ${HV.edges.length} links drawn · the long red ones bridge separate groups`}</Label>
+        <Label position={[0.5, -2.85, 0]} size={0.12} color={INK} anchorX="left">{`${showN} of ${HV.edges.length} links drawn · the long red ones bridge separate groups`}</Label>
       </>}
       {(mode === 'cond' || mode === 'stable') && <>
         <Frame b={TB} title={mode === 'cond' ? 'condensed hierarchy: scale shrinks downward' : 'which clusters survive'} xl="" yl="distance scale (km)">
@@ -423,8 +423,8 @@ function HierScene({ mode }: { mode: HMode }) {
         </Frame>
         {treeLines(mode === 'cond' ? sweep : 0, mode === 'stable')}
         {mode === 'cond' && <Line points={[at(TB, -0.5, sweep, 0.08), at(TB, 3.5, sweep, 0.08)] as Vec3[]} color={RED} lineWidth={2} dashed dashSize={0.1} gapSize={0.07} />}
-        {mode === 'cond' && <Label position={[0.5, -2.3, 0]} size={0.12} color={INK} anchorX="left">{`scale ${f2(sweep)} km: ${new Set(VP.map((_, k) => HV.clusterAt(k, Math.max(sweep, 1e-6))).filter((c) => c !== null)).size} group(s) alive`}</Label>}
-        {mode === 'stable' && <Label position={[0.5, -2.3, 0]} size={0.12} color={INK} anchorX="left">{`kept ${HV.k} clusters · match ${pct(HV_MATCH)} · noise ${HV.nNoise}`}</Label>}
+        {mode === 'cond' && <Label position={[0.5, -2.85, 0]} size={0.12} color={INK} anchorX="left">{`scale ${f2(sweep)} km: ${new Set(VP.map((_, k) => HV.clusterAt(k, Math.max(sweep, 1e-6))).filter((c) => c !== null)).size} group(s) alive`}</Label>}
+        {mode === 'stable' && <Label position={[0.5, -2.85, 0]} size={0.12} color={INK} anchorX="left">{`kept ${HV.k} clusters · match ${pct(HV_MATCH)} · noise ${HV.nNoise}`}</Label>}
       </>}
       {mode === 'db' && <>
         <Frame b={MB} title="DBSCAN match for every single eps" xl="eps (km)" yl="match with real groups">
@@ -437,7 +437,7 @@ function HierScene({ mode }: { mode: HMode }) {
         <Dot p={at(MB, V_BEST.eps, V_BEST.match, 0.08) as Vec3} color={AMB} r={0.09} />
         <Label position={[at(MB, V_BEST.eps, V_BEST.match)[0] + 0.15, at(MB, V_BEST.eps, V_BEST.match)[1] - 0.25, 0.1]} size={0.11} color="#b45309" anchorX="left">{`best eps ${V_BEST.eps}: ${pct(V_BEST.match)}`}</Label>
       </>}
-      <Label position={[-3.05, -2.3, 0]} size={0.12} color={INK}>{mode === 'db' ? `best single eps ${V_BEST.eps} km, minPts ${MINPTS}` : `min cluster size ${HDB_MCS}, minPts ${MINPTS}`}</Label>
+      <Label position={[-3.05, -2.85, 0]} size={0.12} color={INK}>{mode === 'db' ? `best single eps ${V_BEST.eps} km, minPts ${MINPTS}` : `min cluster size ${HDB_MCS}, minPts ${MINPTS}`}</Label>
     </group>
   );
 }
