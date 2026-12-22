@@ -104,9 +104,9 @@ Two different things can make predictions wrong. **Bias** is systematic error fr
 
 Suppose the data come from y = f(x) + ε, where ε is noise with mean 0 and variance σ². Train a model on many different random training sets, and call its prediction at a point x by ``f̂(x)``. For squared error, the expected error at x splits into three parts:
 
-522031
+$$
 \mathbb{E}\big[(y - \hat f(x))^2\big] = \underbrace{\big(\mathbb{E}[\hat f(x)] - f(x)\big)^2}_{\text{bias}^2} + \underbrace{\mathbb{E}\big[(\hat f(x) - \mathbb{E}[\hat f(x)])^2\big]}_{\text{variance}} + \underbrace{\sigma^2}_{\text{irreducible noise}}
-522031
+$$
 
 Bias squared is how far the average prediction is from the truth. Variance is how much predictions scatter around their own average. The last term is noise in the data itself, which no model can remove. Regularization deliberately accepts a little extra bias to buy a larger drop in variance. Note that this exact decomposition holds for squared error; for other losses the same intuition applies but the algebra differs. Modern very large neural networks can behave differently from the classic U-curve (the "double descent" effect), but the trade-off remains the right starting mental model.
 
@@ -141,9 +141,9 @@ Always fix the diagnosis first. Adding regularization to an underfit model makes
 
 **Regularization** means discouraging a model from becoming too complex, usually by adding a penalty on the size of the weights to the loss. With data loss L(w) (for example the mean squared error) and penalty strength λ ≥ 0, the penalized objective is
 
-522031
+$$
 J(w) = L(w) + \lambda \, R(w)
-522031
+$$
 
 The larger λ, the stronger the pull toward small weights; λ = 0 recovers the unpenalized fit. Different choices of R(w) give the standard family:
 
@@ -155,15 +155,15 @@ The larger λ, the stronger the pull toward small weights; λ = 0 recovers the u
 
 In symbols, ridge and lasso are
 
-522031
+$$
 J_{\text{ridge}}(w) = L(w) + \lambda \sum_{j} w_j^2, \qquad J_{\text{lasso}}(w) = L(w) + \lambda \sum_{j} |w_j|
-522031
+$$
 
 and elastic net combines them with a mixing weight α between 0 and 1:
 
-522031
+$$
 J_{\text{enet}}(w) = L(w) + \lambda \Big( \alpha \sum_j |w_j| + \frac{1 - \alpha}{2} \sum_j w_j^2 \Big)
-522031
+$$
 
 The intercept is normally left out of the penalty, and features should be standardized first so that the penalty treats them fairly (see [Data Pre-processing](/docs/machine-learning/data-preprocessing)). Full treatments live in [Ridge Regression](/docs/machine-learning/ridge-regression), [Lasso Regression](/docs/machine-learning/lasso-regression) and [Elastic Net](/docs/machine-learning/elastic-net).
 

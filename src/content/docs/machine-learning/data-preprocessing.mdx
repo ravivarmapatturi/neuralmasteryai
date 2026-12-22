@@ -71,15 +71,15 @@ An **outlier** is a value far from the rest. It may be an error (a size typed as
 
 **The IQR rule.** Let Q1 and Q3 be the 25th and 75th percentiles and IQR = Q3 − Q1 the **interquartile range**. A value is flagged if it lies outside the fences:
 
-521527
+$$
 [\,Q_1 - 1.5\,\mathrm{IQR},\; Q_3 + 1.5\,\mathrm{IQR}\,]
-521527
+$$
 
 **The z-score rule.** The z-score of a value x is
 
-521527
+$$
 z = \frac{x - \mu}{\sigma}
-521527
+$$
 
 where μ is the mean and σ the standard deviation; flag |z| > 3. The IQR rule is more robust because quartiles hardly move when an outlier is present, while the mean and standard deviation are themselves pulled by it. The snippet below shows this on ten house sizes.
 
@@ -136,15 +136,15 @@ Features often live on different ranges: size in the thousands, bedrooms in sing
 
 **Standardization** (z-score scaling) centres each feature at 0 with standard deviation 1:
 
-521527
+$$
 x' = \frac{x - \mu}{\sigma}
-521527
+$$
 
 **Normalization** (min-max scaling) squeezes values into [0, 1]:
 
-521527
+$$
 x' = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
-521527
+$$
 
 Standardization is the usual default and copes better with outliers; min-max is handy when you need a bounded range, but a single outlier compresses all other values into a narrow band.
 
@@ -295,9 +295,9 @@ More features are not always better: extra columns add noise, slow training and 
 
 Detect it in two ways. First, look at the **correlation matrix**: pairs near ±1 are suspects. Second, compute the **variance inflation factor**. For feature j, regress it on all other features and take that regression's R², then
 
-521527
+$$
 \mathrm{VIF}_j = \frac{1}{1 - R_j^2}
-521527
+$$
 
 A VIF of 1 means no overlap. Common rules of thumb call VIF above 5 worrying and above 10 severe. In the earlier snippet, square feet and square metres have correlation 0.99 and VIFs of about 101 and 103, while bedrooms sits at 1.5. The fix is to drop one of the pair, combine them, or use a penalised model.
 
