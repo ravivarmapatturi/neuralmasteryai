@@ -17,7 +17,7 @@ import {
 
 const INK = '#0f172a', ORG = '#ea580c', BLU = '#2563eb', RED = '#dc2626', GRN = '#16a34a', VIO = '#7c3aed', GRY = '#94a3b8';
 const PMIN = Math.min(...LHOUSES.map((h) => h.price)), PMAX = Math.max(...LHOUSES.map((h) => h.price));
-const B: Box = { x0: -1.0, y0: -1.7, w: 5.4, h: 3.3, xr: [40, 200], yr: [Math.floor(PMIN / 10) * 10 - 10, Math.ceil(PMAX / 10) * 10 + 10] };
+const B: Box = { x0: 0.3, y0: -1.7, w: 5.0, h: 3.3, xr: [40, 200], yr: [Math.floor(PMIN / 10) * 10 - 10, Math.ceil(PMAX / 10) * 10 + 10] };
 const SIZES = Array.from({ length: 161 }, (_, i) => 40 + (i / 160) * 160);
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
 const sg = (v: number, d = 2) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
@@ -43,11 +43,11 @@ function DefScene() {
     <group>
       <Label position={[0, 2.3, 0]} size={0.17} color={INK}>{'F_m(x) = F_(m−1)(x) + η · tree_m(x)   (the same loop in all three)'}</Label>
       {CARDS.map((c, i) => {
-        const u = ease(seg(t, 0.3 + i * 0.5, 1.4 + i * 0.5)), x = -3.35 + i * 3.35;
+        const u = ease(seg(t, 0.3 + i * 0.5, 1.4 + i * 0.5)), x = -4.6 + i * 4.6;
         return (
           <group key={c.name} position={[x, -0.2 + (1 - u) * -0.8, 0]} scale={[u, u, 1]}>
-            <mesh position={[0, 0, -0.03]}><planeGeometry args={[3.1, 3.5]} /><meshStandardMaterial color="#f8fafc" /><Edges color={c.col} /></mesh>
-            <Rect p={[0, 1.45, 0]} w={3.1} h={0.28} color={c.col} />
+            <mesh position={[0, 0, -0.03]}><planeGeometry args={[4.4, 3.5]} /><meshStandardMaterial color="#f8fafc" /><Edges color={c.col} /></mesh>
+            <Rect p={[0, 1.45, 0]} w={4.4} h={0.28} color={c.col} />
             <Label position={[0, 1.45, 0.1]} size={0.17} color="#ffffff">{c.name}</Label>
             {c.lines.map((l, k) => <Label key={k} position={[0, 0.75 - k * 0.62, 0.05]} size={0.105} color={INK}>{l}</Label>)}
           </group>
@@ -93,13 +93,13 @@ function RecapScene() {
 }
 
 /* ------------------------------------------------------------------ 2 g and h bars; 3 split gain */
-const xi = (i: number, n = 16, w = 9.0) => -w / 2 + (i + 0.5) * (w / n);
+const xi = (i: number, n = 16, w = 10.4) => -w / 2 + (i + 0.5) * (w / n);
 function GhBars({ cut, scale = 1.5, y0 = 0.3, size = 0.07, labels = true }: { cut?: number; scale?: number; y0?: number; size?: number; labels?: boolean }) {
   const t = useSceneTime(), u = ease(seg(t, 0.2, 1.4));
   const mx = Math.max(...ROWS2.map((r) => Math.abs(r.g)));
   return (
     <group>
-      <Line points={[[-4.6, y0, 0], [4.6, y0, 0]]} color={GRY} lineWidth={1} />
+      <Line points={[[-5.3, y0, 0], [5.3, y0, 0]]} color={GRY} lineWidth={1} />
       {ROWS2.map((r, i) => {
         const gh = (r.g / mx) * scale * u, hh = (r.h / mx) * scale * u, x = xi(i);
         const left = cut !== undefined && r.size <= cut;
@@ -107,8 +107,8 @@ function GhBars({ cut, scale = 1.5, y0 = 0.3, size = 0.07, labels = true }: { cu
           <group key={r.id}>
             <Rect p={[x - 0.14, y0 + gh / 2, 0]} w={0.24} h={Math.abs(gh)} color={r.g >= 0 ? ORG : BLU} />
             <Rect p={[x + 0.14, y0 + hh / 2, 0]} w={0.2} h={hh} color={VIO} />
-            {labels && <Label position={[x - 0.14, r.g >= 0 ? y0 + gh + 0.1 : y0 + gh - 0.1, 0.1]} size={size} color={INK}>{f2(r.g)}</Label>}
-            {labels && <Label position={[x + 0.14, y0 + hh + 0.1, 0.1]} size={size} color={VIO}>{f2(r.h)}</Label>}
+            {labels && <Label position={[x - 0.14, (r.g >= 0 ? y0 + gh + 0.1 : y0 + gh - 0.1) + (i % 2) * (r.g >= 0 ? 0.2 : -0.2), 0.1]} size={size} color={INK}>{f2(r.g)}</Label>}
+            {labels && <Label position={[x + 0.14, y0 - scale - 0.45, 0.1]} size={size} color={VIO}>{f2(r.h)}</Label>}
             <Label position={[x, y0 - scale - 0.18, 0]} size={0.075} color={cut === undefined ? '#475569' : left ? BLU : ORG}>{String(r.size)}</Label>
           </group>
         );
@@ -153,14 +153,14 @@ function GainScene({ c }: { c: (typeof CAND_PICK)[number] }) {
   return (
     <group>
       <GhBars cut={c.th} scale={0.9} y0={1.35} labels={false} />
-      <Label position={[-4.7, 0.05, 0]} size={0.135} color={BLU} anchorX="left">{`left (size ≤ ${c.th}): ${c.nL} houses`}</Label>
-      <Label position={[0.3, 0.05, 0]} size={0.135} color={ORG} anchorX="left">{`right: ${c.nR} houses`}</Label>
+      <Label position={[-4.7, -0.2, 0]} size={0.135} color={BLU} anchorX="left">{`left (size ≤ ${c.th}): ${c.nL} houses`}</Label>
+      <Label position={[0.3, -0.2, 0]} size={0.135} color={ORG} anchorX="left">{`right: ${c.nR} houses`}</Label>
       {u > 0.01 && <>
-        <Readout p={[-4.7, -0.35, 0]} step={0.3} lines={[[`G_L = ${sg(c.GL, 3)}   H_L = ${f3(c.HL)}`, BLU], [`score_L = G_L² / (H_L + λ) = ${f3(sL)}`, BLU], [`leaf w*_L = −G_L / (H_L + λ) = ${sg(leafW(c.GL, c.HL, l), 3)}`, BLU]]} />
-        <Readout p={[0.3, -0.35, 0]} step={0.3} lines={[[`G_R = ${sg(c.GR, 3)}   H_R = ${f3(c.HR)}`, ORG], [`score_R = ${f3(sR)}`, ORG], [`leaf w*_R = ${sg(leafW(c.GR, c.HR, l), 3)}`, ORG]]} />
-        <Label position={[0, -1.5, 0]} size={0.125} color={INK}>{`parent score (G = ${sg(c.GL + c.GR, 3)}, H = ${f3(c.HL + c.HR)}) = ${f3(sP)}   with λ = ${l}`}</Label>
-        <Label position={[0, -1.95, 0]} size={0.15} color={VIO}>{`gain = ½ [ ${f3(sL)} + ${f3(sR)} − ${f3(sP)} ] − γ(= 0) = ${f3(c.raw)}`}</Label>
-        <Label position={[0, -2.35, 0]} size={0.1} color="#475569">{c === CAND_PICK[0] ? 'the biggest gain of all the candidate cuts, so XGBoost takes this one' : `smaller than the best cut's ${f3(CAND_PICK[0].raw)}, so it loses`}</Label>
+        <Readout p={[-4.7, -0.55, 0]} step={0.3} lines={[[`G_L = ${sg(c.GL, 3)}   H_L = ${f3(c.HL)}`, BLU], [`score_L = G_L² / (H_L + λ) = ${f3(sL)}`, BLU], [`leaf w*_L = −G_L / (H_L + λ) = ${sg(leafW(c.GL, c.HL, l), 3)}`, BLU]]} />
+        <Readout p={[0.3, -0.55, 0]} step={0.3} lines={[[`G_R = ${sg(c.GR, 3)}   H_R = ${f3(c.HR)}`, ORG], [`score_R = ${f3(sR)}`, ORG], [`leaf w*_R = ${sg(leafW(c.GR, c.HR, l), 3)}`, ORG]]} />
+        <Label position={[0, -1.7, 0]} size={0.125} color={INK}>{`parent score (G = ${sg(c.GL + c.GR, 3)}, H = ${f3(c.HL + c.HR)}) = ${f3(sP)}   with λ = ${l}`}</Label>
+        <Label position={[0, -2.1, 0]} size={0.15} color={VIO}>{`gain = ½ [ ${f3(sL)} + ${f3(sR)} − ${f3(sP)} ] − γ(= 0) = ${f3(c.raw)}`}</Label>
+        <Label position={[0, -2.5, 0]} size={0.1} color="#475569">{c === CAND_PICK[0] ? 'the biggest gain of all the candidate cuts, so XGBoost takes this one' : `smaller than the best cut's ${f3(CAND_PICK[0].raw)}, so it loses`}</Label>
       </>}
     </group>
   );
@@ -193,7 +193,7 @@ function LamGamScene({ li, gi }: { li: number; gi: number }) {
           <group key={name as string}>
             <Rect p={[x as number, 0.3 + h / 2, 0]} w={0.9} h={Math.abs(h)} color={col as string} />
             <Label position={[x as number, 0.3 + h + ((w as number) >= 0 ? 0.2 : -0.2), 0.1]} size={0.13} color={INK}>{sg(w as number, 3)}</Label>
-            <Label position={[x as number, -1.0, 0]} size={0.11} color="#334155">{name as string}</Label>
+            <Label position={[x as number, -1.35, 0]} size={0.11} color="#334155">{name as string}</Label>
           </group>
         );
       })}
@@ -236,9 +236,9 @@ function HistScene({ bi }: { bi: number }) {
         const x0 = at(HB, e, 0)[0], x1 = at(HB, edges[k + 1], 0)[0], hh = (h.counts[k] / cmax) * 0.8 * u;
         return <Rect key={k} p={[(x0 + x1) / 2, -1.55 + hh / 2, 0]} w={Math.max(0.02, x1 - x0 - 0.03)} h={hh} color={k % 2 ? '#93c5fd' : '#60a5fa'} />;
       })}
-      <Label position={[-4.6, -0.95, 0]} size={0.09} color="#475569" anchorX="left">{`bar = how many listings fall in each of the ${h.counts.length} bins (equal-count quantile bins)`}</Label>
-      <Label position={[-4.6, -1.95, 0]} size={0.12} color={GRN} anchorX="left">{`exact scan: ${EXACT.length} cuts, best at ${f1(EXACT_BEST.th)} m², gain ${Math.round(EXACT_BEST.raw)}`}</Label>
-      <Label position={[-4.6, -2.25, 0]} size={0.12} color={ORG} anchorX="left">{`${BINS[bi]} bins: ${h.evals} cuts (${EXACT.length - h.evals} skipped), best at ${f1(h.best.th)} m², gain ${Math.round(h.best.raw)} = ${(h.kept * 100).toFixed(1)}% of the exact gain`}</Label>
+      <Label position={[-4.6, -1.8, 0]} size={0.09} color="#475569" anchorX="left">{`bar = how many listings fall in each of the ${h.counts.length} bins (equal-count quantile bins)`}</Label>
+      <Label position={[-4.6, -2.15, 0]} size={0.12} color={GRN} anchorX="left">{`exact scan: ${EXACT.length} cuts, best at ${f1(EXACT_BEST.th)} m², gain ${Math.round(EXACT_BEST.raw)}`}</Label>
+      <Label position={[-4.6, -2.45, 0]} size={0.12} color={ORG} anchorX="left">{`${BINS[bi]} bins: ${h.evals} cuts (${EXACT.length - h.evals} skipped), best at ${f1(h.best.th)} m², gain ${Math.round(h.best.raw)} = ${(h.kept * 100).toFixed(1)}% of the exact gain`}</Label>
     </group>
   );
 }
@@ -325,9 +325,9 @@ function TreeDraw({ run, name, color, x0, x1, k }: { run: typeof LEVEL; name: st
                 <Label position={[0, 0, 0.07]} size={0.075} color={INK}>{`${FEAT_NAMES[n.split!.feat]} ≤ ${n.split!.th}`}</Label>
               </>
               : <>
-                <mesh><boxGeometry args={[0.44, 0.34, 0.08]} /><meshStandardMaterial color="#dcfce7" /><Edges color={GRN} /></mesh>
-                <Label position={[0, 0.06, 0.07]} size={0.07} color={INK}>{`n=${n.n}`}</Label>
-                <Label position={[0, -0.07, 0.07]} size={0.07} color={GRN}>{sg(n.w, 1)}</Label>
+                <mesh><boxGeometry args={[0.5, 0.5, 0.08]} /><meshStandardMaterial color="#dcfce7" /><Edges color={GRN} /></mesh>
+                <Label position={[0, 0.12, 0.07]} size={0.07} color={INK}>{`n=${n.n}`}</Label>
+                <Label position={[0, -0.12, 0.07]} size={0.07} color={GRN}>{sg(n.w, 1)}</Label>
               </>}
           </group>
         );
@@ -340,8 +340,8 @@ function GrowScene() {
   const kl = Math.min(LEAFW.steps, k);
   return (
     <group>
-      <TreeDraw run={LEVEL} name="level-wise (XGBoost default)" color={BLU} x0={-4.8} x1={-0.4} k={k} />
-      <TreeDraw run={LEAFW} name="leaf-wise (LightGBM)" color={GRN} x0={0.4} x1={4.8} k={kl} />
+      <TreeDraw run={LEVEL} name="level-wise (XGBoost default)" color={BLU} x0={-5.4} x1={-0.2} k={k} />
+      <TreeDraw run={LEAFW} name="leaf-wise (LightGBM)" color={GRN} x0={0.2} x1={5.4} k={kl} />
       <Label position={[0, -1.5, 0]} size={0.12} color={INK}>{`after ${k} split${k === 1 ? '' : 's'}  (${k + 1} leaves):  training MSE of one tree`}</Label>
       <Label position={[-2.6, -1.9, 0]} size={0.13} color={BLU}>{`level-wise ${f1(LEVEL.train[k])}`}</Label>
       <Label position={[2.6, -1.9, 0]} size={0.13} color={GRN}>{`leaf-wise ${f1(LEAFW.train[kl])}`}</Label>
@@ -395,13 +395,13 @@ export function GbmEfbMovie() {
 }
 function EfbScene({ after }: { after: boolean }) {
   const t = useSceneTime(), u = ease(seg(t, 0.2, 1.2));
-  const cols = after ? EFB.bundles.length : EFB_NAMES.length, X0 = -4.6, cw = 0.62, ry = 0.27;
+  const cols = after ? EFB.bundles.length : EFB_NAMES.length, X0 = -4.6, cw = 0.8, ry = 0.27;
   const bcol = [BLU, GRN, ORG, VIO];
   return (
     <group>
-      <Label position={[-2.0, 2.3, 0]} size={0.135} color="#334155">{after ? 'bundled matrix (value + offset)' : 'sparse feature matrix (0 = absent)'}</Label>
+      <Label position={[-2.0, 2.75, 0]} size={0.135} color="#334155">{after ? 'bundled matrix (value + offset)' : 'sparse feature matrix (0 = absent)'}</Label>
       {(after ? EFB.bundles.map((b, i) => b.map((f) => EFB_NAMES[f]).join(' + ') + ` (${i + 1})`) : EFB_NAMES).map((nm, c) => (
-        <Label key={c} position={[X0 + c * (after ? 1.4 : cw) + (after ? 0.5 : 0.15), 1.95, 0]} size={0.075} color={after ? bcol[c] : '#334155'}>{nm}</Label>
+        <Label key={c} position={[X0 + c * (after ? 1.4 : cw) + (after ? 0.5 : 0.15), 1.95 + (!after && c % 2 ? 0.28 : 0), 0]} size={0.075} color={after ? bcol[c] : '#334155'}>{nm}</Label>
       ))}
       {Array.from({ length: EFB_ROWS }, (_, r) => Array.from({ length: cols }, (_, c) => {
         const v = after ? EFB.merged[r][c] : EFB_X[r][c], x = X0 + c * (after ? 1.4 : cw) + (after ? 0.5 : 0.15), y = 1.55 - r * ry, owner = after ? c : EFB.bundles.findIndex((b) => b.includes(c));
@@ -412,9 +412,9 @@ function EfbScene({ after }: { after: boolean }) {
           </group>
         );
       }))}
-      <Readout p={[0.6, 1.9, 0]} step={0.27} size={0.105} lines={[
+      <Readout p={[0.9, 1.9, 0]} step={0.27} size={0.105} lines={[
         [`non-zero cells: ${EFB.nonzero} of ${EFB_ROWS * EFB_NAMES.length}`, INK],
-        [`conflicts (two non-zero in a row): ${EFB.conflictPairs.map((c) => `${EFB_NAMES[c.a]}/${EFB_NAMES[c.b]} ×${c.rows.length}`).join(', ')}`, RED],
+        ['conflicts (two non-zero in a row):', RED], ...[0, 2, 4, 6].filter((k) => k < EFB.conflictPairs.length).map((k) => [EFB.conflictPairs.slice(k, k + 2).map((c) => `${EFB_NAMES[c.a]}/${EFB_NAMES[c.b]} ×${c.rows.length}`).join(', '), RED] as [string, string]),
         ...EFB.bundles.map((b, i) => [`bundle ${i + 1}: ${b.map((f, k) => `${EFB_NAMES[f]} (+${EFB.offs[i][k]})`).join(', ')}`, bcol[i]] as [string, string]),
         [after ? `${EFB.bundles.length} columns to scan, no information lost` : `${EFB.bundles.length} bundles are enough: exclusive features never overlap`, GRN],
       ]} />
@@ -448,7 +448,7 @@ function CatScene({ mode }: { mode: 'naive' | 'ordered' }) {
       </Frame>
       <Line points={[at(CB, 30, 30, 0.03), at(CB, 140, 140, 0.03)]} color="#cbd5e1" lineWidth={1.2} dashed dashSize={0.08} gapSize={0.06} />
       {CAT_ROWS.slice(0, k).map((row, i) => <mesh key={i} position={at(CB, row.price, encs[i], 0.08)}><sphereGeometry args={[0.075, 12, 12]} /><meshStandardMaterial color={CCOL[row.cat]} /></mesh>)}
-      {CATS.map((c, i) => <Label key={c} position={[CB.x0 + 0.1, CB.y0 + CB.h - 0.15 - i * 0.2, 0.1]} size={0.085} color={CCOL[i]} anchorX="left">{`${c} (${CAT_ROWS.filter((x) => x.cat === i).length})`}</Label>)}
+      {CATS.map((c, i) => <Label key={c} position={[CB.x0 + 0.1, CB.y0 + CB.h - 0.4 - i * 0.22, 0.1]} size={0.085} color={CCOL[i]} anchorX="left">{`${c} (${CAT_ROWS.filter((x) => x.cat === i).length})`}</Label>)}
       <Readout p={[0.2, 1.85, 0]} step={0.29} size={0.112} lines={[
         [`row ${r.k} of ${n}: ${CATS[r.cat]}, price ₹${r.price} L`, CCOL[r.cat]],
         ...(mode === 'naive'
@@ -522,7 +522,7 @@ function KnobScene({ di, li }: { di: number; li: number }) {
   const m = r.best;
   return (
     <group>
-      <Frame b={PB} title={`model after ${m} rounds (the early-stopping point)`}>
+      <Frame b={PB} title={`model after ${m} rounds (best)`}>
         <Label position={[PB.x0 + PB.w / 2, PB.y0 - 0.32, 0]} size={0.11} color="#475569">size (m²)</Label>
       </Frame>
       <Line points={SIZES.map((s) => at(PB, s, lerp(PLAIN_F0, r.f(m, s), grow), 0.04))} color={VIO} lineWidth={3} />
@@ -534,8 +534,8 @@ function KnobScene({ di, li }: { di: number; li: number }) {
       <Line points={r.train.map((v, k) => at(LB, k, v, 0.04))} color={BLU} lineWidth={2.2} />
       <Line points={r.val.map((v, k) => at(LB, k, v, 0.04))} color={ORG} lineWidth={2.2} />
       <Line points={[at(LB, r.best, 0, 0.05), at(LB, r.best, LB.yr[1], 0.05)]} color={GRN} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
-      <Label position={[0.6, 2.45, 0]} size={0.115} color={INK} anchorX="left">{`η = ${HP_ETA}: round ${r.best}: train MSE ${f1(r.train[r.best])}, validation ${f1(r.val[r.best])}, test ${f1(r.test[r.best])}`}</Label>
-      <Label position={[0.6, -2.05, 0]} size={0.1} color="#475569" anchorX="left">{`at round ${HP_ROUNDS} instead: train ${f1(r.train[HP_ROUNDS])}, validation ${f1(r.val[HP_ROUNDS])}`}</Label>
+      <Label position={[0.6, 2.8, 0]} size={0.115} color={INK} anchorX="left">{`η = ${HP_ETA}: round ${r.best}: train MSE ${f1(r.train[r.best])}, validation ${f1(r.val[r.best])}, test ${f1(r.test[r.best])}`}</Label>
+      <Label position={[0.6, -2.5, 0]} size={0.1} color="#475569" anchorX="left">{`at round ${HP_ROUNDS} instead: train ${f1(r.train[HP_ROUNDS])}, validation ${f1(r.val[HP_ROUNDS])}`}</Label>
     </group>
   );
 }
