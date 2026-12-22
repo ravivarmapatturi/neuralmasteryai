@@ -47,7 +47,7 @@ function Card({ p, l, dot = 0, label = true, dim = false, scale = 1 }: { p: Vec3
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.075, 16, 16]} /><meshStandardMaterial color={COL(l.y)} /></mesh>}
-      {label && dot < 0.5 && <Label position={[0, -0.22, 0.05]} size={0.085} color={INK}>{`${sg(l.gap)}% · ${l.size} m²`}</Label>}
+      {label && dot < 0.5 && <><Label position={[0, -0.14, 0.05]} size={0.085} color={INK}>{`${sg(l.gap)}%`}</Label><Label position={[0, -0.32, 0.05]} size={0.085} color={INK}>{`${l.size} m²`}</Label></>}
     </group>
   );
 }
@@ -66,7 +66,7 @@ function PlotFrame({ title }: { title: string }) {
       <Label position={[B.x0 + B.w / 2, B.y0 - 0.55, 0]} size={0.11} color="#475569">asking price over estimate (%)</Label>
       {[-5, 5, 15, 25].map((v) => <Label key={v} position={[mx(B, v), B.y0 - 0.25, 0]} size={0.095} color="#64748b">{`${v}`}</Label>)}
       {[50, 100, 150].map((v) => <Label key={v} position={[B.x0 - 0.08, my(B, v), 0]} size={0.095} color="#64748b" anchorX="right">{`${v}`}</Label>)}
-      <Label position={[B.x0 - 0.1, B.y0 + B.h + 0.22, 0]} size={0.11} color="#475569" anchorX="right">size (m²)</Label>
+      <Label position={[B.x0 - 0.1, B.y0 + B.h + 0.55, 0]} size={0.11} color="#475569" anchorX="right">size (m²)</Label>
     </Frame>
   );
 }
@@ -143,21 +143,21 @@ function Story({ phase }: { phase: number }) {
         <Label position={[mx(B, FAST.mu[0]), BASE_Y - 0.17, 0]} size={0.09} color={POS}>fast mean</Label>
         <Label position={[mx(B, SLOW.mu[0]), BASE_Y - 0.17, 0]} size={0.09} color={NEG}>slow mean</Label>
       </>}
-      {phase === 3 && <Readout p={[-4.8, 1.1, 0]} size={0.105} lines={[['mean and variance, per class and feature:', INK], [`fast, gap:  μ ${f1(FAST.mu[0])}%   σ² ${f1(FAST.vg)}`, POS], [`fast, size: μ ${f1(FAST.mu[1])}   σ² ${Math.round(FAST.vs)}`, POS], [`slow, gap:  μ ${f1(SLOW.mu[0])}%   σ² ${f1(SLOW.vg)}`, NEG], [`slow, size: μ ${f1(SLOW.mu[1])}   σ² ${Math.round(SLOW.vs)}`, NEG]]} />}
+      {phase === 3 && <Readout p={[-4.8, -0.5, 0]} size={0.105} lines={[['mean μ and variance σ²:', INK], [`fast, gap:  μ ${f1(FAST.mu[0])}%   σ² ${f1(FAST.vg)}`, POS], [`fast, size: μ ${f1(FAST.mu[1])}   σ² ${Math.round(FAST.vs)}`, POS], [`slow, gap:  μ ${f1(SLOW.mu[0])}%   σ² ${f1(SLOW.vg)}`, NEG], [`slow, size: μ ${f1(SLOW.mu[1])}   σ² ${Math.round(SLOW.vs)}`, NEG]]} />}
       {phase >= 4 && phase <= 5 && [FAST, SLOW].map((c) => (
         <group key={c.name}>
           <Ell mu={c.mu} cov={diagCov(c)} k={1} color={COL(c.y)} grow={ell} />
           <Ell mu={c.mu} cov={diagCov(c)} k={2} color={COL(c.y)} grow={ell} width={1.2} />
         </group>
       ))}
-      {phase === 4 && <Readout p={[-4.8, 1.1, 0]} size={0.105} lines={[['p(x | class) = p(gap | class) × p(size | class)', INK], ['inner ring: 1 standard deviation', GREY], ['outer ring: 2 standard deviations', GREY], ['rings stay upright: no tilt, because', GREY], ['the two bells are simply multiplied', GREY]]} />}
+      {phase === 4 && <Readout p={[-4.8, -0.5, 0]} size={0.105} lines={[['p(x | class) = p(gap | class) × p(size | class)', INK], ['inner ring: 1 standard deviation', GREY], ['outer ring: 2 standard deviations', GREY], ['rings stay upright: no tilt, because', GREY], ['the two bells are simply multiplied', GREY]]} />}
       {phase >= 5 && <Segs segs={BOUNDARY.nb} />}
-      {phase === 5 && <Readout p={[-4.8, 1.1, 0]} size={0.105} lines={[['each pixel: Bayes\' rule with the', INK], ['two cloud densities and the priors', INK], ['green side = P(fast) above 0.5', POS], ['red side = P(slow) above 0.5', NEG], ['black line: P(fast) = 0.5', INK], [`train accuracy ${pc(ACC.nb.train)} (${ACC.nb.trainN}/${BTRAIN.length})`, INK]]} />}
+      {phase === 5 && <Readout p={[-4.8, -0.5, 0]} size={0.105} lines={[['each pixel: Bayes\' rule with the', INK], ['two cloud densities and the priors', INK], ['green side = P(fast) above 0.5', POS], ['red side = P(slow) above 0.5', NEG], ['black line: P(fast) = 0.5', INK], [`train accuracy ${pc(ACC.nb.train)} (${ACC.nb.trainN}/${BTRAIN.length})`, INK]]} />}
       {phase === 6 && <>
         <Line points={[at(B, NEW.gap, SIZE_RANGE[0], 0.04), at(B, NEW.gap, NEW.size, 0.04)]} color={AMB} lineWidth={1.2} dashed dashSize={0.07} gapSize={0.05} />
         <Line points={[at(B, GAP_RANGE[0], NEW.size, 0.04), at(B, NEW.gap, NEW.size, 0.04)]} color={AMB} lineWidth={1.2} dashed dashSize={0.07} gapSize={0.05} />
         <mesh position={at(B, NEW.gap, NEW.size, 0.08)} scale={ease(pred)}><octahedronGeometry args={[0.14]} /><meshStandardMaterial color={AMB} /></mesh>
-        <Readout p={[-4.8, 1.2, 0]} lines={[[`new listing: ${sg(NEW.gap)}%, ${NEW.size} m²`, INK], [`P(fast) = ${f2(NEWCALC.pF)}   P(slow) = ${f2(NEWCALC.pS)}`, INK], [NEWCALC.pred ? 'predict: sells fast' : 'predict: will not sell fast', COL(NEWCALC.pred)], ...(held > 0.5 ? [[`validation ${ACC.nb.valN}/${BVAL.length} · test ${ACC.nb.testN}/${BTEST.length} correct`, INK]] as [string, string][] : [])]} />
+        <Readout p={[-4.8, -0.5, 0]} lines={[[`new listing: ${sg(NEW.gap)}%, ${NEW.size} m²`, INK], [`P(fast) = ${f2(NEWCALC.pF)}   P(slow) = ${f2(NEWCALC.pS)}`, INK], [NEWCALC.pred ? 'predict: sells fast' : 'predict: will not sell fast', COL(NEWCALC.pred)], ...(held > 0.5 ? [[`validation ${ACC.nb.valN}/${BVAL.length} · test ${ACC.nb.testN}/${BTEST.length} correct`, INK]] as [string, string][] : [])]} />
       </>}
     </group>
   );
@@ -187,7 +187,7 @@ function RuleScene() {
           {RULE.isE(l) && rings > 0 && <mesh scale={rings}><torusGeometry args={[0.2, 0.025, 8, 28]} /><meshBasicMaterial color={INK} /></mesh>}
         </group>
       ))}
-      <Label position={[-4.3, -1.15, 0]} size={0.1} color={INK} anchorX="left">{`${RULE.eF + RULE.eS} of ${RULE.n} listings carry the clue; ${RULE.eF} of those ${RULE.eF + RULE.eS} sold fast = ${f2(RULE.direct)}`}</Label>
+      <Label position={[-4.3, -1.5, 0]} size={0.1} color={INK} anchorX="left">{`${RULE.eF + RULE.eS} of ${RULE.n} listings carry the clue; ${RULE.eF} of those ${RULE.eF + RULE.eS} sold fast = ${f2(RULE.direct)}`}</Label>
       <group position={[0.7, 1.3, 0]}>
         {lines.map(([txt, c], i) => tl * lines.length > i && <Label key={i} position={[0, -i * 0.42, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}
       </group>
@@ -212,7 +212,7 @@ function NaiveFailScene() {
       {c > 0 && CORNER.map((q) => (
         <mesh key={q.name} position={at(B, q.g, q.s, 0.08)}><octahedronGeometry args={[0.12]} /><meshStandardMaterial color={AMB} /><Edges color={INK} /></mesh>
       ))}
-      <Readout p={[-4.8, 1.5, 0]} size={0.105} lines={[[`correlation inside fast: ${f2(FAST.corr)}`, POS], [`correlation inside slow: ${f2(SLOW.corr)}`, NEG], ['naive rings assume it is 0', GREY], ...(c > 0 ? [['orange diamond: 1σ right, 1σ below the mean', AMB], [`fast: naive says ${CORNER[0].ratio.toFixed(0)}× too likely`, POS], [`slow: naive says ${CORNER[1].ratio.toFixed(0)}× too likely`, NEG]] as [string, string][] : [])]} />
+      <Readout p={[-4.8, 1.5, 0]} size={0.105} lines={[[`correlation inside fast: ${f2(FAST.corr)}`, POS], [`correlation inside slow: ${f2(SLOW.corr)}`, NEG], ['naive rings assume it is 0', GREY], ...(c > 0 ? [['orange: 1σ right, 1σ below mean', AMB], [`fast: naive says ${CORNER[0].ratio.toFixed(0)}× too likely`, POS], [`slow: naive says ${CORNER[1].ratio.toFixed(0)}× too likely`, NEG]] as [string, string][] : [])]} />
     </group>
   );
 }
@@ -226,7 +226,7 @@ function TextScene({ a }: { a: number }) {
     <group>
       <Label position={[-2.4, 2.2, 0]} size={0.13} color="#334155">{`word counts: ${SPAM_MAILS.length} spam mails (red, ${TXT.tS} words) and ${HAM_MAILS.length} normal mails (blue, ${TXT.tH} words)`}</Label>
       {VOCAB.map((w, i) => {
-        const x = -4.6 + i * 0.42, inMsg = MSG.includes(w);
+        const x = -4.8 + i * 0.62, inMsg = MSG.includes(w);
         return (
           <group key={w}>
             {[[TXT.spam[w], -0.07, SPAM_C], [TXT.ham[w], 0.09, HAM_C]].map(([n, dx, col], k) => (
@@ -235,12 +235,12 @@ function TextScene({ a }: { a: number }) {
                 {(n as number) === 0 && <Label position={[x + (dx as number), 0.27, 0.06]} size={0.09} color={col as string}>0</Label>}
               </group>
             ))}
-            <Label position={[x, -0.1 - (i % 2) * 0.2, 0]} size={0.085} color={inMsg ? INK : '#94a3b8'}>{w}</Label>
+            <Label position={[x, -0.1 - (i % 2) * 0.3, 0]} size={0.085} color={inMsg ? INK : '#94a3b8'}>{w}</Label>
           </group>
         );
       })}
-      <Line points={[[-4.8, 0.1, 0], [-0.1, 0.1, 0]]} color="#94a3b8" lineWidth={1} />
-      <group position={[0.6, 1.5, 0]}>
+      <Line points={[[-5.0, 0.1, 0], [1.6, 0.1, 0]]} color="#94a3b8" lineWidth={1} />
+      <group position={[2.0, 1.5, 0]}>
         <Label position={[0, 0, 0]} size={0.12} color={INK} anchorX="left">{`message: ${MSG.join(' · ')}   (smoothing α = ${a})`}</Label>
         {r.probs.map((p, i) => <Label key={p.w} position={[0, -0.34 - i * 0.28, 0]} size={0.105} color="#334155" anchorX="left">{`${p.w}: spam ${p.s.toFixed(3)} · normal ${p.h.toFixed(3)}`}</Label>)}
         <Label position={[0, -1.3, 0]} size={0.11} color={SPAM_C} anchorX="left">{`score spam = ${r.s === 0 ? '0' : r.s.toExponential(2)}`}</Label>

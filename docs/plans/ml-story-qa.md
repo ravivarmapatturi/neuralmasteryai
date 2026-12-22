@@ -5,3 +5,4 @@
 - lc-random-forest: card labels, readouts over plot (frames shifted), x-axis ticks vs caption, bootstrap oob tags, out-of-bag cell texts, random-feature tree (labels shortened, tree moved off the readout), feature-importance footnotes, regression readout, bagging/boosting captions. Fixed.
 - lc-boosting: card labels, readouts over plot (frame shifted), rounds-chart ticks/caption/best-val label, gradient bar size labels, model-comparison bar names. Fixed.
 - lc-xgboost-lightgbm-catboost: library cards overflowed (widened), readouts over plot, g/h bar labels colliding (staggered, h moved to own row), gain/leaf/hist labels over bars, grown-tree leaf labels, EFB headers + overflowing conflicts line, early-stopping titles/captions. Fixed.
+- lc-naive-bayes-lda-qda: card labels, readouts over held-out cards and plot, y-axis caption colliding with titles, word-count labels, rule caption over dots. Fixed.
