@@ -27,7 +27,7 @@ const ratingCol = (v: number) => mixCol('#bfdbfe', '#1e3a8a', (v - 1) / 4);
 const ghostCol = (v: number) => mixCol('#fed7aa', '#c2410c', (v - 1) / 4);
 const who = (u: number) => `person ${u + 1}`;
 
-const Readout = ({ lines, p = [-4.8, -0.2, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
+const Readout = ({ lines, p = [-5.7, -0.2, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
   <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.3, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}</group>
 );
 
@@ -103,7 +103,7 @@ function Story({ phase }: { phase: number }) {
     <group>
       <Grid3 cell={cell} pos={GRID_POS} rowHl={phase === 3 ? FOCUS : undefined} />
       <Label position={[GRID_POS[0] + 0.0, GRID_POS[1] + 2.1, 0]} size={0.12} color="#475569">dishes A to L across · people 1 to 10 front to back</Label>
-      <Readout lines={lines} p={[-4.8, 1.5, 0]} />
+      <Readout lines={lines} p={[-5.7, 1.5, 0]} />
     </group>
   );
 }
@@ -133,10 +133,10 @@ function ContentScene() {
       <Readout lines={[
         [`${who(FOCUS)}'s profile`, INK],
         [`${FEATURE_NAMES.map((n, k) => `${n} ${prof[k] >= 0 ? '+' : ''}${f2(prof[k])}`).join(' · ')}`, VIO],
-        ['bars: red spicy · pink sweet · grey rich', '#64748b'],
+        ['bars: spicy · sweet · rich', '#64748b'],
         [`best unseen: ${top.map((x) => x.letter).join(', ')}`, INK],
         [`loved by this person: ${hits} of ${K_RANK}`, hits >= 2 ? POS : '#b45309'],
-      ]} p={[-4.8, 1.6, 0]} />
+      ]} p={[-5.7, 1.6, 0]} />
     </group>
   );
 }
@@ -168,9 +168,9 @@ function SimScene({ idx }: { idx: number }) {
         [`orange: ${who(pick.v)} · average ${f2(UMEAN[pick.v])}`, ORG],
         [`dishes both rated: ${pick.co}`, INK],
         [`cosine (raw stars): ${f2(pick.cos)}`, '#475569'],
-        [`Pearson (minus averages): ${f2(pick.pearson)}`, VIO],
+        [`Pearson (centred): ${f2(pick.pearson)}`, VIO],
         [`→ ${verdict}`, pick.pearson > 0.5 ? POS : pick.pearson < -0.2 ? NEG : '#64748b'],
-      ]} p={[-4.8, 1.6, 0]} />
+      ]} p={[-5.7, 1.6, 0]} />
     </group>
   );
 }
@@ -197,26 +197,26 @@ function PredictScene() {
       <Line points={[[X(0) - 0.3, topY, 0], [X(Math.max(rated.length, 6)) - 0.3, topY, 0]]} color="#64748b" lineWidth={1.2} />
       {rated.map((s, k) => <Bar3 key={s.v} x={X(k)} y0={topY} h={s.pearson * 1.3 * a} w={0.34} color={nbIds.includes(s.v) ? VIO : '#cbd5e1'} top={a > 0.8 ? f2(s.pearson) : undefined} />)}
       {rated.map((s, k) => <Label key={s.v} position={[X(k), topY - 1.5, 0]} size={0.1} color={nbIds.includes(s.v) ? VIO : '#64748b'}>{`P${s.v + 1}`}</Label>)}
-      <Label position={[1.6, -0.95, 0]} size={0.12} color="#334155">{`the ${UCF_K} nearest: how far above or below their own average they rated it`}</Label>
+      <Label position={[1.6, -2.55, 0]} size={0.12} color="#334155">{`the ${UCF_K} nearest: how far above or below their own average they rated it`}</Label>
       {EX_NB.map((n, k) => {
         const dev = n.r - UMEAN[n.v];
         return (
           <group key={n.v}>
             <Bar3 x={X(k * 2)} y0={botY + 0.55} h={dev * 0.4 * b} w={0.4} color={dev >= 0 ? POS : NEG} top={b > 0.8 ? `${dev >= 0 ? '+' : ''}${f2(dev)}` : undefined} />
-            <Label position={[X(k * 2), botY - 0.1, 0]} size={0.1} color="#475569">{`P${n.v + 1}: ${n.r} vs ${f1(UMEAN[n.v])}`}</Label>
+            <Label position={[X(k * 2), botY - 0.45 - (k % 2) * 0.22, 0]} size={0.1} color="#475569">{`P${n.v + 1}: ${n.r} vs ${f1(UMEAN[n.v])}`}</Label>
           </group>
         );
       })}
       <Bar3 x={3.5} y0={botY + 0.55} h={(EX_PRED.pred - 1) * 0.5 * c} w={0.4} color={ORG} top={c > 0.8 ? f2(EX_PRED.pred) : undefined} bottom="predicted" />
       <Bar3 x={4.2} y0={botY + 0.55} h={(EX.truth - 1) * 0.5 * c} w={0.4} color={INK} top={c > 0.8 ? String(EX.truth) : undefined} bottom="true" />
       <Readout lines={[
-        [`predict ${who(EX.u)}, dish ${ITEMS[EX.i].letter} (${ITEMS[EX.i].name})`, INK],
+        [`predict ${who(EX.u)}, dish ${ITEMS[EX.i].letter}`, INK],
         [`their average: ${f2(UMEAN[EX.u])}`, BLUE],
         [`weights: ${EX_NB.map((n) => f2(n.pearson)).join(', ')}`, VIO],
         [`Σ w × deviation = ${f2(EX_PRED.num)}`, '#475569'],
         [`Σ |w| = ${f2(EX_PRED.den)}`, '#475569'],
         [`${f2(UMEAN[EX.u])} + ${f2(EX_PRED.delta)} = ${f2(EX_PRED.pred)} stars`, ORG],
-      ]} p={[-4.8, 1.8, 0]} />
+      ]} p={[-5.7, 1.8, 0]} />
     </group>
   );
 }
@@ -247,8 +247,8 @@ function ItemScene() {
         [`${who(EX.u)} rated these similar dishes`, INK],
         ...ICF_EX.nb.map((n) => [`${ITEMS[n.j].letter}: ${R[EX.u][n.j]} stars × sim ${f2(n.s)}`, '#475569'] as [string, string]),
         [`prediction ${f2(ICF_EX.pred)} (true ${EX.truth})`, ORG],
-        [`nearest dish is in the same group: ${ITEMS.filter((it) => { let bs = -9, bb = -1; ITEM_SIM[it.id].forEach((s, j) => { if (j !== it.id && s > bs) { bs = s; bb = j; } }); return ITEMS[bb].group === it.group; }).length} of ${NI}`, POS],
-      ]} p={[-4.8, 1.8, 0]} />
+        [`same-group nearest dish: ${ITEMS.filter((it) => { let bs = -9, bb = -1; ITEM_SIM[it.id].forEach((s, j) => { if (j !== it.id && s > bs) { bs = s; bb = j; } }); return ITEMS[bb].group === it.group; }).length} of ${NI}`, POS],
+      ]} p={[-5.7, 1.8, 0]} />
     </group>
   );
 }
@@ -256,7 +256,7 @@ export const ItemMovie = () => <Movie3D duration={3.0} once camera={[0, 0, 10.6]
 
 /* ---------- matrix factorisation, epoch by epoch ---------- */
 const FB: Box = { x0: 1.5, y0: -0.8, w: 3.2, h: 3.0, xr: [-1.8, 1.8], yr: [-1.8, 1.8] };
-const CB: Box = { x0: -4.0, y0: -2.55, w: 3.4, h: 1.3, xr: [0, MF_EPOCHS], yr: [0, 1.8] };
+const CB: Box = { x0: -4.0, y0: -3.2, w: 3.4, h: 1.0, xr: [0, MF_EPOCHS], yr: [0, 1.8] };
 function MfScene() {
   const t = useSceneTime(), e = Math.round(MF_EPOCHS * Math.pow(seg(t, 0.4, 7.0), 1.6)), h = MF_HIST[e];
   const trainKey = new Set(TRAIN.map((c) => c.u * NI + c.i));
@@ -279,7 +279,7 @@ function MfScene() {
 export const MfMovie = () => <Movie3D duration={7.8} once camera={CAM} fit={5.1} caption={() => 'Training: the grid fills in, and similar dishes drift together in factor space'}><MfScene /></Movie3D>;
 
 /* ---------- regularisation ---------- */
-const RB: Box = { x0: -1.2, y0: -1.9, w: 5.6, h: 3.7, xr: [0, MF_EPOCHS], yr: [0, 1.8] };
+const RB: Box = { x0: 0.2, y0: -1.9, w: 5.0, h: 3.7, xr: [0, MF_EPOCHS], yr: [0, 1.8] };
 function RegScene({ lam }: { lam: number }) {
   const t = useSceneTime(), run = REG_RUNS.find((r) => r.lambda === lam)!, n = Math.round(seg(t, 0.2, 2.6) * MF_EPOCHS), part = run.hist.slice(0, n + 1);
   return (
@@ -296,7 +296,7 @@ function RegScene({ lam }: { lam: number }) {
         [`gap (held-out − training) ${f2(run.test - run.train)}`, '#b45309'],
         [`typical size of a factor: ${f2(run.size)}`, VIO],
         [lam >= 1 ? 'too strong: factors stay near zero' : lam === 0 ? 'no penalty: fits the training ratings hardest' : 'shrinks the factors a little', '#64748b'],
-      ]} p={[-4.8, 1.6, 0]} />
+      ]} p={[-5.7, 1.6, 0]} />
     </group>
   );
 }
@@ -335,7 +335,7 @@ function ImplicitScene({ view }: { view: ImpView }) {
         ? [['green = clicked, blank = unknown', POS], [`${I.clicks} clicks in ${I.cells} cells`, INK], ['blank does NOT mean disliked', NEG], ['one click per person is hidden', '#64748b']]
         : view === 'negatives'
           ? [[`${who(NEG_SAMPLE_DEMO.u)}: ${NEG_SAMPLE_DEMO.pos.length} clicks`, POS], [`${NEG_SAMPLE_DEMO.neg.length} sampled "negatives" (red)`, NEG], [`${I.negPerPos} random unclicked dishes per click`, INK], ['treated as "probably not wanted"', '#64748b']]
-          : [[`trained ${I.epochs} rounds, ${I.trainClicks} clicks`, INK], [`${I.negTotal} fresh negatives each round`, NEG], ['score = sigmoid(person · dish)', VIO], ['hidden click ranked among unclicked', '#64748b']]} p={[-4.8, 1.6, 0]} />
+          : [[`trained ${I.epochs} rounds, ${I.trainClicks} clicks`, INK], [`${I.negTotal} fresh negatives each round`, NEG], ['score = sigmoid(person · dish)', VIO], ['hidden click ranked among unclicked', '#64748b']]} p={[-5.7, 1.6, 0]} />
     </group>
   );
 }
@@ -371,7 +371,7 @@ function EvalScene({ m }: { m: ModelKey }) {
         [`precision ${mm.hits}/${K_RANK} = ${f2(mm.precision)}`, BLUE],
         [`recall ${mm.hits}/${mm.rel} = ${f2(mm.recall)}`, ORG],
         [`NDCG = ${f2(mm.dcg)} / ${f2(mm.idcg)} = ${f2(mm.ndcg)}`, VIO],
-      ] as [string, string][]} p={[-4.8, 1.8, 0]} />
+      ] as [string, string][]} p={[-5.7, 1.8, 0]} />
     </group>
   );
 }
@@ -394,15 +394,17 @@ function ColdScene({ view }: { view: 'person' | 'dish' }) {
       {view === 'person' ? (
         <group>
           <Label position={[1.6, 2.2, 0]} size={0.12} color="#334155">{`${who(COLD_USER)} starts with no ratings: top ${K_RANK} quality as ratings arrive`}</Label>
-          {COLD.steps.map((s, k) => <Bar3 key={s.n} x={-1.0 + k * 0.95} y0={-1.8} h={s.ndcg * 3.0 * g} w={0.5} color={s.n === 0 ? GREY : VIO} top={g > 0.8 ? f2(s.ndcg) : undefined} bottom={s.n === 0 ? 'none' : `${s.n} rated`} sub={`${s.hits}/${K_RANK} liked`} />)}
-          <Readout lines={[['no ratings yet → show the most popular', GREY], [`then fit the person's vector from just n ratings`, VIO], ['dish vectors stay fixed (already learned)', '#64748b'], [`bar = NDCG@${K_RANK} of the top ${K_RANK}`, INK]]} p={[-4.8, 1.6, 0]} />
+          {COLD.steps.map((s, k) => <Bar3 key={s.n} x={0.7 + k * 1.2} y0={-1.8} h={s.ndcg * 3.0 * g} w={0.5} color={s.n === 0 ? GREY : VIO} top={g > 0.8 ? f2(s.ndcg) : undefined} bottom={`${s.n}`} sub={`${s.hits}/${K_RANK}`} />)}
+          <Label position={[0.05, -2.04, 0]} size={0.1} color="#334155" anchorX="right">ratings given</Label>
+          <Label position={[0.05, -2.3, 0]} size={0.1} color="#475569" anchorX="right">liked in top 3</Label>
+          <Readout lines={[['no ratings yet → show the most popular', GREY], [`then fit the person's vector from just n ratings`, VIO], ['dish vectors stay fixed (already learned)', '#64748b'], [`bar = NDCG@${K_RANK} of the top ${K_RANK}`, INK]]} p={[-5.7, 1.6, 0]} />
         </group>
       ) : (
         <group>
           <Label position={[1.6, 2.2, 0]} size={0.12} color="#334155">{`a brand-new dish (${ITEMS[COLD_ITEM.item].name}) with zero ratings: error predicting ${COLD_ITEM.cells.length} real ratings`}</Label>
           <Bar3 x={0.4} y0={-1.8} h={COLD_ITEM.rmseMean * 1.8 * g} w={1.0} color={GREY} top={g > 0.8 ? f2(COLD_ITEM.rmseMean) : undefined} bottom="average rating" />
           <Bar3 x={2.4} y0={-1.8} h={COLD_ITEM.rmseContent * 1.8 * g} w={1.0} color={POS} top={g > 0.8 ? f2(COLD_ITEM.rmseContent) : undefined} bottom="from its features" />
-          <Readout lines={[['map: dish features → its taste vector', INK], [`learned on the other ${NI - 1} dishes`, '#64748b'], [`true vector (${f2(COLD_ITEM.qTrue[0])}, ${f2(COLD_ITEM.qTrue[1])})`, INK], [`from features (${f2(COLD_ITEM.qNew[0])}, ${f2(COLD_ITEM.qNew[1])})`, POS]]} p={[-4.8, 1.6, 0]} />
+          <Readout lines={[['map: dish features → its taste vector', INK], [`learned on the other ${NI - 1} dishes`, '#64748b'], [`true vector (${f2(COLD_ITEM.qTrue[0])}, ${f2(COLD_ITEM.qTrue[1])})`, INK], [`from features (${f2(COLD_ITEM.qNew[0])}, ${f2(COLD_ITEM.qNew[1])})`, POS]]} p={[-5.7, 1.6, 0]} />
         </group>
       )}
     </group>
