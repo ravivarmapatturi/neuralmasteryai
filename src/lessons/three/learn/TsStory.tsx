@@ -377,11 +377,11 @@ export function TsArMovie() {
 }
 
 /* ------------------------------------------------------------------ the machine-learning approach */
-const SM: Box = { ...S, x0: -0.9, w: 5.5 };
+const SM: Box = { ...S, x0: 0.4, w: 5.0 };
 function MlScene({ kind }: { kind: MlKind }) {
   const t = useSceneTime(), g = ease(seg(t, 0.8, 2.4)), rowsIn = seg(t, 0.1, 0.8);
   const fc = kind === 'lin' ? LIN.fc : BOOST.fc, err = kind === 'lin' ? LIN.err : BOOST.err;
-  const cols = [0, 0.62, 1.2, 1.78, 2.5], heads = ['month', 'last', '2 ago', 'yr ago', 'sales'];
+  const cols = [0, 0.85, 1.7, 2.55, 3.4], heads = ['month', 'last', '2 ago', 'yr ago', 'sales'];
   const rows = FEAT_ROWS.slice(0, 6);
   return (
     <group>
@@ -397,10 +397,10 @@ function MlScene({ kind }: { kind: MlKind }) {
         ))}
       </group>
       <Head lines={[['each month becomes one row: month, the last values, the value a year ago → the sales to predict', INK]]} />
-      <Label position={[-4.8, -0.2, 0]} size={0.11} color={COL[kind]} anchorX="left">{kind === 'lin' ? 'model: linear regression on these columns (+ month as sin and cos)' : `model: ${80} boosted stumps, target = this month − same month last year`}</Label>
-      <Label position={[-4.8, -0.55, 0]} size={0.11} color={RED} anchorX="left">{`test error ${f1(err)}  (${kind === 'lin' ? 'predictions are fed back in as the next "last"' : 'trees cannot extrapolate a trend, so the trend is removed first'})`}</Label>
-      <Label position={[-4.8, -0.9, 0]} size={0.1} color="#475569" anchorX="left">{`${FEAT_ROWS.length} training rows, the first 12 months only supply lags`}</Label>
-      <Label position={[-4.8, -1.25, 0]} size={0.1} color="#475569" anchorX="left">{`for reference: seasonal naive ${f1(BASE_ERR.snaive)}, Holt-Winters ${f1(HW.err)}`}</Label>
+      <Label position={[-4.8, -2.55, 0]} size={0.11} color={COL[kind]} anchorX="left">{kind === 'lin' ? 'model: linear regression on these columns (+ month as sin and cos)' : `model: ${80} boosted stumps, target = this month − same month last year`}</Label>
+      <Label position={[-4.8, -2.85, 0]} size={0.11} color={RED} anchorX="left">{`test error ${f1(err)}  (${kind === 'lin' ? 'predictions are fed back in as the next "last"' : 'trees cannot extrapolate a trend, so the trend is removed first'})`}</Label>
+      <Label position={[-4.8, -3.15, 0]} size={0.1} color="#475569" anchorX="left">{`${FEAT_ROWS.length} training rows, the first 12 months only supply lags`}</Label>
+      <Label position={[-4.8, -3.4, 0]} size={0.1} color="#475569" anchorX="left">{`for reference: seasonal naive ${f1(BASE_ERR.snaive)}, Holt-Winters ${f1(HW.err)}`}</Label>
     </group>
   );
 }

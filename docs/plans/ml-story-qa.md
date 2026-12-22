@@ -22,3 +22,4 @@
 - lc-recommender-systems: readouts running into charts (moved left, lines shortened), training chart under the 3-D grid, lambda-scene axis, cold-start bar labels (re-spaced, row captions), user-CF bottom captions (partly improved; that scene is still dense). Fixed.
 - lc-learning-to-rank: document cards (feature text ran into the grade), DCG table columns, pair-weight and position-bias bar captions, funnel box labels, wrong-at-top bar names. Fixed.
 - lc-hyperparameter-optimization: 3-D landscape gamma axis caption over its ticks, projection-map note under the caption pill, trials-curve axis captions over ticks (FrameClear), final-bars footnote off the right edge, log-scale readout over the x labels. Fixed.
+- lc-time-series-forecasting: lag-feature table columns overlapping each other and the plot (re-spaced, plot moved right, notes moved under it). Other steps were already clean.
