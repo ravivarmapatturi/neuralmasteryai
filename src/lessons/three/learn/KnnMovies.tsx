@@ -27,7 +27,6 @@ const Readout = ({ lines, p = [-4.7, 1.3, 0] }: { lines: [string, string][]; p?:
 const Rect = ({ x0, y0, x1, y1, c, o = 0.2, z = 0.01 }: { x0: number; y0: number; x1: number; y1: number; c: string; o?: number; z?: number }) => (
   <mesh position={[(x0 + x1) / 2, (y0 + y1) / 2, z]}><planeGeometry args={[Math.abs(x1 - x0), Math.abs(y1 - y0)]} /><meshBasicMaterial color={c} transparent opacity={o} toneMapped={false} /></mesh>
 );
-const sellWord = (y: number) => (y > 0 ? '→ predict: sells fast' : '→ predict: does not sell');
 const shortWord = (y: number) => (y > 0 ? '→ sells fast' : '→ does not sell');
 
 /* ================= 1. scaling reshuffles who is near ================= */
