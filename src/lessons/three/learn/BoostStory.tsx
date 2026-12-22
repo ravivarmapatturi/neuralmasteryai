@@ -16,7 +16,7 @@ import {
 
 const INK = '#0f172a', ORG = '#ea580c', BLU = '#2563eb', RED = '#dc2626', GRN = '#16a34a', VIO = '#7c3aed';
 const PMIN = Math.min(...LHOUSES.map((h) => h.price)), PMAX = Math.max(...LHOUSES.map((h) => h.price));
-const B: Box = { x0: -1.0, y0: -1.7, w: 5.4, h: 3.3, xr: [40, 200], yr: [Math.floor(PMIN / 10) * 10 - 10, Math.ceil(PMAX / 10) * 10 + 10] };
+const B: Box = { x0: 0.3, y0: -1.7, w: 5.0, h: 3.3, xr: [40, 200], yr: [Math.floor(PMIN / 10) * 10 - 10, Math.ceil(PMAX / 10) * 10 + 10] };
 const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 const gridP = (i: number): Vec3 => [-4.2 + (i % 8) * 1.2, 1.15 - Math.floor(i / 8) * 1.25, 0];
 const partIdx = (h: LHouse) => LHOUSES.filter((x) => x.part === h.part).indexOf(h);
@@ -37,7 +37,7 @@ function HouseCard({ p, h, dot = 0, label = true, dim = false, scale = 1 }: { p:
         </group>
       )}
       {dot > 0 && <mesh position={[0, 0, 0.02]} scale={dot}><sphereGeometry args={[0.075, 16, 16]} /><meshStandardMaterial color={col} /></mesh>}
-      {label && dot < 0.5 && <Label position={[0, -0.22, 0.05]} size={0.09} color={INK}>{`${h.size} m² · ₹${h.price}L`}</Label>}
+      {label && dot < 0.5 && <><Label position={[0, -0.14, 0.05]} size={0.085} color={INK}>{`${h.size} m²`}</Label><Label position={[0, -0.32, 0.05]} size={0.085} color={INK}>{`₹${h.price}L`}</Label></>}
     </group>
   );
 }
@@ -159,14 +159,14 @@ function KnobScene({ li, ri }: { li: number; ri: number }) {
       {LTRAIN.map((h) => <mesh key={h.id} position={at(PB, h.size, h.price, 0.05)}><sphereGeometry args={[0.065, 12, 12]} /><meshStandardMaterial color="#334155" /></mesh>)}
       {LVAL.map((h) => <mesh key={h.id} position={at(PB, h.size, h.price, 0.05)}><octahedronGeometry args={[0.1]} /><meshStandardMaterial color="#d97706" /></mesh>)}
       <Frame b={LB} title="error against rounds">
-        <Label position={[LB.x0 + LB.w / 2, LB.y0 - 0.32, 0]} size={0.11} color="#475569">boosting rounds</Label>
-        {[0, 20, 40, 60].map((v) => <Label key={v} position={[at(LB, v, 0)[0], LB.y0 - 0.12, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
+        <Label position={[LB.x0 + LB.w / 2, LB.y0 - 0.55, 0]} size={0.11} color="#475569">boosting rounds</Label>
+        {[0, 20, 40, 60].map((v) => <Label key={v} position={[at(LB, v, 0)[0], LB.y0 - 0.2, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
       </Frame>
       <Line points={run.rounds.map((q) => at(LB, q.m, q.train, 0.04))} color={BLU} lineWidth={2.2} />
       <Line points={run.rounds.map((q) => at(LB, q.m, q.val, 0.04))} color={ORG} lineWidth={2.2} />
       <Line points={[at(LB, m, 0, 0.05), at(LB, m, LB.yr[1], 0.05)]} color={INK} lineWidth={1.4} />
       <Line points={[at(LB, run.best, 0, 0.05), at(LB, run.best, LB.yr[1], 0.05)]} color={GRN} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
-      <Label position={[at(LB, run.best, 0)[0], LB.y0 + LB.h + 0.02, 0.05]} size={0.09} color={GRN}>{`best val: round ${run.best}`}</Label>
+      <Label position={[at(LB, run.best, 0)[0] - 0.08, LB.y0 + LB.h * 0.55, 0.05]} size={0.09} color={GRN} anchorX="right">{`best val: round ${run.best}`}</Label>
       <Readout p={[0.6, 2.35, 0]} lines={[[`η = ${run.lr}, ${m} rounds: train MSE ${mseCol(r.train)}, val MSE ${mseCol(r.val)}`, INK]]} />
     </group>
   );
@@ -202,7 +202,7 @@ function GradScene({ kind }: { kind: LossKind }) {
           <group key={r.id} position={[x0 + i * step, 0, 0]}>
             <mesh position={[0, h / 2, 0]}><boxGeometry args={[0.32, Math.max(0.01, Math.abs(h)), 0.2]} /><meshStandardMaterial color={v >= 0 ? ORG : BLU} /></mesh>
             <Label position={[0, v >= 0 ? h + 0.15 : h - 0.15, 0.1]} size={0.075} color={INK}>{kind === 'absolute' ? (v > 0 ? '+1' : '−1') : v.toFixed(1)}</Label>
-            <Label position={[0, v >= 0 ? -0.12 : 0.12, 0.1]} size={0.07} color="#64748b">{String(r.size)}</Label>
+            <Label position={[0, -1.45, 0.1]} size={0.07} color="#64748b">{String(r.size)}</Label>
           </group>
         );
       })}
@@ -286,7 +286,7 @@ function CompareScene() {
         <group key={c.name} position={[-4.6 + i * 1.9, 0, 0]}>
           <Bar3 x={0} y0={-1.5} w={0.55} h={(c.val / mxv) * 2.8 * g} color={ORG} top={c.val.toFixed(1)} />
           <Bar3 x={0.65} y0={-1.5} w={0.55} h={(c.test / mxv) * 2.8 * g} color={GRN} top={c.test.toFixed(1)} />
-          <Label position={[0.32, -1.75, 0]} size={0.09} color={INK}>{c.name}</Label>
+          <Label position={[0.32, -1.75, 0]} size={0.09} color={INK}>{c.name.split(': ')[0]}</Label>{c.name.includes(': ') && <Label position={[0.32, -1.98, 0]} size={0.09} color={INK}>{c.name.split(': ')[1]}</Label>}
         </group>
       ))}
       <Frame b={PB2} title="the three fits"><Label position={[PB2.x0 + PB2.w / 2, PB2.y0 - 0.3, 0]} size={0.1} color="#475569">size (m²)</Label></Frame>

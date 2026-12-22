@@ -3,3 +3,4 @@
 - lc-k-nearest-neighbors: flat-card labels collided (split into two lines), readouts ran over plot y-axis (plot frame shifted right), distance numbers under bars collided (staggered), x-axis caption collided. Fixed.
 - lc-decision-tree: CRASH at the end of step 6 (TreeStory read .n of a leaf; fixed by picking the j-th split node). Card labels, readouts over plot axes, tree-diagram node labels, depth-scene legend, orphaned validation/test labels, regression plot readout. Fixed.
 - lc-random-forest: card labels, readouts over plot (frames shifted), x-axis ticks vs caption, bootstrap oob tags, out-of-bag cell texts, random-feature tree (labels shortened, tree moved off the readout), feature-importance footnotes, regression readout, bagging/boosting captions. Fixed.
+- lc-boosting: card labels, readouts over plot (frame shifted), rounds-chart ticks/caption/best-val label, gradient bar size labels, model-comparison bar names. Fixed.
