@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
+import { ExtrapMovie, HistMovie, ImbalanceMovie, KdSearchMovie, Metrics3Movie, RanksMovie, SpeedMovie } from '../three/learn/KnnMovies';
+import {
+  EXTRAP, HIST, IMB, KD_TRACE, METRICS3, RANKS, SPEED_D, SPEED_N,
+} from '../three/learn/knnExtraData';
 import { CurseMovie, KnobMovie, KnnStoryMovie, MetricMovie, RegressionMovie, ScalingMovie, WeightedMovie } from '../three/learn/KnnStory';
 import {
   BY_K, COST, CURSE, DIMS, FINAL_ACC, K_BEST, K_VOTE, K_W, KDTREE, KTEST, KTRAIN, KVAL, METRIC, QD, QNB, QUERY, QVOTE, REG_BEST,
@@ -8,7 +12,7 @@ import {
 } from '../three/learn/knnStoryData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3);
-const FLOW = ['The data', 'Split', 'Flats → points', 'Distances', 'Vote', 'The knob: k', 'Metrics', 'Scaling', 'Weighted', 'Regression', 'Many features', 'Predict & check'];
+const FLOW = ['The data', 'Split', 'Flats → points', 'Distances', 'Vote', 'The knob: k', 'Metrics', 'Three metrics', 'Scaling', 'Scaling reshuffles', 'Weighted', 'Imbalance', 'Regression', 'Beyond the data', 'Many features', 'Bunching up', 'Search speed', 'Cost vs size', 'Predict & check'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="k-NN flow">
@@ -24,6 +28,7 @@ const [sRaw, sStd] = SCALING;
 const frac = (v: number, n: number) => `${Math.round(v * n)}/${n}`;
 const sellWord = (y: number) => (y > 0 ? 'sells within 30 days' : 'does not sell');
 const near3 = QNB.slice(0, K_VOTE);
+const m3 = METRICS3;
 const reg3 = regNeighbours(RQ.size, 3);
 
 const STEPS: LessonStep[] = [
@@ -116,6 +121,19 @@ const STEPS: LessonStep[] = [
     takeaway: 'Euclidean = straight line, Manhattan = sum of gaps; the metric decides who is "near".',
   },
   {
+    title: 'Cosine: when direction matters more than size',
+    body: (
+      <>
+        <p>{`A third way to say "near" ignores length and compares only the angle between two feature vectors: cosine distance = 1 − cos θ. It is the usual choice for text and embeddings, where a long document and a short one on the same topic point the same way. Here it is measured from the average flat, so it asks "is this flat unusual in the same direction as the new one?".`}</p>
+        <Tex block>{String.raw`d_{\cos}(\mathbf a,\mathbf b)=1-\frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert}`}</Tex>
+        <p>{`Switch the metric on the stage. For the same new flat and k = ${K_VOTE}, Euclidean picks flats ${m3[0].ids.map((i) => '#' + i).join(', ')} (${m3[0].vote.pos} sold, ${m3[0].vote.neg} not), Manhattan picks ${m3[1].ids.map((i) => '#' + i).join(', ')} (${m3[1].vote.pos} sold, ${m3[1].vote.neg} not, so ${sellWord(m3[1].vote.y)}) and cosine picks ${m3[2].ids.map((i) => '#' + i).join(', ')} (${m3[2].vote.pos} sold, ${m3[2].vote.neg} not). Leave-one-out: ${m3[0].loo}/16, ${m3[1].loo}/16 and ${m3[2].loo}/16; validation ${m3[0].val}/4, ${m3[1].val}/4 and ${m3[2].val}/4. The new flat sits very close to the average flat, so its direction is a fragile thing to compare: treat the cosine row as a demonstration of the shape, not as a verdict.`}</p>
+        <p>The equal-distance shapes are the lesson: a circle, a diamond, a wedge. Pick the metric by what "similar" should mean for your data, and confirm with cross-validation.</p>
+      </>
+    ),
+    stage: at(7, <Metrics3Movie />),
+    takeaway: 'Circle, diamond or wedge: the metric defines what near means, and can change the vote.',
+  },
+  {
     title: 'Why feature scaling matters',
     body: (
       <>
@@ -124,8 +142,20 @@ const STEPS: LessonStep[] = [
         <p>{`Scores with k = ${K_VOTE}: validation ${frac(sRaw.val, 4)} raw vs ${frac(sStd.val, 4)} standardised; test ${frac(sRaw.test, 4)} vs ${frac(sStd.test, 4)}; leave-one-out ${frac(sRaw.loo, 16)} vs ${frac(sStd.loo, 16)}. Fit the means and spreads on the training flats only, then reuse them for new flats. The same holds for any distance-based method (k-means, SVM with RBF, PCA).`}</p>
       </>
     ),
-    stage: at(7, <ScalingMovie />),
+    stage: at(8, <ScalingMovie />),
     takeaway: 'Unscaled, the feature with the biggest numbers decides the distance. Standardise first.',
+  },
+  {
+    title: 'Scaling reshuffles the whole ranking',
+    body: (
+      <>
+        <p>{`The earlier movie showed the neighbourhood shape. This one shows the consequence for every stored flat. Each line joins a flat's place in the nearest-first ranking under raw units to its place after standardising. The three nearest flats are ringed.`}</p>
+        <p>{`Raw units: the nearest three are flats ${RANKS.idsRaw.map((i) => '#' + i).join(', ')} (${RANKS.voteRaw.pos} sold, ${RANKS.voteRaw.neg} not: ${sellWord(RANKS.voteRaw.y)}). Standardised: ${RANKS.idsStd.map((i) => '#' + i).join(', ')} (${RANKS.voteStd.pos} sold, ${RANKS.voteStd.neg} not: ${sellWord(RANKS.voteStd.y)}). Only ${RANKS.shared} of the 3 neighbours survive, and one flat moves ${RANKS.maxMove} places down or up the list. The data did not change, only the ruler.`}</p>
+        <p>Rule of thumb: standardise (or min-max scale) every numeric feature before any distance-based model, fitting the scaler on the training data only.</p>
+      </>
+    ),
+    stage: at(9, <RanksMovie />),
+    takeaway: 'Change the units and the neighbour list changes with them.',
   },
   {
     title: 'Weighted k-NN: nearer neighbours count more',
@@ -137,8 +167,20 @@ const STEPS: LessonStep[] = [
         <p>{`It also makes large k safer, since far neighbours barely count. Leave-one-out accuracy with k = ${K_W}: ${frac(WVAL.looU, 16)} uniform, ${frac(WVAL.looW, 16)} weighted; validation ${frac(WVAL.uniform, 4)} uniform, ${frac(WVAL.weighted, 4)} weighted (only ${KVAL.length} flats, so one flat decides that difference). In scikit-learn this is <code>weights="distance"</code>.`}</p>
       </>
     ),
-    stage: at(8, <WeightedMovie />),
+    stage: at(10, <WeightedMovie />),
     takeaway: 'Weight each vote by 1/distance so close neighbours count more.',
+  },
+  {
+    title: 'Imbalanced classes: the majority swamps the vote',
+    body: (
+      <>
+        <p>{`Suppose only 8 of 68 stored flats are the rare kind (say, flats that sell within a week) and 60 are common. The rare ones form a small cluster that overlaps the common cloud. A new rare flat has few rare flats nearby and many common ones just beyond.`}</p>
+        <p>{`With a plain vote the damage grows with k. Fresh rare flats caught: ${(IMB.row(1, 'uniform').recall * 100).toFixed(0)}% with k = 1, ${(IMB.row(5, 'uniform').recall * 100).toFixed(0)}% with k = 5, ${(IMB.row(15, 'uniform').recall * 100).toFixed(0)}% with k = 15, and ${(IMB.row(31, 'uniform').recall * 100).toFixed(0)}% with k = 31, where every rare flat is outvoted even though the common flats are still right ${(IMB.row(31, 'uniform').specificity * 100).toFixed(0)}% of the time. Plain accuracy would hide this: it looks fine while the rare class is lost.`}</p>
+        <p>{`Weighting by 1/distance helps because a close rare flat counts more: at k = 15 the catch rate rises to ${(IMB.row(15, 'distance').recall * 100).toFixed(0)}%, at k = 31 only to ${(IMB.row(31, 'distance').recall * 100).toFixed(0)}%. The stronger fix is class-balanced votes, where each vote is divided by its class size: ${(IMB.row(15, 'balanced').recall * 100).toFixed(0)}% caught at k = 15, at the price of more false alarms (common flats right ${(IMB.row(15, 'balanced').specificity * 100).toFixed(0)}%). Judge such models with recall and balanced accuracy, not plain accuracy.`}</p>
+      </>
+    ),
+    stage: at(11, <ImbalanceMovie />),
+    takeaway: 'A big k lets the common class outvote the rare one; weight by distance or by class.',
   },
   {
     title: 'k-NN for numbers: regression',
@@ -151,8 +193,19 @@ const STEPS: LessonStep[] = [
         <p>A step-shaped curve and no extrapolation: outside the range of stored sizes the prediction stays flat at the nearest values, unlike a straight-line fit.</p>
       </>
     ),
-    stage: at(9, <RegressionMovie />),
+    stage: at(12, <RegressionMovie />),
     takeaway: 'k-NN regression = average the k nearest targets; same bias-variance knob.',
+  },
+  {
+    title: 'k-NN regression stops at the edge of the data',
+    body: (
+      <>
+        <p>{`A straight line fitted to the stored houses keeps climbing as size grows. k-NN regression cannot: it can only average prices of stored houses. The biggest stored house is ${EXTRAP.maxSize} m², so for a ${EXTRAP.far} m² flat the three nearest are always the three biggest stored houses (₹${EXTRAP.top3.map((h) => h.price).join(', ')} L).`}</p>
+        <p>{`Result: k-NN says ₹${EXTRAP.knnFar.toFixed(0)} L, the line says ₹${EXTRAP.lineFar.toFixed(0)} L. Inside the stored range both are reasonable; outside it k-NN stays at the last values (the shaded zone) while the line extrapolates the trend. This is why k-NN needs training data that covers where you will ask questions, and why a model with a trend is a better choice when you must predict beyond the data.`}</p>
+      </>
+    ),
+    stage: at(13, <ExtrapMovie />),
+    takeaway: 'k-NN can only repeat what it has stored; beyond the data the curve goes flat.',
   },
   {
     title: 'Many features, and the cost of a prediction',
@@ -163,8 +216,41 @@ const STEPS: LessonStep[] = [
         <p>What to do: keep only useful features, reduce dimensions first (PCA), learn embeddings, or use approximate nearest-neighbour indexes (HNSW, IVF) for large collections. That last one is how vector search and retrieval systems work.</p>
       </>
     ),
-    stage: at(10, <CurseMovie />),
+    stage: at(14, <CurseMovie />),
     takeaway: 'Cheap to train, costly to query; in many dimensions "nearest" loses meaning.',
+  },
+  {
+    title: 'Distances bunch up as features grow',
+    body: (
+      <>
+        <p>{`The previous step gave one ratio per dimension. Here is the whole picture: for one query and 400 random points, each distance is divided by the average distance, so the average is 1.0. In 2 features the distances spread from ${HIST[0].near.toFixed(2)} to ${HIST[0].far.toFixed(2)}: some points are clearly near. In 10 features they run ${HIST[1].near.toFixed(2)} to ${HIST[1].far.toFixed(2)}, in 100 features ${HIST[2].near.toFixed(2)} to ${HIST[2].far.toFixed(2)}, and in 1000 features ${HIST[3].near.toFixed(2)} to ${HIST[3].far.toFixed(2)}.`}</p>
+        <p>With 1000 features the "nearest" point is barely closer than the "farthest", and the tiny differences between them are mostly noise. The k nearest neighbours stop meaning "most similar". The way out is fewer, better features: select, project (PCA), or learn an embedding where distance means something.</p>
+      </>
+    ),
+    stage: at(15, <HistMovie />),
+    takeaway: 'In high dimensions every point is about the same distance away, so near loses its meaning.',
+  },
+  {
+    title: 'Searching fast: a k-d tree skips most of the data',
+    body: (
+      <>
+        <p>{`Brute force measures the distance to every stored point, ${KD_TRACE.N} here. A k-d tree cuts the space in half again and again (alternating size and distance, each time at the middle point) and stores the cuts. To search, walk down towards the query, then come back up and open the other side of a cut only if the circle around the best point so far reaches across it.`}</p>
+        <p>{`Watch the stage: this search computes ${KD_TRACE.visited} distances instead of ${KD_TRACE.N}, ends with the closest point at distance ${KD_TRACE.best.toFixed(3)}, and ${KD_TRACE.exact ? 'matches brute force exactly' : 'differs from brute force'}. The grey blocks are regions that were never opened because the circle could not reach them.`}</p>
+      </>
+    ),
+    stage: at(16, <KdSearchMovie />),
+    takeaway: 'The tree answers exactly, but only measures the points that could possibly be closer.',
+  },
+  {
+    title: 'How the saving scales: data size and features',
+    body: (
+      <>
+        <p>{`Counted distance computations per query (averages over random queries, every answer checked against brute force: ${[...SPEED_N, ...SPEED_D].every((s) => s.exact) ? 'identical' : 'differences found'}). With 2 features, brute force grows in step with the data: ${SPEED_N.map((s) => s.N.toLocaleString('en-US')).join(', ')} flats cost that many distances. The tree needs about ${SPEED_N.map((s) => s.visited.toFixed(0)).join(', ')}, growing like the logarithm of the data.`}</p>
+        <p>{`The saving fades with features. With 5000 points the tree opens ${(SPEED_D[0].visited / 5000 * 100).toFixed(1)}% of them in 2 features, ${(SPEED_D[1].visited / 5000 * 100).toFixed(1)}% in 4, ${(SPEED_D[2].visited / 5000 * 100).toFixed(0)}% in 8 and ${(SPEED_D[3].visited / 5000 * 100).toFixed(0)}% in 16: at that point it is brute force with extra bookkeeping. Rule of thumb: k-d trees for up to roughly ten features; beyond that use approximate indexes (HNSW, IVF) that trade a little accuracy for speed.`}</p>
+      </>
+    ),
+    stage: at(17, <SpeedMovie />),
+    takeaway: 'Trees make big data cheap in a few features and useless in many.',
   },
   {
     title: 'Predict the held-out flats, then check',
@@ -178,7 +264,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>When does k-NN fail?</dt><dd>Many or irrelevant features, unscaled features, huge datasets with slow queries, and imbalanced classes where the majority crowds out the rare one.</dd></dl>
       </>
     ),
-    stage: at(11, <KnnStoryMovie phase={5} />),
+    stage: at(18, <KnnStoryMovie phase={5} />),
     takeaway: 'Pick k on validation, scale features, report once on test.',
   },
 ];
