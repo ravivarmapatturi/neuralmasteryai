@@ -20,3 +20,4 @@
 - lc-association-rules: basket item tags too narrow for their 3-letter labels (table re-spaced wider), legend collisions, Apriori funnel columns, min-confidence label over the chart title, FP-tree nodes crowded (wider tree, taller nodes), mining captions over the caption pill. Fixed.
 - lc-topic-modeling: document cards overflowed (wider cards, fewer words), matrix/tf-idf column headers overlapping (4-row stagger), Gibbs worked-token table columns/rows colliding, per-document row caption. Fixed.
 - lc-recommender-systems: readouts running into charts (moved left, lines shortened), training chart under the 3-D grid, lambda-scene axis, cold-start bar labels (re-spaced, row captions), user-CF bottom captions (partly improved; that scene is still dense). Fixed.
+- lc-learning-to-rank: document cards (feature text ran into the grade), DCG table columns, pair-weight and position-bias bar captions, funnel box labels, wrong-at-top bar names. Fixed.

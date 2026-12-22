@@ -44,7 +44,7 @@ function Card({ d, y, x = 0, w = 3.7, feat = true, ring = false, dim = false, po
       <mesh><planeGeometry args={[w, 0.42]} /><meshStandardMaterial color={dim ? '#f1f5f9' : '#f8fafc'} /><Edges color={ring ? AMB : GC[d.rel]} /></mesh>
       <mesh position={[-w / 2 + 0.07, 0, 0.01]}><planeGeometry args={[0.14, 0.42]} /><meshBasicMaterial color={GC[d.rel]} /></mesh>
       <Label position={[-w / 2 + 0.22, 0, 0.03]} size={0.13} color={INK} anchorX="left">{`doc ${d.name}`}</Label>
-      {feat && <Label position={[-w / 2 + 0.95, 0, 0.03]} size={0.093} color={SLATE} anchorX="left">{`text ${f2(d.x[0])}  fresh ${f2(d.x[1])}  pop ${f2(d.x[2])}`}</Label>}
+      {feat && <Label position={[-w / 2 + 0.95, 0, 0.03]} size={0.093} color={SLATE} anchorX="left">{`t ${f2(d.x[0])}  f ${f2(d.x[1])}  p ${f2(d.x[2])}`}</Label>}
       {extra && <Label position={[-w / 2 + 0.95, 0, 0.03]} size={0.1} color={SLATE} anchorX="left">{extra}</Label>}
       <Label position={[w / 2 - 0.1, 0, 0.03]} size={0.13} color={INK} anchorX="right">{`rel ${d.rel}`}</Label>
       {pos !== undefined && <Label position={[-w / 2 - 0.14, 0, 0.03]} size={0.12} color={ring ? '#b45309' : SLATE} anchorX="right">{String(pos)}</Label>}
@@ -118,7 +118,7 @@ function Story({ phase }: { phase: number }) {
     );
   }
   /* phase 2: DCG table */
-  const cols = [-2.75, -2.35, -1.7, -0.85, 0.05, 0.85], ix = [1.9, 2.55, 3.25];
+  const cols = [-2.8, -2.3, -1.6, -0.1, 1.2, 2.1], ix = [3.7, 4.5, 5.4];
   const revealed = (i: number) => seg(t, 0.6 + i * 0.85, 1.2 + i * 0.85);
   const last = revealed(4), fin = seg(t, 5.6, 6.4);
   const cur = Math.min(4, Math.floor(Math.max(0, t - 0.6) / 0.85));
@@ -245,7 +245,7 @@ function SameMseScene({ sc }: { sc: 'top' | 'bottom' }) {
   const pred = new Array(ND).fill(0); ideal.forEach((j) => { pred[j] = ds[j].rel; });
   pred[ideal[x.p]] = ds[ideal[x.p + 1]].rel; pred[ideal[x.p + 1]] = ds[ideal[x.p]].rel;
   const u = ease(seg(t, 1.2, 2.8)), ranks = mixRanks(ranksOf(ideal), ranksOf(x.order), u);
-  const bars: { v: number; c: string; b: string }[] = [{ v: S.top.ndcg, c: BLUE, b: 'wrong at top' }, { v: S.bottom.ndcg, c: ORANGE, b: 'wrong at bottom' }];
+  const bars: { v: number; c: string; b: string }[] = [{ v: S.top.ndcg, c: BLUE, b: 'top wrong' }, { v: S.bottom.ndcg, c: ORANGE, b: 'bottom wrong' }];
   const s = ease(seg(t, 2.6, 3.8));
   return (
     <group>
@@ -317,7 +317,7 @@ function LambdaScene({ v }: { v: 'weights' | 'curves' }) {
         <Label position={[-1.2, 2.3, 0]} size={0.12} color={INK}>{`six biggest pair weights in "${QUERIES[WORK_Q]}", before training`}</Label>
         <Line points={[[-4.4, -1.8 + 0.5, 0], [0.9, -1.8 + 0.5, 0]]} color={SLATE} lineWidth={1.4} dashed dashSize={0.08} gapSize={0.06} />
         <Label position={[0.95, -1.3, 0]} size={0.09} color={SLATE} anchorX="left">RankNet: every pair 1.0</Label>
-        {LAMBDA_W.top.map((o, i) => <Bar3 key={i} x={-4.0 + i * 0.85} y0={-1.8} w={0.5} h={0.5 * o.w * s} color={ORANGE} top={f2(o.w)} bottom={`${o.ri} at ${o.pi}`} sub={`over ${o.rj} at ${o.pj}`} />)}
+        {LAMBDA_W.top.map((o, i) => <Bar3 key={i} x={-4.0 + i * 1.0} y0={-1.8} w={0.5} h={0.5 * o.w * s} color={ORANGE} top={f2(o.w)} bottom={`${o.ri}@${o.pi}`} sub={`>${o.rj}@${o.pj}`} />)}
         <Readout p={[2.0, 1.7, 0]} size={0.1} gap={0.26} lines={[
           ['weight = |ΔNDCG| of swapping the pair,', INK],
           ['scaled so the average weight is 1', INK],
@@ -435,10 +435,12 @@ function BiasScene({ v }: { v: BiasView }) {
   }
   return (
     <group>
+      <Label position={[-4.3, y0 - 0.24, 0]} size={0.1} color="#334155" anchorX="right">position</Label>
+      {v === 'raw' && <Label position={[-4.3, y0 - 0.5, 0]} size={0.1} color="#475569" anchorX="right">chance of a look</Label>}
       <Label position={[-1.2, 2.25, 0]} size={0.12} color={INK}>{v === 'raw' ? `eight documents, all with the same ${pct(BIAS.eqP)} click chance when looked at` : 'each click counted as 1 ÷ (chance the position is looked at)'}</Label>
       {BIAS.rows.map((r, i) => (
         <group key={i}>
-          <Bar3 x={-3.9 + i * 0.85} y0={y0} w={0.5} h={k * (v === 'raw' ? r.rate : r.ipw) * s} color={v === 'raw' ? BLUE : GOOD} top={f2(v === 'raw' ? r.rate : r.ipw)} bottom={`pos ${r.pos}`} sub={v === 'raw' ? `look ${f2(r.exam)}` : ''} />
+          <Bar3 x={-3.9 + i * 0.85} y0={y0} w={0.5} h={k * (v === 'raw' ? r.rate : r.ipw) * s} color={v === 'raw' ? BLUE : GOOD} top={f2(v === 'raw' ? r.rate : r.ipw)} bottom={`${r.pos}`} sub={v === 'raw' ? f2(r.exam) : ''} />
         </group>
       ))}
       {v === 'fixed' && <Line points={[at({ x0: -4.2, y0, w: 7, h: k, xr: [0, 1], yr: [0, 1] }, 0, BIAS.eqP, 0.1), at({ x0: -4.2, y0, w: 7, h: k, xr: [0, 1], yr: [0, 1] }, 1, BIAS.eqP, 0.1)]} color={AMB} lineWidth={2} dashed dashSize={0.1} gapSize={0.06} />}
@@ -475,16 +477,16 @@ function StageScene({ v }: { v: Stage }) {
   const t = useSceneTime(), s = ease(seg(t, 0.3, 1.8)), y0 = -1.5, k = 3.0;
   if (v === 'funnel') {
     const boxes = [
-      { n: fmt(STAGES.corpus), l: 'every document', c: '#cbd5e1', w: 2.0 },
-      { n: fmt(STAGES.cand), l: 'cheap retrieval keeps', c: '#93c5fd', w: 1.5 },
-      { n: String(STAGES.keep), l: 'ranking model orders', c: ORANGE, w: 1.0 },
+      { n: fmt(STAGES.corpus), l: 'every document', c: '#cbd5e1', w: 2.2 },
+      { n: fmt(STAGES.cand), l: 'cheap stage keeps', c: '#93c5fd', w: 1.9 },
+      { n: String(STAGES.keep), l: 'ranker orders', c: ORANGE, w: 1.0 },
     ];
     return (
       <group>
         {boxes.map((b, i) => {
           const a = ease(seg(t, 0.3 + i * 0.7, 1.0 + i * 0.7));
           return (
-            <group key={i} position={[-3.6 + i * 2.4, 0.9, 0]} scale={a}>
+            <group key={i} position={[-3.9 + i * 2.9, 0.9, 0]} scale={a}>
               <mesh><planeGeometry args={[b.w, 1.0]} /><meshStandardMaterial color={b.c} /><Edges color={INK} /></mesh>
               <Label position={[0, 0.1, 0.05]} size={0.17} color={INK}>{b.n}</Label>
               <Label position={[0, -0.28, 0.05]} size={0.085} color={INK}>{b.l}</Label>
