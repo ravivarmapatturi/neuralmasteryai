@@ -43,6 +43,7 @@ function Panel({ p, title, rows, w = 2.3, color = '#eef2ff', show = 1, edge = '#
 const Lines = ({ x, y, rows, size = 0.11, gap = 0.27, show = 1 }: { x: number; y: number; rows: { t: string; c?: string }[]; size?: number; gap?: number; show?: number }) => (
   <group>{rows.map((r, i) => (i / rows.length <= show ? <Label key={i} position={[x, y - i * gap, 0]} size={size} color={r.c ?? INK} anchorX="left">{r.t}</Label> : null))}</group>
 );
+const Lines2 = ({ y, rows, show = 1 }: { y: number; rows: { t: string; c?: string }[]; show?: number }) => { const h = Math.ceil(rows.length / 2); return <group><Lines x={-4.85} y={y} rows={rows.slice(0, h)} show={show} gap={0.27} /><Lines x={0.6} y={y} rows={rows.slice(h)} show={show} gap={0.27} /></group>; };
 const Pills = <T extends string>({ items, v, set, label }: { items: [T, string][]; v: T; set: (k: T) => void; label: string }) => (
   <div className="lsn-pills" role="group" aria-label={label}>{items.map(([k, l]) => <button key={k} type="button" aria-pressed={v === k} onClick={() => set(k)}>{l}</button>)}</div>
 );
@@ -60,28 +61,29 @@ const Plain = ({ dur, cap, children, cam = [0, 0, 10.6] }: { dur: number; cap: s
 
 /* ================= 1 & 3: the raw table ================= */
 const COLX = [-4.85, -4.05, -3.3, -2.45, -1.55, -0.7];
-const ROW0 = 2.2, RH = 0.148;
+const ROW0 = 2.45, RH = 0.27, HALF = 15, XO = 5.3;
 function TableScene({ mode }: { mode: 'raw' | 'dups' }) {
   const t = useSceneTime(), a = seg(t, 0.2, 1.0), hi = seg(t, 1.0, 2.6), txt = seg(t, 1.4, 4.2);
-  const rowY = (i: number) => ROW0 - i * RH;
+  const rowY = (i: number) => ROW0 - (i % HALF) * RH, xo = (i: number) => (i >= HALF ? XO : 0);
   const exact = new Set(D.EXACT_DUP_IDS), near = D.NEAR_ID;
   return (
     <group>
-      <Rect x={-2.78} y={ROW0 - (D.N_RAW - 1) * RH * 0.5 + 0.0} w={4.6} h={D.N_RAW * RH + 0.08} c="#f8fafc" o={a} />
-      {['#', 'size m²', 'beds', 'city', 'age', 'price ₹L'].map((h, k) => <Label key={h} position={[COLX[k], ROW0 + 0.2, 0]} size={0.1} color={GREY}>{h}</Label>)}
+      <Rect x={-2.78} y={ROW0 - (HALF - 1) * RH * 0.5} w={4.6} h={HALF * RH + 0.08} c="#f8fafc" o={a} />
+      <Rect x={-2.78 + XO} y={ROW0 - (HALF - 1) * RH * 0.5} w={4.6} h={HALF * RH + 0.08} c="#f8fafc" o={a} />
+      {[0, XO].flatMap((o) => ['#', 'size m²', 'beds', 'city', 'age', 'price ₹L'].map((h, k) => <Label key={`${o}${h}`} position={[COLX[k] + o, ROW0 + 0.3, 0]} size={0.1} color={GREY}>{h}</Label>))}
       {D.RAW.map((f, i) => {
         const y = rowY(i), cells = [String(f.id), f.size === null ? '' : String(f.size), String(f.beds), f.city ?? '', f.age === null ? '' : String(f.age), String(f.price)];
         const isEx = exact.has(f.id), isNear = f.id === near;
         return (
           <group key={f.id}>
-            {mode === 'dups' && (isEx || isNear) && <Rect x={-2.78} y={y} w={4.6} h={RH * 0.95} c={isEx ? '#fde68a' : '#fdba74'} o={hi} />}
-            {mode === 'raw' && [1, 3, 4].map((c) => (cells[c] === '' ? <Rect key={c} x={COLX[c]} y={y} w={c === 3 ? 0.8 : 0.6} h={RH * 0.95} c="#fecaca" o={hi} /> : null))}
-            {cells.map((c, k) => (c === '' ? (mode === 'raw' && hi > 0.3 ? <Label key={k} position={[COLX[k], y, 0.02]} size={0.085} color={RED}>?</Label> : null) : <Label key={k} position={[COLX[k], y, 0.02]} size={0.085} color={INK}>{c}</Label>))}
+            {mode === 'dups' && (isEx || isNear) && <Rect x={-2.78 + xo(i)} y={y} w={4.6} h={RH * 0.95} c={isEx ? '#fde68a' : '#fdba74'} o={hi} />}
+            {mode === 'raw' && [1, 3, 4].map((c) => (cells[c] === '' ? <Rect key={c} x={COLX[c] + xo(i)} y={y} w={c === 3 ? 0.8 : 0.6} h={RH * 0.95} c="#fecaca" o={hi} /> : null))}
+            {cells.map((c, k) => (c === '' ? (mode === 'raw' && hi > 0.3 ? <Label key={k} position={[COLX[k] + xo(i), y, 0.02]} size={0.085} color={RED}>?</Label> : null) : <Label key={k} position={[COLX[k] + xo(i), y, 0.02]} size={0.085} color={INK}>{c}</Label>))}
           </group>
         );
       })}
       {mode === 'raw' && (
-        <Lines x={0.9} y={2.25} show={txt} rows={[
+        <Lines2 y={-2.35} show={txt} rows={[
           { t: `${D.N_RAW} rows × 5 columns`, c: INK },
           { t: `size: ${D.MISSING.size} missing`, c: RED }, { t: `age: ${D.MISSING.age} missing`, c: RED }, { t: `city: ${D.MISSING.city} missing`, c: RED },
           { t: 'beds: 0 missing, price: 0 missing', c: GRN },
@@ -91,7 +93,7 @@ function TableScene({ mode }: { mode: 'raw' | 'dups' }) {
         ]} />
       )}
       {mode === 'dups' && (
-        <Lines x={0.9} y={2.25} show={txt} rows={[
+        <Lines2 y={-2.35} show={txt} rows={[
           ...D.EXACT_PAIRS.map((p) => ({ t: `row ${p.dup} is an exact copy of row ${p.of}`, c: AMB })),
           { t: 'exact check: every column equal', c: INK },
           { t: `row ${D.NEAR_ID} is NOT identical to row ${D.NEAR.closest.a}:`, c: ORG }, { t: 'size and price are each 1 higher', c: ORG },
