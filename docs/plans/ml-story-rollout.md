@@ -26,7 +26,7 @@ Goal: every ML algorithm companion lesson becomes ONE continuous story, like
 - [x] lc-random-forest
 - [x] lc-boosting
 - [ ] lc-xgboost-lightgbm-catboost
-- [ ] lc-naive-bayes-lda-qda
+- [x] lc-naive-bayes-lda-qda
 - [ ] lc-ridge-regression / lc-lasso-regression / lc-elastic-net
 - [ ] lc-sgd-classifier-regressor
 - [ ] lc-kmeans-hierarchical-clustering
