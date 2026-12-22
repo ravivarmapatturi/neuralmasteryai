@@ -392,7 +392,7 @@ export function PruneMovie() {
 }
 
 /* ---------- regression trees ---------- */
-const RB: Box = { x0: 0.5, y0: -1.9, w: 5.0, h: 3.7, xr: [40, 190], yr: [30, 120] };
+const RB: Box = { x0: 0.9, y0: -1.9, w: 5.0, h: 3.7, xr: [40, 190], yr: [30, 120] };
 const regStep = (t: RNode) => {
   const ls: RNode[] = [], rec = (n: RNode) => { if (n.l && n.r) { rec(n.l); rec(n.r); } else ls.push(n); };
   rec(t); return ls;
@@ -413,7 +413,7 @@ function RegScene({ i }: { i: number }) {
       {LTRAIN.map((h) => <mesh key={h.id} position={at(RB, h.size, h.price, 0.05)}><sphereGeometry args={[0.075, 12, 12]} /><meshStandardMaterial color="#1d4ed8" /></mesh>)}
       {[...LVAL, ...LTEST].map((h) => <mesh key={h.id} position={at(RB, h.size, h.price, 0.05)}><octahedronGeometry args={[0.1]} /><meshStandardMaterial color={AMBER} /></mesh>)}
       {ls.map((l) => <Label key={`m${l.lo}`} position={[at(RB, (l.lo + l.hi) / 2, l.mean)[0], at(RB, 0, l.mean)[1] + 0.2, 0.06]} size={0.09} color="#6d28d9">{l.mean.toFixed(0)}</Label>)}
-      <Readout p={[-4.7, 1.75, 0]} gap={0.29} lines={[
+      <Readout p={[-5.0, 1.75, 0]} gap={0.29} lines={[
         [`root: ${REG_ROOT.n} houses, mean ${REG_ROOT.mean.toFixed(1)}, variance ${REG_ROOT.mse.toFixed(1)}`, INK],
         [`best split: size ≤ ${REG_BEST.th}`, '#7c3aed'],
         [`weighted variance ${REG_BEST.w.toFixed(1)}  (drop ${(REG_ROOT.mse - REG_BEST.w).toFixed(1)})`, '#7c3aed'],
@@ -422,7 +422,7 @@ function RegScene({ i }: { i: number }) {
         [`MSE  validation ${d.val.toFixed(1)}`, '#b45309'],
         [`MSE  test ${d.test.toFixed(1)}`, '#15803d'],
       ]} />
-      <Label position={[2.9, -2.8, 0]} size={0.1} color={GREY}>blue = training houses · amber = held-out · purple = leaf means</Label>
+      <Label position={[3.3, -2.8, 0]} size={0.1} color={GREY}>blue = training houses · amber = held-out · purple = leaf means</Label>
     </group>
   );
 }
