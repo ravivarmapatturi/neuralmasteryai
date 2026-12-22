@@ -225,7 +225,7 @@ function SplitScene() {
       {keys.map((k, i) => <Label key={k} position={[B.x0 + (B.w / 3) * (i + 0.5), B.y0 - 0.2, 0]} size={0.1} color={INK}>{k}</Label>)}
       <Label position={[2.5, 0.2, 0]} size={0.1} color={AMBER} anchorX="left">amber: validation estimate</Label>
       <Label position={[2.5, -0.1, 0]} size={0.1} color={SLATE} anchorX="left">grey: month 12, the real future</Label>
-      <Label position={[2.5, -0.6, 0]} size={0.1} color={INK} anchorX="left" maxWidth={2.2}>{`duplicate flats shared by train and validation: random ${SPLIT.random.twinsAcross}, grouped ${SPLIT.grouped.twinsAcross}, time ${SPLIT.time.twinsAcross}`}</Label>
+      <Label position={[2.5, -1.5, 0]} size={0.1} color={INK} anchorX="left" maxWidth={3.4}>{`duplicate flats shared by train and validation: random ${SPLIT.random.twinsAcross}, grouped ${SPLIT.grouped.twinsAcross}, time ${SPLIT.time.twinsAcross}`}</Label>
     </group>
   );
 }
@@ -255,7 +255,7 @@ function PrepScene() {
       <Label position={[B.x0 + B.w * 0.75, B.y0 - 0.2, 0]} size={0.1} color={INK}>seller encoding from labels</Label>
       <Label position={[2.6, -0.5, 0]} size={0.1} color={GREEN} anchorX="left">green: fit on train only</Label>
       <Label position={[2.6, -0.8, 0]} size={0.1} color={RED} anchorX="left">red: fit on all rows</Label>
-      {u > 0.8 && <Label position={[2.6, -1.3, 0]} size={0.1} color={INK} anchorX="left" maxWidth={2.0}>{`scaling barely moved it (${f2(PREP.right)} vs ${f2(PREP.wrong)}); the label-based encoding inflated it by ${f2(PREP.encWrong - PREP.encRight)}`}</Label>}
+      {u > 0.8 && <Label position={[2.6, -2.1, 0]} size={0.1} color={INK} anchorX="left" maxWidth={3.6}>{`scaling barely moved it (${f2(PREP.right)} vs ${f2(PREP.wrong)}); the label-based encoding inflated it by ${f2(PREP.encWrong - PREP.encRight)}`}</Label>}
     </group>
   );
 }
@@ -304,8 +304,8 @@ function CvScene() {
       <group position={[1.8, 0.6, 0]}>
         <Label position={[0, 0.5, 0]} size={0.12} color={BLUE} anchorX="left">{`logistic: ${f2(CV.lgMean)} ± ${f2(CV.lgSd)}`}</Label>
         <Label position={[0, 0.15, 0]} size={0.12} color={ORANGE} anchorX="left">{`boosted: ${f2(CV.boMean)} ± ${f2(CV.boSd)}`}</Label>
-        <Label position={[0, -0.4, 0]} size={0.1} color={INK} anchorX="left" maxWidth={2.5}>{`best fold ${f2(Math.max(...CV.chosen))}, worst ${f2(Math.min(...CV.chosen))} for the same model`}</Label>
-        <Label position={[0, -0.95, 0]} size={0.1} color={SLATE} anchorX="left" maxWidth={2.5}>one split is one draw; the spread says how much to trust a gap between models</Label>
+        <Label position={[0, -0.45, 0]} size={0.1} color={INK} anchorX="left" maxWidth={3.4}>{`best fold ${f2(Math.max(...CV.chosen))}, worst ${f2(Math.min(...CV.chosen))} for the same model`}</Label>
+        <Label position={[0, -1.3, 0]} size={0.1} color={SLATE} anchorX="left" maxWidth={3.4}>one split is one draw; the spread says how much to trust a gap between models</Label>
       </group>
     </group>
   );
@@ -413,19 +413,19 @@ export const WfMonitorMovie = () => <Movie3D duration={5.0} once camera={[0, 0, 
 function LoopScene() {
   const t = useSceneTime(), n = STAGES.length;
   const info = ['sells ≤ 30 days?', `${N} listings`, `months ${0}-${TRAIN_END} | ${TRAIN_END + 1}-${VAL_END} | 10-11`, 'fit on train only', `${MODEL_NAME[CHOSEN]} ${f2(MODELS[CHOSEN].val)}`, `test AUC ${f2(THR.test.auc)}`, `threshold ${f2(THR.best.t)}`, MONITOR.trigger ? `PSI ${f2(MONITOR.trigger.psiAsk)} → retrain` : 'drift check'];
-  const pos = (i: number): Vec3 => { const a = Math.PI / 2 - (i / n) * 2 * Math.PI; return [Math.cos(a) * 3.5, Math.sin(a) * 1.55 - 0.05, 0]; };
+  const pos = (i: number): Vec3 => { const a = Math.PI / 2 - (i / n) * 2 * Math.PI; return [Math.cos(a) * 4.3, Math.sin(a) * 1.8 - 0.05, 0]; };
   const cyc = (t * 0.22) % 1, idx = cyc * n, i0 = Math.floor(idx) % n, i1 = (i0 + 1) % n, f = idx - Math.floor(idx);
   const a = pos(i0), b = pos(i1), dot: Vec3 = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 0.2];
   return (
     <group>
       {STAGES.map((s, i) => {
-        const p = pos(i), q = pos((i + 1) % n), d = [q[0] - p[0], q[1] - p[1]], L = Math.hypot(d[0], d[1]), sh = 0.95 / L;
+        const p = pos(i), q = pos((i + 1) % n), d = [q[0] - p[0], q[1] - p[1]], L = Math.hypot(d[0], d[1]), sh = 1.3 / L;
         return (
           <group key={s}>
             <group position={p}>
-              <mesh><boxGeometry args={[1.75, 0.62, 0.08]} /><meshStandardMaterial color={i === i0 ? '#fde68a' : i === 7 ? '#fecaca' : '#e0f2fe'} /><Edges color="#475569" /></mesh>
-              <Label position={[0, 0.12, 0.06]} size={0.12} color={INK}>{`${i + 1}. ${s}`}</Label>
-              <Label position={[0, -0.12, 0.06]} size={0.082} color={SLATE} maxWidth={1.65}>{info[i]}</Label>
+              <mesh><boxGeometry args={[2.4, 1.0, 0.08]} /><meshStandardMaterial color={i === i0 ? '#fde68a' : i === 7 ? '#fecaca' : '#e0f2fe'} /><Edges color="#475569" /></mesh>
+              <Label position={[0, 0.28, 0.06]} size={0.12} color={INK}>{`${i + 1}. ${s}`}</Label>
+              <Label position={[0, -0.14, 0.06]} size={0.082} color={SLATE} maxWidth={2.3}>{info[i]}</Label>
             </group>
             <Arrow from={[p[0] + d[0] * sh * 0.95, p[1] + d[1] * sh * 0.95, 0]} to={[q[0] - d[0] * sh * 0.95, q[1] - d[1] * sh * 0.95, 0]} color={i === n - 1 ? RED : INK} width={1.6} head={0.07} />
           </group>
