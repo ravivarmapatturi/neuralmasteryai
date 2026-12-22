@@ -31,15 +31,15 @@ const pills = <T extends string | number>(label: string, opts: readonly T[], val
 );
 
 /* ---------- basket tokens: rows (dense) <-> table (one column per item) ---------- */
-const blockX = (i: number) => (i < 10 ? -4.7 : 0.1);
+const blockX = (i: number) => (i < 10 ? -5.3 : 0.6);
 const rowY = (i: number) => 1.9 - (i % 10) * 0.37;
-const colX = (i: number, c: number) => blockX(i) + 0.62 + c * 0.4;
+const colX = (i: number, c: number) => blockX(i) + 0.62 + c * 0.56;
 
 function Tok({ p, item, s = 1, lit = 1, label = false }: { p: Vec3; item: number; s?: number; lit?: number; label?: boolean }) {
   if (s < 0.02) return null;
   return (
     <group position={p} scale={s}>
-      <mesh><boxGeometry args={[0.34, 0.27, 0.1]} /><meshStandardMaterial color={ICOL[item]} transparent opacity={0.28 + 0.72 * lit} /></mesh>
+      <mesh><boxGeometry args={[0.5, 0.28, 0.1]} /><meshStandardMaterial color={ICOL[item]} transparent opacity={0.28 + 0.72 * lit} /></mesh>
       {label && <Label position={[0, 0, 0.07]} size={0.075} color={INK}>{ABBR[item]}</Label>}
     </group>
   );
@@ -50,7 +50,7 @@ function Legend({ y = -2.6 }: { y?: number }) {
   return (
     <group>
       {ITEMS.map((n, i) => (
-        <group key={n} position={[-4.7 + i * 1.22, y, 0]}>
+        <group key={n} position={[-5.6 + i * 1.45, y, 0]}>
           <mesh position={[0, 0, 0]}><boxGeometry args={[0.2, 0.16, 0.05]} /><meshStandardMaterial color={ICOL[i]} /></mesh>
           <Label position={[0.16, 0, 0]} size={0.1} color={INK} anchorX="left">{`${ABBR[i]} ${n}`}</Label>
         </group>
@@ -113,16 +113,16 @@ function SupportScene({ i }: { i: number }) {
         const seen = r < shown, on = seen && hit[r], lit = !seen ? 0.7 : on ? 1 : 0.18;
         return (
           <group key={r}>
-            {on && <mesh position={[blockX(r) + 0.62 + 1.4, rowY(r), -0.02]}><planeGeometry args={[3.5, 0.33]} /><meshBasicMaterial color="#bbf7d0" /></mesh>}
+            {on && <mesh position={[blockX(r) + 0.62 + 1.96, rowY(r), -0.02]}><planeGeometry args={[4.9, 0.33]} /><meshBasicMaterial color="#bbf7d0" /></mesh>}
             {b.map((item) => <Tok key={item} p={[colX(r, item), rowY(r), 0.02]} item={item} lit={lit} />)}
             {ITEMS.map((_, c) => (!b.includes(c) ? <Zero key={c} p={[colX(r, c), rowY(r), 0.02]} s={1} /> : null))}
           </group>
         );
       })}
       <TableHeads />
-      <Label position={[4.3, 1.9, 0]} size={0.13} color={INK}>count</Label>
-      <Label position={[4.3, 1.4, 0]} size={0.4} color={POS}>{`${so}`}</Label>
-      <Label position={[4.3, 0.9, 0]} size={0.11} color={GREY}>{`of ${shown} seen`}</Label>
+      <Label position={[6.9, 1.9, 0]} size={0.13} color={INK}>count</Label>
+      <Label position={[6.9, 1.4, 0]} size={0.4} color={POS}>{`${so}`}</Label>
+      <Label position={[6.9, 0.9, 0]} size={0.11} color={GREY}>{`of ${shown} seen`}</Label>
       <Readout p={[-4.7, -2.0, 0]} gap={0.3} lines={[
         [`itemset ${nameOf(set)}: a basket counts only if it has every item of it`, INK],
         done ? [`support = ${cnt(set)} / ${N} = ${f2(cnt(set) / N)}  (${pct(cnt(set) / N)} of all baskets)`, POS] : ['counting basket by basket...', GREY],
@@ -269,7 +269,7 @@ export const LatticeMovie = () => <Movie3D duration={8.4} once camera={CAM} capt
 const stCol = { frequent: '#bbf7d0', infrequent: '#fecaca', 'subset-pruned': '#fde68a' } as const;
 const stEdge = { frequent: POS, infrequent: NEG, 'subset-pruned': AMB } as const;
 function FunnelTable({ cur, p = [1.5, 1.95, 0] as Vec3 }: { cur: number; p?: Vec3 }) {
-  const cols = [0, 0.7, 1.4, 2.1, 2.8], heads = ['level', 'made', 'skipped', 'scanned', 'kept'];
+  const cols = [0, 0.9, 1.95, 3.1, 4.1], heads = ['level', 'made', 'skipped', 'scanned', 'kept'];
   return (
     <group position={p}>
       {heads.map((h, c) => <Label key={h} position={[cols[c], 0, 0]} size={0.095} color={GREY}>{h}</Label>)}
@@ -346,7 +346,7 @@ function RuleScene({ ms, mc }: { ms: number; mc: number }) {
         );
       })}
       <Line points={[[bx + bw * mc, 2.1, 0.03], [bx + bw * mc, 1.95 - (sp.length - 1) * 0.265 - 0.15, 0.03]]} color={VIO} lineWidth={3} />
-      <Label position={[bx + bw * mc, 2.28, 0]} size={0.095} color={VIO}>{`min confidence ${f2(mc)}`}</Label>
+      <Label position={[bx + bw * mc, 1.95 - (sp.length - 1) * 0.265 - 0.4, 0]} size={0.095} color={VIO}>{`min conf ${f2(mc)}`}</Label>
       <Readout p={[2.0, 1.95, 0]} gap={0.3} size={0.108} lines={[
         [`min support ${ms} of ${N} baskets`, BLUE],
         [`frequent itemsets: ${g.itemsets}`, INK],
@@ -354,7 +354,7 @@ function RuleScene({ ms, mc }: { ms: number; mc: number }) {
         [`rules at confidence ${f2(mc)}: ${g.byConf[ci]}`, POS],
       ]} />
       {CONF_OPTS.map((c, i) => <Bar3 key={c} x={2.35 + i * 1.05} y0={-2.0} h={(g.byConf[i] / mx) * 2.0 * a} w={0.55} color={i === ci ? POS : '#94a3b8'} top={`${g.byConf[i]}`} bottom={`${f2(c)}`} />)}
-      <Label position={[3.4, -0.25, 0]} size={0.095} color={GREY}>rules found per min confidence</Label>
+      <Label position={[3.4, 0.45, 0]} size={0.095} color={GREY}>rules found per min confidence</Label>
     </group>
   );
 }
@@ -395,24 +395,24 @@ function FpTree({ a, k, hot, hotPath, cur }: { a: Area; k: number; hot?: Set<num
     <group>
       {vis.filter((n) => n.id > 0).map((n) => {
         const [px, py] = nodeXY(n.parent, a), [cx, cy] = nodeXY(n.id, a), on = hotPath?.has(n.id);
-        return <Line key={`e${n.id}`} points={[[px, py - 0.12, -0.01], [cx, cy + 0.17, -0.01]]} color={on ? AMB : cur?.has(n.id) ? VIO : '#94a3b8'} lineWidth={on || cur?.has(n.id) ? 3 : 1.3} />;
+        return <Line key={`e${n.id}`} points={[[px, py - 0.22, -0.01], [cx, cy + 0.27, -0.01]]} color={on ? AMB : cur?.has(n.id) ? VIO : '#94a3b8'} lineWidth={on || cur?.has(n.id) ? 3 : 1.3} />;
       })}
       {vis.map((n) => {
         const [x, y] = nodeXY(n.id, a), isHot = hot?.has(n.id), isCur = cur?.has(n.id);
         const grow = n.id === 0 ? 1 : ease(seg(k - n.first + 1, 0, 0.6));
         return (
           <group key={n.id} position={[x, y, 0]} scale={Math.max(0.01, grow)}>
-            <mesh><boxGeometry args={[0.46, 0.34, 0.05]} /><meshStandardMaterial color={n.id === 0 ? '#f1f5f9' : isHot ? '#fde68a' : isCur ? '#ddd6fe' : '#f8fafc'} /></mesh>
-            <mesh position={[0, 0.2, 0]}><boxGeometry args={[0.46, 0.04, 0.06]} /><meshStandardMaterial color={n.id === 0 ? GREY : ICOL[n.item]} /></mesh>
-            <Label position={[0, 0.06, 0.05]} size={0.07} color={INK}>{n.id === 0 ? 'root' : ABBR[n.item]}</Label>
-            {n.id > 0 && <Label position={[0, -0.07, 0.05]} size={0.08} color={INK}>{`${fpCount(n.id, k)}`}</Label>}
+            <mesh><boxGeometry args={[0.56, 0.44, 0.05]} /><meshStandardMaterial color={n.id === 0 ? '#f1f5f9' : isHot ? '#fde68a' : isCur ? '#ddd6fe' : '#f8fafc'} /></mesh>
+            <mesh position={[0, 0.25, 0]}><boxGeometry args={[0.56, 0.04, 0.06]} /><meshStandardMaterial color={n.id === 0 ? GREY : ICOL[n.item]} /></mesh>
+            <Label position={[0, 0.1, 0.05]} size={0.07} color={INK}>{n.id === 0 ? 'root' : ABBR[n.item]}</Label>
+            {n.id > 0 && <Label position={[0, -0.12, 0.05]} size={0.08} color={INK}>{`${fpCount(n.id, k)}`}</Label>}
           </group>
         );
       })}
     </group>
   );
 }
-const AREA_BUILD: Area = { x0: -1.0, w: 5.9, top: 2.15, dy: 0.62 };
+const AREA_BUILD: Area = { x0: 0.0, w: 7.0, top: 2.15, dy: 0.62 };
 function FpBuildScene() {
   const t = useSceneTime(), per = 0.85, k = Math.min(N - 1, Math.floor((t - 0.5) / per)), kk = t < 0.5 ? -1 : k;
   const b = kk >= 0 ? FP_SORTED[kk] : [], st = kk >= 0 ? FP_NODES.filter((n) => n.basketsThrough.includes(kk)).map((n) => n.id) : [];
@@ -432,13 +432,13 @@ function FpBuildScene() {
         <group>
           <Label position={[-4.7, -0.4, 0]} size={0.115} color={VIO} anchorX="left">{`basket ${kk + 1} of ${N}, re-sorted:`}</Label>
           {b.map((it, j) => <Tok key={it} p={[-4.5 + j * 0.45, -0.8, 0]} item={it} label />)}
-          <Label position={[-4.7, -1.3, 0]} size={0.1} color={INK} anchorX="left">{`walk down from the root: reuse a node if the`}</Label>
-          <Label position={[-4.7, -1.55, 0]} size={0.1} color={INK} anchorX="left">{`item is already there (count +1), else add one`}</Label>
+          <Label position={[-4.7, -1.3, 0]} size={0.1} color={INK} anchorX="left">{`walk down from the root: reuse a node`}</Label>
+          <Label position={[-4.7, -1.55, 0]} size={0.1} color={INK} anchorX="left">{`if the item is there (+1), else add one`}</Label>
         </group>
       )}
       <FpTree a={AREA_BUILD} k={kk} cur={new Set(st)} />
-      {kk >= 0 && <Label position={[1.9, -1.55, 0]} size={0.11} color={INK}>{`${made} nodes made, ${reused} item visits reused a node`}</Label>}
-      {done && <Label position={[0, -2.35, 0]} size={0.125} color={POS}>{`${FP_TOKENS} item occurrences squeezed into ${FP_REAL_NODES} nodes: shared prefixes are stored once`}</Label>}
+      {kk >= 0 && <Label position={[3.5, -2.05, 0]} size={0.11} color={INK}>{`${made} nodes made, ${reused} item visits reused a node`}</Label>}
+      {done && <Label position={[0, -2.65, 0]} size={0.125} color={POS}>{`${FP_TOKENS} item occurrences squeezed into ${FP_REAL_NODES} nodes: shared prefixes are stored once`}</Label>}
     </group>
   );
 }
@@ -446,7 +446,7 @@ export const FpBuildMovie = () => <Movie3D duration={0.5 + N * 0.85 + 1.6} once 
 
 /* ---------- FP mining ---------- */
 const MINE_ITEMS = FP_ITEM.filter((x) => x.base.length > 0);
-const AREA_MINE: Area = { x0: -4.9, w: 4.6, top: 2.0, dy: 0.62 };
+const AREA_MINE: Area = { x0: -5.4, w: 5.2, top: 2.0, dy: 0.62 };
 function FpMineScene({ it }: { it: number }) {
   const t = useSceneTime(), a = ease(seg(t, 0.3, 1.2)), d = FP_ITEM.find((x) => x.item === it)!;
   const hot = new Set(d.nodes), path = new Set(d.nodes.flatMap((id) => pathOf(id)));
@@ -454,7 +454,7 @@ function FpMineScene({ it }: { it: number }) {
   return (
     <group>
       <FpTree a={AREA_MINE} k={N} hot={hot} hotPath={path} />
-      <Label position={[-2.6, 2.45, 0]} size={0.11} color={INK}>{`${ABBR[it]} sits in ${d.nodes.length} node${d.nodes.length > 1 ? 's' : ''} (amber); walk up from each`}</Label>
+      <Label position={[-2.6, -2.15, 0]} size={0.11} color={INK}>{`${ABBR[it]} sits in ${d.nodes.length} node${d.nodes.length > 1 ? 's' : ''} (amber); walk up from each`}</Label>
       <Readout p={[0.0, 2.2, 0]} gap={0.26} size={0.1} lines={[
         [`conditional pattern base of ${ABBR[it]}: the paths above it`, INK],
         ...d.base.map((p): [string, string] => [`   ${txt(p.items)}  : ${p.count}`, a > 0.5 ? '#92400e' : GREY]),
@@ -462,7 +462,7 @@ function FpMineScene({ it }: { it: number }) {
         [`keep items with count ≥ ${MIN_COUNT}: ${d.counts.filter(([, c]) => c >= MIN_COUNT).map(([i]) => ABBR[i]).join(' ') || 'none'}`, BLUE],
         [`itemsets ending in ${ABBR[it]}: ${d.found.length ? d.found.map((f) => `${abbrOf(f.set)} (${f.count})`).join(', ') : 'only the single item'}`, POS],
       ]} />
-      <Label position={[0, -2.3, 0]} size={0.108} color={INK}>{`Apriori: ${AP_SCANS} passes, ${AP_COUNTED} candidates counted  ·  FP-Growth: ${FP_SCANS} passes, no candidates  ·  same ${FP_MINED.length} itemsets: ${FP_MATCHES_APRIORI ? 'yes' : 'NO'}`}</Label>
+      <Label position={[0, -2.7, 0]} size={0.108} color={INK}>{`Apriori: ${AP_SCANS} passes, ${AP_COUNTED} candidates counted  ·  FP-Growth: ${FP_SCANS} passes, no candidates  ·  same ${FP_MINED.length} itemsets: ${FP_MATCHES_APRIORI ? 'yes' : 'NO'}`}</Label>
     </group>
   );
 }
