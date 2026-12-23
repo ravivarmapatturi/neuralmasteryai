@@ -14,7 +14,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 ## Mathematics for AI
 - [x] lc-linear-algebra
 - [x] lc-calculus-optimization
-- [ ] lc-probability-statistics
+- [x] lc-probability-statistics
 - [ ] lc-algorithms-data-structures
 
 ## Deep Learning
