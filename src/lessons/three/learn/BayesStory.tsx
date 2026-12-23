@@ -9,6 +9,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Heat, mx, my, Pills, type Box } from './ml1Plot';
 import {
@@ -253,7 +254,7 @@ function TextScene({ a }: { a: number }) {
 export function TextMovie() {
   const [a, setA] = useState<(typeof ALPHAS)[number]>(0);
   return (
-    <Movie3D key={a} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (a === 0 ? 'No smoothing: one unseen word wipes out a class' : `Add ${a} to every count: nothing is impossible`)}
+    <Movie3D key={a} duration={1.6} once onEnd={nextOnEnd(a, startFirst<typeof a>(ALPHAS, 0), setA)} camera={[0, 0, 10.6]} caption={() => (a === 0 ? 'No smoothing: one unseen word wipes out a class' : `Add ${a} to every count: nothing is impossible`)}
       controls={<Pills label="Smoothing" opts={ALPHAS} value={a} set={setA} name={(v) => `α = ${v}`} />}>
       <TextScene a={a} />
     </Movie3D>
@@ -286,7 +287,7 @@ function ModelScene({ m }: { m: ModelKey }) {
 export function ModelMovie({ start }: { start: ModelKey }) {
   const [m, setM] = useState<ModelKey>(start);
   return (
-    <Movie3D key={m} duration={1.6} once camera={[0, 0, 10.6]} caption={() => `${MODEL_NAME[m]}: the same listings, a different cloud model`}
+    <Movie3D key={m} duration={1.6} once onEnd={nextOnEnd(m, startFirst<typeof m>(MODEL_KEYS, start), setM)} camera={[0, 0, 10.6]} caption={() => `${MODEL_NAME[m]}: the same listings, a different cloud model`}
       controls={<Pills label="Model" opts={MODEL_KEYS} value={m} set={setM} name={(v) => MODEL_NAME[v]} />}>
       <ModelScene m={m} />
     </Movie3D>

@@ -8,6 +8,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, Poly, type Box } from './ml1Plot';
 import { LFINAL, lpredict } from './linregData';
@@ -172,7 +173,7 @@ function ThresholdScene({ k }: { k: number }) {
 export function MetricsThresholdMovie() {
   const [k, setK] = useState(2);
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Low cut: catch nearly every sale, many false alarms' : k === 3 ? 'High cut: few false alarms, most sales missed' : 'Move the cut and every number moves')}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3], 2), setK)} camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Low cut: catch nearly every sale, many false alarms' : k === 3 ? 'High cut: few false alarms, most sales missed' : 'Move the cut and every number moves')}
       controls={<Pills label="Threshold" opts={[0, 1, 2, 3] as number[]} value={k} set={setK} name={(v) => `cut at ${THRESH[v]}`} />}>
       <ThresholdScene k={k} />
     </Movie3D>
@@ -233,7 +234,7 @@ function RocPairs() {
 export function MetricsRocMovie() {
   const [m, setM] = useState<'trace' | 'pairs'>('trace');
   return (
-    <Movie3D key={m} duration={m === 'trace' ? 6.0 : 5.2} once camera={[0, 0, 10.6]} caption={() => (m === 'trace' ? 'Lower the threshold one example at a time and plot (FPR, recall)' : 'AUC equals the share of positive-negative pairs ranked correctly')}
+    <Movie3D key={m} duration={m === 'trace' ? 6.0 : 5.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['trace', 'pairs'], 'trace'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'trace' ? 'Lower the threshold one example at a time and plot (FPR, recall)' : 'AUC equals the share of positive-negative pairs ranked correctly')}
       controls={<Pills label="ROC view" opts={['trace', 'pairs'] as const} value={m} set={setM} name={(v) => (v === 'trace' ? 'trace the curve' : 'count the pairs')} />}>
       {m === 'trace' ? <RocTrace /> : <RocPairs />}
     </Movie3D>
@@ -279,7 +280,7 @@ function PrScene({ scaled }: { scaled: boolean }) {
 export function MetricsPrMovie() {
   const [m, setM] = useState<'orig' | 'scaled'>('orig');
   return (
-    <Movie3D key={m} duration={4.8} once camera={[0, 0, 10.6]} caption={() => (m === 'orig' ? 'Precision against recall, one point per threshold' : 'More negatives: ROC does not notice, precision collapses')}
+    <Movie3D key={m} duration={4.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(['orig', 'scaled'], 'orig'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'orig' ? 'Precision against recall, one point per threshold' : 'More negatives: ROC does not notice, precision collapses')}
       controls={<Pills label="Class balance" opts={['orig', 'scaled'] as const} value={m} set={setM} name={(v) => (v === 'orig' ? 'as it is (20% positive)' : `${NEG_SCALE}× more negatives`)} />}>
       <PrScene scaled={m === 'scaled'} />
     </Movie3D>
@@ -352,7 +353,7 @@ function MultiScene({ avg }: { avg: Avg }) {
 export function MetricsMultiMovie() {
   const [a, setA] = useState<Avg>('macro');
   return (
-    <Movie3D key={a} duration={1.4} once camera={[0, 0, 10.6]} caption={() => 'Three classes: a 3 × 3 matrix and three ways to average'}
+    <Movie3D key={a} duration={1.4} once onEnd={nextOnEnd(a, startFirst<typeof a>(['macro', 'micro', 'weighted'], 'macro'), setA)} camera={[0, 0, 10.6]} caption={() => 'Three classes: a 3 × 3 matrix and three ways to average'}
       controls={<Pills label="Average" opts={['macro', 'micro', 'weighted'] as const} value={a} set={setA} />}>
       <MultiScene avg={a} />
     </Movie3D>
@@ -394,7 +395,7 @@ function RegScene({ out }: { out: boolean }) {
 export function MetricsRegMovie() {
   const [out, setOut] = useState(false);
   return (
-    <Movie3D key={String(out)} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (out ? 'One bad value: MSE and RMSE jump most, MAE and MAPE less' : 'Each metric summarises the same eight misses differently')}
+    <Movie3D key={String(out)} duration={1.8} once onEnd={nextOnEnd(out, [false, true], setOut)} camera={[0, 0, 10.6]} caption={() => (out ? 'One bad value: MSE and RMSE jump most, MAE and MAPE less' : 'Each metric summarises the same eight misses differently')}
       controls={<Pills label="Data" opts={['clean', 'outlier'] as const} value={out ? 'outlier' : 'clean'} set={(v) => setOut(v === 'outlier')} name={(v) => (v === 'clean' ? 'clean data' : 'add one wrong price')} />}>
       <RegScene out={out} />
     </Movie3D>
@@ -432,7 +433,7 @@ function CvScene({ kind }: { kind: 'house' | 'f1' }) {
 export function MetricsCvMovie() {
   const [kind, setKind] = useState<'house' | 'f1'>('house');
   return (
-    <Movie3D key={kind} duration={2.4} once camera={[0, 0, 10.6]} caption={() => 'Train and test k times; report the mean and the spread'}
+    <Movie3D key={kind} duration={2.4} once onEnd={nextOnEnd(kind, startFirst<typeof kind>(['house', 'f1'], 'house'), setKind)} camera={[0, 0, 10.6]} caption={() => 'Train and test k times; report the mean and the spread'}
       controls={<Pills label="Task" opts={['house', 'f1'] as const} value={kind} set={setKind} name={(v) => (v === 'house' ? 'house price error (6 folds)' : 'classifier F1 (5 folds)')} />}>
       <CvScene kind={kind} />
     </Movie3D>
@@ -450,7 +451,7 @@ function CostScene({ ratio }: { ratio: 1 | 10 }) {
 export function MetricsCostMovie() {
   const [r, setR] = useState<1 | 10>(1);
   return (
-    <Movie3D key={r} duration={1.6} once camera={[0, 0, 10.6]} caption={() => 'The right threshold comes from the cost of each mistake'}
+    <Movie3D key={r} duration={1.6} once onEnd={nextOnEnd(r, startFirst<typeof r>([1, 10], 1), setR)} camera={[0, 0, 10.6]} caption={() => 'The right threshold comes from the cost of each mistake'}
       controls={<Pills label="Cost of a miss" opts={[1, 10] as const} value={r} set={setR} name={(v) => (v === 1 ? 'a miss costs the same as an alarm' : 'a miss costs 10× an alarm')} />}>
       <CostScene ratio={r} />
     </Movie3D>

@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Heat, Poly, Pills, mx, my, type Box } from './ml1Plot';
 import {
@@ -118,7 +119,7 @@ function BellsScene({ q }: { q: Q }) {
 export function BellsMovie() {
   const [qi, setQi] = useState<0 | 1 | 2 | 3 | 4 | 5>(1);
   return (
-    <Movie3D key={qi} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Mean and variance per class and feature: the whole model'}
+    <Movie3D key={qi} duration={1.8} once onEnd={nextOnEnd(qi, startFirst<typeof qi>([0, 1, 2, 3, 4, 5], 1), setQi)} camera={[0, 0, 10.6]} caption={() => 'Mean and variance per class and feature: the whole model'}
       controls={<Pills label="Query value" opts={[0, 1, 2, 3, 4, 5] as const} value={qi} set={setQi} name={(v) => qName(QOPTS[v])} />}>
       <BellsScene q={QOPTS[qi]} />
     </Movie3D>
@@ -165,7 +166,7 @@ function DupScene({ c }: { c: number }) {
 export function DupMovie() {
   const [c, setC] = useState<(typeof DUP_COPIES)[number]>(4);
   return (
-    <Movie3D key={c} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Copied feature: same accuracy, wild overconfidence'}
+    <Movie3D key={c} duration={1.8} once onEnd={nextOnEnd(c, startFirst<typeof c>(DUP_COPIES, 4), setC)} camera={[0, 0, 10.6]} caption={() => 'Copied feature: same accuracy, wild overconfidence'}
       controls={<Pills label="Copies of the gap feature" opts={DUP_COPIES} value={c} set={setC} name={(v) => (v === 1 ? '1 copy' : `${v} copies`)} />}>
       <DupScene c={c} />
     </Movie3D>
@@ -205,7 +206,7 @@ function LaplaceScene({ a }: { a: number }) {
 export function LaplaceMovie() {
   const [a, setA] = useState<(typeof ALPHA_PICK)[number]>(1);
   return (
-    <Movie3D key={a} duration={1.5} once camera={[0, 0, 10.6]} caption={() => (a === 0 ? 'α = 0: a zero count kills a class' : 'Add α to every count: zeros vanish, big α blurs evidence')}
+    <Movie3D key={a} duration={1.5} once onEnd={nextOnEnd(a, startFirst<typeof a>(ALPHA_PICK, 1), setA)} camera={[0, 0, 10.6]} caption={() => (a === 0 ? 'α = 0: a zero count kills a class' : 'Add α to every count: zeros vanish, big α blurs evidence')}
       controls={<Pills label="Smoothing α" opts={ALPHA_PICK} value={a} set={setA} name={(v) => `α = ${v}`} />}>
       <LaplaceScene a={a} />
     </Movie3D>
@@ -266,7 +267,7 @@ function LdaScene({ pooled }: { pooled: boolean }) {
 export function LdaMovie() {
   const [p, setP] = useState<'own' | 'shared'>('shared');
   return (
-    <Movie3D key={p} duration={2.6} once camera={[0, 0, 10.6]} caption={() => (p === 'own' ? 'Two classes, two measured shapes' : 'One shared shape: the boundary is a straight line')}
+    <Movie3D key={p} duration={2.6} once onEnd={nextOnEnd(p, startFirst<typeof p>(['own', 'shared'], 'shared'), setP)} camera={[0, 0, 10.6]} caption={() => (p === 'own' ? 'Two classes, two measured shapes' : 'One shared shape: the boundary is a straight line')}
       controls={<Pills label="Shape" opts={['own', 'shared'] as const} value={p} set={setP} name={(v) => (v === 'own' ? 'own shapes (measured)' : 'one shared shape')} />}>
       <LdaScene pooled={p === 'shared'} />
     </Movie3D>
@@ -307,7 +308,7 @@ function QdaScene({ zoom }: { zoom: boolean }) {
 export function QdaMovie() {
   const [z, setZ] = useState<'near' | 'far'>('near');
   return (
-    <Movie3D key={z} duration={2.0} once camera={[0, 0, 10.6]} caption={() => (z === 'near' ? 'Own shape per class: the boundary bends' : 'Zoom out: QDA bends, LDA stays straight')}
+    <Movie3D key={z} duration={2.0} once onEnd={nextOnEnd(z, startFirst<typeof z>(['near', 'far'], 'near'), setZ)} camera={[0, 0, 10.6]} caption={() => (z === 'near' ? 'Own shape per class: the boundary bends' : 'Zoom out: QDA bends, LDA stays straight')}
       controls={<Pills label="View" opts={['near', 'far'] as const} value={z} set={setZ} name={(v) => (v === 'near' ? 'around the data' : 'zoomed far out')} />}>
       <QdaScene zoom={z === 'far'} />
     </Movie3D>
@@ -350,7 +351,7 @@ export function LdaProjMovie() {
   const [d, setD] = useState<(typeof DIRS)[number]['k']>('lda');
   const dir = DIRS.find((x) => x.k === d)!;
   return (
-    <Movie3D key={d} duration={2.8} once camera={[0, 0, 10.6]} caption={() => 'Project onto one axis: LDA keeps the classes apart'}
+    <Movie3D key={d} duration={2.8} once onEnd={nextOnEnd(d, startFirst<typeof d>(DIRS.map((x) => x.k), 'lda'), setD)} camera={[0, 0, 10.6]} caption={() => 'Project onto one axis: LDA keeps the classes apart'}
       controls={<Pills label="Axis" opts={DIRS.map((x) => x.k)} value={d} set={setD} name={(v) => DIRS.find((x) => x.k === v)!.name} />}>
       <ProjScene target={dir.deg} />
     </Movie3D>
@@ -390,7 +391,7 @@ function SampleScene({ k }: { k: number }) {
 export function SampleMovie() {
   const [k, setK] = useState<0 | 1 | 2 | 3 | 4 | 5 | 6 | 7>(1);
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Few listings: simple wins. Many: flexible wins'}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3, 4, 5, 6, 7], 1), setK)} camera={[0, 0, 10.6]} caption={() => 'Few listings: simple wins. Many: flexible wins'}
       controls={<Pills label="Training listings" opts={[0, 1, 2, 3, 4, 5, 6, 7] as const} value={k} set={setK} name={(v) => `n = ${SIZES[v]}`} />}>
       <SampleScene k={k} />
     </Movie3D>
