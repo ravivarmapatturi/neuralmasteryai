@@ -107,8 +107,8 @@
   {
     "slug": "lc-vision-tasks-and-models",
     "route": "/docs/computer-vision/vision-tasks-and-models",
-    "title": "Tracking, matching and depth",
-    "summary": "IoU matching keeps car_7 at 0.746 until fast motion drops it to 0.111 and forces an ID switch, Hungarian beats greedy 1.05 to 0.60, and stereo error grows from 1.2 cm at 1 m to 1.19 m at 10 m.",
-    "minutes": 9
+    "title": "Vision Tasks and Models",
+    "summary": "One 8 x 8 scene (a cat and a ball) worked by hand through every task: a one-pixel slip drops box IoU to 0.429, 43 of 48 anchors are easy background (focal loss cuts their 2.206 to 0.006), NMS turns six boxes into two, AP(cat) 0.696 and AP(ball) 0.556 give mAP 0.626, a per-pixel loss of 0.329, Dice 0.828 for the cat against 0.922 pixel accuracy, U-Net skips (12 wrong cells to 0), soft-argmax keypoints and OKS 0.974, greedy 0.75 against Hungarian 1.00 tracking, stereo depth error and a 4-word open-vocabulary match.",
+    "minutes": 16
   }
 ]
