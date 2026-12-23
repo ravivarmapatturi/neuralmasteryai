@@ -34,7 +34,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-linear-attention-and-state-space-models
 - [x] lc-continual-learning
 - [x] lc-recurrent-looped-transformers
-- [ ] lc-nn-layers-reference
+- [x] lc-nn-layers-reference
 
 ## Then (enumerate slugs from src/data/learnCompanions/*.json when reached)
 - [ ] Computer Vision (lc-vision-fundamentals, lc-vision-tasks-and-models, ...)
