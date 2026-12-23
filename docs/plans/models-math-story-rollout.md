@@ -58,5 +58,6 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-search-recommendation-system-design
   - [x] lc-recommendation-foundations
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
+  - [x] lc-graph-ml-fundamentals
 - [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
