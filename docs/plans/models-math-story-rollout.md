@@ -20,7 +20,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 ## Deep Learning
 - [x] lc-neural-network-fundamentals
 - [ ] lc-training-deep-networks
-- [ ] lc-activation-functions
+- [x] lc-activation-functions
 - [ ] lc-loss-functions
 - [ ] lc-optimizers
 - [ ] lc-initialization-regularization-scheduling
