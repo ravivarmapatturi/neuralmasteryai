@@ -9,6 +9,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Heat, Pills, type Box } from './ml1Plot';
 import { LTRAIN } from './linregData';
@@ -167,7 +168,7 @@ function KScene({ k }: { k: number }) {
 export function KnobMovie() {
   const [k, setK] = useState<(typeof KS)[number]>(3);
   return (
-    <Movie3D key={k} duration={1.4} once camera={[0, 0, 10.6]} caption={() => (k === 1 ? 'k = 1: every point owns its patch (high variance)' : k === 15 ? 'k = 15: nearly one big vote (high bias)' : `k = ${k}`)}
+    <Movie3D key={k} duration={1.4} once onEnd={nextOnEnd(k, startFirst<typeof k>(KS, 3), setK)} camera={[0, 0, 10.6]} caption={() => (k === 1 ? 'k = 1: every point owns its patch (high variance)' : k === 15 ? 'k = 15: nearly one big vote (high bias)' : `k = ${k}`)}
       controls={<Pills label="k" opts={KS} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <KScene k={k} />
     </Movie3D>
@@ -207,7 +208,7 @@ function MetricScene({ m }: { m: Metric }) {
 export function MetricMovie() {
   const [m, setM] = useState<Metric>('euclid');
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.4]} caption={() => (m === 'euclid' ? 'Euclidean distance: as the crow flies' : 'Manhattan distance: add the two gaps')}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(['euclid', 'manhattan'], 'euclid'), setM)} camera={[0, 0, 10.4]} caption={() => (m === 'euclid' ? 'Euclidean distance: as the crow flies' : 'Manhattan distance: add the two gaps')}
       controls={<Pills label="Metric" opts={['euclid', 'manhattan'] as Metric[]} value={m} set={setM} name={(v) => (v === 'euclid' ? 'Euclidean' : 'Manhattan')} />}>
       <MetricScene m={m} />
     </Movie3D>
@@ -240,7 +241,7 @@ function ScaleScene({ sp }: { sp: Space }) {
 export function ScalingMovie() {
   const [sp, setSp] = useState<Space>('raw');
   return (
-    <Movie3D key={sp} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (sp === 'raw' ? 'Raw: the neighbourhood is a tall strip decided by size alone' : 'Standardised: the neighbourhood is a fair oval')}
+    <Movie3D key={sp} duration={1.8} once onEnd={nextOnEnd(sp, startFirst<typeof sp>(['raw', 'scaled'], 'raw'), setSp)} camera={[0, 0, 10.6]} caption={() => (sp === 'raw' ? 'Raw: the neighbourhood is a tall strip decided by size alone' : 'Standardised: the neighbourhood is a fair oval')}
       controls={<Pills label="Scaling" opts={['raw', 'scaled'] as Space[]} value={sp} set={setSp} name={(v) => (v === 'raw' ? 'raw units' : 'standardised')} />}>
       <ScaleScene sp={sp} />
     </Movie3D>
@@ -279,7 +280,7 @@ function WeightScene({ weighted }: { weighted: boolean }) {
 export function WeightedMovie() {
   const [w, setW] = useState(false);
   return (
-    <Movie3D key={String(w)} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (w ? 'Weighted: close flats count much more' : 'Uniform: every neighbour counts the same')}
+    <Movie3D key={String(w)} duration={1.8} once onEnd={nextOnEnd(w, [false, true], setW)} camera={[0, 0, 10.6]} caption={() => (w ? 'Weighted: close flats count much more' : 'Uniform: every neighbour counts the same')}
       controls={<Pills label="Votes" opts={['uniform', 'weighted']} value={w ? 'weighted' : 'uniform'} set={(v) => setW(v === 'weighted')} name={(v) => (v === 'weighted' ? 'weighted by 1/distance' : 'uniform votes')} />}>
       <WeightScene weighted={w} />
     </Movie3D>
@@ -315,7 +316,7 @@ function RegScene({ k }: { k: number }) {
 export function RegressionMovie() {
   const [k, setK] = useState<(typeof RK)[number]>(3);
   return (
-    <Movie3D key={k} duration={3.0} once camera={[0, 0, 10.6]} caption={() => (k === 1 ? 'k = 1: a staircase through every point' : k === 16 ? 'k = 16: one flat line, the overall average' : `k = ${k}: average of the nearest prices`)}
+    <Movie3D key={k} duration={3.0} once onEnd={nextOnEnd(k, startFirst<typeof k>(RK, 3), setK)} camera={[0, 0, 10.6]} caption={() => (k === 1 ? 'k = 1: a staircase through every point' : k === 16 ? 'k = 16: one flat line, the overall average' : `k = ${k}: average of the nearest prices`)}
       controls={<Pills label="k" opts={RK} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <RegScene k={k} />
     </Movie3D>

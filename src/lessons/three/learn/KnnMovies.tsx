@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Pills, type Box } from './ml1Plot';
 import { LTRAIN } from './linregData';
@@ -109,7 +110,7 @@ function Metrics3Scene({ m }: { m: Metric3 }) {
 export function Metrics3Movie() {
   const [m, setM] = useState<Metric3>('euclid');
   return (
-    <Movie3D key={m} duration={2.0} once camera={[0, 0, 10.4]} caption={() => (m === 'euclid' ? 'Euclidean: a circle of equal distance' : m === 'manhattan' ? 'Manhattan: a diamond of equal distance' : 'Cosine: a wedge of equal angle, any length')}
+    <Movie3D key={m} duration={2.0} once onEnd={nextOnEnd(m, startFirst<typeof m>(['euclid', 'manhattan', 'cosine'], 'euclid'), setM)} camera={[0, 0, 10.4]} caption={() => (m === 'euclid' ? 'Euclidean: a circle of equal distance' : m === 'manhattan' ? 'Manhattan: a diamond of equal distance' : 'Cosine: a wedge of equal angle, any length')}
       controls={<Pills label="Metric" opts={['euclid', 'manhattan', 'cosine'] as Metric3[]} value={m} set={setM} name={(v) => (v === 'euclid' ? 'Euclidean' : v === 'manhattan' ? 'Manhattan' : 'cosine')} />}>
       <Metrics3Scene m={m} />
     </Movie3D>
