@@ -7,6 +7,7 @@ import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { DataCard } from '../iso';
 import { Label } from '../parts';
 import { Pills } from './ml1Plot';
+import { CycleMovie, StepCard } from './HandKit';
 import { Arrow, BOX, COL, Fill, GridM, P, Path, Plane, Pt, Seg, YR } from './LinAlgKit';
 import { mul } from './MsrLinAlgMath';
 import {
@@ -16,6 +17,7 @@ import {
 
 export const fn = (v: number) => (Math.abs(v) < 0.005 ? '0' : Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : Math.abs(v * 2 - Math.round(v * 2)) < 0.005 ? v.toFixed(1) : v.toFixed(2));
 export const fv = (v: V2) => `(${fn(v[0])}, ${fn(v[1])})`;
+export const sg = (v: number) => (v < 0 ? '−' : '+');
 export const fm = (M: M2) => `[${fn(M[0][0])} ${fn(M[0][1])}; ${fn(M[1][0])} ${fn(M[1][1])}]`;
 const CAM: [number, number, number] = [0, 0, 7.9];
 const CARD_X = 3.3;
@@ -89,7 +91,7 @@ function AddScene({ k }: { k: AddKey }) {
           </group>
         )}
       </Plane>
-      <DataCard position={[CARD_X, 0.7, 0]} tone={k === 'add' ? 'violet' : k === 'scale' ? 'amber' : 'rose'}
+      <StepCard from={1.0} gap={0.8} position={[CARD_X, 0.7, 0]} tone={k === 'add' ? 'violet' : k === 'scale' ? 'amber' : 'rose'}
         title={k === 'add' ? 'add: entry by entry' : k === 'scale' ? 'scale: every entry' : 'average = sum ÷ 6'}
         rows={k === 'add' ? [`B + ext = (${B[0]}+${EXT[0]}, ${B[1]}+${EXT[1]})`, `        = ${fv(ADD.sum)} = house ${ADD.sumId}`, 'one more room and one', 'more size unit']
           : k === 'scale' ? [`2B = (2·${B[0]}, 2·${B[1]}) = ${fv(ADD.dbl)}`, `that is house ${ADD.dblId}`, 'same direction, twice as long', '−B points the opposite way']
@@ -244,6 +246,33 @@ export function DotMovie() {
 }
 
 /* ================= 4. cosine similarity ================= */
+const COS_HAND = 'D'; // the worked example: query B against house D
+/** worked by hand: dot product, two lengths, one division */
+function CosHandScene() {
+  const t = useSceneTime(), q = H(QUERY), row = COS.find((r) => r.id === COS_HAND)!, d = row.v;
+  const a = ease(seg(t, 0.2, 1.0)), arc = ease(seg(t, 5.0, 5.8));
+  const a0 = Math.atan2(q[1], q[0]), a1 = Math.atan2(d[1], d[0]);
+  const pts: V2[] = Array.from({ length: 17 }, (_, i) => { const th = lerp(a0, a1, i / 16); return [Math.cos(th) * 1.1 * arc, Math.sin(th) * 1.1 * arc] as V2; });
+  const ln = (u: V2) => `√(${u[0]}² + ${u[1]}²)`;
+  return (
+    <group>
+      <Plane title={`how close do B and ${COS_HAND} point?`}>
+        <Arrow to={[q[0] * a, q[1] * a]} color={COL.org} width={3.6} label="B" labelAt={1.1} side={-1} />
+        <Arrow to={[d[0] * a, d[1] * a]} color={COL.blu} width={3.6} label={COS_HAND} labelAt={1.1} />
+        {arc > 0.05 && <Path pts={pts} color={COL.vio} width={3} z={0.09} />}
+        {arc > 0.9 && <Label position={[P([3.9, 1.55])[0], P([3.9, 1.55])[1], 0.1]} size={0.13} color={COL.vio}>{`${fn(row.ang)}°`}</Label>}
+      </Plane>
+      <StepCard position={[4.1, 0.35, 0]} tone="teal" title={`cos θ for B and ${COS_HAND}, by hand`} times={[0.6, 1.6, 2.8, 3.6, 4.6, 5.6]} rows={[
+        `B = ${fv(q)}    ${COS_HAND} = ${fv(d)}`,
+        `1. dot: ${q[0]}·${d[0]} + ${q[1]}·${d[1]} = ${fn(row.dot)}`,
+        `2. |B| = ${ln(q)} = ${fn(row.nq)}`,
+        `   |${COS_HAND}| = ${ln(d)} = ${fn(row.nh)}`,
+        `3. cos θ = ${fn(row.dot)} / (${fn(row.nq)} × ${fn(row.nh)})`,
+        `        = ${row.cos.toFixed(3)}  →  θ = ${fn(row.ang)}°`,
+      ]} />
+    </group>
+  );
+}
 function CosScene({ id }: { id: string }) {
   const t = useSceneTime(), a = ease(seg(t, 0.3, 1.4)), q = H(QUERY), row = COS.find((r) => r.id === id)!;
   const a0 = Math.atan2(q[1], q[0]), a1 = Math.atan2(row.v[1], row.v[0]);
@@ -256,20 +285,19 @@ function CosScene({ id }: { id: string }) {
         {id !== QUERY && <Path pts={arc} color={COL.vio} width={3} z={0.09} />}
         {id !== QUERY && row.ang > 1 && a > 0.9 && <Label position={[P([Math.cos(mid) * 1.7, Math.sin(mid) * 1.7])[0], P([Math.cos(mid) * 1.7, Math.sin(mid) * 1.7])[1], 0.1]} size={0.13} color={COL.vio}>{`${fn(row.ang)}°`}</Label>}
       </Plane>
-      <DataCard position={[CARD_X, 0.7, 0]} tone="teal" title={`query B vs house ${id}`}
+      <StepCard from={0.6} gap={0.5} position={[CARD_X, 0.7, 0]} tone="teal" title={`query B vs house ${id}`}
         rows={[`B · ${id} = ${fn(row.dot)}`, `|B| = ${fn(row.nq)},  |${id}| = ${fn(row.nh)}`, `cos θ = ${fn(row.dot)} / (${fn(row.nq)}·${fn(row.nh)})`, `      = ${row.cos.toFixed(3)}  (θ = ${fn(row.ang)}°)`]} />
       <DataCard position={[CARD_X, -1.65, 0]} tone="rose" title="who is closest to B?" rows={[`by dot product: ${COS_BY_DOT.join(' ')}`, `by cosine:      ${COS_BY_COS.join(' ')}`, 'E is 2B: dot likes size,', 'cosine only sees direction']} />
     </group>
   );
 }
+type CosKey = 'hand' | string;
 export function CosineMovie() {
-  const [id, setId] = useState('E');
   const ids = HOUSES.map((h) => h.id).filter((x) => x !== QUERY);
   return (
-    <Movie3D key={id} duration={2.0} once camera={CAM} caption={() => `B vs ${id}: smaller angle, higher cosine`}
-      controls={<Pills label="Compare B with" opts={ids} value={id} set={setId} name={(v) => `house ${v}`} />}>
-      <CosScene id={id} />
-    </Movie3D>
+    <CycleMovie<CosKey> keys={['hand', ...ids]} auto={['hand', 'E']} camera={CAM} label="Compare B with" dur={(k) => (k === 'hand' ? 7.0 : 2.6)}
+      cap={(k) => (k === 'hand' ? `1 · Worked example: B against house ${COS_HAND}, three steps` : `B vs ${k}: smaller angle, higher cosine`)}
+      name={(k) => (k === 'hand' ? 'by hand' : `house ${k}`)} render={(k) => (k === 'hand' ? <CosHandScene /> : <CosScene id={k} />)} />
   );
 }
 
@@ -287,23 +315,42 @@ function NormScene({ p }: { p: PKey }) {
         <Arrow to={D} color={COL.org} label="D" labelAt={1.1} width={p === 'l2' ? 4 : 2.2} />
         <Houses dim labels={false} />
       </Plane>
-      <DataCard position={[CARD_X, 0.7, 0]} tone="violet" title={n.name}
+      <StepCard from={0.7} gap={0.7} position={[CARD_X, 0.7, 0]} tone="violet" title={n.name}
         rows={p === 'l1' ? ['|3| + |2| = 5', 'walk along the streets:', '3 right then 2 up'] : p === 'l2' ? ['√(3² + 2²) = √13 = 3.61', 'the straight arrow', 'used for distance, weight decay'] : ['max(|3|, |2|) = 3', 'only the biggest entry counts']} />
-      <DataCard position={[CARD_X, -1.65, 0]} tone="slate" title="distance = a norm" rows={[`D − B = ${fv(DIST_BD.diff)}`, `|D − B|₂ = ${fn(DIST_BD.l2)}`, 'purple curve: every point', `whose norm equals ${fn(n.v)}`]} />
+      <StepCard from={2.2} gap={0.5} position={[CARD_X, -1.65, 0]} tone="slate" title="distance = a norm" rows={[`D − B = ${fv(DIST_BD.diff)}`, `|D − B|₂ = ${fn(DIST_BD.l2)}`, 'purple curve: every point', `whose norm equals ${fn(n.v)}`]} />
     </group>
   );
 }
 export function NormsMovie() {
-  const [p, setP] = useState<PKey>('l2');
   return (
-    <Movie3D key={p} duration={2.2} once camera={CAM} caption={() => 'Purple: every arrow with the same norm as D'}
-      controls={<Pills label="Norm" opts={['l1', 'l2', 'linf'] as const} value={p} set={setP} name={(v) => (v === 'l1' ? 'L1' : v === 'l2' ? 'L2' : 'L∞')} />}>
-      <NormScene p={p} />
-    </Movie3D>
+    <CycleMovie<PKey> keys={['l1', 'l2', 'linf']} camera={CAM} label="Norm" dur={() => 3.6}
+      cap={(p) => (p === 'l1' ? 'L1: walk along the streets, add the steps' : p === 'l2' ? 'L2: the straight arrow, squares then root' : 'L∞: only the biggest entry counts')}
+      name={(v) => (v === 'l1' ? 'L1' : v === 'l2' ? 'L2' : 'L∞')} render={(p) => <NormScene p={p} />} />
   );
 }
 
 /* ================= 6. matrix x vector = a move of the whole plane ================= */
+const MOVE_HAND = tf('shear');
+/** worked by hand: the shear applied to house D, one row at a time, then the whole plane follows */
+function MoveHandScene() {
+  const t = useSceneTime(), M = MOVE_HAND.M, D = H('D'), s = ease(seg(t, 3.4, 5.4)), Mc = matAt('shear', s), out = TRANS.find((q) => q.key === 'shear')!.D;
+  return (
+    <group>
+      <Plane title="the shear pushes house D to a new place">
+        <GridM M={Mc} />
+        <Pt v={D} color="#94a3b8" r={0.09} label="D" lc="#64748b" dx={-0.3} dy={0.25} />
+        <Seg a={D} b={mul(Mc, D)} color={COL.org} width={2} dashed z={0.08} />
+        <Pt v={mul(Mc, D)} color={COL.org} r={0.12} label={s > 0.95 ? `D′ = ${fv(out)}` : undefined} lc={COL.org} dx={0.5} dy={0.3} />
+      </Plane>
+      <StepCard position={[4.1, 0.35, 0]} tone="teal" title="M · D, step by step" times={[0.4, 1.2, 2.2, 3.0]} rows={[
+        `M = ${fm(M)}    D = ${fv(D)}`,
+        `1. top row:    ${fn(M[0][0])}·${D[0]} ${sg(M[0][1])} ${fn(Math.abs(M[0][1]))}·${D[1]} = ${fn(out[0])}`,
+        `2. bottom row: ${fn(M[1][0])}·${D[0]} ${sg(M[1][1])} ${fn(Math.abs(M[1][1]))}·${D[1]} = ${fn(out[1])}`,
+        `D lands on ${fv(out)}`,
+      ]} />
+    </group>
+  );
+}
 function MoveScene({ k }: { k: TKey }) {
   const t = useSceneTime(), s = ease(seg(t, 0.5, 2.7)), M = matAt(k, s), tr = TRANS.find((q) => q.key === k)!;
   const e1 = mul(M, [1, 0]), e2 = mul(M, [0, 1]), D = H('D');
@@ -323,17 +370,40 @@ function MoveScene({ k }: { k: TKey }) {
     </group>
   );
 }
+type MoveKey = 'hand' | TKey;
 export function MoveMovie() {
-  const [k, setK] = useState<TKey>('shear');
   return (
-    <Movie3D key={k} duration={3.2} once camera={CAM} caption={() => 'The columns say where e₁ and e₂ land'}
-      controls={<Pills label="Matrix" opts={['stretch', 'rotate', 'shear', 'flip', 'squash'] as const} value={k} set={setK} name={(v) => tf(v).name} />}>
-      <MoveScene k={k} />
-    </Movie3D>
+    <CycleMovie<MoveKey> keys={['hand', 'stretch', 'rotate', 'shear', 'flip', 'squash']} auto={['hand', 'stretch', 'rotate', 'flip', 'squash']} camera={CAM} label="Matrix" dur={(k) => (k === 'hand' ? 6.4 : 3.6)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: the shear on house D, row by row' : 'The columns say where e₁ and e₂ land')}
+      name={(k) => (k === 'hand' ? 'by hand' : tf(k).name)} render={(k) => (k === 'hand' ? <MoveHandScene /> : <MoveScene k={k} />)} />
   );
 }
 
 /* ================= 7. matrix times matrix = one move after another ================= */
+/** worked by hand: each entry of the product is a row of the second matrix times a column of the first */
+function ComposeHandScene() {
+  const t = useSceneTime(), c = COMPOSE.a, s = ease(seg(t, 5.4, 7.2));
+  const S = c.M2, R = c.M1, Pm = c.P, M = lerpM(I2, Pm, s), D = mul(M, H('D'));
+  const q = (v: number) => (v < 0 ? `(${fn(v)})` : fn(v));
+  const e = (i: number, j: number) => `${fn(S[i][0])}·${q(R[0][j])} + ${fn(S[i][1])}·${q(R[1][j])} = ${fn(Pm[i][j])}`;
+  return (
+    <group>
+      <Plane title="build the product matrix, then use it once">
+        <GridM M={M} />
+        <Houses map={(v) => mul(M, v)} />
+        <Pt v={D} color={COL.org} r={0.11} label="D" lc={COL.org} />
+      </Plane>
+      <StepCard position={[4.1, 0.35, 0]} tone="violet" title="product = shear · rotate" times={[0.4, 1.4, 2.4, 3.4, 4.4, 5.6]} rows={[
+        `rotate R = ${fm(R)}`,
+        `shear  S = ${fm(S)}`,
+        `top-left:     ${e(0, 0)}`,
+        `top-right:    ${e(0, 1)}`,
+        `bottom-left:  ${e(1, 0)}`,
+        `bottom-right: ${e(1, 1)}`,
+      ]} />
+    </group>
+  );
+}
 const stage = (nm: string, s: number): M2 => (nm.startsWith('rotate') ? matAt('rotate', s) : matAt('shear', s));
 function ComposeScene({ k }: { k: 'a' | 'b' }) {
   const t = useSceneTime(), s1 = ease(seg(t, 0.4, 1.9)), s2 = ease(seg(t, 2.4, 3.9));
@@ -354,13 +424,12 @@ function ComposeScene({ k }: { k: 'a' | 'b' }) {
     </group>
   );
 }
+type CompKey = 'hand' | 'a' | 'b';
 export function ComposeMovie() {
-  const [k, setK] = useState<'a' | 'b'>('a');
   return (
-    <Movie3D key={k} duration={4.4} once camera={CAM} caption={() => 'Two moves in a row = one product matrix'}
-      controls={<Pills label="Order" opts={['a', 'b'] as const} value={k} set={setK} name={(v) => (v === 'a' ? 'rotate, then shear' : 'shear, then rotate')} />}>
-      <ComposeScene k={k} />
-    </Movie3D>
+    <CycleMovie<CompKey> keys={['hand', 'a', 'b']} camera={CAM} label="Order" dur={(k) => (k === 'hand' ? 8.0 : 4.4)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: four entries, each a row times a column' : 'Two moves in a row = one product matrix')}
+      name={(k) => (k === 'hand' ? 'by hand' : k === 'a' ? 'rotate, then shear' : 'shear, then rotate')} render={(k) => (k === 'hand' ? <ComposeHandScene /> : <ComposeScene k={k} />)} />
   );
 }
 
@@ -379,9 +448,18 @@ function LayerScene({ stg }: { stg: LStage }) {
         {s3 < 0.5 && <GridM M={W} off={off} />}
         <Houses map={(v) => pos(v)} />
       </Plane>
-      <DataCard position={[CARD_X, 0.7, 0]} tone="teal" title="h = ReLU(W x + b)" rows={[`W = ${fm(LAYER.W)}, b = ${fv(LAYER.b)}`, `${LAYER.params} numbers to learn`, 'each row of W = one neuron']} />
-      <DataCard position={[CARD_X, -1.65, 0]} tone="amber" title="house D, then house A"
-        rows={[`W·D = ${fv(dD.z)};  + b = ${fv(dD.zb)}`, `ReLU → ${fv(dD.r)}`, `W·A = ${fv(dA.z)};  + b = ${fv(dA.zb)}`, `ReLU → ${fv(dA.r)}  (switched off)`]} />
+      <StepCard position={[3.7, 1.05, 0]} tone="teal" title="house D = (3, 2), step by step" times={[0.3, 0.9, 1.4, stg >= 1 ? 2.6 : 99, stg >= 2 ? 4.0 : 99]} rows={[
+        `W = ${fm(LAYER.W)}   b = ${fv(LAYER.b)}`,
+        `W·D top:    ${fn(LAYER.W[0][0])}·3 ${sg(LAYER.W[0][1])} ${fn(Math.abs(LAYER.W[0][1]))}·2 = ${fn(dD.z[0])}`,
+        `W·D bottom: ${fn(LAYER.W[1][0])}·3 ${sg(LAYER.W[1][1])} ${fn(Math.abs(LAYER.W[1][1]))}·2 = ${fn(dD.z[1])}`,
+        `+ b: ${fv(dD.z)} + ${fv(LAYER.b)} = ${fv(dD.zb)}`,
+        `ReLU: negatives become 0 → ${fv(dD.r)}`,
+      ]} />
+      <StepCard position={[3.7, -1.55, 0]} tone="amber" title="house A = (1, 1)" times={[0.9, stg >= 1 ? 2.6 : 99, stg >= 2 ? 4.0 : 99]} rows={[
+        `W·A = ${fv(dA.z)}`,
+        `+ b = ${fv(dA.zb)}`,
+        `ReLU → ${fv(dA.r)}  (switched off)`,
+      ]} />
     </group>
   );
 }
