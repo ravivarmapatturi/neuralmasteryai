@@ -54,6 +54,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-bm25
   - [x] lc-matrix-factorization-embeddings
   - [x] lc-deep-recommenders
+  - [x] lc-search-recommendation-system-design
   - [x] lc-recommendation-foundations
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
 - [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
