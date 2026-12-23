@@ -15,7 +15,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-linear-algebra
 - [x] lc-calculus-optimization
 - [x] lc-probability-statistics
-- [ ] lc-algorithms-data-structures
+- [x] lc-algorithms-data-structures
 
 ## Deep Learning
 - [ ] lc-neural-network-fundamentals
