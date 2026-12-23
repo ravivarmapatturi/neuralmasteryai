@@ -1,0 +1,46 @@
+# Models + Mathematics story rollout (owner request 2026-12-23)
+
+Owner: "these two sections very crucial. please bring visualization so that user can understand the concept better."
+Scope: the whole **Models** group (ML, Deep Learning, Computer Vision, NLP, Speech, RL, LLMs & GenAI,
+Training & Fine-tuning, Graph ML, Search/Ranking/Recs) and **Mathematics for AI**.
+
+Format: same as `ml-story-rollout.md` — one continuous story scene on a small running example
+(all numbers computed in a `<x>StoryData.ts`, seeded), then one movie per concept (`<X>Movies.tsx`
++ `<x>ExtraData.ts`), nothing explained only in text. References: lc-k-nearest-neighbors,
+lc-pca-svd, lc-boosting. Verify: `_errchk.cjs` exits 0, capture each new step, typecheck, push per lesson.
+
+Order: Maths first (everything else builds on it), then Deep Learning, then the rest.
+
+## Mathematics for AI
+- [ ] lc-linear-algebra
+- [ ] lc-calculus-optimization
+- [ ] lc-probability-statistics
+- [ ] lc-algorithms-data-structures
+
+## Deep Learning
+- [ ] lc-neural-network-fundamentals
+- [ ] lc-training-deep-networks
+- [ ] lc-activation-functions
+- [ ] lc-loss-functions
+- [ ] lc-optimizers
+- [ ] lc-initialization-regularization-scheduling
+- [ ] lc-cnns
+- [ ] lc-sequence-models
+- [ ] lc-attention-transformers
+- [ ] lc-vision-architectures
+- [ ] lc-autoencoders
+- [ ] lc-generative-models
+- [ ] lc-advanced-architectures
+- [ ] lc-linear-attention-and-state-space-models
+- [ ] lc-continual-learning
+- [ ] lc-recurrent-looped-transformers
+- [ ] lc-nn-layers-reference
+
+## Then (enumerate slugs from src/data/learnCompanions/*.json when reached)
+- [ ] Computer Vision (lc-vision-fundamentals, lc-vision-tasks-and-models, ...)
+- [ ] NLP (lc-classical-nlp, ...)
+- [ ] Reinforcement Learning (lc-rl-fundamentals, lc-bandits, lc-rl-environments-and-reward-engineering, lc-advanced-rl, ...)
+- [ ] Search, Ranking & Recs (lc-ranking-fundamentals, lc-tf-idf, lc-bm25, lc-search-learning-to-rank, lc-recommendation-foundations, lc-matrix-factorization-embeddings, lc-deep-recommenders, lc-exploration-feedback-loops, ...)
+- [ ] Graph ML (lc-graph-ml-fundamentals, ...)
+- [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
+- [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
