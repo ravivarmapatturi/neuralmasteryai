@@ -7,6 +7,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Heat, Bar3, Pills, type Box } from './ml1Plot';
 import {
@@ -214,7 +215,7 @@ function GradScene({ kind }: { kind: LossKind }) {
 export function BoostGradMovie() {
   const [k, setK] = useState<LossKind>('squared');
   return (
-    <Movie3D key={k} duration={1.5} once camera={[0, 0, 10.6]} caption={() => `Negative gradient of the ${k} loss, round 1`}
+    <Movie3D key={k} duration={1.5} once onEnd={nextOnEnd(k, startFirst<typeof k>(LOSS_KINDS, 'squared'), setK)} camera={[0, 0, 10.6]} caption={() => `Negative gradient of the ${k} loss, round 1`}
       controls={<Pills label="Loss" opts={LOSS_KINDS} value={k} set={setK} name={(v) => (v === 'squared' ? 'squared' : v === 'absolute' ? 'absolute' : 'Huber')} />}>
       <GradScene kind={k} />
     </Movie3D>
@@ -264,7 +265,7 @@ function AdaScene({ m }: { m: number }) {
 export function AdaMovie() {
   const [m, setM] = useState(1);
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `AdaBoost round ${m}: reweight, then vote`}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(ADA.map((r) => r.m), 1), setM)} camera={[0, 0, 10.6]} caption={() => `AdaBoost round ${m}: reweight, then vote`}
       controls={<Pills label="Round" opts={ADA.map((r) => r.m)} value={m} set={setM} name={(v) => `round ${v}`} />}>
       <AdaScene m={m} />
     </Movie3D>

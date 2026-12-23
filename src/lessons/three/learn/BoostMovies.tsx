@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Pills, type Box } from './ml1Plot';
 import { APTS, LTRAIN } from './boostStoryData';
@@ -67,7 +68,7 @@ function AdaWeightsScene({ m }: { m: number }) {
 export function AdaWeightsMovie() {
   const [m, setM] = useState(1);
   return (
-    <Movie3D key={m} duration={2} once camera={[0, 0, 10.6]} caption={() => `AdaBoost round ${m}: mistakes get heavier`}
+    <Movie3D key={m} duration={2} once onEnd={nextOnEnd(m, startFirst<typeof m>(ADA_W.map((r) => r.m), 1), setM)} camera={[0, 0, 10.6]} caption={() => `AdaBoost round ${m}: mistakes get heavier`}
       controls={<Pills label="Round" opts={ADA_W.map((r) => r.m)} value={m} set={setM} name={(v) => `round ${v}`} />}>
       <AdaWeightsScene m={m} />
     </Movie3D>
@@ -111,7 +112,7 @@ export function ResidMovie() {
   const [m, setM] = useState<number>(1);
   const rounds: readonly number[] = RES_ROUNDS;
   return (
-    <Movie3D key={m} duration={2} once camera={[0, 0, 10.6]} caption={() => (m === 0 ? 'Round 0: every house misses the mean' : `After ${m} round${m === 1 ? '' : 's'}: the bars shrink`)}
+    <Movie3D key={m} duration={2} once onEnd={nextOnEnd(m, startFirst<typeof m>(rounds, 1), setM)} camera={[0, 0, 10.6]} caption={() => (m === 0 ? 'Round 0: every house misses the mean' : `After ${m} round${m === 1 ? '' : 's'}: the bars shrink`)}
       controls={<Pills label="Round" opts={rounds} value={m} set={setM} name={(v) => `round ${v}`} />}>
       <ResidScene m={m} />
     </Movie3D>
@@ -157,7 +158,7 @@ function GridScene({ metric }: { metric: 'val' | 'train' }) {
 export function GridMovie() {
   const [metric, setMetric] = useState<'val' | 'train'>('val');
   return (
-    <Movie3D key={metric} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Learning rate × trees: small η needs more trees'}
+    <Movie3D key={metric} duration={1.8} once onEnd={nextOnEnd(metric, startFirst<typeof metric>(['val', 'train'], 'val'), setMetric)} camera={[0, 0, 10.6]} caption={() => 'Learning rate × trees: small η needs more trees'}
       controls={<Pills label="Error shown" opts={['val', 'train'] as const} value={metric} set={setMetric} name={(v) => (v === 'val' ? 'validation' : 'training')} />}>
       <GridScene metric={metric} />
     </Movie3D>
@@ -204,7 +205,7 @@ function SubScene({ fi }: { fi: number }) {
 export function SubMovie() {
   const [fi, setFi] = useState(0);
   return (
-    <Movie3D key={fi} duration={2} once camera={[0, 0, 10.6]} caption={() => `Each round sees ${Math.round(SUB[fi].frac * 100)}% of the houses`}
+    <Movie3D key={fi} duration={2} once onEnd={nextOnEnd(fi, startFirst<typeof fi>(SUB.map((q) => q.frac), 0), setFi)} camera={[0, 0, 10.6]} caption={() => `Each round sees ${Math.round(SUB[fi].frac * 100)}% of the houses`}
       controls={<Pills label="Rows per round" opts={SUB.map((q) => q.frac)} value={SUB[fi].frac} set={(v) => setFi(SUB.findIndex((q) => q.frac === v))} name={(v) => `${Math.round(v * 100)}% of rows`} />}>
       <SubScene fi={fi} />
     </Movie3D>
@@ -244,7 +245,7 @@ function OverScene({ di }: { di: number }) {
 export function OverfitMovie() {
   const [di, setDi] = useState<number>(0);
   return (
-    <Movie3D key={di} duration={3} once camera={[0, 0, 10.6]} caption={() => (di === 0 ? 'Stumps: slow to fit, slow to overfit' : 'Depth-3 trees memorise within a few rounds')}
+    <Movie3D key={di} duration={3} once onEnd={nextOnEnd(di, startFirst<typeof di>([0, 1], 0), setDi)} camera={[0, 0, 10.6]} caption={() => (di === 0 ? 'Stumps: slow to fit, slow to overfit' : 'Depth-3 trees memorise within a few rounds')}
       controls={<Pills label="Tree depth" opts={[0, 1] as number[]} value={di} set={setDi} name={(v) => (v === 0 ? 'stumps (depth 1)' : 'depth-3 trees')} />}>
       <OverScene di={di} />
     </Movie3D>
@@ -289,7 +290,7 @@ function BiasVarScene({ mi }: { mi: number }) {
 export function BiasVarMovie() {
   const [mi, setMi] = useState(1);
   return (
-    <Movie3D key={mi} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Bagging cuts variance, boosting cuts bias'}
+    <Movie3D key={mi} duration={1.8} once onEnd={nextOnEnd(mi, startFirst<typeof mi>(BV.rows.map((_, i) => i), 1), setMi)} camera={[0, 0, 10.6]} caption={() => 'Bagging cuts variance, boosting cuts bias'}
       controls={<Pills label="Model" opts={BV.rows.map((_, i) => i)} value={mi} set={setMi} name={(i) => `${BV.rows[i].name} ${BV.rows[i].sub}`} />}>
       <BiasVarScene mi={mi} />
     </Movie3D>
@@ -364,7 +365,7 @@ function LossScene({ kind }: { kind: LossPill }) {
 export function LossMovie() {
   const [k, setK] = useState<LossPill>('squared');
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (k === 'log' ? 'Log loss: a confident miss costs a lot' : `${k === 'huber' ? 'Huber' : k[0].toUpperCase() + k.slice(1)} loss: two bad prices, how far?`)}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(LOSS_PILLS, 'squared'), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'log' ? 'Log loss: a confident miss costs a lot' : `${k === 'huber' ? 'Huber' : k[0].toUpperCase() + k.slice(1)} loss: two bad prices, how far?`)}
       controls={<Pills label="Loss" opts={LOSS_PILLS} value={k} set={setK} name={(v) => (v === 'log' ? 'log loss' : v === 'huber' ? 'Huber' : v)} />}>
       <LossScene kind={k} />
     </Movie3D>

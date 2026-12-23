@@ -7,6 +7,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Pills, type Box } from './ml1Plot';
 import {
@@ -141,7 +142,7 @@ export function GbmGainMovie() {
   const [ci, setCi] = useState(0);
   const c = CAND_PICK[ci];
   return (
-    <Movie3D key={ci} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Candidate cut at size ≤ ${c.th} m²: gain ${f2(c.raw)}`}
+    <Movie3D key={ci} duration={2.4} once onEnd={nextOnEnd(ci, startFirst<typeof ci>([0, 1, 2], 0), setCi)} camera={[0, 0, 10.6]} caption={() => `Candidate cut at size ≤ ${c.th} m²: gain ${f2(c.raw)}`}
       controls={<Pills label="Candidate cut" opts={[0, 1, 2] as number[]} value={ci} set={setCi} name={(v) => `${CAND_NAMES[v]} (${CAND_PICK[v].th} m²)`} />}>
       <GainScene c={c} />
     </Movie3D>
@@ -216,7 +217,7 @@ const HB: Box = { x0: -4.6, y0: -0.55, w: 9.2, h: 2.5, xr: [40, 200], yr: [0, Ma
 export function GbmHistMovie() {
   const [bi, setBi] = useState(2);
   return (
-    <Movie3D key={bi} duration={2.6} once camera={[0, 0, 10.6]} caption={() => `${BINS[bi]} bins: ${HIST[bi].evals} cuts tried instead of ${EXACT.length}`}
+    <Movie3D key={bi} duration={2.6} once onEnd={nextOnEnd(bi, startFirst<typeof bi>([0, 1, 2, 3, 4], 2), setBi)} camera={[0, 0, 10.6]} caption={() => `${BINS[bi]} bins: ${HIST[bi].evals} cuts tried instead of ${EXACT.length}`}
       controls={<Pills label="Bins" opts={[0, 1, 2, 3, 4] as number[]} value={bi} set={setBi} name={(v) => `${BINS[v]} bins`} />}>
       <HistScene bi={bi} />
     </Movie3D>
@@ -248,7 +249,7 @@ export function GbmSparseMovie() {
   const [dir, setDir] = useState<'left' | 'right'>('left');
   const best = SPARSE.best;
   return (
-    <Movie3D key={dir} duration={2.6} once camera={[0, 0, 10.6]} caption={() => `Missing sizes go ${dir}: gain ${f2(dir === 'left' ? best.gl : best.gr)}${dir === best.dir ? ' (the winner)' : ''}`}
+    <Movie3D key={dir} duration={2.6} once onEnd={nextOnEnd(dir, startFirst<typeof dir>(['left', 'right'], 'left'), setDir)} camera={[0, 0, 10.6]} caption={() => `Missing sizes go ${dir}: gain ${f2(dir === 'left' ? best.gl : best.gr)}${dir === best.dir ? ' (the winner)' : ''}`}
       controls={<Pills label="Default direction" opts={['left', 'right'] as const} value={dir} set={setDir} name={(v) => `missing → ${v}`} />}>
       <SparseScene dir={dir} />
     </Movie3D>
@@ -387,7 +388,7 @@ function GossScene() {
 export function GbmEfbMovie() {
   const [after, setAfter] = useState(0);
   return (
-    <Movie3D key={after} duration={2.0} once camera={[0, 0, 10.6]} caption={() => (after ? `${EFB.bundles.length} bundled features carry the same information` : `${EFB_NAMES.length} sparse features, ${EFB_ROWS} rows`)}
+    <Movie3D key={after} duration={2.0} once onEnd={nextOnEnd(after, startFirst<typeof after>([0, 1], 0), setAfter)} camera={[0, 0, 10.6]} caption={() => (after ? `${EFB.bundles.length} bundled features carry the same information` : `${EFB_NAMES.length} sparse features, ${EFB_ROWS} rows`)}
       controls={<Pills label="View" opts={[0, 1] as number[]} value={after} set={setAfter} name={(v) => (v ? 'after bundling' : 'before')} />}>
       <EfbScene after={after === 1} />
     </Movie3D>
@@ -429,7 +430,7 @@ type CatMode = 'naive' | 'ordered' | 'sym';
 export function GbmCatMovie() {
   const [mode, setMode] = useState<CatMode>('naive');
   return (
-    <Movie3D key={mode} duration={mode === 'sym' ? 4.0 : 9} once camera={[0, 0, 10.6]} caption={() => (mode === 'naive' ? 'Naive target encoding: every row sees its own price' : mode === 'ordered' ? 'Ordered statistics: every row sees only earlier rows' : 'A symmetric tree: one question per level')}
+    <Movie3D key={mode} duration={mode === 'sym' ? 4.0 : 9} once onEnd={nextOnEnd(mode, startFirst<typeof mode>(['naive', 'ordered', 'sym'], 'naive'), setMode)} camera={[0, 0, 10.6]} caption={() => (mode === 'naive' ? 'Naive target encoding: every row sees its own price' : mode === 'ordered' ? 'Ordered statistics: every row sees only earlier rows' : 'A symmetric tree: one question per level')}
       controls={<Pills label="CatBoost idea" opts={['naive', 'ordered', 'sym'] as const} value={mode} set={setMode} name={(v) => (v === 'naive' ? 'naive encoding' : v === 'ordered' ? 'ordered statistics' : 'symmetric trees')} />}>
       {mode === 'sym' ? <SymScene /> : <CatScene mode={mode} />}
     </Movie3D>
