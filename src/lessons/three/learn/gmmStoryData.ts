@@ -11,8 +11,8 @@
  * Everything the lesson text quotes is computed here and templated into the lesson.
  */
 
-function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
-const gauss = (r: () => number) => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+export function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
+export const gauss = (r: () => number) => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const sd = (xs: number[]) => { const m = mean(xs); return Math.sqrt(xs.reduce((a, v) => a + (v - m) ** 2, 0) / xs.length); };
 
@@ -101,12 +101,12 @@ export type Params = { w: number[]; mu: P[]; cov: Cov[] };
 export type EmIter = { params: Params; resp: number[][]; ll: number; next: Params };
 export type Fit = { type: CovType; k: number; iters: EmIter[]; params: Params; resp: number[][]; ll: number; assign: number[]; nParams: number; bic: number; aic: number; init: Params };
 
-const det = (c: Cov) => c[0] * c[2] - c[1] * c[1];
-const logN = (p: P, mu: P, c: Cov) => {
+export const det = (c: Cov) => c[0] * c[2] - c[1] * c[1];
+export const logN = (p: P, mu: P, c: Cov) => {
   const dx = p[0] - mu[0], dy = p[1] - mu[1], d = det(c);
   return -Math.log(2 * Math.PI) - 0.5 * Math.log(d) - 0.5 * ((c[2] * dx * dx - 2 * c[1] * dx * dy + c[0] * dy * dy) / d);
 };
-const lse = (xs: number[]) => { const m = Math.max(...xs); return m + Math.log(xs.reduce((s, x) => s + Math.exp(x - m), 0)); };
+export const lse = (xs: number[]) => { const m = Math.max(...xs); return m + Math.log(xs.reduce((s, x) => s + Math.exp(x - m), 0)); };
 /** log of the mixture density at p */
 export const logDensity = (p: P, m: Params) => lse(m.w.map((w, k) => Math.log(w) + logN(p, m.mu[k], m.cov[k])));
 /** probability that p came from each component (the responsibilities) */
@@ -117,14 +117,14 @@ function eStep(pts: P[], m: Params) {
   return { resp, ll };
 }
 const REG = 1e-3;
-function mStep(pts: P[], resp: number[][], type: CovType): Params {
+function mStep(pts: P[], resp: number[][], type: CovType, reg = REG): Params {
   const k = resp[0].length, n = pts.length;
   const nk = Array.from({ length: k }, (_, j) => resp.reduce((s, r) => s + r[j], 0));
   const mu = nk.map((m, j) => [resp.reduce((s, r, i) => s + r[j] * pts[i][0], 0) / m, resp.reduce((s, r, i) => s + r[j] * pts[i][1], 0) / m] as P);
   const full: Cov[] = nk.map((m, j) => {
     let a = 0, b = 0, c = 0;
     pts.forEach((p, i) => { const dx = p[0] - mu[j][0], dy = p[1] - mu[j][1], r = resp[i][j]; a += r * dx * dx; b += r * dx * dy; c += r * dy * dy; });
-    return [a / m + REG, b / m, c / m + REG] as Cov;
+    return [a / m + reg, b / m, c / m + reg] as Cov;
   });
   let cov: Cov[] = full;
   if (type === 'diag') cov = full.map((c) => [c[0], 0, c[2]] as Cov);
@@ -137,12 +137,12 @@ function mStep(pts: P[], resp: number[][], type: CovType): Params {
   return { w: nk.map((m) => m / n), mu, cov };
 }
 export const nParams = (k: number, type: CovType) => (k - 1) + 2 * k + (type === 'full' ? 3 * k : type === 'diag' ? 2 * k : type === 'spherical' ? k : 3);
-export function fitEm(pts: P[], k: number, type: CovType, init: Params, tol = 1e-3, maxIt = 300): Fit {
+export function fitEm(pts: P[], k: number, type: CovType, init: Params, tol = 1e-3, maxIt = 300, reg = REG): Fit {
   let params = init;
   const iters: EmIter[] = [];
   for (let i = 0; i < maxIt; i++) {
     const { resp, ll } = eStep(pts, params);
-    const next = mStep(pts, resp, type);
+    const next = mStep(pts, resp, type, reg);
     iters.push({ params, resp, ll, next });
     if (i > 0 && ll - iters[i - 1].ll < tol) break;
     params = next;
@@ -158,7 +158,7 @@ export function fitBest(pts: P[], k: number, type: CovType, tries = 10) {
   return best!;
 }
 /** relabel the components of a finished fit (and its whole history) so component c is the hidden group c it matches best */
-function alignFit(f: Fit, truth: number[]): Fit {
+export function alignFit(f: Fit, truth: number[]): Fit {
   const { map } = bestMatch(f.assign, truth, f.k), inv: number[] = []; map.forEach((g, c) => { inv[g] = c; });
   const pp = (m: Params): Params => ({ w: inv.map((c) => m.w[c]), mu: inv.map((c) => m.mu[c]), cov: inv.map((c) => m.cov[c]) });
   const pr = (r: number[][]) => r.map((row) => inv.map((c) => row[c]));
@@ -203,7 +203,7 @@ export const KM_LL = (() => {
 })();
 
 /** pick the first start whose EM run reaches the best log-likelihood found and takes at least 10 rounds, so the walk-through is meaningful */
-const mainRuns = Array.from({ length: 100 }, (_, i) => fitEm(PTS, K, 'full', initRound(PTS, K, 900 + i + 1)));
+export const mainRuns = Array.from({ length: 100 }, (_, i) => fitEm(PTS, K, 'full', initRound(PTS, K, 900 + i + 1)));
 const BEST_LL = Math.max(...mainRuns.map((r) => r.ll));
 const MAIN_SEED = (() => { const ok = mainRuns.findIndex((r) => BEST_LL - r.ll < 1e-3 && r.iters.length >= 10); return ok >= 0 ? ok : mainRuns.findIndex((r) => BEST_LL - r.ll < 1e-3); })();
 export const FIT = alignFit(mainRuns[MAIN_SEED], TRUTH);
