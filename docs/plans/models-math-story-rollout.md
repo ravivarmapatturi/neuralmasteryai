@@ -42,6 +42,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-vision-tasks-and-models
 - [ ] NLP (lc-classical-nlp, ...)
 - [ ] Reinforcement Learning (lc-rl-fundamentals, lc-bandits, lc-rl-environments-and-reward-engineering, lc-advanced-rl, ...)
+  - [x] lc-rl-fundamentals
 - [ ] Search, Ranking & Recs (lc-ranking-fundamentals, lc-tf-idf, lc-bm25, lc-search-learning-to-rank, lc-recommendation-foundations, lc-matrix-factorization-embeddings, lc-deep-recommenders, lc-exploration-feedback-loops, ...)
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
 - [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
