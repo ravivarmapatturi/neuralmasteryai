@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Curve, Frame, type Box } from './ml1Plot';
 import {
@@ -139,7 +140,7 @@ export function PenaltyMovie({ kind }: { kind: 'l2' | 'l1' }) {
   const [i, setI] = useState(2);
   const list = kind === 'l2' ? PEN_L2 : PEN_L1;
   return (
-    <Movie3D key={i} duration={3.6} once camera={[0, 0, 10.4]} caption={() => (kind === 'l2' ? 'A squared penalty pulls the weight towards 0, never onto it' : 'An absolute-value penalty can pin the weight at exactly 0')}
+    <Movie3D key={i} duration={3.6} once onEnd={nextOnEnd(i, startFirst<typeof i>((list.map((l, k) => [k, kind === 'l2' ? `λ = ${l}` : `λ = ${f2(l * ONE_D.w1)}`] as [number, string])).map((x) => x[0]), 2), setI)} camera={[0, 0, 10.4]} caption={() => (kind === 'l2' ? 'A squared penalty pulls the weight towards 0, never onto it' : 'An absolute-value penalty can pin the weight at exactly 0')}
       controls={<Pills label="Penalty strength" v={i} set={setI} items={list.map((l, k) => [k, kind === 'l2' ? `λ = ${l}` : `λ = ${f2(l * ONE_D.w1)}`] as [number, string])} />}>
       <PenaltyScene kind={kind} lam={list[i]} />
     </Movie3D>
@@ -280,7 +281,7 @@ export function PathMovie({ kind, exits }: { kind: GeoKind; exits?: number[] }) 
   const rows = useMemo(() => (kind === 'ridge' ? ridgeRows : kind === 'lasso' ? lassoRows : enetPath(a)), [kind, a]);
   const ex = useMemo(() => (kind === 'ridge' ? undefined : exits ?? FEATS.map((_, j) => { let k = rows.length - 1; while (k >= 0 && Math.abs(rows[k].w[j]) <= 1e-9) k--; return k + 1 < rows.length ? rows[k + 1].lam : Infinity; })), [rows, kind, exits]);
   return (
-    <Movie3D key={`${kind}${a}`} duration={5.8} once camera={[0, 0, 10.4]} caption={() => (kind === 'ridge' ? 'Ridge path: weights shrink smoothly and never reach 0' : kind === 'lasso' ? 'Lasso path: weights hit 0 one by one' : `Elastic net path (α = ${a}): correlated weights leave together`)}
+    <Movie3D key={`${kind}${a}`} duration={5.8} once onEnd={kind === 'enet' ? nextOnEnd(a, startFirst<number>([0.1, 0.5, 0.9], 0.5), setA) : undefined} camera={[0, 0, 10.4]} caption={() => (kind === 'ridge' ? 'Ridge path: weights shrink smoothly and never reach 0' : kind === 'lasso' ? 'Lasso path: weights hit 0 one by one' : `Elastic net path (α = ${a}): correlated weights leave together`)}
       controls={kind === 'enet' ? <Pills label="Mix" v={a} set={setA} items={[[0.1, 'α = 0.1'], [0.5, 'α = 0.5'], [0.9, 'α = 0.9']] as [number, string][]} /> : undefined}>
       <PathScene rows={rows} kind={kind} exits={ex} />
     </Movie3D>
@@ -307,7 +308,7 @@ export function KnobMovie({ kind }: { kind: 'ridge' | 'lasso' }) {
     );
   };
   return (
-    <Movie3D key={`${kind}${i}`} duration={2.6} once camera={[0, 0, 10.4]} caption={() => `${kind === 'ridge' ? 'Ridge' : 'Lasso'} with λ = ${+k.lam.toFixed(2)}`}
+    <Movie3D key={`${kind}${i}`} duration={2.6} once onEnd={nextOnEnd(i, startFirst<number>(list.map((_, n) => n), 2), setI)} camera={[0, 0, 10.4]} caption={() => `${kind === 'ridge' ? 'Ridge' : 'Lasso'} with λ = ${+k.lam.toFixed(2)}`}
       controls={<Pills label="Penalty strength" v={i} set={setI} items={list.map((l, n) => [n, `λ = ${l.lam}`] as [number, string])} />}>
       <Scene />
     </Movie3D>
@@ -489,7 +490,7 @@ function LimitScene({ mode }: { mode: 'group' | 'np' }) {
 export function LimitsMovie({ start = 'group' }: { start?: 'group' | 'np' }) {
   const [m, setM] = useState<'group' | 'np'>(start);
   return (
-    <Movie3D key={m} duration={3} once camera={[0, 0, 10.4]} caption={() => (m === 'group' ? 'Lasso picks one of a correlated pair, and a different one on different samples' : 'With fewer houses than features lasso keeps at most as many features as houses')}
+    <Movie3D key={m} duration={3} once onEnd={nextOnEnd(m, startFirst<typeof m>(([['group', 'correlated group'], ['np', 'fewer houses than features']] as ['group' | 'np', string][]).map((x) => x[0]), start), setM)} camera={[0, 0, 10.4]} caption={() => (m === 'group' ? 'Lasso picks one of a correlated pair, and a different one on different samples' : 'With fewer houses than features lasso keeps at most as many features as houses')}
       controls={<Pills label="Limit" v={m} set={setM} items={[['group', 'correlated group'], ['np', 'fewer houses than features']] as ['group' | 'np', string][]} />}>
       <LimitScene mode={m} />
     </Movie3D>

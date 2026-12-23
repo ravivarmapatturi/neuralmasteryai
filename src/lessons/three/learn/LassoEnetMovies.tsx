@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, type Box } from './ml1Plot';
 import { FCOL } from './RegularizeStory';
@@ -315,7 +316,7 @@ function GridScene({ mode }: { mode: 'cv' | 'nz' }) {
 export function GridMovie() {
   const [m, setM] = useState<'cv' | 'nz'>('cv');
   return (
-    <Movie3D key={m} duration={4.2} once camera={[0, 0, 10.4]} caption={() => (m === 'cv' ? 'Cross-validation error over the two knobs together' : 'The same grid, coloured by how many weights survive')}
+    <Movie3D key={m} duration={4.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['cv', 'nz'], 'cv'), setM)} camera={[0, 0, 10.4]} caption={() => (m === 'cv' ? 'Cross-validation error over the two knobs together' : 'The same grid, coloured by how many weights survive')}
       controls={<Pills label="Colour by" v={m} set={setM} items={[['cv', 'validation error'], ['nz', 'features kept']]} />}>
       <GridScene mode={m} />
     </Movie3D>
