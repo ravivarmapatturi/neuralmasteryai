@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
 import { ClsMovie, CostMovie, LrMovie, PathMovie, PenMovie, RegMovie, SchedMovie, SgdStoryMovie, StreamMovie } from '../three/learn/SgdStory';
+import { AvgMovie, GradNoiseMovie, MomentumMovie, OrderMovie, ScaleMovie } from '../three/learn/SgdMovies';
+import { AVG, GN_POINT, GN_TRUE, GRAD_NOISE, MOM_BETA, ORDER, SCALE_FIELD } from '../three/learn/sgdExtraData';
 import {
   BATCH, CHUNKS, CLS, CLS_ALPHA, COST, DRIFT, DRIFT_AT, GD_EPOCHS, LR_RUNS, LR_VALUES, LTEST, LTRAIN, LVAL, MB, MIN, MOM, MX, N, OUTLIER, PATH_STATS, PEN, PEN_ALPHA,
   REG, REG_DELTA, REG_EPS, REG_REF, SCALE, SCHED, SCHED_EPOCHS, SGD1, SGD_FINAL, SGD_LR, SHUF, STREAM, MB_EPOCHS, NEW_SIZE,
@@ -9,7 +11,7 @@ import {
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
-const FLOW = ['Definition', 'Batch GD', 'One house', 'Paths', 'Step size', 'Schedules', 'Shuffling', 'Mini-batch', 'Momentum', 'Classifier', 'Regressor', 'Penalties', 'Streaming', 'Scaling', 'Pros & cons'];
+const FLOW = ['Definition', 'Batch GD', 'One house', 'Paths', 'Step size', 'Schedules', 'Averaging', 'Shuffling', 'Mini-batch', 'Momentum', 'Classifier', 'Regressor', 'Penalties', 'Streaming', 'Scaling', 'Pros & cons'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="SGD flow">
@@ -24,6 +26,10 @@ const blow = large.epochLoss.findIndex((l) => l > 1e6);
 const [cConst, cInv, cStep] = SCHED;
 const [sorted, shuffled] = SHUF;
 const [m1, m4, m16] = MB;
+const [gn1, , gn4, , gn16] = GRAD_NOISE;
+const [sc0, sc1] = SCALE_FIELD;
+const [b0, b5, b8, b95] = MOM_BETA;
+const [oSorted, oShuf] = ORDER;
 const [plain, mom] = MOM;
 const [rSq, rHu, rEp] = REG;
 const [pNone, pL2, pL1, pEn] = PEN;
@@ -121,15 +127,28 @@ const STEPS: LessonStep[] = [
     takeaway: 'A fixed step leaves a noise ball around the minimum; decay the step to settle.',
   },
   {
+    title: 'Averaging the iterates (ASGD)',
+    body: (
+      <>
+        <p>{`There is a second way to calm the noise ball, and it keeps the big step: leave α alone and average the weights instead. After a warm-up of ${AVG.startPass} passes, keep a running mean of every (w, b) the run visits. Each single iterate bounces around the best point, but the bounces point in all directions, so they cancel in the mean. This is averaged SGD (Polyak-Ruppert averaging); scikit-learn switches it on with average=True.`}</p>
+        <p>{`Here is the constant-step run from the previous step (α = 0.1, ${AVG.updates.toLocaleString('en-US')} updates after the warm-up). At the very last update the plain weights are ${f2(AVG.lastRaw)} away from the best (w, b); the running average is ${f2(AVG.lastAvg)} away. Over the last 20 passes the plain weights average ${f2(AVG.meanRaw)} away, the average ${f2(AVG.meanAvg)}. Training error: ${f2(AVG.lossRaw)} plain, ${f2(AVG.lossAvg)} averaged, against ${f2(MIN.loss)} at the best.`}</p>
+        <p>Averaging costs one extra copy of the weights and no extra passes. It does not help a model whose loss surface has many valleys (a deep network), where the mean of two good points can be a bad point, but for the convex losses in this lesson it is nearly free accuracy.</p>
+      </>
+    ),
+    stage: at(6, <AvgMovie />),
+    takeaway: 'Average the visited weights: the noise cancels while the step stays large.',
+  },
+  {
     title: 'Shuffle the data every pass',
     body: (
       <>
         <p>SGD assumes each update is a fair sample of the data. If the data arrives in a fixed order, that breaks. Here the same SGD runs twice for the same number of passes: once with the houses sorted from cheapest to dearest on every pass, once reshuffled every pass.</p>
+        <p>{`The stage zooms on passes 12 to 15 and plots the weight w after every one of the 64 updates, with the price of the house behind each update above it. Sorted: inside every pass w moves ${f2(oSorted.meanRange)} on average. The first 8 updates (cheap houses) pull w by ${f2(oSorted.first8)} and the last 8 (dear houses) push it by ${f2(oSorted.last8)}, a sawtooth that repeats every pass. Shuffled: w still moves ${f2(oShuf.meanRange)} per pass, but there is no repeating shape, because a cheap house can come at any position.`}</p>
         <p>{`Sorted: the last pass starts with the cheap houses pulling the line down and ends with the dear ones pulling it up, so the training error swings by ${f1(sorted.swing)} inside that single pass, and ends at ${f1(sorted.loss)} after ${15} passes. Shuffled: the swing is ${f1(shuffled.swing)} and the error ends at ${f1(shuffled.loss)}.`}</p>
         <p>The fix costs nothing: shuffle every pass (scikit-learn's <code>shuffle=True</code> is the default). The same problem appears in real data whenever files are grouped by time, by customer, or by label.</p>
       </>
     ),
-    stage: at(6, <PathMovie kind="shuffle" />),
+    stage: at(7, <OrderMovie />),
     takeaway: 'Shuffle every pass, or the last examples seen pull the weights towards themselves.',
   },
   {
@@ -142,10 +161,11 @@ const STEPS: LessonStep[] = [
           <li>{`Batch 4: ${m4.perEpoch} updates per pass. Error ${f1(m4.loss5)} after 5 passes and a smaller wobble, ${f1(m4.radius)}.`}</li>
           <li>{`Batch 16 (the whole training set): ${m16.perEpoch} update per pass. Smooth, but only ${f1(m16.loss5)} after 5 passes because it has made only 5 steps.`}</li>
         </ul>
+        <p>{`Why the wobble differs: stand at one fixed point, w = ${f1(GN_POINT.w)}, b = ${f1(GN_POINT.b)} (after 4 full passes). The true gradient over all 16 houses is (${f1(GN_TRUE.gw)}, ${f1(GN_TRUE.gb)}). Draw ${300} random mini-batches and compute each one's gradient. Single houses give 300 different arrows whose average lands on the true gradient, (${f1(gn1.mgw)}, ${f1(gn1.mgb)}), so each is an honest but noisy guess, ${f1(gn1.rms)} away on average. Batches of 4 are ${f1(gn4.rms)} away, batches of 16 are exactly the true gradient (distance ${gn16.rms < 0.01 ? '0' : f1(gn16.rms)}). The spread shrinks roughly like one over the square root of the batch size.`}</p>
         <p>Small batches give more updates for the same data and more noise; large batches are steadier and keep a GPU busy, but give fewer updates. Neural networks typically use 32 to 512 examples per batch.</p>
       </>
     ),
-    stage: at(7, <PathMovie kind="batch" />),
+    stage: at(8, <GradNoiseMovie />),
     takeaway: 'Bigger batches: less noise, fewer updates per pass. Smaller: more updates, more noise.',
   },
   {
@@ -154,11 +174,12 @@ const STEPS: LessonStep[] = [
       <>
         <p>Momentum adds a memory. Instead of using only the newest gradient, the update keeps a running average, so steps in a consistent direction build up speed and random wiggles partly cancel:</p>
         <Tex block>{String.raw`v \leftarrow \beta\,v + g,\qquad w \leftarrow w - \alpha\,v`}</Tex>
+        <p>{`How long the memory lasts is set by β: the gradient from j updates ago still counts β^j, so the memory is about 1 / (1 − β) updates long: ${b0.window.toFixed(0)} for β = 0, ${b5.window.toFixed(0)} for 0.5, ${b8.window.toFixed(0)} for 0.8, ${b95.window.toFixed(0)} for 0.95. Pick a β on the stage to see its memory bars and its error curve. With β = 0.95 the run reaches within 20% of the best at pass ${b95.first} but then swings out to an error of ${Math.max(...b95.run.epochLoss.slice((b95.first ?? 0) + 1)).toFixed(0)}: the memory is too long for this step size.`}</p>
         <p>{`Same mini-batches of 4 and the same step ${0.02}, with β = 0 (plain) and β = 0.8. After 5 passes the error is ${f1(plain.loss5)} for plain steps and ${f1(mom.loss5)} with momentum; after 10 passes ${f1(plain.loss10)} against ${f1(mom.loss10)}. Momentum reaches within 20% of the best error after ${mom.first ?? 'more than 20'} passes, plain steps after ${plain.first ?? 'more than 20'}.`}</p>
         <p>{`It is not free: the built-up speed can carry the weights past the best point and curl back. Measured as path length divided by the straight distance from the start to the best point, plain steps give ${f2(plain.wiggle)} and momentum ${f2(mom.wiggle)}. The pay-off is arriving sooner, which is why nearly every neural-network optimiser carries a momentum term.`}</p>
       </>
     ),
-    stage: at(8, <PathMovie kind="momentum" />),
+    stage: at(9, <MomentumMovie />),
     takeaway: 'Momentum speeds up consistent directions, at the price of some overshoot.',
   },
   {
@@ -175,7 +196,7 @@ const STEPS: LessonStep[] = [
         <p>{`Each ran ${60} passes with a decaying step and a small L2 penalty (α = ${CLS_ALPHA}). The pills show each loss curve and the boundary it reaches on the same listings. With only 16 training listings, and 4 each for validation and test, the accuracies are rough guides; the shapes of the losses are the lesson.`}</p>
       </>
     ),
-    stage: at(9, <ClsMovie />),
+    stage: at(10, <ClsMovie />),
     takeaway: 'The loss decides the classifier: hinge = linear SVM, log loss = logistic regression.',
   },
   {
@@ -191,7 +212,7 @@ const STEPS: LessonStep[] = [
         <p>All three used the same decaying step, 200 passes and the same start. The choice matters when the data has outliers; on clean data squared error is usually fine.</p>
       </>
     ),
-    stage: at(10, <RegMovie />),
+    stage: at(11, <RegMovie />),
     takeaway: 'Squared error is sensitive to outliers; Huber and ε-insensitive limit their pull.',
   },
   {
@@ -205,7 +226,7 @@ const STEPS: LessonStep[] = [
         <p>On 16 clean houses the penalty does not help, because there is little noise to guard against, and L2 costs some accuracy. Penalties pay off with many features, correlated features or noisy labels. Larger α pushes L1 weights all the way to zero; because SGD updates are noisy, L1 weights in SGD tend to hover near zero rather than sit exactly there unless the step has decayed.</p>
       </>
     ),
-    stage: at(11, <PenMovie />),
+    stage: at(12, <PenMovie />),
     takeaway: 'penalty = "l2", "l1" or "elasticnet" adds a pull towards zero to every update.',
   },
   {
@@ -218,7 +239,7 @@ const STEPS: LessonStep[] = [
         <p>Practical notes: scale features with a fixed scaler (the statistics cannot be recomputed on a stream), set the classes up front for classifiers, and keep a fixed step size if the data can drift, because a fully decayed step stops adapting.</p>
       </>
     ),
-    stage: at(12, <StreamMovie />),
+    stage: at(13, <StreamMovie />),
     takeaway: 'partial_fit: predict on the new chunk, then learn from it; the model keeps adapting.',
   },
   {
@@ -226,11 +247,12 @@ const STEPS: LessonStep[] = [
     body: (
       <>
         <p>The step size that is safe for one weight may be far too big or small for another when features live on different scales. With the raw size in m² (around 100) the loss bowl becomes a long thin valley: a step that is safe across the valley barely moves along it.</p>
+        <p>{`The stage draws, at 35 points of each bowl, the direction plain gradient descent would step in, and colours it by how well it points at the best (w, b). On the round bowl (standardised size) every arrow points straight at the best point, alignment ${f2(sc0.meanCos)}. On the raw-size bowl the arrows mostly point across the valley, alignment only ${f2(sc1.meanCos)}, and ${Math.round(sc1.badShare * 35)} of the 35 are more than 45° off. A big step then overshoots across the valley while the progress along it is tiny, which is the zig-zag.`}</p>
         <p>{`Both runs below are plain gradient descent, each with the largest step that is still stable for its data. With standardised size the bowl is round (ratio of curvatures ${SCALE.kappaZ.toFixed(0)}) and the best fit is reached in ${SCALE.z.reach} pass. With raw size the ratio is ${Math.round(SCALE.kappaR).toLocaleString('en-US')}: after 60 passes the training error is still ${f1(SCALE.r.lossKeep)} against ${f1(SCALE.z.lossKeep)}, and it needs ${SCALE.r.reach === null ? 'more than the passes tried' : SCALE.r.reach.toLocaleString('en-US')} passes to get within 1% of the best.`}</p>
         <p>The rule: always standardise inputs for SGD (<code>StandardScaler</code> in a pipeline, fitted on the training data only). Also scale or centre the target when it is far from zero, as the bias then starts far from its answer.</p>
       </>
     ),
-    stage: at(13, <PathMovie kind="scale" />),
+    stage: at(14, <ScaleMovie />),
     takeaway: 'Standardise features first, or SGD crawls along a long thin valley.',
   },
   {
@@ -250,7 +272,7 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>What does partial_fit do?</dt><dd>One pass over the chunk you give it, keeping the current weights, so a model can learn from a stream.</dd></dl>
       </>
     ),
-    stage: at(14, <CostMovie />),
+    stage: at(15, <CostMovie />),
     takeaway: 'SGD wins on huge or streaming data; scale features, tune and decay the step.',
   },
 ];

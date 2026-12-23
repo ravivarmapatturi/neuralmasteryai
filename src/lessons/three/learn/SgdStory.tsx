@@ -124,8 +124,8 @@ export function SgdStoryMovie({ phase }: { phase: number }) {
 }
 
 /* ---------- weight paths on the loss contour ---------- */
-type Segs = [number, number, number, number][][];
-function Contours({ box, cont }: { box: Box; cont: Segs }) {
+export type Segs = [number, number, number, number][][];
+export function Contours({ box, cont }: { box: Box; cont: Segs }) {
   const lines = useMemo(() => cont.map((segs) => segs.flatMap((s) => [at(box, s[0], s[1], 0.01), at(box, s[2], s[3], 0.01)])), [box, cont]);
   return <group>{lines.map((pts, i) => (pts.length >= 2 ? <Line key={i} points={pts} segments color="#94a3b8" lineWidth={1} /> : null))}</group>;
 }
