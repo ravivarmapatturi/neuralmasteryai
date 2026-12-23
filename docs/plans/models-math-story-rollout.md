@@ -26,9 +26,9 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-initialization-regularization-scheduling
 - [x] lc-cnns
 - [x] lc-sequence-models
-- [ ] lc-attention-transformers
+- [x] lc-attention-transformers
 - [x] lc-vision-architectures
-- [ ] lc-autoencoders
+- [x] lc-autoencoders
 - [ ] lc-generative-models
 - [ ] lc-advanced-architectures
 - [ ] lc-linear-attention-and-state-space-models
