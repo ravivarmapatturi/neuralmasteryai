@@ -3,11 +3,11 @@
  * BFS vs DFS, binary search, sorting and the top-k heap. Numbers: algoStoryData.ts.
  */
 import { Line } from '@react-three/drei';
-import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
-import { at, Curve, FrameClear, Pills, type Box } from './ml1Plot';
+import { at, Curve, FrameClear, type Box } from './ml1Plot';
+import { CycleMovie, startFirst } from './HandKit';
 import {
   ARR_BASE, ARR_STRIDE, ARRIVAL, BIGO_MAX, BIGO_NS, BIGO_YMAX, bigoFn, BIN, BUF, countsAt, fitN, FINDS, type Find, GADJ, GEDGES, GN, GOAL, GPOS, hashTable, HASH_SIZES,
   HEAP_TR, LIST_ADDR, linearLooks, LOGITS, MEM_EV, type MemOp, SEQ, SORT_COUNT, SORT_KINDS, SORT_NAME, SORT_BIGO, SORT_TRACE, type SortKind, TOPK_FINAL, VOCAB, WALKS, walkPath, hashOf, SORT_ALL_CMP,
@@ -42,9 +42,8 @@ function LinearScene({ w }: { w: Find }) {
   );
 }
 export function LinearMovie() {
-  const [w, setW] = useState<Find>('owl');
-  return mv(1 + 0.3 * linearLooks(w) + 1.2, 'A scan checks one word per look; the count of looks is the cost', <LinearScene w={w} />,
-    <Pills label="Word to find" opts={FINDS} value={w} set={setW} name={(v) => (v === 'zebra' ? 'zebra (missing)' : v)} />, w);
+  return <CycleMovie<Find> keys={FINDS} camera={CAM} label="Word to find" dur={(w) => 1 + 0.3 * linearLooks(w) + 1.2} cap={() => 'A scan checks one word per look; the count of looks is the cost'}
+    name={(v) => (v === 'zebra' ? 'zebra (missing)' : v)} render={(w) => <LinearScene w={w} />} />;
 }
 
 /* ============ 2. Big-O: growth curves, counted ============ */
@@ -76,9 +75,8 @@ function BigOScene({ n }: { n: number }) {
   );
 }
 export function BigOMovie() {
-  const [n, setN] = useState<number>(32);
-  return mv(5.5, 'Big-O is the shape of the growth: slow curves stay low, fast ones leave the chart', <BigOScene n={n} />,
-    <Pills label="Largest n" opts={BIGO_NS} value={n as (typeof BIGO_NS)[number]} set={setN} name={(v) => `n up to ${v}`} />, n);
+  return <CycleMovie<number> keys={BIGO_NS} camera={CAM} label="Largest n" dur={() => 5.5} cap={() => 'Big-O is the shape of the growth: slow curves stay low, fast ones leave the chart'}
+    name={(v) => `n up to ${v}`} render={(n) => <BigOScene n={n} />} />;
 }
 
 /* ============ 3. arrays vs linked lists: memory layout and access cost ============ */
@@ -112,9 +110,8 @@ function MemoryScene({ op }: { op: MemOp }) {
   );
 }
 export function MemoryMovie() {
-  const [op, setOp] = useState<MemOp>('read');
-  return mv(5, 'The same job costs different steps depending on how the data sits in memory', <MemoryScene op={op} />,
-    <Pills label="Operation" opts={OPS} value={op} set={setOp} name={(v) => OP_NAME[v]} />, op);
+  return <CycleMovie<MemOp> keys={OPS} camera={CAM} label="Operation" dur={() => 5} cap={() => 'The same job costs different steps depending on how the data sits in memory'}
+    name={(v) => OP_NAME[v]} render={(op) => <MemoryScene op={op} />} />;
 }
 
 /* ============ 4. hash map: buckets, collisions, load factor ============ */
@@ -144,9 +141,8 @@ function HashScene({ b }: { b: number }) {
   );
 }
 export function HashMovie() {
-  const [b, setB] = useState<number>(8);
-  return mv(6.8, 'A hash sends each word to a bucket; two words in one bucket is a collision', <HashScene b={b} />,
-    <Pills label="Buckets" opts={HASH_SIZES} value={b as (typeof HASH_SIZES)[number]} set={setB} name={(v) => `${v} buckets`} />, b);
+  return <CycleMovie<number> keys={HASH_SIZES} start={8} auto={[8, 4, 16]} camera={CAM} label="Buckets" dur={() => 6.8} cap={() => 'A hash sends each word to a bucket; two words in one bucket is a collision'}
+    name={(v) => `${v} buckets`} render={(b) => <HashScene b={b} />} />;
 }
 
 /* ============ 5. stack and queue ============ */
@@ -199,9 +195,8 @@ function WalkScene({ kind }: { kind: 'bfs' | 'dfs' }) {
   );
 }
 export function WalkMovie() {
-  const [k, setK] = useState<'bfs' | 'dfs'>('bfs');
-  return mv(0.8 * WALKS[k].length + 2, 'BFS spreads like ripples and finds the fewest hops; DFS dives and may take a long way round', <WalkScene kind={k} />,
-    <Pills label="Walk" opts={['bfs', 'dfs'] as const} value={k} set={setK} name={(v) => (v === 'bfs' ? 'BFS (queue)' : 'DFS (stack)')} />, k);
+  return <CycleMovie<'bfs' | 'dfs'> keys={['bfs', 'dfs']} camera={CAM} label="Walk" dur={(k) => 0.8 * WALKS[k].length + 2} cap={() => 'BFS spreads like ripples and finds the fewest hops; DFS dives and may take a long way round'}
+    name={(v) => (v === 'bfs' ? 'BFS (queue)' : 'DFS (stack)')} render={(k) => <WalkScene kind={k} />} />;
 }
 
 /* ============ 7. binary search ============ */
@@ -236,9 +231,8 @@ function BinaryScene({ w }: { w: Find }) {
   );
 }
 export function BinaryMovie() {
-  const [w, setW] = useState<Find>('owl');
-  return mv(1.2 + BIN[w].length * 1.0 + 1, 'Each look at the middle throws away half of what is left', <BinaryScene w={w} />,
-    <Pills label="Word to find" opts={FINDS} value={w} set={setW} name={(v) => (v === 'zebra' ? 'zebra (missing)' : v)} />, w);
+  return <CycleMovie<Find> keys={FINDS} camera={CAM} label="Word to find" dur={(w) => 1.2 + BIN[w].length * 1.0 + 1} cap={() => 'Each look at the middle throws away half of what is left'}
+    name={(v) => (v === 'zebra' ? 'zebra (missing)' : v)} render={(w) => <BinaryScene w={w} />} />;
 }
 
 /* ============ 8. sorting, comparisons counted ============ */
@@ -265,9 +259,8 @@ function SortScene({ kind }: { kind: SortKind }) {
   );
 }
 export function SortMovie() {
-  const [k, setK] = useState<SortKind>('bubble');
-  return mv(7.4, 'Same 16 numbers, four recipes: only the count of comparisons differs', <SortScene kind={k} />,
-    <Pills label="Algorithm" opts={SORT_KINDS} value={k} set={setK} name={(v) => SORT_NAME[v]} />, k);
+  return <CycleMovie<SortKind> keys={SORT_KINDS} camera={CAM} label="Algorithm" dur={() => 7.4} cap={() => 'Same 16 numbers, four recipes: only the count of comparisons differs'}
+    name={(v) => SORT_NAME[v]} render={(k) => <SortScene kind={k} />} />;
 }
 
 /* ============ 9. heap: top-k logits ============ */
@@ -301,9 +294,8 @@ function HeapScene({ k }: { k: 3 | 5 }) {
   );
 }
 export function HeapMovie() {
-  const [k, setK] = useState<3 | 5>(3);
-  return mv(7.4, 'Keep only the best few: compare each new logit with the heap top, never sort everything', <HeapScene k={k} />,
-    <Pills label="Keep the best" opts={[3, 5] as const} value={k} set={setK} name={(v) => `top ${v}`} />, k);
+  return <CycleMovie<3 | 5> keys={[3, 5]} camera={CAM} label="Keep the best" dur={() => 7.4} cap={() => 'Keep only the best few: compare each new logit with the heap top, never sort everything'}
+    name={(v) => `top ${v}`} render={(k) => <HeapScene k={k} />} />;
 }
 
-void [AMB, TEAL, RED, clamp, Line, GADJ];
+void [AMB, TEAL, RED, clamp, Line, GADJ, mv, startFirst];

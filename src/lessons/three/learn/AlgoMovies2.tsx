@@ -7,6 +7,7 @@ import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { Pills } from './ml1Plot';
+import { CycleMovie } from './HandKit';
 import {
   ANN_KINDS, ANN_NAME, ANN_Q, ANN_STATS, type AnnKind, attnCells, ATTN_NS, ATTN_WIN, type AttnMode, BPE, CENTRES, CG, CG_GRAD, CG_VAL, CORPUS, corpusTokens, DEDGES, DIJK, dijkPath, DN, DPOS, ED, ED_A, ED_B,
   IVF, KAHN, LAYERS, PTS, TRIE, TRIE_WORDS, tokenize, VT, hashOf,
@@ -82,9 +83,8 @@ function TrieScene({ word }: { word: (typeof TRIE_WORDS)[number] }) {
   );
 }
 export function TrieMovie() {
-  const [w, setW] = useState<(typeof TRIE_WORDS)[number]>('lowest');
-  return mv(1 + 0.45 * tokenize(w).toks.reduce((s, q) => s + q.path.length, 0) + 1.2, 'A trie shares prefixes, so the tokenizer finds the longest token in one walk', <TrieScene word={w} />,
-    <Pills label="Word" opts={TRIE_WORDS} value={w} set={setW} />, w);
+  return <CycleMovie<(typeof TRIE_WORDS)[number]> keys={TRIE_WORDS} camera={CAM} label="Word" dur={(w) => 1 + 0.45 * tokenize(w).toks.reduce((s, q) => s + q.path.length, 0) + 1.2}
+    cap={() => 'A trie shares prefixes, so the tokenizer finds the longest token in one walk'} name={(v) => v} render={(w) => <TrieScene word={w} />} />;
 }
 
 /* ============ 12. Dijkstra ============ */
@@ -151,9 +151,8 @@ function TopoScene({ dir }: { dir: Dir }) {
   );
 }
 export function TopoMovie() {
-  const [d, setD] = useState<Dir>('forward');
-  return mv(0.6 + 10 * 0.75 + 1.2, 'Topological order: every node waits for its inputs; backprop walks the same order in reverse', <TopoScene dir={d} />,
-    <Pills label="Pass" opts={['forward', 'backward'] as const} value={d} set={setD} name={(v) => (v === 'forward' ? 'forward (Kahn order)' : 'backward (reverse order)')} />, d);
+  return <CycleMovie<Dir> keys={['forward', 'backward']} camera={CAM} label="Pass" dur={() => 0.6 + 10 * 0.75 + 1.2}
+    cap={() => 'Topological order: every node waits for its inputs; backprop walks the same order in reverse'} name={(v) => (v === 'forward' ? 'forward (Kahn order)' : 'backward (reverse order)')} render={(d) => <TopoScene dir={d} />} />;
 }
 
 /* ============ 14. edit distance (dynamic programming) ============ */
@@ -251,9 +250,8 @@ function AnnScene({ kind }: { kind: AnnKind }) {
   );
 }
 export function AnnMovie() {
-  const [k, setK] = useState<AnnKind>('brute');
-  return mv(7, 'Approximate search skips most of the vectors and accepts a small chance of missing the best one', <AnnScene kind={k} />,
-    <Pills label="Method" opts={ANN_KINDS} value={k} set={setK} name={(v) => ANN_NAME[v]} />, k);
+  return <CycleMovie<AnnKind> keys={ANN_KINDS} camera={CAM} label="Method" dur={() => 7} cap={() => 'Approximate search skips most of the vectors and accepts a small chance of missing the best one'}
+    name={(v) => ANN_NAME[v]} render={(k) => <AnnScene kind={k} />} />;
 }
 
 /* ============ 17. attention: n x n ============ */
@@ -276,13 +274,22 @@ function AttnScene({ n, mode }: { n: number; mode: AttnMode }) {
     </group>
   );
 }
+const ATTN_SEQ: [number, AttnMode][] = [[8, 'full'], [8, 'causal'], [8, 'window'], [16, 'full']];
 export function AttnMovie() {
   const [n, setN] = useState<number>(8); const [m, setM] = useState<AttnMode>('full');
-  return mv(4.4, 'Attention scores every pair: the grid is the cost, and skipping cells is how long context gets cheaper', <AttnScene n={n} mode={m} />,
-    <>
-      <Pills label="Tokens" opts={ATTN_NS} value={n as (typeof ATTN_NS)[number]} set={setN} name={(v) => `${v} tokens`} />
-      <Pills label="Which pairs" opts={['full', 'causal', 'window'] as const} value={m} set={setM} name={(v) => (v === 'full' ? 'all pairs' : v === 'causal' ? 'only earlier tokens' : `window of ${ATTN_WIN}`)} />
-    </>, `${n}${m}`);
+  const onEnd = () => {
+    const i = ATTN_SEQ.findIndex(([a, c]) => a === n && c === m);
+    if (i >= 0 && i < ATTN_SEQ.length - 1) setTimeout(() => { setN((cn) => (cn === n ? ATTN_SEQ[i + 1][0] : cn)); setM((cm) => (cm === m ? ATTN_SEQ[i + 1][1] : cm)); }, 1800);
+  };
+  return (
+    <Movie3D key={`${n}${m}`} duration={4.4} once camera={CAM} onEnd={onEnd} caption={() => 'Attention scores every pair: the grid is the cost, and skipping cells is how long context gets cheaper'}
+      controls={<>
+        <Pills label="Tokens" opts={ATTN_NS} value={n as (typeof ATTN_NS)[number]} set={setN} name={(v) => `${v} tokens`} />
+        <Pills label="Which pairs" opts={['full', 'causal', 'window'] as const} value={m} set={setM} name={(v) => (v === 'full' ? 'all pairs' : v === 'causal' ? 'only earlier tokens' : `window of ${ATTN_WIN}`)} />
+      </>}>
+      <AttnScene n={n} mode={m} />
+    </Movie3D>
+  );
 }
 
-void [ease, lerp, hashOf, Rect, TEAL, GREY, f1, wrap, CENTRES];
+void [ease, lerp, hashOf, Rect, TEAL, GREY, f1, wrap, CENTRES, mv];
