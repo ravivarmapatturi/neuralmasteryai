@@ -5,6 +5,7 @@
  */
 import { Edges, Line } from '@react-three/drei';
 import { useState, type ReactNode } from 'react';
+import { nextOnEnd, startFirst } from './HandKit';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
@@ -50,7 +51,7 @@ const Pills = <T extends string>({ items, v, set, label }: { items: [T, string][
 function Pick<T extends string>({ items, init, cam = [0, 0, 10.6], dur = 3, once = true, caption, render, label }: { items: [T, string][]; init: T; cam?: [number, number, number]; dur?: number; once?: boolean; caption: (k: T) => string; render: (k: T) => ReactNode; label: string }) {
   const [k, setK] = useState<T>(init);
   return (
-    <Movie3D key={k} duration={dur} once={once} camera={cam} caption={() => caption(k)} controls={<Pills<T> items={items} v={k} set={(x: T) => setK(x)} label={label} />}>
+    <Movie3D key={k} duration={dur} once={once} onEnd={nextOnEnd<T>(k, startFirst<T>(items.map((x) => x[0]), init), setK)} camera={cam} caption={() => caption(k)} controls={<Pills<T> items={items} v={k} set={(x: T) => setK(x)} label={label} />}>
       {render(k)}
     </Movie3D>
   );
