@@ -30,7 +30,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-vision-architectures
 - [x] lc-autoencoders
 - [x] lc-generative-models
-- [ ] lc-advanced-architectures
+- [x] lc-advanced-architectures
 - [x] lc-linear-attention-and-state-space-models
 - [ ] lc-continual-learning
 - [ ] lc-recurrent-looped-transformers
