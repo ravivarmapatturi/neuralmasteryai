@@ -3,11 +3,11 @@
  * stacked rates (power, sum, product, chain) and backpropagation on a computation graph. Numbers: calcStoryData.ts.
  */
 import { Line } from '@react-three/drei';
-import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
-import { at, Curve, Frame, FrameClear, Pills, type Box } from './ml1Plot';
+import { at, Curve, Frame, FrameClear, type Box } from './ml1Plot';
+import { CycleMovie, startFirst } from './HandKit';
 import {
   B_STAR, CH, CH_DW, chainNudge, D2L1, dL1, GRAPH, GRAPH_ALL, L1, L_STAR, PER_EX, PR, PR_K, prodGrow, SECANT, SQ_DX, SQ_SIDE, squareGrow, SUM_SLOPE, W0, W_STAR, XS, YS,
 } from './calcStoryData';
@@ -120,10 +120,10 @@ function PowerScene({ dx }: { dx: number }) {
     </group>
   );
 }
+const CAMC: [number, number, number] = [0, 0, 10.4];
 export function PowerMovie() {
-  const [dx, setDx] = useState(SQ_DX[1]);
-  return <Movie3D key={dx} duration={3.2} once camera={[0, 0, 10.4]} caption={() => 'Squaring: the new area is two strips and a tiny corner'}
-    controls={<Pills label="Nudge dx" opts={SQ_DX} value={dx} set={setDx} name={(v) => `dx = ${v}`} />}><PowerScene dx={dx} /></Movie3D>;
+  return <CycleMovie<number> keys={SQ_DX} auto={startFirst(SQ_DX, SQ_DX[1])} start={SQ_DX[1]} camera={CAMC} label="Nudge dx" dur={() => 3.2}
+    cap={() => 'Squaring: the new area is two strips and a tiny corner'} name={(v) => `dx = ${v}`} render={(dx) => <PowerScene dx={dx} />} />;
 }
 
 /* ============ 4. sum rule: four examples stacked ============ */
@@ -193,9 +193,8 @@ function ProductScene({ k }: { k: number }) {
   );
 }
 export function ProductMovie() {
-  const [k, setK] = useState(PR_K[0]);
-  return <Movie3D key={k} duration={3.2} once camera={[0, 0, 10.4]} caption={() => 'Product: each factor changes while the other waits, plus a vanishing corner'}
-    controls={<Pills label="Nudge size" opts={PR_K} value={k} set={setK} name={(v) => (v === 1 ? 'big nudge' : v === 0.5 ? 'half' : 'tiny')} />}><ProductScene k={k} /></Movie3D>;
+  return <CycleMovie<number> keys={PR_K} camera={CAMC} label="Nudge size" dur={() => 3.2}
+    cap={() => 'Product: each factor changes while the other waits, plus a vanishing corner'} name={(v) => (v === 1 ? 'big nudge' : v === 0.5 ? 'half' : 'tiny')} render={(k) => <ProductScene k={k} />} />;
 }
 
 /* ============ 6. chain rule: rates stack along the pipeline ============ */
@@ -232,9 +231,8 @@ function ChainScene({ dw }: { dw: number }) {
   );
 }
 export function ChainMovie() {
-  const [dw, setDw] = useState(CH_DW[0]);
-  return <Movie3D key={dw} duration={5.2} once camera={[0, 0, 10.4]} caption={() => 'Chain rule: the nudge is multiplied by each stage’s rate'}
-    controls={<Pills label="Nudge to w" opts={CH_DW} value={dw} set={setDw} name={(v) => `dw = ${v}`} />}><ChainScene dw={dw} /></Movie3D>;
+  return <CycleMovie<number> keys={CH_DW} camera={CAMC} label="Nudge to w" dur={() => 5.2}
+    cap={() => 'Chain rule: the nudge is multiplied by each stage’s rate'} name={(v) => `dw = ${v}`} render={(dw) => <ChainScene dw={dw} />} />;
 }
 
 /* ============ 7. backpropagation on a computation graph ============ */

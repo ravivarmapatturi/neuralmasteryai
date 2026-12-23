@@ -35,11 +35,11 @@ export function StepCard({ from = 0.4, gap = 0.7, times, rows, ...p }: Component
 /** a movie made of an ordered list of scenes (first one usually "by hand"); each plays once and the next starts by itself */
 export function CycleMovie<K extends string | number>({ keys, auto, start, dur, cap, name, label, render, camera }: {
   keys: readonly K[]; auto?: readonly K[]; start?: K; dur: (k: K) => number; cap: (k: K) => string; name: (k: K) => string; label: string; render: (k: K) => ReactNode;
-  camera: [number, number, number];
+  camera: [number, number, number] | ((k: K) => [number, number, number]);
 }) {
   const [k, setK] = useState<K>(start ?? keys[0]);
   return (
-    <Movie3D key={String(k)} duration={dur(k)} once camera={camera} onEnd={nextOnEnd(k, auto ?? keys, setK)} caption={() => cap(k)}
+    <Movie3D key={String(k)} duration={dur(k)} once camera={typeof camera === 'function' ? camera(k) : camera} onEnd={nextOnEnd(k, auto ?? keys, setK)} caption={() => cap(k)}
       controls={<Pills label={label} opts={keys} value={k} set={setK} name={name} />}>
       {render(k)}
     </Movie3D>
@@ -53,3 +53,6 @@ export function useHandLead() {
   const pills = <Pills label="Scene" opts={['hand', 'try'] as const} value={hand ? 'hand' : 'try'} set={(v) => setHand(v === 'hand')} name={(v) => (v === 'hand' ? 'worked example' : 'try it yourself')} />;
   return { hand, onEnd, pills };
 }
+
+/** play order for a pill group whose default is not the first option: the default first, then the others in pill order */
+export const startFirst = <K,>(keys: readonly K[], start: K): K[] => [start, ...keys.filter((k) => k !== start)];

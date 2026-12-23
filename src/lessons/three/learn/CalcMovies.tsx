@@ -8,13 +8,15 @@ import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { at, Curve, FrameClear, Pills, type Box } from './ml1Plot';
+import { CycleMovie, StepCard, startFirst, useHandLead } from './HandKit';
 import {
   BUMPY, BUMPY_MIN, BUMPY_RUNS, BUMPY_STARTS, CHECK, CHECK_BEST, CHECK_ROWS, CHORD, chordGap, chordMinGap, CONS, CONS_SOL, type Constraint, CURV, curvInfo, curvLoss,
   d2BUMPY, dBUMPY, EIG, FIELD_LEVELS, GD1, GD2, gradWB, HESS, L_STAR, LR1, LR1_NAME, LR2, LR2_NAME, mse, NEWTON2, OPT_CFG, OPT_NAME, OPTS, type Opt, reached,
-  SADDLE, SADDLE_RUNS, SLICE_INFO, type Slice, START2, TAY_A, TAY_NEWTON, taylor, taylorTrust, W_STAR, B_STAR, L1, dL1, CURV_A, CURV_B,
+  SADDLE, SADDLE_RUNS, SLICE_INFO, XS, YS, dL1,  type Slice, START2, TAY_A, TAY_NEWTON, taylor, taylorTrust, W_STAR, B_STAR, L1, CURV_A, CURV_B,
 } from './calcStoryData';
 import { Ball, BLUE, clipSeg, ContourHeat, Contours, DataPanel, f2, GRN, INK, ORG, Readout, Rect, RED, SLATE, Surface, VIO, AMB, TEAL, clampV } from './CalcKit';
 import { LB } from './CalcStory';
+const CAMC: [number, number, number] = [0, 0, 10.4];
 
 /* two-weight box: equal scale on both axes so gradients really look perpendicular to the contours */
 export const W2: Box = { x0: 0.7, y0: -1.97, w: 3.4, h: 3.93, xr: [-0.5, 2.7], yr: [-0.9, 2.8] };
@@ -36,6 +38,25 @@ const trimPath = (path: { w: number; b: number }[], n: number) => {
   for (let i = 0; i <= Math.min(n, path.length - 1); i++) { if (!inW2(path[i].w, path[i].b)) break; out.push(p2(path[i].w, path[i].b, 0.07)); }
   return out;
 };
+
+
+/* ============ worked by hand: a gradient from the four data points ============ */
+const HB: Box = { x0: -4.7, y0: -1.45, w: 3.3, h: 2.9, xr: [0, 5], yr: [0, 7] };
+function GradHandScene({ w, b, both }: { w: number; b: number; both: boolean }) {
+  const g = gradWB(w, b), r = XS.map((x, i) => { const yh = w * x + b; return { x, y: YS[i], yh, e: yh - YS[i] }; });
+  return (
+    <group>
+      <DataPanel w={w} b={b} box={HB} title="the model and its four errors" />
+      <StepCard position={[2.2, -0.3, 0]} tone="amber" title={`slope of the loss at w = ${f2(w)}, b = ${f2(b)}`} times={[0.3, 1.0, 2.0, 3.0, 4.0, 5.2, 6.2, 7.0]} rows={[
+        `ŷ = w·x + b = ${f2(w)}·x + ${f2(b)}`,
+        ...r.map((q) => `x=${q.x}: ŷ=${f2(q.yh)}, e=ŷ−${q.y}=${f2(q.e)}, 2xe=${f2(2 * q.x * q.e)}`),
+        `∂L/∂w = mean of 2xe = ${f2(g[0])}`,
+        both ? `∂L/∂b = mean of 2e = ${f2(g[1])}` : 'b is frozen, so only w can move',
+        both ? `gradient = (${f2(g[0])}, ${f2(g[1])})` : `this is the red tangent next`,
+      ]} />
+    </group>
+  );
+}
 
 /* ============ 8. partial derivatives: slices of the loss surface ============ */
 const SF = (w: number, b: number) => mse(w, b);
@@ -68,19 +89,22 @@ function SlicesScene({ s }: { s: Slice }) {
     </group>
   );
 }
+type SlMv = 'hand' | Slice;
 export function SlicesMovie() {
-  const [s, setS] = useState<Slice>('b125');
-  const info = SLICE_INFO[s];
   return (
-    <Movie3D key={s} duration={5.2} once camera={[2.2, 2.8, 8.8]} caption={() => `Cut the surface where ${info.fixed}: the slope along the cut is a partial derivative`}
-      controls={<Pills label="Slice" opts={['b125', 'b0', 'w0'] as Slice[]} value={s} set={setS} name={(v) => SLICE_INFO[v].name} />}>
-      <SlicesScene s={s} />
-      <Readout lines={[
-        ['loss surface L(w, b)', INK], [`at  w = 0,  b = ${s === 'w0' ? 0 : s === 'b0' ? 0 : 1.25}`, INK], [`slice: ${info.fixed} (violet)`, VIO],
-        [`${s === 'w0' ? '∂L/∂b' : '∂L/∂w'} = ${f2(info.slope)}`, RED], [`the red tangent is that slope`, RED],
-        ['', INK], [s === 'b125' ? 'this is exactly the one-weight' : 'other weight frozen:', SLATE], [s === 'b125' ? 'curve from the first steps' : 'it is a one-weight problem', SLATE],
-      ]} p={[-4.9, 1.75, 0]} />
-    </Movie3D>
+    <CycleMovie<SlMv> keys={['hand', 'b125', 'b0', 'w0']} camera={(k) => (k === 'hand' ? CAMC : [2.2, 2.8, 8.8])} label="Slice" dur={(k) => (k === 'hand' ? 8.6 : 5.2)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: the slope along w at (0, 1.25)' : `Cut the surface where ${SLICE_INFO[k].fixed}: the slope along the cut is a partial derivative`)}
+      name={(k) => (k === 'hand' ? 'by hand' : SLICE_INFO[k].name)}
+      render={(k) => (k === 'hand' ? <GradHandScene w={0} b={1.25} both={false} /> : (
+        <>
+          <SlicesScene s={k} />
+          <Readout lines={[
+            ['loss surface L(w, b)', INK], [`at  w = 0,  b = ${k === 'b125' ? 1.25 : 0}`, INK], [`slice: ${SLICE_INFO[k].fixed} (violet)`, VIO],
+            [`${k === 'w0' ? '∂L/∂b' : '∂L/∂w'} = ${f2(SLICE_INFO[k].slope)}`, RED], [`the red tangent is that slope`, RED],
+            ['', INK], [k === 'b125' ? 'this is exactly the one-weight' : 'other weight frozen:', SLATE], [k === 'b125' ? 'curve from the first steps' : 'it is a one-weight problem', SLATE],
+          ]} p={[-4.9, 1.75, 0]} />
+        </>
+      ))} />
   );
 }
 
@@ -122,13 +146,41 @@ function FieldScene({ down }: { down: boolean }) {
     </group>
   );
 }
+type FdMv = 'hand' | 'up' | 'down';
 export function FieldMovie() {
-  const [d, setD] = useState(false);
-  return <Movie3D key={String(d)} duration={6} once camera={[0, 0, 10.4]} caption={() => 'At every point the gradient is an arrow straight across the contour lines, uphill'}
-    controls={<Pills label="Arrows" opts={['up', 'down']} value={d ? 'down' : 'up'} set={(v) => setD(v === 'down')} name={(v) => (v === 'up' ? 'gradient (uphill)' : '−gradient (downhill)')} />}><FieldScene down={d} /></Movie3D>;
+  return (
+    <CycleMovie<FdMv> keys={['hand', 'up', 'down']} camera={CAMC} label="Arrows" dur={(k) => (k === 'hand' ? 8.6 : 6)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: the gradient at (0.5, 0.2)' : 'At every point the gradient is an arrow straight across the contour lines, uphill')}
+      name={(k) => (k === 'hand' ? 'by hand' : k === 'up' ? 'gradient (uphill)' : '−gradient (downhill)')}
+      render={(k) => (k === 'hand' ? <GradHandScene w={FP[0]} b={FP[1]} both /> : <FieldScene down={k === 'down'} />)} />
+  );
 }
 
 /* ============ 10. gradient descent, one weight ============ */
+
+/** worked by hand: three updates of w with the arithmetic written out, ball sliding down the curve */
+function GD1HandScene() {
+  const t = useSceneTime(), lr = 0.06, run = GD1[lr], pos = Math.min(3, Math.max(0, (t - 1.8) / 2.0)), j = Math.min(2, Math.floor(pos)), fr = ease(pos - j);
+  const w = lerp(run[j].w, run[j + 1].w, fr), l = L1(w);
+  return (
+    <group>
+      <FrameClear b={LB} title="loss L(w): one step at a time" xl="weight w">
+        {[0, 1, 2].map((v) => <Label key={v} position={[at(LB, v, 0)[0], LB.y0 - 0.2, 0.02]} size={0.1} color={SLATE}>{String(v)}</Label>)}
+      </FrameClear>
+      <Curve b={LB} f={L1} color={BLUE} width={3} />
+      {run.slice(0, 4).map((q, i) => (pos >= i ? <Ball key={i} p={at(LB, q.w, q.l, 0.07) as Vec3} c={VIO} r={0.05} /> : null))}
+      <Ball p={at(LB, w, l, 0.11) as Vec3} />
+      <StepCard position={[-3.9, 0.3, 0]} tone="violet" title="gradient descent, three steps by hand" times={[0.3, 0.9, 2.2, 4.2, 6.2, 7.0]} rows={[
+        `rule: w ← w − α · slope,   α = ${lr}`,
+        `start: w = ${f2(run[0].w)}, slope = ${f2(run[0].g)}`,
+        `step 1: ${f2(run[0].w)} − ${lr}·(${f2(run[0].g)}) = ${f2(run[1].w)}`,
+        `step 2: ${f2(run[1].w)} − ${lr}·(${f2(run[1].g)}) = ${f2(run[2].w)}`,
+        `step 3: ${f2(run[2].w)} − ${lr}·(${f2(run[2].g)}) = ${f2(run[3].w)}`,
+        `loss: ${f2(run[0].l)} → ${f2(run[1].l)} → ${f2(run[2].l)} → ${f2(run[3].l)}`,
+      ]} />
+    </group>
+  );
+}
 const MINI: Box = { x0: -4.5, y0: -2.05, w: 2.6, h: 1.25, xr: [0, 12], yr: [0, 20] };
 function GD1Scene({ lr }: { lr: number }) {
   const t = useSceneTime(), run = GD1[lr], steps = run.length - 1;
@@ -155,13 +207,43 @@ function GD1Scene({ lr }: { lr: number }) {
     </group>
   );
 }
+type G1Mv = 'hand' | number;
 export function GD1Movie() {
-  const [lr, setLr] = useState(0.06);
-  return <Movie3D key={lr} duration={9.5} once camera={[0, 0, 10.4]} caption={() => 'w ← w − α · slope, repeated: the learning rate decides everything'}
-    controls={<Pills label="Learning rate" opts={LR1} value={lr} set={setLr} name={(v) => `α = ${v} · ${LR1_NAME[v]}`} />}><GD1Scene lr={lr} /></Movie3D>;
+  return (
+    <CycleMovie<G1Mv> keys={['hand', ...LR1]} auto={['hand', ...startFirst(LR1, 0.06)]} camera={CAMC} label="Learning rate" dur={(k) => (k === 'hand' ? 9.0 : 9.5)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: three updates with α = 0.06' : 'w ← w − α · slope, repeated: the learning rate decides everything')}
+      name={(k) => (k === 'hand' ? 'by hand' : `α = ${k} · ${LR1_NAME[k as number]}`)} render={(k) => (k === 'hand' ? <GD1HandScene /> : <GD1Scene lr={k as number} />)} />
+  );
 }
 
 /* ============ 11. gradient descent, two weights ============ */
+
+/** worked by hand: the first two updates of both weights */
+function GD2HandScene() {
+  const t = useSceneTime(), lr = 0.06, run = GD2[lr], g0 = gradWB(run[0].w, run[0].b), g1 = gradWB(run[1].w, run[1].b);
+  const pos = Math.min(2, Math.max(0, (t - 2.0) / 2.4)), j = Math.min(1, Math.floor(pos)), fr = ease(pos - j);
+  const cw = lerp(run[j].w, run[j + 1].w, fr), cb = lerp(run[j].b, run[j + 1].b, fr);
+  return (
+    <group>
+      <W2Frame title="two updates, each moves both weights" />
+      <ContourHeat b={W2} f={mse} max={34} />
+      <Contours b={W2} f={mse} levels={LEVELS} color="#64748b" width={1.1} />
+      <Star />
+      <Line points={[p2(run[0].w, run[0].b, 0.07), p2(cw, cb, 0.07)].concat(j > 0 ? [] : [])} color={VIO} lineWidth={2.2} />
+      {j > 0 && <Line points={[p2(run[0].w, run[0].b, 0.07), p2(run[1].w, run[1].b, 0.07)]} color={VIO} lineWidth={2.2} />}
+      <Ball p={p2(cw, cb, 0.1)} />
+      <StepCard position={[-3.9, 0.2, 0]} tone="violet" title="both weights, by hand" times={[0.3, 1.0, 1.8, 4.4, 5.2, 6.0, 7.0]} rows={[
+        `α = ${lr}   start (w, b) = (${f2(run[0].w)}, ${f2(run[0].b)})`,
+        `gradient there = (${f2(g0[0])}, ${f2(g0[1])})`,
+        `step 1: w = ${f2(run[0].w)} − ${lr}·(${f2(g0[0])}) = ${f2(run[1].w)}`,
+        `        b = ${f2(run[0].b)} − ${lr}·(${f2(g0[1])}) = ${f2(run[1].b)}`,
+        `gradient now = (${f2(g1[0])}, ${f2(g1[1])})`,
+        `step 2: w = ${f2(run[2].w)}, b = ${f2(run[2].b)}`,
+        `loss: ${f2(run[0].l)} → ${f2(run[1].l)} → ${f2(run[2].l)}`,
+      ]} />
+    </group>
+  );
+}
 function GD2Scene({ lr }: { lr: number }) {
   const t = useSceneTime(), run = GD2[lr], steps = run.length - 1;
   const k = Math.min(steps, Math.floor(seg(t, 0.5, 9.5) * (steps + 0.999))), cur = run[k], inside = inW2(cur.w, cur.b);
@@ -184,10 +266,13 @@ function GD2Scene({ lr }: { lr: number }) {
     </group>
   );
 }
+type G2Mv = 'hand' | number;
 export function GD2Movie() {
-  const [lr, setLr] = useState(0.06);
-  return <Movie3D key={lr} duration={10.5} once camera={[0, 0, 10.4]} caption={() => 'Two weights: a long narrow valley; the learning rate decides how it is walked'}
-    controls={<Pills label="Learning rate" opts={LR2} value={lr} set={setLr} name={(v) => `α = ${v} · ${LR2_NAME[v]}`} />}><GD2Scene lr={lr} /></Movie3D>;
+  return (
+    <CycleMovie<G2Mv> keys={['hand', ...LR2]} auto={['hand', ...startFirst(LR2, 0.06)]} camera={CAMC} label="Learning rate" dur={(k) => (k === 'hand' ? 9.0 : 10.5)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: two updates of both weights' : 'Two weights: a long narrow valley; the learning rate decides how it is walked')}
+      name={(k) => (k === 'hand' ? 'by hand' : `α = ${k} · ${LR2_NAME[k as number]}`)} render={(k) => (k === 'hand' ? <GD2HandScene /> : <GD2Scene lr={k as number} />)} />
+  );
 }
 
 /* ============ 12. convex vs bumpy ============ */
@@ -222,9 +307,8 @@ function ConvexScene({ bumpy }: { bumpy: boolean }) {
   );
 }
 export function ConvexMovie() {
-  const [bumpy, setB] = useState(false);
-  return <Movie3D key={String(bumpy)} duration={6.2} once camera={[0, 0, 10.4]} caption={() => 'Convex test: a chord between any two points never dips below the curve'}
-    controls={<Pills label="Loss shape" opts={['bowl', 'bumpy']} value={bumpy ? 'bumpy' : 'bowl'} set={(v) => setB(v === 'bumpy')} name={(v) => (v === 'bowl' ? 'bowl (convex)' : 'bumpy (not convex)')} />}><ConvexScene bumpy={bumpy} /></Movie3D>;
+  return <CycleMovie<'bowl' | 'bumpy'> keys={['bowl', 'bumpy']} camera={CAMC} label="Loss shape" dur={() => 6.2}
+    cap={() => 'Convex test: a chord between any two points never dips below the curve'} name={(v) => (v === 'bowl' ? 'bowl (convex)' : 'bumpy (not convex)')} render={(k) => <ConvexScene bumpy={k === 'bumpy'} />} />;
 }
 
 /* ============ 13. local minima: the start decides ============ */
@@ -249,9 +333,8 @@ function BumpyScene({ w0 }: { w0: number }) {
   );
 }
 export function BumpyMovie() {
-  const [w0, setW0] = useState(BUMPY_STARTS[2]);
-  return <Movie3D key={w0} duration={8.5} once camera={[0, 0, 10.4]} caption={() => 'Starts 0.3 and 0.5 are almost the same, yet end in different dips'}
-    controls={<Pills label="Starting weight" opts={BUMPY_STARTS} value={w0} set={setW0} name={(v) => `start w = ${v}`} />}><BumpyScene w0={w0} /></Movie3D>;
+  return <CycleMovie<number> keys={BUMPY_STARTS} auto={[0.3, 0.5, -3, 3]} start={0.3} camera={CAMC} label="Starting weight" dur={() => 8.5}
+    cap={() => 'Starts 0.3 and 0.5 are almost the same, yet end in different dips'} name={(v) => `start w = ${v}`} render={(w0) => <BumpyScene w0={w0} />} />;
 }
 
 /* ============ 14. saddle point ============ */
@@ -280,9 +363,8 @@ function SaddleScene({ ridge }: { ridge: boolean }) {
   );
 }
 export function SaddleMovie() {
-  const [ridge, setR] = useState(true);
-  return <Movie3D key={String(ridge)} duration={9.2} once camera={[0.6, 2.6, 9.4]} caption={() => 'A saddle: flat gradient, yet up in one direction and down in the other'}
-    controls={<Pills label="Start" opts={['ridge', 'nudged']} value={ridge ? 'ridge' : 'nudged'} set={(v) => setR(v === 'ridge')} name={(v) => (v === 'ridge' ? 'exactly on the ridge' : 'nudged off the ridge')} />}><SaddleScene ridge={ridge} /></Movie3D>;
+  return <CycleMovie<'ridge' | 'nudged'> keys={['ridge', 'nudged']} camera={[0.6, 2.6, 9.4]} label="Start" dur={() => 9.2}
+    cap={() => 'A saddle: flat gradient, yet up in one direction and down in the other'} name={(v) => (v === 'ridge' ? 'exactly on the ridge' : 'nudged off the ridge')} render={(k) => <SaddleScene ridge={k === 'ridge'} />} />;
 }
 
 /* ============ 15. curvature ============ */
@@ -313,13 +395,12 @@ function CurvScene({ k }: { k: number }) {
   );
 }
 export function CurvMovie() {
-  const [k, setK] = useState(CURV[1]);
-  return <Movie3D key={k} duration={7.2} once camera={[0, 0, 10.4]} caption={() => 'Curvature = how quickly the slope changes; it sets the step size'}
-    controls={<Pills label="Curvature" opts={CURV} value={k} set={setK} name={(v) => `L″ = ${v} · ${CN[v]}`} />}><CurvScene k={k} /></Movie3D>;
+  return <CycleMovie<number> keys={CURV} start={CURV[0]} camera={CAMC} label="Curvature" dur={() => 7.2}
+    cap={() => 'Curvature = how quickly the slope changes; it sets the step size'} name={(v) => `L″ = ${v} · ${CN[v]}`} render={(k) => <CurvScene k={k} />} />;
 }
 
 /* ============ 16. Hessian: axes of the bowl, gradient step vs Newton step ============ */
-function HessScene({ newton }: { newton: boolean }) {
+function HessScene({ newton, hand = false }: { newton: boolean; hand?: boolean }) {
   const t = useSceneTime(), g = ease(seg(t, 0.6, 2.0)), st = ease(seg(t, 2.4, 4.4));
   const lv = L_STAR + 1, c: [number, number] = [W_STAR, B_STAR];
   const a1 = Math.sqrt(2 / EIG.l1), a2 = Math.sqrt(2 / EIG.l2);
@@ -339,25 +420,45 @@ function HessScene({ newton }: { newton: boolean }) {
       <Ball p={p2(...START2, 0.09)} c={INK} r={0.08} />
       <Label position={[p2(0, 0)[0] + 0.12, p2(0, 0)[1] - 0.16, 0.1]} size={0.1} color={INK} anchorX="left">start</Label>
       {st > 0 && <Arrow from={p2(...START2, 0.1)} to={p2(cur[0], cur[1], 0.1)} color={newton ? GRN : ORG} width={3} head={0.13} />}
-      <Readout lines={newton
+      {hand ? (() => {
+        const [[ha, hb], [hc, hd]] = HESS, D = ha * hd - hb * hc, inv = [[hd / D, -hb / D], [-hc / D, ha / D]], [gw, gb] = NEWTON2.g;
+        return (
+          <StepCard position={[-3.9, 0.0, 0]} tone="violet" title="one Newton step, by hand" times={[0.3, 1.1, 1.9, 2.7, 3.5, 4.3, 5.1]} rows={[
+            `start (0, 0): gradient g = (${f2(gw)}, ${f2(gb)})`,
+            `Hessian H = [${f2(ha)} ${f2(hb)}; ${f2(hc)} ${f2(hd)}]`,
+            `det H = ${f2(ha)}·${f2(hd)} − ${f2(hb)}·${f2(hc)} = ${f2(D)}`,
+            `H⁻¹ = [${f2(inv[0][0])} ${f2(inv[0][1])}; ${f2(inv[1][0])} ${f2(inv[1][1])}]`,
+            `step w: −(${f2(inv[0][0])}·${f2(gw)} + ${f2(inv[0][1])}·${f2(gb)}) = ${f2(NEWTON2.step[0])}`,
+            `step b: −(${f2(inv[1][0])}·${f2(gw)} + ${f2(inv[1][1])}·${f2(gb)}) = ${f2(NEWTON2.step[1])}`,
+            `lands at (${f2(NEWTON2.landing[0])}, ${f2(NEWTON2.landing[1])}), loss ${f2(mse(...NEWTON2.landing))}`,
+          ]} />
+        );
+      })() : (
+        <>
+        <Readout lines={newton
         ? [['Newton step: H⁻¹ · gradient', '#15803d'], [`step = (${f2(NEWTON2.step[0])}, ${f2(NEWTON2.step[1])})`, INK], [`lands at (${f2(NEWTON2.landing[0])}, ${f2(NEWTON2.landing[1])})`, INK], [`loss after: ${f2(mse(...NEWTON2.landing))}`, GRN], ['exactly the bottom, in one jump', GRN], ['(only because this loss is a parabola)', SLATE]]
         : [['gradient step with α = 0.1', '#b45309'], [`step = −α·g = (${f2(gdLand[0])}, ${f2(gdLand[1])})`, INK], [`lands at (${f2(gdLand[0])}, ${f2(gdLand[1])})`, INK], [`loss after: ${f2(mse(...gdLand))}`, RED], ['it overshoots across the steep wall', RED], ['the curvature there is the large one', SLATE]]} p={[-4.9, 1.75, 0]} />
-      <Readout lines={[
+        <Readout lines={[
         [`Hessian H = [[${f2(HESS[0][0])}, ${f2(HESS[0][1])}], [${f2(HESS[1][0])}, ${f2(HESS[1][1])}]]`, INK],
         [`steep axis (red): curvature ${f2(EIG.l1)}`, RED], [`flat axis (green): curvature ${f2(EIG.l2)}`, '#15803d'],
         [`ratio ${EIG.cond.toFixed(0)}:  safe α < 2/${f2(EIG.l1)} = ${f2(EIG.maxLr)}`, '#b45309'],
       ]} p={[-4.9, -0.55, 0]} />
+        </>
+      )}
     </group>
   );
 }
+type HsMv = 'hand' | 'gd' | 'newton';
 export function HessMovie() {
-  const [nw, setN] = useState(false);
-  return <Movie3D key={String(nw)} duration={5.4} once camera={[0, 0, 10.4]} caption={() => 'The Hessian gives the bowl’s steep and flat axes; Newton uses it to go straight down'}
-    controls={<Pills label="Step" opts={['gd', 'newton']} value={nw ? 'newton' : 'gd'} set={(v) => setN(v === 'newton')} name={(v) => (v === 'gd' ? 'gradient step' : 'Newton step')} />}><HessScene newton={nw} /></Movie3D>;
+  return (
+    <CycleMovie<HsMv> keys={['hand', 'gd', 'newton']} camera={CAMC} label="Step" dur={(k) => (k === 'hand' ? 7.4 : 5.4)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: one Newton step, written out' : 'The Hessian gives the bowl’s steep and flat axes; Newton uses it to go straight down')}
+      name={(k) => (k === 'hand' ? 'by hand' : k === 'gd' ? 'gradient step' : 'Newton step')} render={(k) => <HessScene newton={k !== 'gd'} hand={k === 'hand'} />} />
+  );
 }
 
 /* ============ 17. Taylor approximation ============ */
-function TaylorScene({ a, order }: { a: number; order: 1 | 2 }) {
+function TaylorScene({ a, order, hand = false }: { a: number; order: 1 | 2; hand?: boolean }) {
   const t = useSceneTime(), g = ease(seg(t, 0.5, 2.6)), f = taylor(a, order), tr = taylorTrust(a, order);
   const lo = lerp(a, tr[0], g), hi = lerp(a, tr[1], g);
   const stat = order === 2 ? TAY_NEWTON(a) : null, curv = d2BUMPY(a);
@@ -372,25 +473,50 @@ function TaylorScene({ a, order }: { a: number; order: 1 | 2 }) {
       {pts.length > 1 && <Line points={pts} color={order === 1 ? ORG : RED} lineWidth={2.8} />}
       <Ball p={at(BB, a, BUMPY(a), 0.12) as Vec3} c={INK} r={0.1} />
       {stat !== null && stat > BB.xr[0] && stat < BB.xr[1] && <Ball p={at(BB, stat, f(stat), 0.12) as Vec3} c={curv > 0 ? GRN : RED} r={0.1} />}
-      <Readout lines={[
+      {hand ? (() => {
+        const dx = 0.5, x = a + dx, fa = BUMPY(a), d1 = dBUMPY(a), lin = fa + d1 * dx, par = lin + 0.5 * curv * dx * dx;
+        return (
+          <group>
+            <Ball p={at(BB, x, BUMPY(x), 0.12) as Vec3} c={GRN} r={0.09} />
+            <Label position={[at(BB, x, BUMPY(x))[0] + 0.1, at(BB, x, BUMPY(x))[1] - 0.3, 0.1]} size={0.11} color="#15803d">{`x = ${f2(x)}`}</Label>
+            <StepCard position={[-3.9, 0.1, 0]} tone="violet" title={`predict f at x = a + ${dx}, by hand`} times={[0.3, 1.0, 1.7, 2.4, 3.1, 3.8, 4.5]} rows={[
+              `anchor a = ${a}:  f(a) = ${f2(fa)}`,
+              `slope f′(a) = ${f2(d1)}`,
+              `curvature f″(a) = ${f2(curv)}`,
+              `line: f(a) + f′·dx = ${f2(fa)} ${d1 < 0 ? '−' : '+'} ${f2(Math.abs(d1))}·${dx} = ${f2(lin)}`,
+              `parabola: add ½·f″·dx² = ${f2(0.5 * curv * dx * dx)}: ${f2(lin)} → ${f2(par)}`,
+              `true f(${f2(x)}) = ${f2(BUMPY(x))}`,
+              `errors: line ${f2(Math.abs(lin - BUMPY(x)))}, parabola ${f2(Math.abs(par - BUMPY(x)))}`,
+            ]} />
+          </group>
+        );
+      })() : (
+        <>
+        <Readout lines={[
         [`anchor a = ${a}:  f = ${f2(BUMPY(a))}`, INK], [`slope f′ = ${f2(dBUMPY(a))}`, VIO], [`curvature f″ = ${f2(curv)}`, VIO],
         [order === 1 ? 'orange: straight line (slope only)' : 'red: parabola (slope + curvature)', order === 1 ? '#b45309' : RED],
         [`close fit (error < 0.15) on`, SLATE], [`w from ${f2(tr[0])} to ${f2(tr[1])}`, '#15803d'],
         [stat !== null ? (curv > 0 ? `bottom at ${f2(stat)}: Newton’s jump` : `hilltop of the fit: ${f2(stat)}`) : 'a line has no bottom', stat !== null ? (curv > 0 ? '#15803d' : RED) : SLATE],
       ]} p={[-4.9, 1.75, 0]} />
+        </>
+      )}
     </group>
   );
 }
 export function TaylorMovie() {
   const [a, setA] = useState(TAY_A[1]);
   const [o, setO] = useState<1 | 2>(1);
-  return <Movie3D key={`${a}${o}`} duration={3.4} once camera={[0, 0, 10.4]} caption={() => 'Taylor: near a point, a line (slope) and a parabola (slope + curvature) copy the loss'}
-    controls={<><Pills label="Order" opts={[1, 2] as const} value={o} set={setO} name={(v) => (v === 1 ? 'line (order 1)' : 'parabola (order 2)')} /><Pills label="Anchor" opts={TAY_A} value={a} set={setA} name={(v) => `a = ${v}`} /></>}><TaylorScene a={a} order={o} /></Movie3D>;
+  const { hand, onEnd, pills } = useHandLead();
+  if (hand) {
+    return <Movie3D key="hand" duration={7.0} once camera={CAMC} onEnd={onEnd} caption={() => '1 · Worked example: line and parabola vs the true value'} controls={pills}><TaylorScene a={TAY_A[1]} order={2} hand /></Movie3D>;
+  }
+  return <Movie3D key={`${a}${o}`} duration={3.4} once camera={CAMC} caption={() => 'Taylor: near a point, a line (slope) and a parabola (slope + curvature) copy the loss'}
+    controls={<>{pills}<Pills label="Order" opts={[1, 2] as const} value={o} set={setO} name={(v) => (v === 1 ? 'line (order 1)' : 'parabola (order 2)')} /><Pills label="Anchor" opts={TAY_A} value={a} set={setA} name={(v) => `a = ${v}`} /></>}><TaylorScene a={a} order={o} /></Movie3D>;
 }
 
 /* ============ 18. momentum and Adam ============ */
-function OptScene({ o }: { o: Opt }) {
-  const t = useSceneTime(), run = OPTS[o], K = run.length - 1, k = Math.min(K, Math.floor(seg(t, 0.5, 9.0) * (K + 0.999))), cur = run[k];
+function OptScene({ o, hand = false }: { o: Opt; hand?: boolean }) {
+  const t = useSceneTime(), run = OPTS[o], K = run.length - 1, k = hand ? Math.min(2, Math.floor(seg(t, 2.4, 7.0) * 2.999)) : Math.min(K, Math.floor(seg(t, 0.5, 9.0) * (K + 0.999))), cur = run[k];
   const cols: Record<Opt, string> = { gd: '#94a3b8', momentum: '#0d9488', adam: VIO };
   const need = reached(o);
   const cfg = o === 'gd' ? `α = ${OPT_CFG.gd.lr}` : o === 'momentum' ? `α = ${OPT_CFG.momentum.lr}, β = ${OPT_CFG.momentum.beta}` : `α = ${OPT_CFG.adam.lr}, β₁ = 0.9, β₂ = 0.999`;
@@ -403,20 +529,41 @@ function OptScene({ o }: { o: Opt }) {
       {(['gd', 'momentum', 'adam'] as Opt[]).filter((x) => x !== o).map((x) => <Line key={x} points={trimPath(OPTS[x], K)} color={cols[x] === '#94a3b8' ? '#64748b' : cols[x]} lineWidth={1.6} transparent opacity={0.55} />)}
       <Line points={trimPath(run, k)} color={cols[o] === '#94a3b8' ? '#475569' : cols[o]} lineWidth={2.8} />
       {inW2(cur.w, cur.b) && <Ball p={p2(cur.w, cur.b, 0.1)} />}
-      <Readout lines={[
+      {hand ? (() => {
+        const { lr, beta } = OPT_CFG.momentum, g0 = gradWB(...START2), v1: [number, number] = [g0[0], g0[1]], p1: [number, number] = [START2[0] - lr * v1[0], START2[1] - lr * v1[1]];
+        const g1 = gradWB(...p1), v2: [number, number] = [beta * v1[0] + g1[0], beta * v1[1] + g1[1]], p2_: [number, number] = [p1[0] - lr * v2[0], p1[1] - lr * v2[1]];
+        return (
+          <StepCard position={[-3.9, 0.0, 0]} tone="teal" title="momentum, two steps by hand" times={[0.3, 1.0, 2.0, 3.0, 4.2, 5.4, 6.6]} rows={[
+            `α = ${lr}, β = ${beta}, start (0, 0), speed v = 0`,
+            `gradient = (${f2(g0[0])}, ${f2(g0[1])})`,
+            `v = ${beta}·0 + gradient = (${f2(v1[0])}, ${f2(v1[1])})`,
+            `step 1 → (${f2(p1[0])}, ${f2(p1[1])})  (minus ${lr}·v)`,
+            `gradient there = (${f2(g1[0])}, ${f2(g1[1])})`,
+            `v = ${beta}·(${f2(v1[0])}, ${f2(v1[1])}) + that = (${f2(v2[0])}, ${f2(v2[1])})`,
+            `step 2 → (${f2(p2_[0])}, ${f2(p2_[1])}): past speed adds up`,
+          ]} />
+        );
+      })() : (
+        <>
+        <Readout lines={[
         [`${OPT_NAME[o]}  (${cfg})`, INK], [`step ${k}`, SLATE], [`loss = ${f2(cur.l)}`, RED], [`best possible = ${f2(L_STAR)}`, GRN], ['', INK],
         [`within 0.01 of best after ${need} steps`, need > 0 ? INK : RED],
         [o === 'gd' ? 'only the current slope' : o === 'momentum' ? 'keeps a running average of slopes:' : 'running average of slopes, and', SLATE],
         [o === 'gd' ? 'zig-zags down the valley' : o === 'momentum' ? 'the zig-zag cancels, speed builds' : 'a step size for each weight', SLATE],
         [`ghost lines: the other two`, SLATE],
       ]} p={[-4.9, 1.75, 0]} />
+        </>
+      )}
     </group>
   );
 }
+type OptMv = 'hand' | Opt;
 export function OptMovie() {
-  const [o, setO] = useState<Opt>('momentum');
-  return <Movie3D key={o} duration={10.2} once camera={[0, 0, 10.4]} caption={() => 'Same loss, same start: momentum and Adam reach the bottom in far fewer steps'}
-    controls={<Pills label="Optimizer" opts={['gd', 'momentum', 'adam'] as Opt[]} value={o} set={setO} name={(v) => OPT_NAME[v]} />}><OptScene o={o} /></Movie3D>;
+  return (
+    <CycleMovie<OptMv> keys={['hand', 'gd', 'momentum', 'adam']} camera={CAMC} label="Optimizer" dur={(k) => (k === 'hand' ? 9.0 : 10.2)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: two momentum steps, written out' : 'Same loss, same start: momentum and Adam reach the bottom in far fewer steps')}
+      name={(k) => (k === 'hand' ? 'by hand' : OPT_NAME[k])} render={(k) => (k === 'hand' ? <OptScene o="momentum" hand /> : <OptScene o={k} />)} />
+  );
 }
 
 /* ============ 19. Lagrange multipliers ============ */
@@ -453,14 +600,39 @@ function LagScene({ c }: { c: Constraint }) {
   );
 }
 export function LagMovie() {
-  const [c, setC] = useState<Constraint>('circle');
-  return <Movie3D key={c} duration={7.2} once camera={[0, 0, 10.4]} caption={() => 'Constrained optimum: a contour of the loss just touches the constraint'}
-    controls={<Pills label="Constraint" opts={['circle', 'line'] as Constraint[]} value={c} set={setC} name={(v) => (v === 'circle' ? 'budget  w² + b² = 1' : 'tied  w + b = 1')} />}><LagScene c={c} /></Movie3D>;
+  return <CycleMovie<Constraint> keys={['circle', 'line']} camera={CAMC} label="Constraint" dur={() => 7.2}
+    cap={() => 'Constrained optimum: a contour of the loss just touches the constraint'} name={(v) => (v === 'circle' ? 'budget  w² + b² = 1' : 'tied  w + b = 1')} render={(c) => <LagScene c={c} />} />;
 }
 
 /* ============ 20. gradient check ============ */
 const KB: Box = { x0: 0.0, y0: -1.75, w: 4.8, h: 3.6, xr: [-7.2, -0.8], yr: [-6.4, 0.6] };
 type Mode = 'fwd' | 'cen' | 'both';
+/** worked by hand: the nudge test on the two-weight model at the start (0, 0), with a wide h so the secant is visible */
+const KH: Box = { x0: -0.6, y0: -1.75, w: 5.1, h: 3.7, xr: [-0.5, 1.5], yr: [0, 30] };
+function CheckHandScene() {
+  const t = useSceneTime(), h = 0.1, f = (w: number) => mse(w, 0), [w0, b0] = START2, bp = gradWB(w0, b0)[0];
+  const lo = f(w0 - h), hi = f(w0 + h), num = (hi - lo) / (2 * h), sec = (x: number) => lo + ((hi - lo) / (2 * h)) * (x - (w0 - h));
+  const g = ease(seg(t, 1.2, 2.4)), k = ease(seg(t, 3.6, 4.8));
+  return (
+    <group>
+      <FrameClear b={KH} title="loss as w changes (b = 0)" xl="weight w">
+        {[-0.5, 0, 0.5, 1, 1.5].map((v) => <Label key={v} position={[at(KH, v, 0)[0], KH.y0 - 0.2, 0.02]} size={0.1} color={SLATE}>{String(v)}</Label>)}
+      </FrameClear>
+      <Curve b={KH} f={f} color={BLUE} width={3} />
+      {g > 0 && <Ball p={at(KH, w0 - h, lo, 0.1) as Vec3} c={ORG} r={0.09} />}
+      {g > 0 && <Ball p={at(KH, w0 + h, hi, 0.1) as Vec3} c={ORG} r={0.09} />}
+      {k > 0 && <Line points={[at(KH, w0 - 0.35 * k, sec(w0 - 0.35 * k), 0.08) as Vec3, at(KH, w0 + 0.35 * k, sec(w0 + 0.35 * k), 0.08) as Vec3]} color={GRN} lineWidth={2.8} />}
+      <StepCard position={[-3.9, 0.1, 0]} tone="teal" title="nudge test, by hand" times={[0.3, 1.2, 1.8, 3.0, 4.2, 5.4]} rows={[
+        `weights (${w0}, ${b0}), nudge h = ${h} (drawn wide)`,
+        `L(w + h) = L(${h}) = ${f2(hi)}`,
+        `L(w − h) = L(−${h}) = ${f2(lo)}`,
+        `slope ≈ (${f2(hi)} − ${f2(lo)}) / (2·${h}) = ${f2(num)}`,
+        `backprop says ∂L/∂w = ${f2(bp)}`,
+        Math.abs(num - bp) < 1e-6 ? 'they agree: the hand-written gradient is right' : `gap ${Math.abs(num - bp).toExponential(1)}`,
+      ]} />
+    </group>
+  );
+}
 function CheckScene({ m }: { m: Mode }) {
   const t = useSceneTime(), k = Math.min(CHECK.length - 1, Math.floor(seg(t, 0.5, 6.0) * (CHECK.length + 0.999)));
   const lg = (v: number) => Math.log10(Math.max(1e-9, v));
@@ -493,9 +665,12 @@ function CheckScene({ m }: { m: Mode }) {
     </group>
   );
 }
+type ChkMv = 'hand' | Mode;
 export function CheckMovie() {
-  const [m, setM] = useState<Mode>('both');
-  return <Movie3D key={m} duration={7.2} once camera={[0, 0, 10.4]} caption={() => 'Gradient check: compare backprop with a nudge test, there is a sweet spot for h'}
-    controls={<Pills label="Method" opts={['fwd', 'cen', 'both'] as Mode[]} value={m} set={setM} name={(v) => (v === 'fwd' ? 'forward difference' : v === 'cen' ? 'central difference' : 'both')} />}><CheckScene m={m} /></Movie3D>;
+  return (
+    <CycleMovie<ChkMv> keys={['hand', 'fwd', 'cen', 'both']} camera={CAMC} label="Method" dur={(k) => (k === 'hand' ? 8.0 : 7.2)}
+      cap={(k) => (k === 'hand' ? '1 · Worked example: a nudge test against backprop' : 'Gradient check: compare backprop with a nudge test, there is a sweet spot for h')}
+      name={(k) => (k === 'hand' ? 'by hand' : k === 'fwd' ? 'forward difference' : k === 'cen' ? 'central difference' : 'both')} render={(k) => (k === 'hand' ? <CheckHandScene /> : <CheckScene m={k} />)} />
+  );
 }
 void [TEAL, curvLoss, dL1, LR2_NAME, LR1_NAME];
