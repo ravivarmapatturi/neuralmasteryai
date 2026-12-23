@@ -32,8 +32,8 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-generative-models
 - [x] lc-advanced-architectures
 - [x] lc-linear-attention-and-state-space-models
-- [ ] lc-continual-learning
-- [ ] lc-recurrent-looped-transformers
+- [x] lc-continual-learning
+- [x] lc-recurrent-looped-transformers
 - [ ] lc-nn-layers-reference
 
 ## Then (enumerate slugs from src/data/learnCompanions/*.json when reached)

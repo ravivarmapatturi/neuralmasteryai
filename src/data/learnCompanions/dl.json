@@ -101,15 +101,15 @@
     "slug": "lc-continual-learning",
     "route": "/docs/deep-learning/continual-learning",
     "title": "Continual Learning",
-    "summary": "Two tasks in a 2-parameter world with real gradient descent: naive training sends task A loss from 0.001 to 5.24, EWC lands exactly on the joint optimum (0.159 / 0.426), replay picks another trade-off.",
-    "minutes": 10
+    "summary": "A 2-weight world worked by hand (plain training sends task A loss from 0 to 5.22, EWC lands on the joint optimum, 0.159 / 0.425) and a real 2-16-6 network on three tasks: class-incremental accuracy on task A falls 0.96 to 0.21, a 5-per-class replay buffer lifts it to 0.84, EWC (softmax, Fisher, penalty and the accuracy matrix with backward transfer all computed) reaches 0.98 task-incremental but only 0.55 class-incremental; plus adapters and the stability-plasticity lambda sweep.",
+    "minutes": 18
   },
   {
     "slug": "lc-recurrent-looped-transformers",
     "route": "/docs/deep-learning/recurrent-looped-transformers",
     "title": "From RNNs to Recurrent Looped Transformers",
-    "summary": "Gradient fading through a 50-step tanh RNN (7e-11 at w=0.9), one shared block looped 4/8/11 times to reach 6/11/14 graph nodes, and counted structural depth per token for Transformer, looped and RLT designs.",
-    "minutes": 10
+    "summary": "Twelve movies, each worked by hand first: sequential steps behind a word for RNN, Transformer, looped block and RLT; a five-step RNN and its fading gradient; why 2 layers cannot answer a 5-hop question; 3,145,728 weights per block versus 12 copies; one loop on a two-number vector; adaptive halting on 0.18, 0.35, 0.47; recurrence over time versus depth; segment memory reach; RLT depth counts; test-time loops; and the trade-offs.",
+    "minutes": 16
   },
   {
     "slug": "lc-nn-layers-reference",
