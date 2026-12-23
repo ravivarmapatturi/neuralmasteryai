@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { BayesRuleMovie, BayesStoryMovie, ModelMovie, NaiveFailMovie, ProjMovie, TextMovie } from '../three/learn/BayesStory';
+import { BayesRuleMovie, BayesStoryMovie, ModelMovie, NaiveFailMovie, TextMovie } from '../three/learn/BayesStory';
+import { BarsMovie, BellsMovie, DupMovie, LaplaceMovie, LdaMovie, LdaProjMovie, QdaMovie, SampleMovie } from '../three/learn/BayesMovies';
+import { DUP, LAPLACE, PCOUNT, PRIORS, PSWEEP, SAMPLE, SIZES, barsAt } from '../three/learn/bayesExtraData';
 import {
-  ACC, BTEST, BTRAIN, BVAL, CONFID, CORNER, EVID_GAP, FAST, LDA, LR, NB_NEW_VS_QDA, NEW, NEWCALC, POOLED, POOLED_CORR, PROJ, RULE, SLOW, TXT, TXT0, TXT1, MSG, sci,
+  ACC, BTEST, BTRAIN, BVAL, CONFID, CORNER, EVID_GAP, FAST, LDA, LR, NB_NEW_VS_QDA, NEW, NEWCALC, POOLED, POOLED_CORR, RULE, SLOW, TXT, TXT0, TXT1, MSG, sci,
 } from '../three/learn/bayesStoryData';
 
 const f1 = (v: number) => v.toFixed(1), f2 = (v: number) => v.toFixed(2), f3 = (v: number) => v.toFixed(3), pc = (v: number) => `${Math.round(v * 100)}%`;
-const FLOW = ['The data', 'Bayes\' rule', 'Split and plot', 'Priors', 'Bells', 'Clouds', 'Posterior map', 'Predict', 'Naive?', 'Text', 'LDA', 'QDA', 'Which one'];
+const FLOW = ['The data', 'Bayes\' rule', 'Prior × likelihood', 'Split and plot', 'Priors', 'Bells', 'Clouds', 'Posterior map', 'Predict', 'Naive?', 'Double counting', 'Text', 'Laplace α', 'LDA', 'QDA', 'LDA projects', 'Sample size', 'Which one'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
     <ol className="lsn-rail" aria-label="Generative classifiers flow">
@@ -47,9 +49,20 @@ const STEPS: LessonStep[] = [
     takeaway: 'posterior = prior × likelihood, divided by the total over all classes.',
   },
   {
+    title: "Bayes' rule as bars: prior × likelihood, then rescale",
+    body: (
+      <>
+        <p>Counting dots works, but the same rule is easier to feel as bars. For each class, multiply how common it is (the prior) by how likely the clue is inside it (the likelihood). The two products are not probabilities yet, because they do not add to one; divide each by their total and they become the posterior.</p>
+        <p>{`With the real prior ${f2(PRIORS[1])} and the clue seen, the products are ${f2(barsAt(PRIORS[1], true).jf)} for fast and ${f2(barsAt(PRIORS[1], true).js)} for slow, so P(fast | clue) = ${f2(barsAt(PRIORS[1], true).post)}. Now change only the prior: at ${f2(PRIORS[0])} the same clue gives ${f2(barsAt(PRIORS[0], true).post)}, at ${f2(PRIORS[2])} it gives ${f2(barsAt(PRIORS[2], true).post)}. The evidence did not change; what you believed before seeing it did. Switch to "clue absent" to see the same arithmetic run on the opposite observation.`}</p>
+      </>
+    ),
+    stage: at(2, <BarsMovie />),
+    takeaway: 'posterior ∝ prior × likelihood; the same clue moves a rare class less than a common one.',
+  },
+  {
     title: 'Split first, then listings become points',
     body: <p>{`${BTRAIN.length} listings for training, ${BVAL.length} for validation and ${BTEST.length} for a final test. Every mean, variance and prior in this lesson is computed from the ${BTRAIN.length} training listings only. Each training listing becomes a point: asking price over estimate along the bottom, size up the side, green if it sold fast and red if not. The red points sit further right (more overpriced) and higher (bigger flats), and inside each class bigger flats also tend to be overpriced more, so the clouds are tilted.`}</p>,
-    stage: at(2, <BayesStoryMovie phase={1} />),
+    stage: at(3, <BayesStoryMovie phase={1} />),
     takeaway: 'Fit the class descriptions on training data only; the held-out listings stay hidden.',
   },
   {
@@ -60,7 +73,7 @@ const STEPS: LessonStep[] = [
         <p>The prior should match the world the model will be used in. If real listings are 90% slow but the training sample is half and half, the prior is wrong and every probability is shifted; fix it by setting the prior by hand or reweighting afterwards.</p>
       </>
     ),
-    stage: at(3, <BayesStoryMovie phase={2} />),
+    stage: at(4, <BayesStoryMovie phase={2} />),
     takeaway: 'Prior = class count / total count.',
   },
   {
@@ -72,7 +85,7 @@ const STEPS: LessonStep[] = [
         <p>{`Fast sellers: price gap mean ${f1(FAST.mu[0])}%, variance ${f1(FAST.vg)}; size mean ${f1(FAST.mu[1])} m², variance ${Math.round(FAST.vs)}. Slow sellers: gap mean ${f1(SLOW.mu[0])}%, variance ${f1(SLOW.vg)}; size mean ${f1(SLOW.mu[1])} m², variance ${Math.round(SLOW.vs)}. That is the whole model: ${2 * 2 * 2} numbers (4 means, 4 variances) plus the prior. The bells under the plot show gap; the bells beside it show size. Variance is the average squared distance from the mean, dividing by the number of listings in the class.`}</p>
       </>
     ),
-    stage: at(4, <BayesStoryMovie phase={3} />),
+    stage: at(5, <BellsMovie />),
     takeaway: 'Per class and feature: mean + variance = one bell curve.',
   },
   {
@@ -84,7 +97,7 @@ const STEPS: LessonStep[] = [
         <p>In practice the sum of logs is used, because a product of many small densities underflows to zero. The inner ring marks one standard deviation from the centre, the outer ring two.</p>
       </>
     ),
-    stage: at(5, <BayesStoryMovie phase={4} />),
+    stage: at(6, <BayesStoryMovie phase={4} />),
     takeaway: 'p(x | class) = product of the 1-D bells: axis-aligned ellipses.',
   },
   {
@@ -96,7 +109,7 @@ const STEPS: LessonStep[] = [
         <p>{`The green side of the map is where this is above 0.5, the red side where it is below. The black line, where both classes are exactly equally likely, is the decision boundary. Because the slow class has a wider spread than the fast class (gap variance ${f1(SLOW.vg)} against ${f1(FAST.vg)}), the boundary is curved, not straight. Training accuracy: ${ACC.nb.trainN} of ${BTRAIN.length} (${pc(ACC.nb.train)}).`}</p>
       </>
     ),
-    stage: at(6, <BayesStoryMovie phase={5} />),
+    stage: at(7, <BayesStoryMovie phase={5} />),
     takeaway: 'The boundary is where the two weighted densities are equal.',
   },
   {
@@ -111,7 +124,7 @@ const STEPS: LessonStep[] = [
         <p>{`The scores are not probabilities yet; they add up to ${sci(NEWCALC.total)}, so dividing by that normalises them: P(fast) = ${f2(NEWCALC.pF)}, P(slow) = ${f2(NEWCALC.pS)}. The prediction is "${NEWCALC.pred ? 'sells fast' : 'will not sell fast'}". Held-out check: validation ${ACC.nb.valN}/${BVAL.length}, test ${ACC.nb.testN}/${BTEST.length} correct.`}</p>
       </>
     ),
-    stage: at(7, <BayesStoryMovie phase={6} />),
+    stage: at(8, <BayesStoryMovie phase={6} />),
     takeaway: 'Likelihoods × prior, then divide by the total to get probabilities.',
   },
   {
@@ -123,8 +136,19 @@ const STEPS: LessonStep[] = [
         <p>{`Here it even changes the answer for our new flat: naive Bayes gives P(fast) = ${f2(NB_NEW_VS_QDA.nb)}, while QDA, which models the tilt, gives ${f2(NB_NEW_VS_QDA.qda)}.`}</p>
       </>
     ),
-    stage: at(8, <NaiveFailMovie />),
+    stage: at(9, <NaiveFailMovie />),
     takeaway: 'Naive = features independent given the class. Correlated features break it.',
+  },
+  {
+    title: 'Double counting: a copied feature makes naive Bayes overconfident',
+    body: (
+      <>
+        <p>Naive Bayes multiplies one likelihood per feature, so if you accidentally give it the same feature twice, that evidence is multiplied in twice. Nothing new was learned, yet the model acts as though two independent witnesses agreed. Here the price gap is copied 1, 2, 4 and 8 times and each model is scored on {DUP.nTest} fresh listings from the same process.</p>
+        <p>{`Accuracy barely moves (${pc(DUP.rows[0].acc)} with one copy, ${pc(DUP.rows[3].acc)} with eight), because the sign of the evidence does not change. What explodes is confidence: average confidence goes from ${pc(DUP.rows[0].conf)} to ${pc(DUP.rows[3].conf)}, log loss from ${f2(DUP.rows[0].ll)} to ${f2(DUP.rows[3].ll)}, and with eight copies ${pc(DUP.rows[3].sureShare)} of the cases get a probability above 99% or below 1%, of which ${(DUP.rows[3].sureWrongRate * 100).toFixed(1)}% are wrong. For a flat priced ${DUP.gNew}% over the estimate the stated P(fast) walks from ${f2(DUP.postAt(1))} to ${f2(DUP.postAt(8))}. On the reliability plot the honest model sits on the dashed diagonal; the more copies, the more the curve flattens into an S. So use naive Bayes to rank or classify, and recalibrate (for example with isotonic regression or Platt scaling) before trusting its probabilities.`}</p>
+      </>
+    ),
+    stage: at(10, <DupMovie />),
+    takeaway: 'Correlated or duplicated features double-count evidence: accuracy survives, calibration does not.',
   },
   {
     title: 'Counting words: Laplace smoothing and multinomial naive Bayes',
@@ -136,8 +160,19 @@ const STEPS: LessonStep[] = [
         <p>{`Laplace smoothing adds α (usually 1) to every count and α times the vocabulary size (${TXT.V} words) to the total, so no word is ever impossible. With α = 1: P(win | spam) = (${TXT.spam.win}+1)/(${TXT.tS}+${TXT.V}) = ${f3(TXT1.probs[0].s)}, P(win | normal) = ${f3(TXT1.probs[0].h)}. Scores: spam ${TXT1.s.toExponential(2)}, normal ${TXT1.h.toExponential(2)}, so P(spam | message) = ${f2(TXT1.post ?? 0)}. A genuinely near-even call, which is honest: the message mixes spam and work words. Try the pills to see α = 0 break and α = 1 repair it.`}</p>
       </>
     ),
-    stage: at(9, <TextMovie />),
+    stage: at(11, <TextMovie />),
     takeaway: 'Add α to every count so unseen words never give a zero probability.',
+  },
+  {
+    title: 'Laplace smoothing: the α slider',
+    body: (
+      <>
+        <p>The text example showed what α = 1 repairs. This step varies α itself. Two words in our message have a zero count in one class (win never appears in normal mail, meeting never in spam), so without smoothing the product has a zero factor and both scores collapse to 0.</p>
+        <p>{`Slide α up and the curve appears: P(spam | message) is ${f2(LAPLACE.picks[1].post ?? 0)} at α = 0.1, ${f2(LAPLACE.picks[3].post ?? 0)} at α = 1 and ${f2(LAPLACE.picks[5].post ?? 0)} at α = 5. Look at where it is heading: as α grows every word becomes equally likely in both classes, the evidence is washed out, and the posterior slides to the prior of spam (${f2(LAPLACE.limit)}). Small α trusts the counts, large α trusts nothing but the prior. α is a hyperparameter: choose it on validation data, and with large vocabularies and real corpora values below 1 are common.`}</p>
+      </>
+    ),
+    stage: at(12, <LaplaceMovie />),
+    takeaway: 'α = 0 makes unseen words fatal; α too big erases the evidence; tune it on validation data.',
   },
   {
     title: 'LDA: one shared shape, a straight boundary',
@@ -149,7 +184,7 @@ const STEPS: LessonStep[] = [
         <p>{`Computed: w = (${f3(LDA.w[0])} per % of gap, ${f3(LDA.w[1])} per m²), b = ${f2(LDA.c0)}. At an average-sized flat (${f1(LDA.sMid)} m²), the line sits at a price gap of ${f1(LDA.gapAtMean)}%. Logistic regression fitted to the same listings puts it at ${f1(LDA.lrGapAtMean)}% (dashed purple line), only ${ldaAngle} points away: same family of boundary, learned differently. LDA: train ${pc(ACC.lda.train)}, validation ${pc(ACC.lda.val)}, test ${pc(ACC.lda.test)}. Logistic regression: ${pc(LR.train)}, ${pc(LR.val)}, ${pc(LR.test)}.`}</p>
       </>
     ),
-    stage: at(10, <ModelMovie start="lda" />),
+    stage: at(13, <LdaMovie />),
     takeaway: 'LDA: shared covariance → linear boundary, w = Σ⁻¹(μ₁ − μ₀).',
   },
   {
@@ -161,14 +196,36 @@ const STEPS: LessonStep[] = [
         <p>With only {BVAL.length} validation and {BTEST.length} test listings one listing moves the score 25 points, so a gap like {ACC.lda.testN}/{BTEST.length} against {ACC.nb.testN}/{BTEST.length} is not evidence that one model is better. With more data, QDA's flexibility pays off only if the class shapes really differ.</p>
       </>
     ),
-    stage: at(11, <ModelMovie start="qda" />),
+    stage: at(14, <QdaMovie />),
     takeaway: 'QDA: per-class covariance → quadratic boundary, more parameters.',
   },
   {
-    title: 'Which one? LDA as a projection, pros and cons',
+    title: 'LDA as dimensionality reduction: the best axis to project onto',
     body: (
       <>
-        <p>LDA doubles as a way to shrink the number of features. With k classes it finds at most k − 1 directions that keep the classes apart. Our two features become one number by projecting onto the direction of w. The "separation" score is the squared gap between the class averages divided by their combined spread; the LDA direction scores {PROJ.J.toFixed(1)}, against {PROJ.Jgap.toFixed(1)} for price gap alone and {PROJ.Jsize.toFixed(1)} for size alone.</p>
+        <p>LDA doubles as a way to shrink the number of features. With k classes it finds at most k − 1 directions that keep the classes apart. Our two features become one number by projecting each listing onto an axis. The separation score is the squared distance between the class averages divided by the spread inside a class, measured along that axis.</p>
+        <p>{`Turn the axis through all angles: the curve peaks at ${f1(PSWEEP.jMax)} when the axis points along LDA's w (${PSWEEP.best.deg} degrees on standardised features). Projecting on price gap alone scores ${f1(PSWEEP.Jat(0))}, size alone ${f1(PSWEEP.Jat(90))}. PCA, which looks only at where the points are spread and never at the labels, picks ${Math.round(PSWEEP.pcaDeg)} degrees and scores ${f1(PSWEEP.Jat(PSWEEP.pcaDeg))}. The direction that keeps the most variance is not the direction that keeps the classes apart; with labels available, LDA is the supervised choice.`}</p>
+      </>
+    ),
+    stage: at(15, <LdaProjMovie />),
+    takeaway: 'LDA axis = direction that maximises between-class distance over within-class spread; PCA ignores labels.',
+  },
+  {
+    title: 'Which wins? Validation error against sample size',
+    body: (
+      <>
+        <p>Flexibility has a price. Naive Bayes estimates {PCOUNT.nb} numbers for two features and two classes, LDA {PCOUNT.lda}, QDA {PCOUNT.qda}, and QDA's extra numbers are covariances that are noisy when there are few listings. This movie refits all three models on 8 training-set sizes, 40 random draws each, and scores them on {SAMPLE.nVal} fresh listings from the same process.</p>
+        <p>{`At n = ${SIZES[0]} the errors are ${pc(SAMPLE.rows[0].nb)} for naive Bayes, ${pc(SAMPLE.rows[0].lda)} for LDA and ${pc(SAMPLE.rows[0].qda)} for QDA: QDA is worst by a wide margin. At n = ${SIZES[7]} they are ${pc(SAMPLE.rows[7].nb)}, ${pc(SAMPLE.rows[7].lda)} and ${pc(SAMPLE.rows[7].qda)}, and QDA is best, approaching the ${pc(SAMPLE.bayes)} floor you would get knowing the true shapes. Here the classes truly differ in spread, which is the case QDA models; if both classes shared one shape, LDA would stay ahead for longer. The practical rule: few listings, choose the model with fewer parameters; plenty of listings and visibly different class shapes, choose QDA; check on validation data, as in the movie.`}</p>
+      </>
+    ),
+    stage: at(16, <SampleMovie />),
+    takeaway: 'Few samples favour simple models; with more data the flexible QDA wins when class shapes really differ.',
+  },
+  {
+    title: 'Which one? Pros, cons and the cheat sheet',
+    body: (
+      <>
+        <p>{`Which one to pick depends on how many listings you have and how different the class shapes are: on the sample-size curves, LDA had the lowest error at n = ${SIZES[0]} (${pc(SAMPLE.rows[0].lda)} against ${pc(SAMPLE.rows[0].qda)} for QDA), and QDA won from n = ${SAMPLE.rows.find((r) => r.qda < r.lda && r.qda < r.nb)?.n} listings upward.`}</p>
         <ul>
           <li><b>Naive Bayes</b>: very many features, little data, text. Trains by counting, one pass. Weak at probabilities when features are correlated.</li>
           <li><b>LDA</b>: classes with similar spread, few examples; few parameters, linear boundary, also useful for reduction.</li>
@@ -181,8 +238,8 @@ const STEPS: LessonStep[] = [
         <dl className="lsn-qa"><dt>Why Laplace smoothing?</dt><dd>A word never seen in a class would get probability 0 and wipe out the whole product; adding a small count to every word avoids that.</dd></dl>
       </>
     ),
-    stage: at(12, <ProjMovie />),
-    takeaway: 'NB for many features, LDA for shared spreads, QDA for different spreads; LDA also projects.',
+    stage: at(17, <ModelMovie start="nb" />),
+    takeaway: 'NB for many features, LDA for shared spreads, QDA for different spreads and plenty of data.',
   },
 ];
 
