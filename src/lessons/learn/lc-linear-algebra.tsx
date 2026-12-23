@@ -55,10 +55,10 @@ const STEPS: LessonStep[] = [
     title: 'The dot product: a price model as shadows',
     body: (
       <>
-        <p>{`Suppose price is built from two weights: each size unit adds 2, each room adds 1. That is a weight vector w = (2, 1), and the price of a house is its dot product with w: multiply matching entries and add. For house D, w · D = 2·3 + 1·2 = ${dBoth.rows.find((r) => r.id === 'D')!.dot}. This is exactly one neuron, and the same sum is a regression prediction.`}</p>
-        <p>The picture explains why. Drop each house straight onto the line of w; the dot product is the length of w times the length of that shadow.</p>
+        <p>{`Suppose price is built from two weights: each size unit adds 2, each room adds 1. That is a weight vector w = (2, 1), and the price of a house is its dot product with w: multiply matching entries and add. For house F = (3, 3), w · F = 2·3 + 1·3 = ${dBoth.rows.find((r) => r.id === 'F')!.dot}. This is exactly one neuron, and the same sum is a regression prediction.`}</p>
+        <p>{`The movie plays four short scenes. First the sum itself: the size entries multiply (2 × 3 = 6), the rooms entries multiply (1 × 3 = 3), and the two parts stack into one score, 9. Second, the same 9 as a picture: drop F straight down onto the line of w. The shadow is ${f2(dBoth.rows.find((r) => r.id === 'F')!.shadow)} long, w is ${f2(dBoth.n)} long, and their product is 9 again.`}</p>
         <Tex block>{String.raw`\mathbf{w}\cdot\mathbf{x} = \lVert\mathbf{w}\rVert\,\lVert\mathbf{x}\rVert\cos\theta`}</Tex>
-        <p>{`Try the weights. With w = (1, 0) only size counts and the shadows ignore rooms; with (0, 1) only rooms count; with (2, 1) the ranking is ${dBoth.order.join(' > ')}. A shadow of length zero (perpendicular) means a dot product of 0: nothing in common.`}</p>
+        <p>{`Third, turn an arrow x around w. Pointing the same way gives the biggest score; at a right angle the shadow vanishes and the dot product is 0 (nothing in common); pointing against w makes it negative. Fourth, every house gets its score at once, and the shadows rank them: ${dBoth.order.join(' > ')}.`}</p>
       </>
     ),
     stage: at(2, <DotMovie />),

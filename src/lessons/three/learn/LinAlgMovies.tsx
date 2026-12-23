@@ -11,7 +11,7 @@ import { Arrow, BOX, COL, Fill, GridM, P, Path, Plane, Pt, Seg, YR } from './Lin
 import { mul } from './MsrLinAlgMath';
 import {
   ADD, COMPOSE, COS, COS_BY_COS, COS_BY_DOT, DIST_BD, DOTS, EXT, H, HOUSES, LAYER, NORMS, QUERY, TRANS, VEC, ballPts, lerpM, matAt, matMul, tf, I2,
-  type M2, type PKey, type TKey, type V2, type WKey,
+  type M2, type PKey, type TKey, type V2,
 } from './linalgStoryData';
 
 export const fn = (v: number) => (Math.abs(v) < 0.005 ? '0' : Math.abs(v - Math.round(v)) < 0.005 ? String(Math.round(v)) : Math.abs(v * 2 - Math.round(v * 2)) < 0.005 ? v.toFixed(1) : v.toFixed(2));
@@ -107,31 +107,138 @@ export function AddScaleMovie() {
   );
 }
 
-/* ================= 3. dot product = price model, as shadows ================= */
-function DotScene({ k }: { k: WKey }) {
-  const t = useSceneTime(), a = ease(seg(t, 0.3, 1.3)), sh = ease(seg(t, 1.5, 3.0));
-  const d = DOTS.find((q) => q.key === k)!, D = d.rows.find((r) => r.id === 'D')!;
+/* ================= 3. dot product: four short scenes on one house ================= */
+type DotKey = 'calc' | 'shadow' | 'angle' | 'all';
+const DOT_W = DOTS.find((q) => q.key === 'both')!;
+const DOT_D = DOT_W.rows.find((r) => r.id === 'F')!; // F sits well off the line of w, so its shadow is easy to see
+const C_SIZE = COL.blu, C_ROOM = COL.teal;
+const sp = (c: string, t: string) => <span style={{ color: c, fontWeight: 700 }}>{t}</span>;
+
+/** scene 1: multiply matching entries, then add (with the two products drawn as stacked bars) */
+function DotCalcScene() {
+  const t = useSceneTime();
+  const w = DOT_W.w, D = DOT_D.v;
+  const p1 = w[0] * D[0], p2 = w[1] * D[1], tot = p1 + p2;
+  const a = ease(seg(t, 0.2, 1.0)), s1 = ease(seg(t, 1.3, 2.2)), s2 = ease(seg(t, 2.4, 3.3)), s3 = ease(seg(t, 3.6, 4.4));
+  const BW = 0.32, bx = 2.15, by = -2.0, u = 0.36; // bar: one unit of score = u scene units
   return (
     <group>
-      <Plane title="the dot product w · house is its shadow on w, times |w|">
-        <Seg a={[-d.u[0] * 8, -d.u[1] * 8]} b={[d.u[0] * 8, d.u[1] * 8]} color="#c4b5fd" width={1.6} z={0.04} />
-        {d.rows.map((r) => <Seg key={r.id} a={r.v} b={[lerp(r.v[0], r.foot[0], sh), lerp(r.v[1], r.foot[1], sh)]} color="#94a3b8" width={1.2} dashed z={0.05} />)}
-        {d.rows.map((r) => <Pt key={`f${r.id}`} v={[r.foot[0] * sh, r.foot[1] * sh]} color={COL.vio} r={0.06} />)}
-        <Seg a={[0, 0]} b={[D.foot[0] * sh, D.foot[1] * sh]} color={COL.vio} width={7} z={0.07} opacity={0.5} />
-        <Houses />
-        <Arrow to={[d.w[0] * a, d.w[1] * a]} color={COL.org} width={3.6} label="w" labelAt={1.12} side={-1} />
+      <Plane title="two arrows: the weights w and house F">
+        <Arrow to={[w[0] * a, w[1] * a]} color={COL.org} width={3.6} label={`w = ${fv(w)}`} labelAt={1.15} side={-1} />
+        <Arrow to={[D[0] * a, D[1] * a]} color={COL.vio} width={3.6} label={`F = ${fv(D)}`} labelAt={1.12} />
+        {/* size components (x) and rooms components (y) highlighted while they are multiplied */}
+        {s1 > 0 && <Seg a={[0, -0.12]} b={[D[0] * s1, -0.12]} color={C_SIZE} width={6} z={0.06} />}
+        {s2 > 0 && <Seg a={[-0.12, 0]} b={[-0.12, D[1] * s2]} color={C_ROOM} width={6} z={0.06} />}
       </Plane>
-      <DataCard position={[CARD_X, -1.65, 0]} tone="violet" title={`weights w = ${fv(d.w)}`}
-        rows={[`D: w · D = ${d.w[0]}·3 + ${d.w[1]}·2 = ${fn(D.dot)}`, `|w| × shadow = ${fn(d.n)} × ${fn(D.shadow)}`, d.rows.slice(0, 3).map((r) => `${r.id}: ${fn(r.dot)}`).join('   '), d.rows.slice(3).map((r) => `${r.id}: ${fn(r.dot)}`).join('   '), `ranking: ${d.order.join(' > ')}`]} />
+      {/* stacked score bar: size part then rooms part */}
+      <Label position={[bx + BW / 2, by - 0.28, 0]} size={0.13} color={COL.ink}>score</Label>
+      {s1 > 0 && <mesh position={[bx + BW / 2, by + (p1 * u * s1) / 2, 0]}><boxGeometry args={[BW, p1 * u * s1, 0.05]} /><meshStandardMaterial color={C_SIZE} /></mesh>}
+      {s2 > 0 && <mesh position={[bx + BW / 2, by + p1 * u + (p2 * u * s2) / 2, 0]}><boxGeometry args={[BW, p2 * u * s2, 0.05]} /><meshStandardMaterial color={C_ROOM} /></mesh>}
+      {s1 > 0.9 && <Label position={[bx - 0.32, by + (p1 * u) / 2, 0]} size={0.13} color={C_SIZE}>{`${p1}`}</Label>}
+      {s2 > 0.9 && <Label position={[bx - 0.32, by + p1 * u + (p2 * u) / 2, 0]} size={0.13} color={C_ROOM}>{`${p2}`}</Label>}
+      {s3 > 0.5 && <Label position={[bx + BW / 2, by + tot * u + 0.25, 0]} size={0.16} color={COL.ink}>{`= ${tot}`}</Label>}
+      <DataCard position={[4.3, 0.35, 0]} tone="violet" title="w · F, step by step" rows={[
+        <>{'w = ('}{sp(C_SIZE, String(w[0]))}{', '}{sp(C_ROOM, String(w[1]))}{')   F = ('}{sp(C_SIZE, String(D[0]))}{', '}{sp(C_ROOM, String(D[1]))}{')'}</>,
+        s1 > 0.05 ? <>{'1. size:   '}{sp(C_SIZE, `${w[0]} × ${D[0]} = ${p1}`)}</> : ' ',
+        s2 > 0.05 ? <>{'2. rooms:  '}{sp(C_ROOM, `${w[1]} × ${D[1]} = ${p2}`)}</> : ' ',
+        s3 > 0.05 ? <>{'3. add:    '}{sp(C_SIZE, String(p1))}{' + '}{sp(C_ROOM, String(p2))}{` = ${tot}`}</> : ' ',
+        s3 > 0.5 ? 'one number out: the score of F' : ' ',
+      ]} />
     </group>
   );
 }
-export function DotMovie() {
-  const [k, setK] = useState<WKey>('both');
+
+/** scene 2: the same number as a shadow: drop D onto w's line, then stretch by |w| */
+function DotShadowScene() {
+  const t = useSceneTime();
+  const w = DOT_W.w, D = DOT_D.v, f = DOT_D.foot, n = DOT_W.n, sh = DOT_D.shadow;
+  const a = ease(seg(t, 0.2, 0.8)), d = ease(seg(t, 1.0, 2.2)), g = ease(seg(t, 2.6, 3.6));
+  const foot: V2 = [lerp(D[0], f[0], d), lerp(D[1], f[1], d)];
   return (
-    <Movie3D key={k} duration={3.4} once camera={CAM} caption={() => 'Drop each house onto w: shadow length = score'}
-      controls={<Pills label="Weights w" opts={['size', 'rooms', 'both'] as const} value={k} set={setK} name={(v) => (v === 'size' ? 'w = (1, 0)' : v === 'rooms' ? 'w = (0, 1)' : 'w = (2, 1)')} />}>
-      <DotScene k={k} />
+    <group>
+      <Plane title="drop F straight down onto the line of w">
+        <Seg a={[-DOT_W.u[0] * 9, -DOT_W.u[1] * 9]} b={[DOT_W.u[0] * 9, DOT_W.u[1] * 9]} color="#c4b5fd" width={1.4} z={0.03} />
+        <Arrow to={[D[0] * a, D[1] * a]} color={COL.vio} width={3.2} label="F" labelAt={1.1} />
+        {d > 0 && <Seg a={D} b={foot} color={COL.slate} width={1.6} dashed z={0.05} />}
+        {d > 0.98 && <Seg a={[0, 0]} b={f} color={COL.red} width={8} z={0.06} opacity={0.75} />}
+        {d > 0.98 && <Pt v={f} color={COL.red} r={0.07} label={`shadow ${fn(sh)}`} lc={COL.red} dx={0.45} dy={-0.05} />}
+        <Arrow to={[w[0] * a, w[1] * a]} color={COL.org} width={3.8} label={`|w| = ${fn(n)}`} labelAt={0.45} side={-1} />
+      </Plane>
+      <DataCard position={[4.3, 0.35, 0]} tone="violet" title="same answer, as a picture" rows={[
+        d > 0.5 ? <>{'shadow of F on w = '}{sp(COL.red, fn(sh))}</> : 'the dashed line hits w at a right angle',
+        <>{'length of w = '}{sp(COL.org, fn(n))}</>,
+        g > 0.05 ? <>{sp(COL.red, fn(sh))}{' × '}{sp(COL.org, fn(n))}{` = ${fn(DOT_D.dot)}`}</> : ' ',
+        g > 0.5 ? `the same ${fn(DOT_D.dot)} as ${DOT_W.w[0]}·${DOT_D.v[0]} + ${DOT_W.w[1]}·${DOT_D.v[1]}` : ' ',
+        g > 0.5 ? 'dot = how far F goes along w' : ' ',
+      ]} />
+    </group>
+  );
+}
+
+/** scene 3: turn an arrow around w: dot goes positive, zero (perpendicular), negative */
+function DotAngleScene() {
+  const t = useSceneTime();
+  const w = DOT_W.w, u = DOT_W.u, n = DOT_W.n, L = 3.2;
+  const base = Math.atan2(u[1], u[0]);
+  const th = (0.2 + 0.8 * ease(seg(t, 0.4, 5.6))) * Math.PI; // 36 -> 180 degrees away from w
+  const x: V2 = [L * Math.cos(base + th), L * Math.sin(base + th)];
+  const dot = w[0] * x[0] + w[1] * x[1], shd = dot / n, foot: V2 = [u[0] * shd, u[1] * shd];
+  const deg = Math.round((th * 180) / Math.PI);
+  const col = Math.abs(dot) < 0.3 ? COL.slate : dot > 0 ? COL.grn : COL.red;
+  const word = Math.abs(dot) < 0.3 ? 'zero: at right angles, nothing in common' : dot > 0 ? 'positive: x points along w' : 'negative: x points against w';
+  return (
+    <group>
+      <Plane title="turn x around: watch the shadow and the sign">
+        <Seg a={[-u[0] * 9, -u[1] * 9]} b={[u[0] * 9, u[1] * 9]} color="#c4b5fd" width={1.4} z={0.03} />
+        <Seg a={x} b={foot} color={COL.slate} width={1.4} dashed z={0.05} />
+        <Seg a={[0, 0]} b={foot} color={col} width={8} z={0.06} opacity={0.75} />
+        <Arrow to={w} color={COL.org} width={3.8} label="w" labelAt={1.12} side={-1} />
+        <Arrow to={x} color={COL.vio} width={3.2} label="x" labelAt={1.12} />
+      </Plane>
+      <DataCard position={[4.3, 0.35, 0]} tone="violet" title="w · x as x turns" rows={[
+        `angle between them: ${deg}°`,
+        <>{'w · x = '}{sp(col, fn(dot))}</>,
+        sp(col, word),
+        '0° → largest,  90° → 0,  180° → most negative',
+      ]} />
+    </group>
+  );
+}
+
+/** scene 4: every house dropped onto w: the shadows rank the houses */
+function DotAllScene() {
+  const t = useSceneTime(), a = ease(seg(t, 0.2, 0.9)), sh = ease(seg(t, 1.1, 2.6));
+  const d = DOT_W;
+  return (
+    <group>
+      <Plane title="every house dropped onto w: longer shadow = higher score">
+        <Seg a={[-d.u[0] * 8, -d.u[1] * 8]} b={[d.u[0] * 8, d.u[1] * 8]} color="#c4b5fd" width={1.6} z={0.04} />
+        {d.rows.map((r) => <Seg key={r.id} a={r.v} b={[lerp(r.v[0], r.foot[0], sh), lerp(r.v[1], r.foot[1], sh)]} color="#94a3b8" width={1.2} dashed z={0.05} />)}
+        {d.rows.map((r) => <Pt key={`f${r.id}`} v={[r.foot[0] * sh, r.foot[1] * sh]} color={COL.vio} r={0.06} />)}
+        <Houses />
+        <Arrow to={[d.w[0] * a, d.w[1] * a]} color={COL.org} width={3.6} label="w" labelAt={1.12} side={-1} />
+      </Plane>
+      <DataCard position={[4.3, 0.35, 0]} tone="violet" title={`scores with w = ${fv(d.w)}`}
+        rows={[d.rows.slice(0, 3).map((r) => `${r.id}: ${fn(r.dot)}`).join('   '), d.rows.slice(3).map((r) => `${r.id}: ${fn(r.dot)}`).join('   '), `ranking: ${d.order.join(' > ')}`, 'one neuron = this score + a bias']} />
+    </group>
+  );
+}
+
+const DOT_ORDER: DotKey[] = ['calc', 'shadow', 'angle', 'all'];
+const DOT_DUR: Record<DotKey, number> = { calc: 5.0, shadow: 4.2, angle: 6.2, all: 3.2 };
+const DOT_CAP: Record<DotKey, string> = {
+  calc: '1 · Multiply matching entries, then add: one number comes out',
+  shadow: '2 · The same number is the shadow of F on w, times the length of w',
+  angle: '3 · Same direction: big. Right angle: zero. Opposite: negative',
+  all: '4 · Every house gets a score; the shadows rank them',
+};
+export function DotMovie() {
+  const [k, setK] = useState<DotKey>('calc');
+  const next = () => { const i = DOT_ORDER.indexOf(k); if (i < DOT_ORDER.length - 1) setTimeout(() => setK((cur) => (cur === k ? DOT_ORDER[i + 1] : cur)), 1800); };
+  return (
+    <Movie3D key={k} duration={DOT_DUR[k]} once onEnd={next} camera={CAM} caption={() => DOT_CAP[k]}
+      controls={<Pills label="Scene" opts={DOT_ORDER} value={k} set={setK} name={(v) => (v === 'calc' ? '1 multiply & add' : v === 'shadow' ? '2 shadow' : v === 'angle' ? '3 angle' : '4 all houses')} />}>
+      {k === 'calc' ? <DotCalcScene /> : k === 'shadow' ? <DotShadowScene /> : k === 'angle' ? <DotAngleScene /> : <DotAllScene />}
     </Movie3D>
   );
 }
