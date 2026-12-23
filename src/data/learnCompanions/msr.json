@@ -52,8 +52,8 @@
     "slug": "lc-advanced-rl",
     "route": "/docs/reinforcement-learning/advanced-rl",
     "title": "Advanced RL",
-    "summary": "Twelve steps on the 5 by 3 cliff world and two one-step toys, each worked by hand before the picture: a linear Q and one semi-gradient update (one visit moves all 11 cells), a DQN target with a frozen network and a replay buffer, the max-of-noise overestimation and Double DQN (seeded, 4000 trials), REINFORCE on a two-route policy, a baseline and the advantage (exact variance), an actor-critic TD step, the PPO clip going flat once the ratio passes 1.2, a Gaussian policy for continuous actions, Dyna planning, offline RL with an unseen cliff action, and RLHF with a reward model and a KL leash. Where a seeded run shows only a small effect the lesson says so.",
-    "minutes": 24
+    "summary": "Measure the max-operator overestimation bias over 4000 noisy trials, see TD3's twin critics remove it, and trace PPO's clipped objective.",
+    "minutes": 12
   },
   {
     "slug": "lc-ranking-fundamentals",
@@ -94,15 +94,15 @@
     "slug": "lc-matrix-factorization-embeddings",
     "route": "/docs/search-ranking-recommendations/matrix-factorization-embeddings",
     "title": "Matrix Factorization & Embeddings",
-    "summary": "Run ALS on the Learn page's matrix and watch users and items settle in a 2-D latent space, then rotate it and see no prediction change.",
-    "minutes": 12
+    "summary": "One 4 by 4 rating table with gaps: predict a blank as a dot product by hand, work the loss and one SGD update, solve one user with ALS, then biases, implicit feedback, negative sampling, item neighbours and the two-tower link.",
+    "minutes": 17
   },
   {
     "slug": "lc-deep-recommenders",
     "route": "/docs/search-ranking-recommendations/deep-recommenders",
     "title": "Deep Recommenders",
-    "summary": "One tiny catalogue of six items: embedding lookups, two towers with an in-batch softmax loss and an ANN index, wide and deep, a cross layer, a factorisation machine, attention over a history and multi-task heads worked by hand, then a seeded run against a matrix-factorisation baseline and a latency budget.",
-    "minutes": 22
+    "summary": "Train a real two-tower model with in-batch softmax and watch popular items get buried, then fixed by the logQ correction.",
+    "minutes": 11
   },
   {
     "slug": "lc-exploration-feedback-loops",
