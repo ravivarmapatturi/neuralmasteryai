@@ -52,6 +52,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-ranking-fundamentals
   - [x] lc-search-learning-to-rank
   - [x] lc-bm25
+  - [x] lc-deep-recommenders
   - [x] lc-recommendation-foundations
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
 - [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
