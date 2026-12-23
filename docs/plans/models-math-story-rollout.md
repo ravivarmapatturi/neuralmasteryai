@@ -12,8 +12,8 @@ lc-pca-svd, lc-boosting. Verify: `_errchk.cjs` exits 0, capture each new step, t
 Order: Maths first (everything else builds on it), then Deep Learning, then the rest.
 
 ## Mathematics for AI
-- [ ] lc-linear-algebra
-- [ ] lc-calculus-optimization
+- [x] lc-linear-algebra
+- [x] lc-calculus-optimization
 - [ ] lc-probability-statistics
 - [ ] lc-algorithms-data-structures
 
