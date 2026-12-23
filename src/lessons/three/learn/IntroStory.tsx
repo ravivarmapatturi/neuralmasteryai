@@ -7,6 +7,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Heat, Pills, type Box } from './ml1Plot';
 import {
@@ -190,7 +191,7 @@ function LossScene({ step }: { step: number }) {
 export function LossMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (i === 0 ? 'Start with a poor guess: large red gaps, high loss' : i === DESC_STEPS.length - 1 ? 'Each step goes downhill; the loss levels off at its lowest' : 'Move the slope a little downhill, then measure again')}
+    <Movie3D key={i} duration={1.8} once onEnd={nextOnEnd(i, startFirst<typeof i>(DESC_STEPS.map((_, k) => k), 0), setI)} camera={[0, 0, 10.6]} caption={() => (i === 0 ? 'Start with a poor guess: large red gaps, high loss' : i === DESC_STEPS.length - 1 ? 'Each step goes downhill; the loss levels off at its lowest' : 'Move the slope a little downhill, then measure again')}
       controls={<Pills label="Step" opts={DESC_STEPS.map((_, k) => k)} value={i} set={setI} name={(k) => `step ${DESC_STEPS[k]}`} />}>
       <LossScene step={DESC_STEPS[i]} />
     </Movie3D>
@@ -249,7 +250,7 @@ export function FitMovie() {
   const [d, setD] = useState(1);
   const p = POLYS[d];
   return (
-    <Movie3D key={d} duration={2.4} once camera={[0, 0, 10.6]} caption={() => (p.degree === 0 ? 'Too simple: wrong on training and new flats alike' : p.degree === 9 ? 'Too flexible: perfect-looking on training, wild on new flats' : 'Flexible enough to follow the trend, no more')}
+    <Movie3D key={d} duration={2.4} once onEnd={nextOnEnd(d, startFirst<typeof d>(DEGS.map((_, k) => k), 1), setD)} camera={[0, 0, 10.6]} caption={() => (p.degree === 0 ? 'Too simple: wrong on training and new flats alike' : p.degree === 9 ? 'Too flexible: perfect-looking on training, wild on new flats' : 'Flexible enough to follow the trend, no more')}
       controls={<Pills label="Degree" opts={DEGS.map((_, k) => k)} value={d} set={setD} name={(k) => (DEGS[k] === 0 ? 'flat (0)' : `degree ${DEGS[k]}`)} />}>
       <FitScene di={d} />
     </Movie3D>
@@ -281,7 +282,7 @@ export function FamilyMovie({ keys, first }: { keys: string[]; first?: string })
   const [k, setK] = useState(first ?? keys[0]);
   const m = MODEL(k);
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `${m.name}: ${m.lesson}`}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, keys, setK)} camera={[0, 0, 10.6]} caption={() => `${m.name}: ${m.lesson}`}
       controls={keys.length > 1 ? <Pills label="Model" opts={keys} value={k} set={setK} name={(v) => MODEL(v).name.split(' (')[0]} /> : undefined}>
       <ModelScene m={m} />
     </Movie3D>
@@ -393,7 +394,7 @@ function KmScene({ r }: { r: number }) {
 export function KmMovie() {
   const [r, setR] = useState(0);
   return (
-    <Movie3D key={r} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (r === RUNS.length - 1 ? 'Final groups: assigning and moving no longer changes anything' : 'Assign every flat to its nearest centre, then move each centre to the mean')}
+    <Movie3D key={r} duration={1.8} once onEnd={nextOnEnd(r, startFirst<typeof r>(RUNS.map((_, i) => i), 0), setR)} camera={[0, 0, 10.6]} caption={() => (r === RUNS.length - 1 ? 'Final groups: assigning and moving no longer changes anything' : 'Assign every flat to its nearest centre, then move each centre to the mean')}
       controls={<Pills label="Round" opts={RUNS.map((_, i) => i)} value={r} set={setR} name={(v) => `round ${v + 1}`} />}>
       <KmScene r={r} />
     </Movie3D>
@@ -420,7 +421,7 @@ function PcaScene({ m }: { m: number }) {
 export function PcaMovie() {
   const [m, setM] = useState(2);
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `Keep ${m} direction${m === 1 ? '' : 's'} out of 5 and ${Math.round(PCA.cum[m - 1] * 100)}% of the variation survives`}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>([1, 2, 3, 4], 2), setM)} camera={[0, 0, 10.6]} caption={() => `Keep ${m} direction${m === 1 ? '' : 's'} out of 5 and ${Math.round(PCA.cum[m - 1] * 100)}% of the variation survives`}
       controls={<Pills label="Directions kept" opts={[1, 2, 3, 4] as number[]} value={m} set={setM} name={(v) => `${v} kept`} />}>
       <PcaScene m={m} />
     </Movie3D>
@@ -499,7 +500,7 @@ function EvalScene({ k }: { k: number }) {
 export function EvalMovie() {
   const [k, setK] = useState(BEST_K);
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `Without labels, judge by shape: k = ${k}`}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>([2, 3, 4, 5, 6], BEST_K), setK)} camera={[0, 0, 10.6]} caption={() => `Without labels, judge by shape: k = ${k}`}
       controls={<Pills label="k" opts={[2, 3, 4, 5, 6] as number[]} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <EvalScene k={k} />
     </Movie3D>
@@ -527,7 +528,7 @@ function SemiScene({ mode }: { mode: 'nn' | 'cl' }) {
 export function SemiMovie() {
   const [m, setM] = useState<'nn' | 'cl'>('nn');
   return (
-    <Movie3D key={m} duration={2.0} once camera={[0, 0, 10.6]} caption={() => 'Six labels plus the shape of the unlabelled flats'}
+    <Movie3D key={m} duration={2.0} once onEnd={nextOnEnd(m, startFirst<typeof m>(['nn', 'cl'], 'nn'), setM)} camera={[0, 0, 10.6]} caption={() => 'Six labels plus the shape of the unlabelled flats'}
       controls={<Pills label="Method" opts={['nn', 'cl'] as const} value={m} set={setM} name={(v) => (v === 'nn' ? 'nearest labelled flat' : 'cluster, then label')} />}>
       <SemiScene mode={m} />
     </Movie3D>
@@ -553,7 +554,7 @@ function MethodScene({ k }: { k: string }) {
 export function MethodMovie() {
   const [k, setK] = useState('kmeans');
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => METHODS.find((x) => x.key === k)!.name}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(METHODS.map((x) => x.key), 'kmeans'), setK)} camera={[0, 0, 10.6]} caption={() => METHODS.find((x) => x.key === k)!.name}
       controls={<Pills label="Method" opts={METHODS.map((x) => x.key)} value={k} set={setK} name={(v) => METHODS.find((x) => x.key === v)!.name.split(' (')[0]} />}>
       <MethodScene k={k} />
     </Movie3D>

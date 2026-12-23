@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, Poly, type Box } from './ml1Plot';
 import { AMEN, KM, MAP, UM, US, XC } from './introStoryData';
@@ -66,7 +67,7 @@ function StartScene({ pick }: { pick: 'best' | 'median' | 'worst' }) {
 export function StartMovie() {
   const [p, setP] = useState<'best' | 'median' | 'worst'>('worst');
   return (
-    <Movie3D key={p} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Same data, different random starting centres, slightly different final groups'}
+    <Movie3D key={p} duration={1.8} once onEnd={nextOnEnd(p, startFirst<typeof p>(['best', 'median', 'worst'], 'worst'), setP)} camera={[0, 0, 10.6]} caption={() => 'Same data, different random starting centres, slightly different final groups'}
       controls={<Pills label="Start" opts={['best', 'median', 'worst'] as const} value={p} set={setP} name={(v) => `${v} start`} />}>
       <StartScene pick={p} />
     </Movie3D>
@@ -107,7 +108,7 @@ function AngleScene({ target }: { target: number }) {
 export function AngleMovie() {
   const [d, setD] = useState<0 | 45 | 90 | 135>(45);
   return (
-    <Movie3D key={d} duration={2.8} once camera={[0, 0, 10.6]} caption={() => 'Turn an axis through the flats: the best axis keeps the most variance and drops the shortest red lines'}
+    <Movie3D key={d} duration={2.8} once onEnd={nextOnEnd(d, startFirst<typeof d>(ANGLES, 45), setD)} camera={[0, 0, 10.6]} caption={() => 'Turn an axis through the flats: the best axis keeps the most variance and drops the shortest red lines'}
       controls={<Pills label="Axis" opts={ANGLES} value={d} set={setD} name={(v) => ANAME[v]} />}>
       <AngleScene target={d} />
     </Movie3D>
@@ -199,7 +200,7 @@ function CoocScene({ mode }: { mode: CMode }) {
 export function CoocMovie() {
   const [m, setM] = useState<CMode>('lift');
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Count pairs, divide to get confidence, divide again to get lift'}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(['count', 'conf', 'lift'], 'lift'), setM)} camera={[0, 0, 10.6]} caption={() => 'Count pairs, divide to get confidence, divide again to get lift'}
       controls={<Pills label="Measure" opts={['count', 'conf', 'lift'] as const} value={m} set={setM} name={(v) => (v === 'count' ? 'count' : v === 'conf' ? 'confidence' : 'lift')} />}>
       <CoocScene mode={m} />
     </Movie3D>
@@ -238,7 +239,7 @@ function ElbowScene({ k }: { k: number }) {
 export function ElbowMovie() {
   const [k, setK] = useState(3);
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Two label-free checks: where the total squared distance stops dropping fast, and how each flat sits in its group'}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>([2, 3, 4, 5, 6], 3), setK)} camera={[0, 0, 10.6]} caption={() => 'Two label-free checks: where the total squared distance stops dropping fast, and how each flat sits in its group'}
       controls={<Pills label="k" opts={[2, 3, 4, 5, 6] as number[]} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <ElbowScene k={k} />
     </Movie3D>
@@ -271,7 +272,7 @@ function ScaleScene({ mode }: { mode: 'raw' | 'scaled' }) {
 export function ScaleMovie() {
   const [m, setM] = useState<'raw' | 'scaled'>('raw');
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.6]} caption={() => 'Distances add squared differences, so the feature with the biggest numbers decides the groups'}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(['raw', 'scaled'], 'raw'), setM)} camera={[0, 0, 10.6]} caption={() => 'Distances add squared differences, so the feature with the biggest numbers decides the groups'}
       controls={<Pills label="Features" opts={['raw', 'scaled'] as const} value={m} set={setM} name={(v) => (v === 'raw' ? 'raw numbers' : 'standardised')} />}>
       <ScaleScene mode={m} />
     </Movie3D>
