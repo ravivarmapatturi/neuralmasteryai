@@ -7,6 +7,7 @@ import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
 import { DataCard } from '../iso';
 import { Label } from '../parts';
 import { Pills } from './ml1Plot';
+import { advance } from './ActMovies';
 import { Axes, COL, Curve, Dot, f2, f3, RD, Seg, bx, by, type Bx } from './ProbKit';
 import {
   BIG_NAIVE, BIG_STABLE, CHOICES, CLASSES, DATA, FFN_GATED, FFN_PLAIN, GELU_APPROX, GLU_A, GLU_INFO, GLU_KEYS, GLU_V, LOGITS, MINS, PIECE_WIDTHS, Phi,
@@ -38,7 +39,7 @@ function PieceScene({ h }: { h: number }) {
 export function PieceMovie() {
   const [h, setH] = useState(8);
   return (
-    <Movie3D key={h} duration={2.6} once camera={CAM} caption={() => 'Colours = straight pieces, dashes = bends'}
+    <Movie3D key={h} duration={2.6} once onEnd={advance(PIECE_WIDTHS, h, setH)} camera={CAM} caption={() => 'Colours = straight pieces, dashes = bends'}
       controls={<Pills label="Width" opts={PIECE_WIDTHS} value={h} set={setH} name={(v) => `${v} units`} />}>
       <PieceScene h={h} />
     </Movie3D>
@@ -70,7 +71,7 @@ function GateScene({ k }: { k: 'gelu' | 'silu' }) {
 export function GateMovie() {
   const [k, setK] = useState<'gelu' | 'silu'>('gelu');
   return (
-    <Movie3D key={k} duration={5} once camera={CAM} caption={() => 'Input × a smooth gate between 0 and 1'}
+    <Movie3D key={k} duration={5} once onEnd={advance(['gelu', 'silu'] as const, k, setK)} camera={CAM} caption={() => 'Input × a smooth gate between 0 and 1'}
       controls={<Pills label="Activation" opts={['gelu', 'silu'] as const} value={k} set={setK} name={(v) => act(v).name} />}>
       <GateScene k={k} />
     </Movie3D>
@@ -97,7 +98,7 @@ function SmoothScene({ k }: { k: ActKey }) {
 export function SmoothMovie() {
   const [k, setK] = useState<ActKey>('relu');
   return (
-    <Movie3D key={k} duration={2.6} once camera={CAM} caption={() => 'Same data, same width: only the activation changes'}
+    <Movie3D key={k} duration={2.6} once onEnd={advance(SMOOTH_KEYS, k, setK)} camera={CAM} caption={() => 'Same data, same width: only the activation changes'}
       controls={<Pills label="Activation" opts={SMOOTH_KEYS} value={k} set={setK} name={(v) => act(v).name} />}>
       <SmoothScene k={k} />
     </Movie3D>
@@ -128,7 +129,7 @@ function SoftScene({ T }: { T: number }) {
 export function SoftMovie() {
   const [T, setT] = useState(1);
   return (
-    <Movie3D key={T} duration={1.8} once camera={CAM} caption={() => 'Temperature divides the scores before the exponential'}
+    <Movie3D key={T} duration={1.8} once onEnd={advance(TEMPS, T, setT)} camera={CAM} caption={() => 'Temperature divides the scores before the exponential'}
       controls={<Pills label="Temperature" opts={TEMPS} value={T} set={setT} name={(v) => `T = ${v}`} />}>
       <SoftScene T={T} />
     </Movie3D>
@@ -154,7 +155,7 @@ function GluScene({ k }: { k: GluKey }) {
 export function GluMovie() {
   const [k, setK] = useState<GluKey>('swiglu');
   return (
-    <Movie3D key={k} duration={2.8} once camera={CAM} caption={() => 'Two projections: one gates the other'}
+    <Movie3D key={k} duration={2.8} once onEnd={advance(GLU_KEYS, k, setK)} camera={CAM} caption={() => 'Two projections: one gates the other'}
       controls={<Pills label="Gate" opts={GLU_KEYS} value={k} set={setK} name={(v) => GLU_INFO[v].name} />}>
       <GluScene k={k} />
     </Movie3D>
@@ -201,7 +202,7 @@ function ChooseScene({ i }: { i: number }) {
 export function ChooseMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={2.2} once camera={CAM} caption={() => 'Pick by the job the layer has'}
+    <Movie3D key={i} duration={2.2} once onEnd={advance(CHOICES.map((_, j) => j), i, setI)} camera={CAM} caption={() => 'Pick by the job the layer has'}
       controls={<Pills label="Where" opts={CHOICES.map((_, j) => j)} value={i} set={setI} name={(j) => CHOICES[j].place} />}>
       <ChooseScene i={i} />
     </Movie3D>

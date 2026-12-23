@@ -14,6 +14,10 @@ import {
 } from './actStoryData';
 
 const CAM: [number, number, number] = [0, 0, 7.9];
+/** after a scene ends, move to the next pill after a short pause (only if the viewer has not picked another meanwhile) */
+export function advance<T>(opts: readonly T[], k: T, setK: (v: T) => void) {
+  return () => { const i = opts.indexOf(k); if (i >= 0 && i < opts.length - 1) setTimeout(() => setK(opts[i + 1]), 1800); };
+}
 const CX = 4.1;
 const FIT: Bx = { x0: -4.6, y0: -1.75, w: 5.6, h: 3.4, xr: [-3, 3], yr: [-2.2, 2.2] };
 const FX = [-3, -2, -1, 0, 1, 2, 3], FY = [-2, -1, 0, 1, 2];
@@ -44,7 +48,7 @@ function CollapseScene({ k }: { k: string }) {
 export function CollapseMovie() {
   const [k, setK] = useState<'1' | '2' | '4' | '8' | 'relu'>('1');
   return (
-    <Movie3D key={k} duration={2.8} once camera={CAM} caption={() => (k === 'relu' ? 'A bend between layers follows the curve' : 'Stacked linear layers: still one line')}
+    <Movie3D key={k} duration={2.8} once onEnd={advance(['1', '2', '4', '8', 'relu'] as const, k, setK)} camera={CAM} caption={() => (k === 'relu' ? 'A bend between layers follows the curve' : 'Stacked linear layers: still one line')}
       controls={<Pills label="Network" opts={['1', '2', '4', '8', 'relu']} value={k} set={setK} name={(v) => (v === 'relu' ? '2 layers + ReLU' : `${v} linear layer${v === '1' ? '' : 's'}`)} />}>
       <CollapseScene k={k} />
     </Movie3D>
@@ -77,7 +81,7 @@ function CatalogScene({ k }: { k: ActKey }) {
 export function CatalogMovie({ initial = 'relu' }: { initial?: ActKey }) {
   const [k, setK] = useState<ActKey>(initial);
   return (
-    <Movie3D key={k} duration={5} once camera={CAM} caption={() => 'Top: forward value. Bottom: slope. A probe reads both'}
+    <Movie3D key={k} duration={5} once onEnd={advance(ACTS.map((a) => a.key), k, setK)} camera={CAM} caption={() => 'Top: forward value. Bottom: slope. A probe reads both'}
       controls={<Pills label="Activation" opts={ACTS.map((a) => a.key)} value={k} set={setK} name={(v) => act(v).name} />}>
       <CatalogScene k={k} />
     </Movie3D>
@@ -107,7 +111,7 @@ function SatScene({ s }: { s: number }) {
 export function SatMovie() {
   const [s, setS] = useState(1);
   return (
-    <Movie3D key={s} duration={2.2} once camera={CAM} caption={() => 'Bigger weights push z into the flat ends of the sigmoid'}
+    <Movie3D key={s} duration={2.2} once onEnd={advance(SAT_SCALES, s, setS)} camera={CAM} caption={() => 'Bigger weights push z into the flat ends of the sigmoid'}
       controls={<Pills label="Weight scale" opts={SAT_SCALES} value={s} set={setS} name={(v) => `weights ×${v}`} />}>
       <SatScene s={s} />
     </Movie3D>
@@ -142,7 +146,7 @@ function VanishScene({ k }: { k: ActKey }) {
 export function VanishMovie() {
   const [k, setK] = useState<ActKey>('sigmoid');
   return (
-    <Movie3D key={k} duration={3.4} once camera={CAM} caption={() => 'Back-propagating one unit of gradient through ten layers'}
+    <Movie3D key={k} duration={3.4} once onEnd={advance(VANISH_KEYS, k, setK)} camera={CAM} caption={() => 'Back-propagating one unit of gradient through ten layers'}
       controls={<Pills label="Activation" opts={VANISH_KEYS} value={k} set={setK} name={(v) => act(v).name} />}>
       <VanishScene k={k} />
     </Movie3D>
@@ -174,7 +178,7 @@ function ZigScene({ k }: { k: 'sigmoid' | 'tanh' }) {
 export function ZigMovie() {
   const [k, setK] = useState<'sigmoid' | 'tanh'>('sigmoid');
   return (
-    <Movie3D key={k} duration={3.8} once camera={CAM} caption={() => 'Gradient descent on one neuron fed by sigmoid or tanh units'}
+    <Movie3D key={k} duration={3.8} once onEnd={advance(['sigmoid', 'tanh'] as const, k, setK)} camera={CAM} caption={() => 'Gradient descent on one neuron fed by sigmoid or tanh units'}
       controls={<Pills label="Previous layer uses" opts={ZIG.map((z) => z.key)} value={k} set={setK} name={(v) => act(v).name} />}>
       <ZigScene k={k} />
     </Movie3D>
@@ -206,7 +210,7 @@ export function DeadMovie() {
   const [shift, setS] = useState(-4);
   const [v, setV] = useState<'relu' | 'leaky' | 'elu'>('relu');
   return (
-    <Movie3D key={`${shift}${v}`} duration={2.4} once camera={CAM} caption={() => 'Big update: count units that never fire'}
+    <Movie3D key={`${shift}${v}`} duration={2.4} once onEnd={advance(DEAD_SHIFTS, shift, setS)} camera={CAM} caption={() => 'Big update: count units that never fire'}
       controls={<><Pills label="Bias shift" opts={DEAD_SHIFTS} value={shift} set={setS} name={(s) => `shift ${s}`} /><Pills label="Activation" opts={['relu', 'leaky', 'elu'] as const} value={v} set={setV} name={(x) => act(x).name} /></>}>
       <DeadScene shift={shift} v={v} />
     </Movie3D>
