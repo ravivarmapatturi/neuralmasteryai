@@ -18,7 +18,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-algorithms-data-structures
 
 ## Deep Learning
-- [ ] lc-neural-network-fundamentals
+- [x] lc-neural-network-fundamentals
 - [ ] lc-training-deep-networks
 - [ ] lc-activation-functions
 - [ ] lc-loss-functions
