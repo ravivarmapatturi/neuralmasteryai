@@ -46,6 +46,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-rl-fundamentals
   - [x] lc-rl-environments-and-reward-engineering
   - [x] lc-bandits
+  - [x] lc-advanced-rl
 - [ ] Search, Ranking & Recs (lc-ranking-fundamentals, lc-tf-idf, lc-bm25, lc-search-learning-to-rank, lc-recommendation-foundations, lc-matrix-factorization-embeddings, lc-deep-recommenders, lc-exploration-feedback-loops, ...)
   - [x] lc-tf-idf
   - [x] lc-ranking-fundamentals
