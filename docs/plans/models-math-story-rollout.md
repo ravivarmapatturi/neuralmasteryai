@@ -23,9 +23,9 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [x] lc-activation-functions
 - [x] lc-loss-functions
 - [x] lc-optimizers
-- [ ] lc-initialization-regularization-scheduling
+- [x] lc-initialization-regularization-scheduling
 - [x] lc-cnns
-- [ ] lc-sequence-models
+- [x] lc-sequence-models
 - [ ] lc-attention-transformers
 - [ ] lc-vision-architectures
 - [ ] lc-autoencoders
