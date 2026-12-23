@@ -48,6 +48,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-bandits
 - [ ] Search, Ranking & Recs (lc-ranking-fundamentals, lc-tf-idf, lc-bm25, lc-search-learning-to-rank, lc-recommendation-foundations, lc-matrix-factorization-embeddings, lc-deep-recommenders, lc-exploration-feedback-loops, ...)
   - [x] lc-ranking-fundamentals
+  - [x] lc-bm25
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
 - [ ] Speech & Audio, LLMs & GenAI, Training & Fine-tuning
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
