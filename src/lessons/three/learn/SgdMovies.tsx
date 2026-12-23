@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { at, FrameClear as Frame, Bar3, Pills, type Box } from './ml1Plot';
@@ -53,7 +54,7 @@ function OrderScene({ k }: { k: number }) {
 export function OrderMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={4.8} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Sorted: every pass drags w down, then back up' : 'Shuffled: no house position is always the same direction')}
+    <Movie3D key={k} duration={4.8} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1], 0), setK)} camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Sorted: every pass drags w down, then back up' : 'Shuffled: no house position is always the same direction')}
       controls={<Pills label="Order" opts={[0, 1] as number[]} value={k} set={setK} name={(i) => ORDER[i].name} />}>
       <OrderScene k={k} />
     </Movie3D>
@@ -96,7 +97,7 @@ function GradNoiseScene({ k }: { k: number }) {
 export function GradNoiseMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={3.4} once camera={[0, 0, 10.6]} caption={() => `Batch of ${GRAD_NOISE[k].bs}: ${GRAD_NOISE[k].bs === 16 ? 'every draw is the same exact gradient' : 'an unbiased but noisy guess of the true gradient'}`}
+    <Movie3D key={k} duration={3.4} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3, 4], 0), setK)} camera={[0, 0, 10.6]} caption={() => `Batch of ${GRAD_NOISE[k].bs}: ${GRAD_NOISE[k].bs === 16 ? 'every draw is the same exact gradient' : 'an unbiased but noisy guess of the true gradient'}`}
       controls={<Pills label="Batch size" opts={[0, 1, 2, 3, 4] as number[]} value={k} set={setK} name={(i) => `batch ${GRAD_NOISE[i].bs}`} />}>
       <GradNoiseScene k={k} />
     </Movie3D>
@@ -132,7 +133,7 @@ export function MomentumMovie() {
   const [k, setK] = useState(2);
   const caps = ['No memory: only the newest gradient counts', 'Short memory: the last two gradients', 'A memory of about five steps: speed builds up', 'A very long memory: it overshoots and swings'];
   return (
-    <Movie3D key={k} duration={3.8} once camera={[0, 0, 10.6]} caption={() => caps[k]}
+    <Movie3D key={k} duration={3.8} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3], 2), setK)} camera={[0, 0, 10.6]} caption={() => caps[k]}
       controls={<Pills label="Momentum β" opts={[0, 1, 2, 3] as number[]} value={k} set={setK} name={(i) => `β = ${MOM_BETA[i].beta}`} />}>
       <MomScene k={k} />
     </Movie3D>
@@ -177,7 +178,7 @@ function ScaleScene({ k }: { k: number }) {
 export function ScaleMovie() {
   const [k, setK] = useState(1);
   return (
-    <Movie3D key={k} duration={5} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Round bowl: downhill points straight at the best' : 'Long thin valley: downhill points across it, not along it')}
+    <Movie3D key={k} duration={5} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1], 1), setK)} camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Round bowl: downhill points straight at the best' : 'Long thin valley: downhill points across it, not along it')}
       controls={<Pills label="Features" opts={[0, 1] as number[]} value={k} set={setK} name={(i) => SCALE_FIELD[i].name} />}>
       <ScaleScene k={k} />
     </Movie3D>
@@ -221,7 +222,7 @@ export function AvgMovie() {
   const [k, setK] = useState(2);
   const caps = ['Plain SGD with a constant step: jumps around the best point forever', 'The running average of those jumps lands on the best point', 'Same run, two answers: the jumpy weights and their average'];
   return (
-    <Movie3D key={k} duration={5.2} once camera={[0, 0, 10.6]} caption={() => caps[k]}
+    <Movie3D key={k} duration={5.2} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2], 2), setK)} camera={[0, 0, 10.6]} caption={() => caps[k]}
       controls={<Pills label="Show" opts={[0, 1, 2] as number[]} value={k} set={setK} name={(i) => ['plain weights', 'running average', 'both'][i]} />}>
       <AvgScene k={k} />
     </Movie3D>

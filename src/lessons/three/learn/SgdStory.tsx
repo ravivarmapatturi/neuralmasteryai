@@ -7,6 +7,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { Arrow } from '../kit/arch';
 import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
@@ -199,7 +200,7 @@ export function PathMovie({ kind }: { kind: PathKind }) {
   const cfg = o.cfg ?? set.cfg, runs = o.runs;
   const cfg2: PathCfg = { ...cfg, epochs: Math.min(cfg.epochs, Math.max(...runs.map((r) => r.epochs))) };
   return (
-    <Movie3D key={`${kind}${k}`} duration={cfg.dur} once camera={[0, 0, 10.6]} caption={() => o.cap}
+    <Movie3D key={`${kind}${k}`} duration={cfg.dur} once onEnd={nextOnEnd(k, startFirst<number>(set.opts.map((_, i) => i), kind === 'paths' ? 3 : kind === 'momentum' ? 2 : 0), setK)} camera={[0, 0, 10.6]} caption={() => o.cap}
       controls={<Pills label={set.aria} opts={set.opts.map((_, i) => i)} value={k} set={setK} name={(i) => set.opts[i].label} />}>
       <PathScene runs={runs} cfg={cfg2} info={o.info} />
     </Movie3D>
@@ -236,7 +237,7 @@ export function LrMovie() {
   const [k, setK] = useState(1);
   const caps = ['Too small: safe, but far too slow', 'A good step size: down fast, then flat', 'Too large: every step overshoots, loss explodes'];
   return (
-    <Movie3D key={k} duration={4.2} once camera={[0, 0, 10.6]} caption={() => caps[k]}
+    <Movie3D key={k} duration={4.2} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2], 1), setK)} camera={[0, 0, 10.6]} caption={() => caps[k]}
       controls={<Pills label="Learning rate" opts={[0, 1, 2] as number[]} value={k} set={setK} name={(i) => `${['too small', 'good', 'too large'][i]} (${LR_VALUES[i]})`} />}>
       <LrScene k={k} />
     </Movie3D>
@@ -268,7 +269,7 @@ function SchedScene({ k }: { k: number }) {
 export function SchedMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={5} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'A constant step never settles: it keeps bouncing' : 'A shrinking step settles onto the best point')}
+    <Movie3D key={k} duration={5} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2], 0), setK)} camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'A constant step never settles: it keeps bouncing' : 'A shrinking step settles onto the best point')}
       controls={<Pills label="Schedule" opts={[0, 1, 2] as number[]} value={k} set={setK} name={(i) => SCHED[i].name} />}>
       <SchedScene k={k} />
     </Movie3D>
@@ -300,7 +301,7 @@ function ClsScene({ k }: { k: number }) {
 export function ClsMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={3} once camera={[0, 0, 10.6]} caption={() => `SGDClassifier(loss="${CLS[k].name}")`}
+    <Movie3D key={k} duration={3} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3], 0), setK)} camera={[0, 0, 10.6]} caption={() => `SGDClassifier(loss="${CLS[k].name}")`}
       controls={<Pills label="Loss" opts={[0, 1, 2, 3] as number[]} value={k} set={setK} name={(i) => CLS[i].label} />}>
       <ClsScene k={k} />
     </Movie3D>
@@ -332,7 +333,7 @@ export function RegMovie() {
   const [k, setK] = useState(0);
   const caps = ['Squared error: the bad price drags the line up', 'Huber: quadratic near the line, gentle far away', 'ε-insensitive: errors inside the band cost nothing'];
   return (
-    <Movie3D key={k} duration={3.4} once camera={[0, 0, 10.6]} caption={() => caps[k]}
+    <Movie3D key={k} duration={3.4} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2], 0), setK)} camera={[0, 0, 10.6]} caption={() => caps[k]}
       controls={<Pills label="Loss" opts={[0, 1, 2] as number[]} value={k} set={setK} name={(i) => REG[i].label} />}>
       <RegScene k={k} />
     </Movie3D>
