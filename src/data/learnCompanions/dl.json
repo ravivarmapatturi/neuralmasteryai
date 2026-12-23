@@ -80,8 +80,8 @@
     "slug": "lc-generative-models",
     "route": "/docs/deep-learning/generative-models",
     "title": "Generative Models: GANs, Diffusion and Flow Matching",
-    "summary": "The closed-form forward process destroys a ring of points; the ideal noise and velocity predictors carry 400 noise points back (DDPM 200 steps and flow 20 steps: 100% on the ring; flow 2 steps: 10%).",
-    "minutes": 13
+    "summary": "Twelve 2-D points, five ways to generate more: chain-rule sampling by counts, a VAE (z = mean + sigma*eps, ELBO and KL on numbers), a GAN round with both losses, a flow's change of variables, and diffusion noising and denoising worked on one value.",
+    "minutes": 22
   },
   {
     "slug": "lc-advanced-architectures",
@@ -94,8 +94,8 @@
     "slug": "lc-linear-attention-and-state-space-models",
     "route": "/docs/deep-learning/linear-attention-and-state-space-models",
     "title": "Linear Attention and State-Space Models",
-    "summary": "The associativity trick checked numerically, a fixed 8x8 state as key-value memory (additive vs delta rule), and fixed vs selective SSM recurrences remembering one token through noise (0.013 vs 1.000).",
-    "minutes": 12
+    "summary": "The sentence \"the cat sat down\" worked by hand: softmax attention (64 multiply-adds) against linear attention built as a 2x2 running state (32, same output (0.37, 0.28) both ways), what a small state forgets, the delta rule, a state-space model whose recurrence equals its convolution kernel (y4 = 2.25), exact discretisation (0.632 vs Euler 0.750) and a selective gate that keeps the word cat (1.442 vs 0.155 with a fixed step).",
+    "minutes": 16
   },
   {
     "slug": "lc-continual-learning",
