@@ -1,155 +1,165 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import LessonShell, { type LessonStep } from '../LessonShell';
 import Tex from '../Tex';
-import { CONV, ConvMovie, CostMovie, DENSE, EQUIV_MAXDIFF, RF_PLAIN, RF_STRIDE, RfMovie, sepRatio } from '../three/learn/CnnScenes';
-import { CnnPipelineMovie, MaxPoolMovie, RgbConvMovie } from '../three/learn/CnnArchScenes';
-import { runCnn } from '../three/learn/cnnArch';
-import { VggMovie } from '../three/learn/CnnVggScene';
+import { CheckMovie, EquivMovie, FiltersMovie, FullCnnMovie, OneByOneMovie, RfMovie } from '../three/learn/CnnMoviesB';
+import { DenseMovie, ConvHandMovie, EdgeMovie, PoolMovie, RgbMovie, StrideMovie } from '../three/learn/CnnMoviesA';
+import {
+  BIG_CONV, BIG_DENSE, BOTTLE, CNN_PARAMS, CONV_8, CORNER_AT, DENSE_8, EQUIV, HAND, ONE_POS, P11, POOL_HAND, PROBS, QA, RF_PLAIN, RF_STRIDE, RGB_HAND, SHIFT_STATS, SP_OUT, SEVEN_PARTS, SCORES,
+} from '../three/learn/cnnStoryData';
 
-const def = (color: string) => ({ '--def': color }) as CSSProperties;
 const n = (v: number) => v.toLocaleString('en-US');
-
-const FLOW = ['Images', 'Convolution', 'RGB channels', 'Max pooling', 'Full network', 'A real CNN', 'Equivariance', 'Lineage', 'Check'];
-const WALL = runCnn('wall'), SKY = runCnn('horizon');
+const sg = (v: number) => (v < 0 ? `−${-v}` : String(v));
+const FLOW = ['Why not dense', 'Convolution', 'Edge kernels', 'Stride, padding', 'Colour channels', 'Pooling', 'Receptive field', 'Full network', 'Learned filters', '1×1 convolution', 'Equivariance', 'Check'];
 const at = (i: number, movie: ReactNode) => (
   <div className="lsn-flow">
-    <ol className="lsn-rail" aria-label="cnns flow">
+    <ol className="lsn-rail" aria-label="CNN flow">
       {FLOW.map((f, k) => <li key={f} data-state={k < i ? 'done' : k === i ? 'now' : 'todo'}><span>{k + 1}</span>{f}</li>)}
     </ol>
     {movie}
   </div>
 );
+const sum9 = HAND.prods.map((r) => sg(r.p)).join(' + ').replace(/\+ −/g, '− ');
+const [V, S1, S2] = [SP_OUT[0], SP_OUT[1], SP_OUT[2]];
 
 const STEPS: LessonStep[] = [
   {
-    title: 'Two facts about images',
+    title: 'Why a dense layer is the wrong tool for pictures',
     body: (
       <>
-        <p className="lsn-definition">A <b>convolutional neural network (CNN)</b> processes grid data such as images with convolution layers: small learned filters slide across the input and share weights across positions, so the network detects local patterns anywhere, building from edges to shapes to objects through deeper layers.</p>
-        <p><b>In plain words:</b> a convolution slides one small filter over the whole image, so the same pattern detector is reused everywhere instead of learning a separate weight per pixel.</p>
-        <p>A fully connected layer from a 224×224×3 image to a 224×224×64 map needs {n(DENSE)} weights. It also ignores two facts about images:</p>
-        <ul className="lsn-defs">
-          <li style={def('#2563eb')}><b>Locality</b>A pixel is mostly related to its neighbours; edges and textures are small.</li>
-          <li style={def('#dc2626')}><b>Translation</b>An edge is an edge wherever it appears, so the same detector should work everywhere.</li>
-        </ul>
-        <p>A convolution builds both in: a small window, and the same weights at every position.</p>
+        <p className="lsn-definition">A <b>convolutional neural network (CNN)</b> reads grid data such as images with small learned filters that slide over the input and reuse the same weights at every position, so one pattern detector works anywhere in the picture.</p>
+        <p>{`One tiny image runs through this whole lesson: an 8×8 handwritten 7, each pixel a darkness from 0 to 9. Suppose we want a layer that turns it into a 6×6 map of 36 numbers. A dense layer wires every output unit to all 64 pixels, and every wire has its own weight: 36 × 64 = ${n(DENSE_8.weights)} weights, plus 36 biases, ${n(DENSE_8.withBias)} numbers for a toy image.`}</p>
+        <p>{`A convolution unit looks only at a 3×3 window, 9 pixels, and all 36 units use the same 9 weights. That is ${CONV_8.weights} weights plus one bias, ${CONV_8.withBias} numbers. Nothing was lost on the way: edges and strokes are local, and a stroke is a stroke wherever it sits. On a 224×224 colour photo the difference is not 234 versus 10 but ${n(BIG_DENSE)} against ${n(BIG_CONV)}.`}</p>
       </>
     ),
-    stage: at(0, <CostMovie />),
-    takeaway: 'Local windows + shared weights = convolution.',
+    stage: at(0, <DenseMovie />),
+    takeaway: 'Look locally, share the weights: 10 numbers instead of 2,340.',
   },
   {
-    title: 'The convolution operation',
+    title: 'Convolution by hand: nine products, one pixel',
     body: (
       <>
-        <p>A k×k kernel slides over the image; each output is a weighted sum of one window:</p>
-        <Tex block>{String.raw`Y_{i,j} = \sum_{u=0}^{k-1}\sum_{v=0}^{k-1} K_{u,v}\,X_{i+u,\,j+v} + b`}</Tex>
-        <p>The stage runs a Sobel-x kernel over a 6×6 image whose right half is bright, with padding 1. The feature map is 0 over flat regions and 3 or 4 in the two columns where dark turns bright: an edge detector. A CNN learns its kernels by gradient descent instead of hand-designing them.</p>
+        <p>{`Take the 3×3 patch of the digit that starts at row ${HAND.i}, column ${HAND.j}: ${HAND.patch.map((r) => r.join(' ')).join(' / ')}. Lay the kernel on top of it. This kernel is [1 0 −1] on every row, which reads "left pixel minus right pixel". Multiply each pixel by the weight above it: ${HAND.prods.map((r) => `${r.v}×${sg(r.w)}`).join(', ')}.`}</p>
+        <p>{`The nine products are ${HAND.prods.map((r) => sg(r.p)).join(', ')}. Adding them gives ${sum9} = ${sg(HAND.sum)}. That single number becomes one pixel of the feature map. Now slide the kernel one pixel along and repeat, over all 36 positions that fit inside the 8×8 image, and the 6×6 feature map fills in. The kernel never changes; only the patch under it does.`}</p>
+        <Tex block>{String.raw`Y_{i,j} = \sum_{u=0}^{2}\sum_{v=0}^{2} K_{u,v}\,X_{i+u,\,j+v} + b`}</Tex>
+      </>
+    ),
+    stage: at(1, <ConvHandMovie />),
+    takeaway: 'Output pixel = sum of (patch × kernel), then slide.',
+  },
+  {
+    title: 'Edge kernels: what the feature map says',
+    body: (
+      <>
+        <p>{`Read the kernel as a question. [1 0 −1] on every row computes "left column minus right column". On blank paper both columns are 0, so the answer is 0. Where the stroke starts, the left side is bright and the right side dark, so the answer is large and positive (orange). Where the stroke ends, the answer is negative (blue). The map lights up along the vertical edges of the 7 and stays blank elsewhere.`}</p>
+        <p>Turn the kernel on its side, top row minus bottom row, and it answers for horizontal edges: now the bar across the top of the 7 lights up instead. A third kernel with 1s in the upper right and −1s in the lower left follows the diagonal stroke. One kernel is one question; a layer asks many at once and stacks the answers as many feature maps. In a trained network nobody writes these numbers down, gradient descent finds them.</p>
+      </>
+    ),
+    stage: at(2, <EdgeMovie />),
+    takeaway: 'A kernel is a question; its feature map is the answer at every position.',
+  },
+  {
+    title: 'Stride and padding: how big is the output?',
+    body: (
+      <>
+        <p>{`With no padding the window has to stay inside the image, so a 3×3 kernel on 8 pixels fits in 8 − 3 + 1 = ${V.m} places per row. Our feature map is ${V.m}×${V.m}, and every layer would shrink the picture by 2 pixels. Add a ring of zeros around the image (padding p = 1) and the window can also sit on the border: (8 + 2 − 3) ÷ 1 + 1 = ${S1.m}, the same size as the input.`}</p>
+        <p>{`Stride is how far the window jumps. With stride 2 and padding 1 the count is (8 + 2 − 3) ÷ 2 = 3.5, rounded down to 3, plus 1 = ${S2.m}, so the map is ${S2.m}×${S2.m}, about half the size. Strided convolutions are how a CNN shrinks the map without a pooling layer.`}</p>
         <Tex block>{String.raw`n_\text{out} = \left\lfloor \frac{n + 2p - k}{s} \right\rfloor + 1`}</Tex>
-        <p>3×3 with p = 1, s = 1 keeps the size; stride 2 halves it.</p>
       </>
     ),
-    stage: at(1, <ConvMovie />),
-    takeaway: 'Feature map = how strongly the kernel\'s pattern appears at each position.',
+    stage: at(3, <StrideMovie />),
+    takeaway: 'Output = floor((n + 2p − k) / s) + 1.',
   },
   {
-    title: 'Channels and parameter count',
+    title: 'Colour channels: a 3×3×3 filter',
     body: (
       <>
-        <p>Each output channel has a filter of shape k×k×C<sub>in</sub> that reads all input channels:</p>
-        <Tex block>{String.raw`\text{params} = k\cdot k\cdot C_\text{in}\cdot C_\text{out} + C_\text{out}`}</Tex>
-        <p>{`64 filters of 3×3×3 cost ${n(CONV)} parameters against ${n(DENSE)} for the dense layer, and the count does not depend on image size. Compute does: H·W·k²·C_in·C_out multiply-adds, so early high-resolution layers hold most of the compute and late layers most of the parameters.`}</p>
-        <p>The stage runs one real filter. A colour image is three grids of numbers, red, green and blue. An edge filter puts the same 3×3 weights on all three, so it is 3×3×3 = 27 weights. At each position it multiplies the 27 pixels under it by the weights and adds them up: one number in the feature map. Where the image is flat the products cancel to 0; where the brightness jumps they add up. That is how a filter "finds" an edge. Switch the filter to see the vertical-edge filter find the wall's edge and the horizontal one find the horizon. A trained first layer learns filters very like these.</p>
+        <p>{`A colour photo is three grids, one each for red, green and blue. Our digit is now yellow on a blue wall. A filter for such an image has to be as deep as the image: 3×3 weights for each of the 3 channels, 27 in all. At one position we multiply each channel's patch by that channel's slice: the red slice gives ${sg(RGB_HAND.parts[0])}, green ${sg(RGB_HAND.parts[1])}, blue ${sg(RGB_HAND.parts[2])}. The three partial sums are added: ${sg(RGB_HAND.total)}.`}</p>
+        <p>{`The output is one number per position, so one filter still makes one feature map, however many channels went in. A layer with 64 filters makes 64 maps, which become the 64 channels of the next layer. Its cost is 3×3×3×64 + 64 = ${n(BIG_CONV)} numbers, whatever the image size.`}</p>
       </>
     ),
-    stage: at(2, <RgbConvMovie />),
-    takeaway: `3×3 conv 3→64: ${CONV.toLocaleString('en-US')} parameters, independent of image size.`,
+    stage: at(4, <RgbMovie />),
+    takeaway: 'Filter depth = input channels; the channels are summed into one map.',
   },
   {
-    title: 'Pooling and the receptive field',
+    title: 'Pooling: keep the strongest, shrink the map',
     body: (
       <>
-        <p>A 3×3 filter sees only 3×3 pixels. Stack layers and each unit sees more:</p>
-        <Tex block>{String.raw`r = 1 + L\,(k-1)`}</Tex>
-        <p>{`Four 3×3 layers see ${RF_PLAIN.join(', ')} pixels. Put a stride-2 step first and every later layer's growth counts double: ${RF_STRIDE.join(', ')}. Max pooling (2×2, stride 2) also halves the map with no parameters.`}</p>
-        <p>That is the CNN hierarchy: edges, then textures, then parts, then objects. Modern nets end with <b>global average pooling</b> before the classifier.</p>
-        <p>The stage shows <b>ReLU</b> and <b>max pooling</b> on the feature map from the last step. ReLU turns negative responses into 0. Then each 2×2 block is replaced by its largest value: 36 numbers become 9, the strong edge response survives, and a one-pixel shift of the edge would barely change the result.</p>
+        <p>{`Pooling looks at small blocks and keeps one number. Take the 2×2 block with the values ${POOL_HAND.w.join(', ')}. Max pooling keeps the largest, ${POOL_HAND.max}. Average pooling adds them, ${POOL_HAND.sum}, and divides by 4: ${POOL_HAND.avg}. Slide that window in steps of 2 across the 6×6 map and 36 numbers become 9. There are no weights to learn.`}</p>
+        <p>{`Pooling also forgives small shifts. Move the digit one pixel to the right and ${SHIFT_STATS.convN - SHIFT_STATS.convSame} of the 36 feature-map cells change, but after max pooling only ${SHIFT_STATS.poolN - SHIFT_STATS.poolSame} of the 9 do: a strong response that moves within its block still lands in the same block.`}</p>
       </>
     ),
-    stage: at(3, <MaxPoolMovie />),
-    takeaway: 'Depth and downsampling grow the receptive field; that builds the feature hierarchy.',
+    stage: at(5, <PoolMovie />),
+    takeaway: 'Max pool: 4 numbers → the largest; 36 → 9 with nothing to learn.',
   },
   {
-    title: 'The whole network: convolution to class',
+    title: 'Receptive field: what one unit can see',
     body: (
       <>
-        <p>Put the pieces in a row and you have a complete CNN:</p>
-        <ol className="lsn-steps">
-          <li><b>Input</b>: the 8×8 RGB image, 8×8×3 numbers.</li>
-          <li><b>Convolution + ReLU</b>: two 3×3×3 filters (vertical and horizontal edges) give two 6×6 feature maps.</li>
-          <li><b>Max pooling</b>: each map shrinks to 3×3.</li>
-          <li><b>Flatten</b>: the 2×3×3 block becomes a list of 18 numbers.</li>
-          <li><b>Linear (fully connected) layer</b>: every one of the 18 numbers connects to each class score. Here the weights are set by hand: the "vertical edge" score adds up the vertical-filter features and the "horizontal edge" score the horizontal ones, each times 0.25.</li>
-          <li><b>Softmax</b>: the two scores become probabilities that add up to 1.</li>
-        </ol>
-        <p>{`Result: the wall image is ${(WALL.probs[0] * 100).toFixed(1)}% "vertical edge"; the sky-and-grass image is ${(SKY.probs[1] * 100).toFixed(1)}% "horizontal edge". A real network such as a digit classifier has the same shape, only with many more filters, several conv-pool blocks, and weights learned by backpropagation instead of set by hand.`}</p>
+        <p>{`A single 3×3 unit sees 3 pixels in each direction. Stack a second 3×3 layer on top: its unit looks at 3 units below, which together cover 5 pixels. A third layer sees 7. Each extra layer adds 2: ${RF_PLAIN.map((r) => r.r).join(' → ')}. On our 8×8 digit, three 3×3 layers already leave a 2×2 map whose units each see 7×7 of the image, 49 of the 64 pixels.`}</p>
+        <p>{`Stride makes the growth faster, because later layers step over more of the picture. Make the first layer stride 2 and the same three layers see ${RF_STRIDE.map((r) => r.r).join(' → ')}. This is why deep CNNs can recognise big things with tiny filters: the early layers see strokes, the late ones see parts and whole objects.`}</p>
+        <Tex block>{String.raw`r_\text{out} = r_\text{in} + (k-1)\cdot j_\text{in},\qquad j_\text{out} = j_\text{in}\cdot s`}</Tex>
       </>
     ),
-    stage: at(4, <CnnPipelineMovie />),
-    takeaway: 'CNN = [conv → ReLU → pool] × N, then flatten → linear → softmax.',
+    stage: at(6, <RfMovie />),
+    takeaway: 'Each layer widens the view by (k − 1) × the current jump.',
   },
   {
-    title: 'A real CNN: VGG-16, shape by shape',
+    title: 'A whole small CNN, with the shape at every layer',
     body: (
       <>
-        <p>Real networks have exactly this shape, only bigger. <b>VGG-16</b> takes a 224×224×3 photo. Each block of 3×3 convolutions keeps the height and width but adds channels (64, then 128, 256, 512); each 2×2 max pool halves the height and width. After five blocks the 224×224×3 image has become a 7×7×512 stack of feature maps.</p>
-        <p>Flatten turns that into 7 × 7 × 512 = 25,088 numbers, two dense layers of 4,096 mix them, and a final dense layer with softmax gives one probability for each of 1,000 classes.</p>
-        <p>On the stage each slab is a tensor: its height and width are the image size, its thickness the number of channels. The orange pyramid is one 3×3 window producing one output value; the red one a 2×2 pooling window. Drag to look from the side to see the slabs get smaller and thicker.</p>
+        <p>{`Put the pieces in a row. The 8×8×1 digit goes through a 3×3 convolution with four filters (vertical, horizontal, diagonal, brightness) and becomes 6×6×4, 144 numbers. ReLU zeroes the negatives. A 2×2 max pool makes it 3×3×4, 36 numbers. Flatten lays them in one row. A dense layer turns the 36 numbers into 3 scores, one each for the digits 7, 1 and 0, and softmax turns the scores into probabilities.`}</p>
+        <p>{`The scores are ${SCORES.map((v) => v.toFixed(1)).join(', ')}; subtracting the biggest and exponentiating gives the probabilities ${PROBS.map((p) => p.toFixed(2)).join(', ')}. The network is ${(PROBS[0] * 100).toFixed(0)}% sure this is a 7. Only the convolution (${CNN_PARAMS.conv} numbers) and the dense layer (${CNN_PARAMS.dense}) hold weights: ${CNN_PARAMS.total} in total. Here the weights come from the average features of stored example digits so the whole thing can be computed by hand; a real network learns them by backpropagation.`}</p>
       </>
     ),
-    stage: at(5, <VggMovie />),
-    takeaway: 'Deeper = smaller and thicker: 224×224×3 → 7×7×512 → 25,088 → 4,096 → 1,000.',
+    stage: at(7, <FullCnnMovie />),
+    takeaway: 'CNN = [conv → ReLU → pool] × N, then flatten → dense → softmax.',
   },
   {
-    title: 'Equivariance and invariance',
+    title: 'What the filters learn: edges first, then parts, then things',
     body: (
       <>
-        <p>Convolution is <b>translation-equivariant</b>: shift the input and the feature map shifts the same way. On the stage, moving the edge one pixel right moves the response one column right (maximum difference {EQUIV_MAXDIFF}). Pooling, especially global pooling, makes the final answer approximately <b>invariant</b>.</p>
-        <p>The Learn page measured what that buys on 8×8 digits: shift the test digits 2 pixels and an MLP drops from 97.2% to 16.5%; a CNN of similar size goes from 98.5% to 95.4%.</p>
+        <p>{`In the first layer of a trained CNN the filters are small and look like oriented stripes: bright on one side, dark on the other, at a few angles (here 0°, 45°, 90° and 135°, drawn from a standard stripe formula). Each makes a response map of where its stripe appears in the digit.`}</p>
+        <p>{`The second layer does not look at pixels but at those maps. A corner unit adds the horizontal and vertical edge maps and subtracts 1, so it fires only where both are on: at cell (${CORNER_AT.i},${CORNER_AT.j}) that is ${CORNER_AT.h.toFixed(2)} + ${CORNER_AT.vv.toFixed(2)} − 1 = ${CORNER_AT.v.toFixed(2)}. The last layer adds up what the earlier ones found: the brightness filter votes ${SEVEN_PARTS[3].toFixed(1)} for "7", the edge filters ${SEVEN_PARTS.slice(0, 3).map((v) => v.toFixed(1)).join(', ')}. Edges, then corners and strokes, then whole shapes: that is the hierarchy.`}</p>
       </>
     ),
-    stage: at(6, <ConvMovie />),
+    stage: at(8, <FiltersMovie />),
+    takeaway: 'Layer 1: edges. Layer 2: corners and strokes from edges. Last: whole shapes.',
+  },
+  {
+    title: '1×1 convolution: mixing channels, not neighbours',
+    body: (
+      <>
+        <p>{`A 1×1 kernel looks at a single pixel, but all of its channels. Pick one pixel of our four feature maps: the four channel values there are ${ONE_POS.v.join(', ')}. A 1×1 convolution with two output channels has two weight vectors, [1, 1, 0, 0] and [0, −1, 1, 1]. The first gives ${ONE_POS.v.map((v, c) => `${v}×${[1, 1, 0, 0][c]}`).join(' + ')} = ${ONE_POS.outs[0]}; the second ${ONE_POS.outs[1]}. Do the same at every pixel and four 6×6 maps become two 6×6 maps: ${P11.weights} weights and 2 biases.`}</p>
+        <p>{`That makes it a cheap channel mixer. A 3×3 layer from 256 to 256 channels costs ${n(BOTTLE.direct)} weights. Squeeze to 64 channels with a 1×1 layer, do the 3×3 there, and expand back: ${n(BOTTLE.total)} weights, about ${(BOTTLE.direct / BOTTLE.total).toFixed(1)} times fewer. ResNet and Inception blocks use exactly this.`}</p>
+      </>
+    ),
+    stage: at(9, <OneByOneMovie />),
+    takeaway: '1×1 conv = the same small matrix at every pixel; it changes channel count cheaply.',
+  },
+  {
+    title: 'Weight sharing: shift the input, the map shifts too',
+    body: (
+      <>
+        <p>{`Move the digit one pixel to the right. The patch that gave ${sg(HAND.sum)} at column ${HAND.j} is now sitting one column over, and it contains the same nine numbers, so the kernel gives ${sg(EQUIV.same)} there. The whole feature map moves one column to the right and nothing else changes; the largest difference after lining them up is ${EQUIV.maxDiff}. This is <b>translation equivariance</b>, and it follows directly from sharing the weights.`}</p>
+        <p>{`Compare a dense unit that holds a "7" template. Its score on the digit is ${EQUIV.tmpl}, but once the digit moves one pixel it falls to ${EQUIV.tmplShift}: it has to learn the 7 again at every position. The convolution followed by "take the biggest value" gives ${EQUIV.gmax} in both cases. Equivariance in the conv layers plus pooling at the end is what makes a CNN's answer <b>invariant</b> to where the object sits.`}</p>
+      </>
+    ),
+    stage: at(10, <EquivMovie />),
     takeaway: 'conv(shift(x)) = shift(conv(x)); pooling turns that into invariance.',
   },
   {
-    title: 'Lineage and cheap convolutions',
+    title: 'Check yourself',
     body: (
       <>
-        <ol className="lsn-steps">
-          <li><b>LeNet-5</b> (1998): conv-pool stages, then dense layers.</li>
-          <li><b>AlexNet</b> (2012): ReLU, dropout, GPUs; ImageNet top-5 error ~26% → ~15%.</li>
-          <li><b>VGG</b>: only 3×3 convs; two 3×3 see 5×5 with 18 weights instead of 25.</li>
-          <li><b>Inception</b>, then <b>ResNet</b>: <Tex>{'y = x + F(x)'}</Tex> made 100+ layers trainable.</li>
-          <li><b>MobileNet</b>, <b>EfficientNet</b>, <b>ConvNeXt</b>: cheap, scaled, modernised.</li>
-        </ol>
-        <p>{`A depthwise separable conv splits spatial filtering (k²·C_in) from channel mixing (C_in·C_out). Cost ratio 1/C_out + 1/k² = ${sepRatio(3, 256).toFixed(3)} for k = 3, C_out = 256: almost 9× cheaper.`}</p>
+        <dl className="lsn-qa"><dt>{`Output size of a ${QA.size.n}×${QA.size.n} input, 5×5 kernel, no padding, stride 1?`}</dt><dd>{`(${QA.size.n} + 0 − 5) ÷ 1 + 1 = ${QA.size.out}, so a ${QA.size.out}×${QA.size.out} map.`}</dd></dl>
+        <dl className="lsn-qa"><dt>Parameters of a 3×3 convolution from 64 to 128 channels?</dt><dd>{`One filter has 3×3×64 = 576 weights; 128 filters give ${n(576 * 128)}; add 128 biases: ${n(QA.params.total)}. The image size does not appear.`}</dd></dl>
+        <dl className="lsn-qa"><dt>Receptive field of three stacked 3×3 layers?</dt><dd>{`1 + 2 + 2 + 2 = ${QA.rf[3].r} pixels, with fewer weights and more nonlinearity than one 7×7 kernel.`}</dd></dl>
+        <dl className="lsn-qa"><dt>Equivariance or invariance?</dt><dd>Convolution is equivariant: shift the input and the map shifts. Pooling at the end makes the answer invariant: it no longer depends on the position.</dd></dl>
+        <dl className="lsn-qa"><dt>Why use a 1×1 convolution?</dt><dd>It mixes channels at each pixel and changes their count cheaply, which lets a 3×3 layer run on 64 channels instead of 256.</dd></dl>
+        <dl className="lsn-qa"><dt>What do the first and later layers learn?</dt><dd>Layer 1 learns small oriented edges; the next layers combine them into corners and strokes, and the last into whole shapes.</dd></dl>
       </>
     ),
-    stage: at(7, <CostMovie />),
-    takeaway: 'ResNet skips made depth trainable; separable convs made CNNs run on phones.',
-  },
-  {
-    title: 'Interview check',
-    body: (
-      <>
-        <dl className="lsn-qa"><dt>Parameters of a 3×3 conv from 64 to 128 channels?</dt><dd>3·3·64·128 + 128 = 73,856, independent of image size.</dd></dl>
-        <dl className="lsn-qa"><dt>Output size of 32×32 input, k = 5, p = 0, s = 1?</dt><dd>⌊(32 − 5)/1⌋ + 1 = 28.</dd></dl>
-        <dl className="lsn-qa"><dt>Receptive field of three stacked 3×3 layers?</dt><dd>1 + 3·2 = 7 pixels, with fewer weights and more nonlinearity than one 7×7.</dd></dl>
-        <dl className="lsn-qa"><dt>Equivariance vs invariance?</dt><dd>Equivariant: output shifts with input (convolution). Invariant: output unchanged (after global pooling).</dd></dl>
-        <dl className="lsn-qa"><dt>Why depthwise separable convolutions?</dt><dd>They factor spatial and channel mixing; cost ratio 1/C_out + 1/k², about 9× cheaper for 3×3.</dd></dl>
-      </>
-    ),
-    stage: at(8, <RfMovie />),
+    stage: at(11, <CheckMovie />),
     takeaway: 'Locality, weight sharing, hierarchy: the CNN bias for images.',
   },
 ];
