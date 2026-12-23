@@ -38,6 +38,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 
 ## Then (enumerate slugs from src/data/learnCompanions/*.json when reached)
 - [ ] Computer Vision (lc-vision-fundamentals, lc-vision-tasks-and-models, ...)
+  - [x] lc-vision-fundamentals
   - [x] lc-vision-tasks-and-models
 - [ ] NLP (lc-classical-nlp, ...)
 - [ ] Reinforcement Learning (lc-rl-fundamentals, lc-bandits, lc-rl-environments-and-reward-engineering, lc-advanced-rl, ...)
