@@ -8,8 +8,8 @@
  *  - Everything the lesson quotes is computed here; nothing is typed in by hand except the dataset recipe and the knob values.
  */
 
-function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
-const gauss = (r: () => number) => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+export function rng(seed: number) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
+export const gauss = (r: () => number) => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 export type P = [number, number];
@@ -78,7 +78,7 @@ function lloyd(pts: P[], init: P[]) {
   const inertia = pts.reduce((s, p, i) => s + d2(p, cent[assign[i]]), 0);
   return { assign, cent, inertia };
 }
-function kmeansBest(pts: P[], k: number, tries = 25) {
+export function kmeansBest(pts: P[], k: number, tries = 25) {
   let best: ReturnType<typeof lloyd> | null = null;
   for (let s = 1; s <= tries; s++) {
     const r = rng(900 + s), c0: P[] = [[...pts[Math.floor(r() * pts.length)]] as P];
@@ -130,7 +130,7 @@ export function dbscan(pts: P[], eps: number, minPts: number) {
   };
 }
 export type Db = ReturnType<typeof dbscan>;
-const dbStats = (pts: P[], truth: number[], eps: number, mp: number) => {
+export const dbStats = (pts: P[], truth: number[], eps: number, mp: number) => {
   const r = dbscan(pts, eps, mp);
   return { ...r, match: agree(r.labels, truth), strayCaught: r.labels.filter((l, i) => truth[i] < 0 && l < 0).length, goodLost: r.labels.filter((l, i) => truth[i] >= 0 && l < 0).length };
 };

@@ -15,33 +15,33 @@ import {
   N, PTS, QUERY_INFO, SEED, VP, VT, V_BEST, V_DB, V_EPS, V_EPS_NAME, V_PAIR, V_SWEEP, V_EX, WAVE, WAVE_COUNT, dbscan, kdFor, type P,
 } from './dbscanStoryData';
 
-const INK = '#0f172a', GREY = '#94a3b8', AMB = '#f59e0b', SLATE = '#64748b', RED = '#dc2626';
+export const INK = '#0f172a', GREY = '#94a3b8', AMB = '#f59e0b', SLATE = '#64748b', RED = '#dc2626';
 export const PAL = ['#2563eb', '#ea580c', '#16a34a', '#7c3aed', '#db2777', '#0891b2', '#ca8a04', '#475569'];
 const CK = ['#2563eb', '#f59e0b', '#dc2626'];
-const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+export const mix = (a: Vec3, b: Vec3, u: number): Vec3 => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
 
-const BZ: Box = { x0: 0.4, y0: -1.9, w: 3.7, h: 3.7, xr: [-2.5, 2.5], yr: [-2.5, 2.5] };
-const zp = (p: P, z = 0.06, b: Box = BZ): Vec3 => at(b, p[0], p[1], z) as Vec3;
-const rs = (e: number, b: Box = BZ) => (e * b.w) / (b.xr[1] - b.xr[0]);
+export const BZ: Box = { x0: 0.4, y0: -1.9, w: 3.7, h: 3.7, xr: [-2.5, 2.5], yr: [-2.5, 2.5] };
+export const zp = (p: P, z = 0.06, b: Box = BZ): Vec3 => at(b, p[0], p[1], z) as Vec3;
+export const rs = (e: number, b: Box = BZ) => (e * b.w) / (b.xr[1] - b.xr[0]);
 const pin = (i: number): Vec3 => [-4.6 + (i % 14) * 0.34, 1.75 - Math.floor(i / 14) * 0.4, 0];
 const IDX: readonly number[] = [0, 1, 2];
 const MP_NUM: readonly number[] = MP_SET;
 const f2 = (v: number) => v.toFixed(2);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-const Readout = ({ lines, p = [-4.8, 1.5, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
+export const Readout = ({ lines, p = [-4.8, 1.5, 0] }: { lines: [string, string][]; p?: Vec3 }) => (
   <group position={p}>{lines.map(([txt, c], i) => <Label key={i} position={[0, -i * 0.3, 0]} size={0.125} color={c} anchorX="left">{txt}</Label>)}</group>
 );
-const Ring = ({ p, color = INK, r = 0.14, w = 0.018 }: { p: Vec3; color?: string; r?: number; w?: number }) => (
+export const Ring = ({ p, color = INK, r = 0.14, w = 0.018 }: { p: Vec3; color?: string; r?: number; w?: number }) => (
   <mesh position={[p[0], p[1], 0.07]}><torusGeometry args={[r, w, 8, 64]} /><meshBasicMaterial color={color} /></mesh>
 );
-const Disc = ({ p, r, color, op = 0.14 }: { p: Vec3; r: number; color: string; op?: number }) => (
+export const Disc = ({ p, r, color, op = 0.14 }: { p: Vec3; r: number; color: string; op?: number }) => (
   <mesh position={[p[0], p[1], 0.02]}><circleGeometry args={[Math.max(0.001, r), 56]} /><meshBasicMaterial color={color} transparent opacity={op} /></mesh>
 );
-const Dot = ({ p, color, r = 0.07, s = 1 }: { p: Vec3; color: string; r?: number; s?: number }) => (
+export const Dot = ({ p, color, r = 0.07, s = 1 }: { p: Vec3; color: string; r?: number; s?: number }) => (
   <mesh position={p} scale={s}><sphereGeometry args={[r, 12, 10]} /><meshStandardMaterial color={color} /></mesh>
 );
-function PlotFrame({ title, b = BZ, xl = 'km east of the depot', yl = 'km north' }: { title?: string; b?: Box; xl?: string; yl?: string }) {
+export function PlotFrame({ title, b = BZ, xl = 'km east of the depot', yl = 'km north' }: { title?: string; b?: Box; xl?: string; yl?: string }) {
   return (
     <Frame b={b} title={title} xl={xl} yl={yl}>
       {[-2, -1, 0, 1, 2].map((v) => <Label key={`x${v}`} position={[at(b, v, b.yr[0])[0], b.y0 - 0.28, 0]} size={0.09} color="#64748b">{String(v)}</Label>)}
@@ -69,7 +69,7 @@ const Diamond = ({ p, c, s = 1 }: { p: Vec3; c: number; s?: number }) => (
     <mesh><torusGeometry args={[0.23, 0.02, 8, 28]} /><meshBasicMaterial color={INK} /></mesh>
   </group>
 );
-const labelColor = (l: number) => (l >= 0 ? PAL[l % PAL.length] : GREY);
+export const labelColor = (l: number) => (l >= 0 ? PAL[l % PAL.length] : GREY);
 const ORDER_X = PTS.map((_, i) => i).sort((a, b) => PTS[a][0] - PTS[b][0]);
 const RANK = (() => { const r = new Array<number>(N).fill(0); ORDER_X.forEach((i, k) => { r[i] = k; }); return r; })();
 const MAX_W = Math.max(...WAVE_COUNT);
