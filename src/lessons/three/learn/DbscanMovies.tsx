@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, FrameClear, Heat, Pills, Poly, type Box } from './ml1Plot';
 import { AMB, BZ, Dot, GREY, INK, PAL, PlotFrame, Ring, SLATE, labelColor, rs, zp } from './DbscanStory';
@@ -62,7 +63,7 @@ function DensScene({ mi }: { mi: number }) {
 export function DensMovie() {
   const [mi, setM] = useState(1);
   return (
-    <Movie3D key={mi} duration={2.2} once camera={[0, 0, 10.6]}
+    <Movie3D key={mi} duration={2.2} once onEnd={nextOnEnd(mi, startFirst<typeof mi>(IDX3, 1), setM)} camera={[0, 0, 10.6]}
       caption={() => (mi === 0 ? 'minPts 3: a low bar, the crowd swells' : mi === 2 ? 'minPts 12: only dense middles qualify' : 'Crowded = an eps circle holds at least minPts')}
       controls={<Pills label="minPts" opts={IDX3} value={mi} set={setM} name={(v) => `minPts ${MP_SET[v]}`} />}>
       <DensScene mi={mi} />
@@ -160,7 +161,7 @@ function ReachScene({ mode }: { mode: 'one' | 'conn' }) {
 export function ReachMovie() {
   const [m, setM] = useState<'one' | 'conn'>('one');
   return (
-    <Movie3D key={m} duration={m === 'one' ? 3.4 : 0.6 + 0.28 * (REACH.path.length + 2)} once camera={[0, 0, 10.6]}
+    <Movie3D key={m} duration={m === 'one' ? 3.4 : 0.6 + 0.28 * (REACH.path.length + 2)} once onEnd={nextOnEnd(m, startFirst<typeof m>(['one', 'conn'], 'one'), setM)} camera={[0, 0, 10.6]}
       caption={() => (m === 'one' ? 'Core reaches border; border cannot reach back' : 'Border pings join through the cores between')}
       controls={<Pills label="View" opts={['one', 'conn'] as const} value={m} set={setM} name={(v) => (v === 'one' ? 'one-way reach' : 'density-connected')} />}>
       <ReachScene mode={m} />
@@ -195,7 +196,7 @@ function OrderScene({ run }: { run: 0 | 1 }) {
 export function OrderMovie() {
   const [run, setR] = useState<0 | 1>(0);
   return (
-    <Movie3D key={run} duration={4} once camera={[0, 0, 10.6]} caption={() => 'Same pings, other scan order: middle ping switches'}
+    <Movie3D key={run} duration={4} once onEnd={nextOnEnd(run, startFirst<typeof run>([0, 1], 0), setR)} camera={[0, 0, 10.6]} caption={() => 'Same pings, other scan order: middle ping switches'}
       controls={<Pills label="Scan order" opts={[0, 1] as const} value={run} set={setR} name={(v) => (v === 0 ? 'left group first' : 'right group first')} />}>
       <OrderScene run={run} />
     </Movie3D>
@@ -233,7 +234,7 @@ function SweepScene({ mi }: { mi: number }) {
 export function SweepMovie() {
   const [mi, setM] = useState(1);
   return (
-    <Movie3D key={mi} duration={7} once camera={[0, 0, 10.6]} caption={() => 'Sweeping eps: shredded, then right, then merged'}
+    <Movie3D key={mi} duration={7} once onEnd={nextOnEnd(mi, startFirst<typeof mi>(IDX3, 1), setM)} camera={[0, 0, 10.6]} caption={() => 'Sweeping eps: shredded, then right, then merged'}
       controls={<Pills label="minPts" opts={IDX3} value={mi} set={setM} name={(v) => `minPts ${MP_SET[v]}`} />}>
       <SweepScene mi={mi} />
     </Movie3D>
@@ -268,7 +269,7 @@ function ScaleScene({ mi }: { mi: number }) {
 export function ScaleMovie() {
   const [mi, setM] = useState<0 | 1 | 2 | 3>(0);
   return (
-    <Movie3D key={mi} duration={2.2} once camera={[0, 0, 10.6]} caption={() => 'eps is one number for every axis: share a ruler'}
+    <Movie3D key={mi} duration={2.2} once onEnd={nextOnEnd(mi, startFirst<typeof mi>([0, 1, 2, 3], 0), setM)} camera={[0, 0, 10.6]} caption={() => 'eps is one number for every axis: share a ruler'}
       controls={<Pills label="Units" opts={[0, 1, 2, 3] as const} value={mi} set={setM} name={(v) => ['km, km', 'north in metres', 'metres, best eps', 'standardised'][v]} />}>
       <ScaleScene mi={mi} />
     </Movie3D>
@@ -327,7 +328,7 @@ function CostScene({ mode }: { mode: 'n' | 'd' }) {
 export function CostMovie() {
   const [m, setM] = useState<'n' | 'd'>('n');
   return (
-    <Movie3D key={m} duration={3} once camera={[0, 0, 10.6]}
+    <Movie3D key={m} duration={3} once onEnd={nextOnEnd(m, startFirst<typeof m>(['n', 'd'], 'n'), setM)} camera={[0, 0, 10.6]}
       caption={() => (m === 'n' ? 'Pairs grow with the square; the grid grows straight' : 'With many features all distances look alike')}
       controls={<Pills label="Cost" opts={['n', 'd'] as const} value={m} set={setM} name={(v) => (v === 'n' ? 'more pings' : 'more features')} />}>
       <CostScene mode={m} />
@@ -370,7 +371,7 @@ function MstScene({ mode }: { mode: 'raw' | 'mr' }) {
 export function MstMovie() {
   const [m, setM] = useState<'raw' | 'mr'>('mr');
   return (
-    <Movie3D key={m} duration={5} once camera={[0, 0, 10.6]}
+    <Movie3D key={m} duration={5} once onEnd={nextOnEnd(m, startFirst<typeof m>(['raw', 'mr'], 'mr'), setM)} camera={[0, 0, 10.6]}
       caption={() => (m === 'raw' ? 'Prim: add the lightest link out of the tree so far' : 'Same walk on mutual reachability: thin areas stretch')}
       controls={<Pills label="Weights" opts={['raw', 'mr'] as const} value={m} set={setM} name={(v) => (v === 'raw' ? 'plain distance' : 'mutual reachability')} />}>
       <MstScene mode={m} />
@@ -406,7 +407,7 @@ function SplitScene({ mi }: { mi: number }) {
 export function SplitMovie() {
   const [mi, setM] = useState<0 | 1 | 2 | 3 | 4>(1);
   return (
-    <Movie3D key={mi} duration={2.8} once camera={[0, 0, 10.6]} caption={() => `Min size ${MCS_SET[mi]}: smaller pieces fall off as noise`}
+    <Movie3D key={mi} duration={2.8} once onEnd={nextOnEnd(mi, startFirst<typeof mi>([0, 1, 2, 3, 4], 1), setM)} camera={[0, 0, 10.6]} caption={() => `Min size ${MCS_SET[mi]}: smaller pieces fall off as noise`}
       controls={<Pills label="Minimum cluster size" opts={[0, 1, 2, 3, 4] as const} value={mi} set={setM} name={(v) => `min size ${MCS_SET[v]}`} />}>
       <SplitScene mi={mi} />
     </Movie3D>
@@ -449,7 +450,7 @@ function StabScene({ id }: { id: number }) {
 export function StabMovie() {
   const [id, setId] = useState<number>(STAB_IDS[0]);
   return (
-    <Movie3D key={id} duration={2} once camera={[0, 0, 10.6]} caption={() => 'Stability: pings x how long they stay together'}
+    <Movie3D key={id} duration={2} once onEnd={nextOnEnd(id, startFirst<typeof id>(STAB_IDS, STAB_IDS[0]), setId)} camera={[0, 0, 10.6]} caption={() => 'Stability: pings x how long they stay together'}
       controls={<Pills label="Cluster" opts={STAB_IDS} value={id} set={setId} name={(v) => `cluster ${v} (${HV.cl[v].size} pings)`} />}>
       <StabScene id={id} />
     </Movie3D>
@@ -518,7 +519,7 @@ function CmpScene({ di }: { di: number }) {
 export function CmpMovie() {
   const [di, setD] = useState(0);
   return (
-    <Movie3D key={di} duration={1.8} once camera={[0, 0, 10.6]}
+    <Movie3D key={di} duration={1.8} once onEnd={nextOnEnd(di, startFirst<typeof di>(IDX3, 0), setD)} camera={[0, 0, 10.6]}
       caption={() => (di === 2 ? 'Round blobs: k-means is as good as the rest' : 'Curved shapes: k-means cuts across, others follow')}
       controls={<Pills label="Data" opts={IDX3} value={di} set={setD} name={(v) => CMP[v].name} />}>
       <CmpScene di={di} />

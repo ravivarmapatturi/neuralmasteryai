@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
 import {
@@ -176,7 +177,7 @@ function InertiaScene({ r }: { r: number }) {
 export function InertiaMovie() {
   const [r, setR] = useState(NIT);
   return (
-    <Movie3D key={r} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (r === NIT ? 'Last round: nothing moves, inertia stops falling' : `Round ${r}: inertia is the total squared distance to the centres`)}
+    <Movie3D key={r} duration={1.6} once onEnd={nextOnEnd(r, startFirst<typeof r>(ITERS, NIT), setR)} camera={[0, 0, 10.6]} caption={() => (r === NIT ? 'Last round: nothing moves, inertia stops falling' : `Round ${r}: inertia is the total squared distance to the centres`)}
       controls={<Pills label="Round" opts={ITERS} value={r} set={setR} name={(v) => `round ${v}`} />}>
       <InertiaScene r={r} />
     </Movie3D>
@@ -217,7 +218,7 @@ function InitScene({ k }: { k: InitKey }) {
 export function InitMovie() {
   const [k, setK] = useState<InitKey>('bad');
   return (
-    <Movie3D key={k} duration={2.4} once camera={[0, 0, 10.6]} caption={() => (k === 'bad' ? 'Two centres start in one group: k-means gets stuck' : k === 'pp' ? 'k-means++ spreads the centres apart from the start' : 'A lucky start finds the best grouping')}
+    <Movie3D key={k} duration={2.4} once onEnd={nextOnEnd(k, startFirst<typeof k>(INITS.map((x) => x.key), 'bad'), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'bad' ? 'Two centres start in one group: k-means gets stuck' : k === 'pp' ? 'k-means++ spreads the centres apart from the start' : 'A lucky start finds the best grouping')}
       controls={<Pills label="Start" opts={INITS.map((x) => x.key) as InitKey[]} value={k} set={setK} name={(v) => INITS.find((x) => x.key === v)!.name} />}>
       <InitScene k={k} />
     </Movie3D>
@@ -253,7 +254,7 @@ function ChooseScene({ k }: { k: number }) {
 export function ChooseKMovie() {
   const [k, setK] = useState<(typeof KS_PILL)[number]>(3);
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => `k = ${k}`}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>(KS_PILL, 3), setK)} camera={[0, 0, 10.6]} caption={() => `k = ${k}`}
       controls={<Pills label="k" opts={KS_PILL} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <ChooseScene k={k} />
     </Movie3D>
@@ -287,7 +288,7 @@ const LKEYS = LIMS.map((l) => l.key);
 export function LimitsMovie() {
   const [k, setK] = useState(LKEYS[0]);
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (k === 'moons' ? 'Crescents: k-means cuts straight across them' : k === 'sizes' ? 'Big and small: the big group gets cut to even things out' : 'Outliers: a whole centre is spent on three far points')}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>(LKEYS, LKEYS[0]), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'moons' ? 'Crescents: k-means cuts straight across them' : k === 'sizes' ? 'Big and small: the big group gets cut to even things out' : 'Outliers: a whole centre is spent on three far points')}
       controls={<Pills label="Dataset" opts={LKEYS} value={k} set={setK} name={(v) => LIMS.find((x) => x.key === v)!.name} />}>
       <LimitScene ds={k} />
     </Movie3D>
@@ -356,7 +357,7 @@ function LinkScene({ link }: { link: Linkage }) {
 export function LinkageMovie() {
   const [l, setL] = useState<Linkage>('average');
   return (
-    <Movie3D key={l} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (l === 'single' ? 'Single: chains through the closest pair, long straggly groups' : l === 'complete' ? 'Complete: judged by the farthest pair, compact groups' : l === 'average' ? 'Average: the mean over all pairs, a balanced middle' : 'Ward: join the pair that adds the least spread')}
+    <Movie3D key={l} duration={2.2} once onEnd={nextOnEnd(l, startFirst<typeof l>(LINKS, 'average'), setL)} camera={[0, 0, 10.6]} caption={() => (l === 'single' ? 'Single: chains through the closest pair, long straggly groups' : l === 'complete' ? 'Complete: judged by the farthest pair, compact groups' : l === 'average' ? 'Average: the mean over all pairs, a balanced middle' : 'Ward: join the pair that adds the least spread')}
       controls={<Pills label="Linkage" opts={LINKS} value={l} set={setL} name={(v) => v} />}>
       <LinkScene link={l} />
     </Movie3D>
@@ -375,7 +376,7 @@ function CutScene({ k }: { k: number }) {
 export function CutMovie() {
   const [k, setK] = useState<(typeof KS_PILL)[number]>(3);
   return (
-    <Movie3D key={k} duration={2.0} once camera={[0, 0, 10.6]} caption={() => `Slide the cut: ${k} clusters`}
+    <Movie3D key={k} duration={2.0} once onEnd={nextOnEnd(k, startFirst<typeof k>(KS_PILL, 3), setK)} camera={[0, 0, 10.6]} caption={() => `Slide the cut: ${k} clusters`}
       controls={<Pills label="Clusters" opts={KS_PILL} value={k} set={setK} name={(v) => `${v} clusters`} />}>
       <CutScene k={k} />
     </Movie3D>

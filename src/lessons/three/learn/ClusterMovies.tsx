@@ -6,6 +6,7 @@ import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import { DataTexture, NearestFilter, RGBAFormat } from 'three';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, mx, my, type Box } from './ml1Plot';
 import { CUST, LINKS, N, NIT, PTS, byK, type Linkage, type P } from './clusterStoryData';
@@ -95,7 +96,7 @@ export function CellsMovie() {
     k6: 'More centres, smaller cells',
   };
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => cap[k]}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(CELLS.map((c) => c.key) as CellKey[], 'start'), setK)} camera={[0, 0, 10.6]} caption={() => cap[k]}
       controls={<Pills label="Centres" opts={CELLS.map((c) => c.key) as CellKey[]} value={k} set={setK} name={(v) => CELLS.find((c) => c.key === v)!.name} />}>
       <CellScene k={k} />
     </Movie3D>
@@ -133,7 +134,7 @@ export function PlusPlusMovie() {
   const [k, setK] = useState(PP_KEYS[0]);
   const nm = (v: string) => { const s = PP_STATES.find((x) => x.key === v)!; return `${s.round === 2 ? '2nd' : '3rd'} centre, ${s.mode === 'd2' ? 'k-means++' : 'random'}`; };
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => (k.endsWith('d2') ? 'k-means++: far-away customers get the biggest bars' : 'Plain random: every customer gets the same bar')}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(PP_KEYS, PP_KEYS[0]), setK)} camera={[0, 0, 10.6]} caption={() => (k.endsWith('d2') ? 'k-means++: far-away customers get the biggest bars' : 'Plain random: every customer gets the same bar')}
       controls={<Pills label="Pick" opts={PP_KEYS} value={k} set={setK} name={nm} />}>
       <PPScene k={k} />
     </Movie3D>
@@ -175,7 +176,7 @@ export function HalfStepMovie() {
   const [r, setR] = useState(1);
   const rounds = Array.from({ length: NIT }, (_, i) => i + 1);
   return (
-    <Movie3D key={r} duration={2.6} once camera={[0, 0, 10.6]} caption={() => `Round ${r}: both halves lower the inertia`}
+    <Movie3D key={r} duration={2.6} once onEnd={nextOnEnd(r, startFirst<typeof r>(rounds, 1), setR)} camera={[0, 0, 10.6]} caption={() => `Round ${r}: both halves lower the inertia`}
       controls={<Pills label="Round" opts={rounds} value={r} set={setR} name={(v) => `round ${v}`} />}>
       <HalfScene r={r} />
     </Movie3D>
@@ -214,7 +215,7 @@ export function FailMovie() {
     rings: 'Ring in a ring: no straight border separates them',
   };
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => cap[k]}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>(FAILS.map((f) => f.key), FAILS[0].key), setK)} camera={[0, 0, 10.6]} caption={() => cap[k]}
       controls={<Pills label="Dataset" opts={FAILS.map((f) => f.key)} value={k} set={setK} name={(v) => FAILS.find((f) => f.key === v)!.name} />}>
       <FailScene ds={k} />
     </Movie3D>
@@ -250,7 +251,7 @@ function ChainScene({ link }: { link: Linkage }) {
 export function ChainMovie() {
   const [l, setL] = useState<Linkage>('single');
   return (
-    <Movie3D key={l} duration={2.0} once camera={[0, 0, 10.6]} caption={() => (l === 'single' ? 'Single: the bridge glues the blobs, the stray splits off' : `${l}: the bridge cannot glue the blobs together`)}
+    <Movie3D key={l} duration={2.0} once onEnd={nextOnEnd(l, startFirst<typeof l>(LINKS, 'single'), setL)} camera={[0, 0, 10.6]} caption={() => (l === 'single' ? 'Single: the bridge glues the blobs, the stray splits off' : `${l}: the bridge cannot glue the blobs together`)}
       controls={<Pills label="Linkage" opts={LINKS} value={l} set={setL} name={(v) => v} />}>
       <ChainScene link={l} />
     </Movie3D>
@@ -287,7 +288,7 @@ function CutStepScene({ link }: { link: Linkage }) {
 export function CutStepMovie() {
   const [l, setL] = useState<Linkage>('average');
   return (
-    <Movie3D key={l} duration={3.4} once camera={[0, 0, 10.6]} caption={() => 'Sweep the cut up: the count steps down at every join'}
+    <Movie3D key={l} duration={3.4} once onEnd={nextOnEnd(l, startFirst<typeof l>(LINKS, 'average'), setL)} camera={[0, 0, 10.6]} caption={() => 'Sweep the cut up: the count steps down at every join'}
       controls={<Pills label="Linkage" opts={LINKS} value={l} set={setL} name={(v) => v} />}>
       <CutStepScene link={l} />
     </Movie3D>
@@ -332,7 +333,7 @@ function MiniScene({ b }: { b: number }) {
 export function MiniBatchMovie() {
   const [b, setB] = useState<(typeof MB_BATCHES)[number]>(10);
   return (
-    <Movie3D key={b} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Mini-batch with ${b} customers per step`}
+    <Movie3D key={b} duration={2.4} once onEnd={nextOnEnd(b, startFirst<typeof b>(MB_BATCHES, 10), setB)} camera={[0, 0, 10.6]} caption={() => `Mini-batch with ${b} customers per step`}
       controls={<Pills label="Batch" opts={MB_BATCHES} value={b} set={setB} name={(v) => `batch ${v}`} />}>
       <MiniScene b={b} />
     </Movie3D>
@@ -382,7 +383,7 @@ function GapScene({ k }: { k: number }) {
 export function GapMovie() {
   const [k, setK] = useState<(typeof GAP_KS)[number]>(3);
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `Gap statistic at k = ${k}`}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(GAP_KS, 3), setK)} camera={[0, 0, 10.6]} caption={() => `Gap statistic at k = ${k}`}
       controls={<Pills label="k" opts={GAP_KS} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <GapScene k={k} />
     </Movie3D>

@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, FrameClear as Frame, Pills, Poly, type Box } from './ml1Plot';
 import {
@@ -274,7 +275,7 @@ function KDScene({ m }: { m: number }) {
 export function KDistMovie() {
   const [m, setM] = useState<number>(MINPTS);
   return (
-    <Movie3D key={m} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Crowded pings give a flat curve, strays the steep end (minPts = ${m})`}
+    <Movie3D key={m} duration={2.4} once onEnd={nextOnEnd(m, startFirst<typeof m>(MP_NUM, MINPTS), setM)} camera={[0, 0, 10.6]} caption={() => `Crowded pings give a flat curve, strays the steep end (minPts = ${m})`}
       controls={<Pills label="minPts" opts={MP_NUM} value={m} set={setM} name={(v) => `minPts ${v}`} />}>
       <KDScene m={m} />
     </Movie3D>
@@ -303,7 +304,7 @@ function VaryScene({ i }: { i: number }) {
 export function VaryMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={1.8} once camera={[0, 0, 10.6]}
+    <Movie3D key={i} duration={1.8} once onEnd={nextOnEnd(i, startFirst<typeof i>(IDX, 0), setI)} camera={[0, 0, 10.6]}
       caption={() => (i === 0 ? 'Small eps keeps the tight groups apart but shreds the spread-out one' : i === 1 ? 'Middle eps: the two tight groups start to merge' : 'Large eps: the tight groups merge, strays join the spread-out group')}
       controls={<Pills label="eps" opts={IDX} value={i} set={setI} name={(v) => `${V_EPS_NAME[v]} ${V_EPS[v]}`} />}>
       <VaryScene i={i} />
@@ -354,7 +355,7 @@ function MrdScene({ mode }: { mode: 'core' | 'mr' }) {
 export function MrdMovie() {
   const [m, setM] = useState<'core' | 'mr'>('core');
   return (
-    <Movie3D key={m} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (m === 'core' ? 'Core distance: how far a ping must reach to find its crowd' : 'Mutual reachability: close pings in a thin area are pushed apart')}
+    <Movie3D key={m} duration={2.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['core', 'mr'], 'core'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'core' ? 'Core distance: how far a ping must reach to find its crowd' : 'Mutual reachability: close pings in a thin area are pushed apart')}
       controls={<Pills label="Step" opts={['core', 'mr']} value={m} set={setM} name={(v) => (v === 'core' ? 'core distance' : 'mutual reachability')} />}>
       <MrdScene mode={m} />
     </Movie3D>
@@ -444,7 +445,7 @@ function HierScene({ mode }: { mode: HMode }) {
 export function HierMovie() {
   const [m, setM] = useState<HMode>('mst');
   return (
-    <Movie3D key={m} duration={3.6} once camera={[0, 0, 10.6]}
+    <Movie3D key={m} duration={3.6} once onEnd={nextOnEnd(m, startFirst<typeof m>(HMODES, 'mst'), setM)} camera={[0, 0, 10.6]}
       caption={() => (m === 'mst' ? 'Link every ping by its lightest mutual-reachability links' : m === 'cond' ? 'Lower the scale: groups split, small bits fall off as noise' : m === 'stable' ? 'Keep the clusters that stayed alive over the widest range of scales' : 'The best a single eps can do on this data')}
       controls={<Pills label="Step" opts={HMODES} value={m} set={setM} name={(v) => HNAME[v]} />}>
       <HierScene mode={m} />
