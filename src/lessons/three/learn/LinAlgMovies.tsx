@@ -100,7 +100,7 @@ function AddScene({ k }: { k: AddKey }) {
 export function AddScaleMovie() {
   const [k, setK] = useState<AddKey>('add');
   return (
-    <Movie3D key={k} duration={3.6} once camera={CAM} caption={() => (k === 'add' ? 'Add: place one arrow at the tip of the other' : k === 'scale' ? 'Scale: multiply every entry by one number' : 'The average of arrows is an arrow')}
+    <Movie3D key={k} duration={3.6} once onEnd={() => { if (k !== 'mean') setTimeout(() => setK((cur) => (cur === k ? (k === 'add' ? 'scale' : 'mean') : cur)), 1500); }} camera={CAM} caption={() => (k === 'add' ? 'Add: place one arrow at the tip of the other' : k === 'scale' ? 'Scale: multiply every entry by one number' : 'The average of arrows is an arrow')}
       controls={<Pills label="Operation" opts={['add', 'scale', 'mean'] as const} value={k} set={setK} name={(v) => (v === 'add' ? 'add' : v === 'scale' ? 'scale' : 'average')} />}>
       <AddScene k={k} />
     </Movie3D>

@@ -138,9 +138,11 @@ export interface MovieProps {
   once?: boolean;
   /** half of the scene width (scene units) that must stay visible; smaller = closer camera */
   fit?: number;
+  /** called once when a `once` movie reaches its end (e.g. to auto-advance to the next pill) */
+  onEnd?: () => void;
 }
 
-export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false, once = false, fit = 4.95 }: MovieProps) {
+export default function Movie3D({ duration, children, camera = [0, 2.2, 9], controls, caption, height, loop = false, once = false, fit = 4.95, onEnd }: MovieProps) {
   const reduced = usePrefersReducedMotion();
   const [t, setT] = useState(reduced ? duration : 0);
   const [playing, setPlaying] = useState(!reduced);
@@ -162,7 +164,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
     if (ph.dir === 1 && next >= duration) {
       setT(duration);
       if (loop) { setT(0); return; }
-      if (once) { setPlaying(false); return; }
+      if (once) { setPlaying(false); onEnd?.(); return; }
       ph.dir = -1; ph.hold = HOLD;
     } else if (ph.dir === -1 && next <= 0) {
       setT(0); ph.dir = 1; ph.hold = HOLD;
