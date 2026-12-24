@@ -61,6 +61,8 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-graph-ml-fundamentals
 - [ ] Speech & Audio (lc-audio-fundamentals; the other speech pages, speech-audio/speech-audio-tasks, overview and roadmap, have no Learn companion yet)
   - [x] lc-audio-fundamentals
-- [ ] LLMs & GenAI, Training & Fine-tuning
+- [ ] LLMs & GenAI
+- [ ] Training & Fine-tuning
+  - [x] lc-lora-and-peft
   - [x] lc-evaluation-and-serving
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
