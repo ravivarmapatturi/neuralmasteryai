@@ -431,7 +431,7 @@ function CScene() {
     </group>
   );
 }
-export const SurvCindexMovie = () => <Movie3D duration={6.2} once camera={[0, 0, 10.6]} caption={() => 'C-index: does the model rank who churns first?'}><CScene /></Movie3D>;
+export const SurvCindexMovie = () => <Movie3D duration={6.2} once camera={[0, 0, 10.6]} fit={8.4} caption={() => 'C-index: does the model rank who churns first?'}><CScene /></Movie3D>;
 
 /* ------------------------------------------------------------------ 13: ML extensions */
 function MlScene() {
@@ -462,4 +462,4 @@ function MlScene() {
     </group>
   );
 }
-export const SurvMlMovie = () => <Movie3D duration={3.4} once camera={[0, 0, 10.6]} caption={() => 'When the straight-line hazard is too simple'}><MlScene /></Movie3D>;
+export const SurvMlMovie = () => <Movie3D duration={3.4} once camera={[0, 0, 10.6]} fit={8.4} caption={() => 'When the straight-line hazard is too simple'}><MlScene /></Movie3D>;

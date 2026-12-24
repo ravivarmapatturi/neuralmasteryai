@@ -104,7 +104,7 @@ function DelCurve() {
 }
 export function DeltaMovie() {
   return (
-    <CycleMovie<DelK> keys={['hand', 'curve']} label="Scene" camera={CAM} dur={(k) => (k === 'hand' ? 9.8 : 8.0)}
+    <CycleMovie<DelK> keys={['hand', 'curve']} label="Scene" camera={CAM} fit={7.4} dur={(k) => (k === 'hand' ? 9.8 : 8.0)}
       name={(k) => (k === 'hand' ? '1 overwrite by hand' : '2 add vs delta')}
       cap={(k) => (k === 'hand' ? '1 · Same key, new value: add blurs, the delta rule overwrites' : '2 · The delta rule lowers the error but does not add room')}
       render={(k) => (k === 'hand' ? <DelHand /> : <DelCurve />)} />

@@ -357,7 +357,7 @@ function CvScene({ kind }: { kind: CvKind }) {
     </group>
   );
 }
-export const CvMovie = ({ kind }: { kind: CvKind }) => <Movie3D duration={5.2} once camera={[0, 0, 10.4]} caption={() => 'Choose the penalty with the lowest cross-validation error'}><CvScene kind={kind} /></Movie3D>;
+export const CvMovie = ({ kind }: { kind: CvKind }) => <Movie3D duration={5.2} once camera={[0, 0, 10.4]} fit={7.4} caption={() => 'Choose the penalty with the lowest cross-validation error'}><CvScene kind={kind} /></Movie3D>;
 
 /* ================= scaling ================= */
 function ScaleScene() {

@@ -205,7 +205,7 @@ function Story({ phase }: { phase: number }) {
   );
 }
 export function HpoStoryMovie({ phase }: { phase: number }) {
-  return <Movie3D key={phase} duration={DUR[phase]} once camera={phase >= 2 ? CAM3 : CAM2} caption={() => CAPS[phase]}><Story phase={phase} /></Movie3D>;
+  return <Movie3D key={phase} duration={DUR[phase]} once fit={phase >= 2 ? 7.4 : undefined} camera={phase >= 2 ? CAM3 : CAM2} caption={() => CAPS[phase]}><Story phase={phase} /></Movie3D>;
 }
 
 /* ---------- grid search and random search: points drop onto the surface ---------- */

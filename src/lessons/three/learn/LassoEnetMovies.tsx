@@ -139,7 +139,7 @@ function PathCvScene() {
     </group>
   );
 }
-export const PathCvMovie = () => <Movie3D duration={7.4} once camera={[0, 0, 10.4]} caption={() => 'Sweep λ: features drop to 0 one by one while the cross-validation error falls, bottoms out, and rises'}><PathCvScene /></Movie3D>;
+export const PathCvMovie = () => <Movie3D duration={7.4} once camera={[0, 0, 10.4]} fit={7.4} caption={() => 'Sweep λ: features drop to 0 one by one while the cross-validation error falls, bottoms out, and rises'}><PathCvScene /></Movie3D>;
 
 /* ================= 4. units decide who is cheap to keep ================= */
 function ScaleL1Scene() {

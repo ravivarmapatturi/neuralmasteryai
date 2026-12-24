@@ -189,7 +189,7 @@ function FeatScene() {
     </group>
   );
 }
-export const FeatMovie = () => <Movie3D duration={7} once camera={[0, 0, 10.6]} caption={() => 'Each node sees one random feature, so trees differ'}><FeatScene /></Movie3D>;
+export const FeatMovie = () => <Movie3D duration={7} once camera={[0, 0, 10.6]} fit={8.4} caption={() => 'Each node sees one random feature, so trees differ'}><FeatScene /></Movie3D>;
 
 /* ---------- five trees, then the vote ---------- */
 const PANEL_N = 5;

@@ -397,7 +397,7 @@ function WhitenScene() {
 export function SvdMovie() {
   const [m, setM] = useState<'svd' | 'white'>('svd');
   return (
-    <Movie3D key={m} duration={m === 'svd' ? 4.4 : 3.2} once camera={[0, 0, 10.4]} caption={() => (m === 'svd' ? 'X = U Σ Vᵀ: turn, stretch, turn' : 'Whitening: divide each score by its spread')}
+    <Movie3D key={m} duration={m === 'svd' ? 4.4 : 3.2} once camera={[0, 0, 10.4]} fit={8.4} caption={() => (m === 'svd' ? 'X = U Σ Vᵀ: turn, stretch, turn' : 'Whitening: divide each score by its spread')}
       controls={<div className="lsn-pills" role="group" aria-label="View">{([['svd', 'SVD'], ['white', 'whitening']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={m === k} onClick={() => setM(k)}>{l}</button>)}</div>}>
       {m === 'svd' ? <SvdScene /> : <WhitenScene />}
     </Movie3D>

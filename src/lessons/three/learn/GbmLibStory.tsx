@@ -36,7 +36,7 @@ const CARDS = [
   { name: 'CatBoost', col: ORG, lines: ['ordered target statistics', 'no label leakage from categories', `symmetric trees: ${SYM.leaves.length} leaves, ${SYM.levels.length} questions`, 'strong defaults, little tuning'] },
 ];
 export function GbmDefMovie() {
-  return <Movie3D duration={4.4} once camera={[0, 0, 10.6]} caption={() => 'Three libraries, one boosting loop'}><DefScene /></Movie3D>;
+  return <Movie3D duration={4.4} once camera={[0, 0, 10.6]} fit={8.4} caption={() => 'Three libraries, one boosting loop'}><DefScene /></Movie3D>;
 }
 function DefScene() {
   const t = useSceneTime();

@@ -133,7 +133,7 @@ function SupportScene({ i }: { i: number }) {
 export function SupportMovie() {
   const [i, setI] = useState(0);
   return (
-    <Movie3D key={i} duration={4.8} once camera={CAM} caption={() => 'Support = share of baskets that contain the whole itemset'}
+    <Movie3D key={i} duration={4.8} once camera={CAM} fit={8.4} caption={() => 'Support = share of baskets that contain the whole itemset'}
       controls={pills('Itemset', SUP_SETS.map((_, k) => k), i, setI, (k) => abbrOf(SUP_SETS[k]))}>
       <SupportScene i={i} />
     </Movie3D>
@@ -442,7 +442,7 @@ function FpBuildScene() {
     </group>
   );
 }
-export const FpBuildMovie = () => <Movie3D duration={0.5 + N * 0.85 + 1.6} once camera={CAM} caption={() => 'FP-tree: baskets inserted one by one, shared starts merge'}><FpBuildScene /></Movie3D>;
+export const FpBuildMovie = () => <Movie3D duration={0.5 + N * 0.85 + 1.6} once camera={CAM} fit={8.4} caption={() => 'FP-tree: baskets inserted one by one, shared starts merge'}><FpBuildScene /></Movie3D>;
 
 /* ---------- FP mining ---------- */
 const MINE_ITEMS = FP_ITEM.filter((x) => x.base.length > 0);
