@@ -67,6 +67,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-rag
   - [x] lc-multimodal-generative-models
   - [x] lc-pretraining-llms-from-scratch
+  - [x] lc-retrieval-and-reranking-architectures
   - [x] lc-prompt-engineering
 - [ ] Training & Fine-tuning
   - [x] lc-lora-and-peft
