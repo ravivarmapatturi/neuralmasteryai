@@ -254,7 +254,7 @@ export default function Movie3D({ duration, children, camera = [0, 2.2, 9], cont
           value={t}
           onChange={(e) => { setPlaying(false); phase.current = { dir: 1, hold: 0 }; setT(Number(e.target.value)); }}
         />
-        <span className="m3d-time">{t.toFixed(1)}s / {duration}s</span>
+        <span className="m3d-time">{t.toFixed(1)}s / {+duration.toFixed(1)}s</span>
       </div>
       {controls && <div className="m3d-controls">{controls}</div>}
     </div>
