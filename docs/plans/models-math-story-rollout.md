@@ -77,6 +77,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-rlhf
   - [x] lc-debugging-training-runs
   - [x] lc-synthetic-data-for-training
+  - [x] lc-training-classical-ml-models
   - [x] lc-training-embedding-models
   - [x] lc-fine-tuning-embedding-models
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
