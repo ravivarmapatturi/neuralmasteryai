@@ -63,6 +63,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-audio-fundamentals
   - [x] lc-speech-audio-tasks
 - [ ] LLMs & GenAI
+  - [x] lc-multimodal-generative-models
   - [x] lc-pretraining-llms-from-scratch
 - [ ] Training & Fine-tuning
   - [x] lc-lora-and-peft
