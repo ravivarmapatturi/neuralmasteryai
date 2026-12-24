@@ -9,6 +9,7 @@ import { Edges, Line } from '@react-three/drei';
 import { useMemo, useState, type ReactElement } from 'react';
 import { DataTexture, DoubleSide, NearestFilter, RGBAFormat } from 'three';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { Bar3, FrameClear as Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
 import {
@@ -237,7 +238,7 @@ export function HpoGridMovie() {
   const [k, setK] = useState(GRIDS[0].k);
   const g = GRIDS.find((q) => q.k === k)!;
   return (
-    <Movie3D key={k} duration={5.5} once camera={CAM3} caption={() => 'A grid tries every combination of a few chosen values'}
+    <Movie3D key={k} duration={5.5} once onEnd={nextOnEnd(k, startFirst<typeof k>(GRIDS.map((q) => q.k), GRIDS[0].k), setK)} camera={CAM3} caption={() => 'A grid tries every combination of a few chosen values'}
       controls={<Pills label="Grid size" opts={GRIDS.map((q) => q.k)} value={k} set={setK} name={(v) => `${v} × ${v} grid (${v * v} trials)`} />}>
       <DropScene cells={g.cells} budgetLabel={`${k} values per knob = ${g.trials} trials`}
         extra={GRIDS.map((q) => [`${q.k} × ${q.k}: best ${pct(q.best.score)}`, q.k === k ? INK : SLATE] as [string, string])} />
@@ -248,7 +249,7 @@ const RANDS = { 9: RAND9, 25: RAND25, 40: RAND40 } as const;
 export function HpoRandomMovie() {
   const [n, setN] = useState<9 | 25 | 40>(9);
   return (
-    <Movie3D key={n} duration={5.5} once camera={CAM3} caption={() => 'Random search: the same number of trials, but every trial is a new value of both knobs'}
+    <Movie3D key={n} duration={5.5} once onEnd={nextOnEnd(n, startFirst<typeof n>([9, 25, 40], 9), setN)} camera={CAM3} caption={() => 'Random search: the same number of trials, but every trial is a new value of both knobs'}
       controls={<Pills label="Trials" opts={[9, 25, 40] as const} value={n} set={setN} name={(v) => `${v} random trials`} />}>
       <DropScene cells={[...RANDS[n]]} budgetLabel={`${n} random cells (one draw)`}
         extra={[[`averaged over ${RAND_RUNS} draws: ${pct(RAND_CURVE[n - 1].mean)}`, SLATE]]} />
@@ -326,7 +327,7 @@ function CurveScene({ withBo = false, withGrid = true }: { withBo?: boolean; wit
 export function HpoWhyRandomMovie() {
   const [v, setV] = useState<'proj' | 'curve'>('proj');
   return (
-    <Movie3D key={v} duration={v === 'proj' ? 6.4 : 4.4} once camera={CAM2} caption={() => (v === 'proj' ? 'A grid repeats the same few values of the knob that matters; random trials do not' : 'Same number of trials, averaged over many draws')}
+    <Movie3D key={v} duration={v === 'proj' ? 6.4 : 4.4} once onEnd={nextOnEnd(v, startFirst<typeof v>(['proj', 'curve'], 'proj'), setV)} camera={CAM2} caption={() => (v === 'proj' ? 'A grid repeats the same few values of the knob that matters; random trials do not' : 'Same number of trials, averaged over many draws')}
       controls={<Pills label="View" opts={['proj', 'curve'] as const} value={v} set={setV} name={(x) => (x === 'proj' ? 'project onto the important knob' : 'best so far, averaged')} />}>
       {v === 'proj' ? <ProjScene /> : <CurveScene />}
     </Movie3D>
@@ -443,7 +444,7 @@ function HyperbandScene() {
 export function HpoHalvingMovie() {
   const [v, setV] = useState<'sh' | 'hb'>('sh');
   return (
-    <Movie3D key={v} duration={v === 'sh' ? 10 : 6} once camera={CAM2} caption={() => (v === 'sh' ? 'Give every config a small budget, drop the bottom two thirds, repeat with more budget' : 'Hyperband hedges: several brackets with different starting budgets')}
+    <Movie3D key={v} duration={v === 'sh' ? 10 : 6} once onEnd={nextOnEnd(v, startFirst<typeof v>(['sh', 'hb'], 'sh'), setV)} camera={CAM2} caption={() => (v === 'sh' ? 'Give every config a small budget, drop the bottom two thirds, repeat with more budget' : 'Hyperband hedges: several brackets with different starting budgets')}
       controls={<Pills label="Method" opts={['sh', 'hb'] as const} value={v} set={setV} name={(x) => (x === 'sh' ? 'successive halving' : 'Hyperband brackets')} />}>
       {v === 'sh' ? <HalvingScene /> : <HyperbandScene />}
     </Movie3D>
@@ -508,7 +509,7 @@ function NestedScene() {
 export function HpoLeakMovie() {
   const [v, setV] = useState<'best' | 'nested'>('best');
   return (
-    <Movie3D key={v} duration={v === 'best' ? 4.5 : 3.8} once camera={CAM2} caption={() => (v === 'best' ? 'The more settings you try, the more the winner looks better than it is' : 'Nested cross-validation scores the whole tuning procedure on data it never touched')}
+    <Movie3D key={v} duration={v === 'best' ? 4.5 : 3.8} once onEnd={nextOnEnd(v, startFirst<typeof v>(['best', 'nested'], 'best'), setV)} camera={CAM2} caption={() => (v === 'best' ? 'The more settings you try, the more the winner looks better than it is' : 'Nested cross-validation scores the whole tuning procedure on data it never touched')}
       controls={<Pills label="View" opts={['best', 'nested'] as const} value={v} set={setV} name={(x) => (x === 'best' ? 'best of many trials' : 'nested cross-validation')} />}>
       {v === 'best' ? <LeakScene /> : <NestedScene />}
     </Movie3D>

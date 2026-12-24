@@ -8,6 +8,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Heat, Pills, Poly, mx, my, type Box } from './ml1Plot';
 import {
@@ -114,7 +115,7 @@ function NaiveScene({ g }: { g: 'A' | 'B' }) {
 export function SurvNaiveMovie() {
   const [g, setG] = useState<'A' | 'B'>('A');
   return (
-    <Movie3D key={g} duration={3.6} once camera={[0, 0, 10.6]} caption={() => 'Mishandling censored rows biases the average down'}
+    <Movie3D key={g} duration={3.6} once onEnd={nextOnEnd(g, startFirst<typeof g>(['A', 'B'], 'A'), setG)} camera={[0, 0, 10.6]} caption={() => 'Mishandling censored rows biases the average down'}
       controls={<Pills label="Plan" opts={['A', 'B'] as const} value={g} set={setG} name={(v) => `plan ${v}`} />}>
       <NaiveScene g={g} />
     </Movie3D>
@@ -206,7 +207,7 @@ const KM_CAP = ['Kaplan-Meier: multiply by (1 − d/n) at each churn time', 'Cen
 export function SurvKmMovie({ phase }: { phase: number }) {
   const [g, setG] = useState<'A' | 'B'>('A');
   return (
-    <Movie3D key={`${g}${phase}`} duration={KM_DUR(g, phase)} once camera={[0, 0, 10.6]} caption={() => KM_CAP[phase]}
+    <Movie3D key={`${g}${phase}`} duration={KM_DUR(g, phase)} once onEnd={nextOnEnd<'A' | 'B'>(g, ['A', 'B'], setG)} camera={[0, 0, 10.6]} caption={() => KM_CAP[phase]}
       controls={<Pills label="Plan" opts={['A', 'B'] as const} value={g} set={setG} name={(v) => `plan ${v}`} />}>
       <KmScene g={g} phase={phase} />
     </Movie3D>
@@ -387,7 +388,7 @@ function PredScene({ k }: { k: number }) {
 export function SurvPredMovie() {
   const [k, setK] = useState<0 | 1 | 2>(SCENARIOS.indexOf(EXAMPLE_NEW) as 0 | 1 | 2);
   return (
-    <Movie3D key={k} duration={3.0} once camera={[0, 0, 10.6]} caption={() => 'Cox gives a whole survival curve for a new subscriber'}
+    <Movie3D key={k} duration={3.0} once onEnd={nextOnEnd<0 | 1 | 2>(k, [0, 1, 2], setK)} camera={[0, 0, 10.6]} caption={() => 'Cox gives a whole survival curve for a new subscriber'}
       controls={<Pills label="New subscriber" opts={[0, 1, 2] as const} value={k} set={setK} name={(v) => SCENARIOS[v].label} />}>
       <PredScene k={k} />
     </Movie3D>
