@@ -66,4 +66,5 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
 - [ ] Training & Fine-tuning
   - [x] lc-lora-and-peft
   - [x] lc-evaluation-and-serving
+  - [x] lc-foundation-model-internals
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
