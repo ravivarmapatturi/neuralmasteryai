@@ -12,5 +12,12 @@
     "title": "Distributed & Large-Scale Training",
     "summary": "Bytes of one weight and a 7B state against one card, four gradients averaged by hand, a ring all-reduce passed chunk by chunk, gradient accumulation, ZeRO stages 1-3, a two-layer tensor-parallel split, the pipeline bubble on a schedule grid, a 64-GPU layout, compute against wire time, failure and checkpoint interval, and days to train.",
     "minutes": 30
+  },
+  {
+    "slug": "lc-knowledge-distillation",
+    "route": "/docs/training-fine-tuning/knowledge-distillation",
+    "title": "Knowledge Distillation",
+    "summary": "A teacher and a student worked by hand: softmax with a temperature on one logit vector, dark knowledge in bits, the loss α·CE + (1 − α)·T²·KL on one example, why T², then seeded teacher-to-student runs (hard labels against distilled, T, α and data-size sweeps, a hidden-layer term), written-answer distillation, forward and reverse KL, on- and off-policy text, and the cost arithmetic.",
+    "minutes": 30
   }
 ]
