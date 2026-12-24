@@ -69,6 +69,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-pretraining-llms-from-scratch
   - [x] lc-retrieval-and-reranking-architectures
   - [x] lc-prompt-engineering
+  - [x] lc-rag-types
   - [x] lc-calling-the-llm-api
 - [ ] Training & Fine-tuning
   - [x] lc-lora-and-peft
