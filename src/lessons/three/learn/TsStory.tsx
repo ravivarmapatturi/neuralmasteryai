@@ -6,6 +6,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Pills, mx, my, type Box } from './ml1Plot';
 import {
@@ -128,7 +129,7 @@ function LeakScene({ kind }: { kind: 'random' | 'time' }) {
 export function TsLeakMovie() {
   const [k, setK] = useState<'random' | 'time'>('random');
   return (
-    <Movie3D key={k} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (k === 'random' ? 'Random split: the future leaks into training' : 'Time split: only the past is available')}
+    <Movie3D key={k} duration={2.2} once onEnd={nextOnEnd(k, startFirst<typeof k>(['random', 'time'], 'random'), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'random' ? 'Random split: the future leaks into training' : 'Time split: only the past is available')}
       controls={<Pills label="Split" opts={['random', 'time'] as const} value={k} set={setK} name={(v) => (v === 'random' ? 'random split' : 'time split')} />}>
       <LeakScene kind={k} />
     </Movie3D>
@@ -200,7 +201,7 @@ function DiffScene({ kind }: { kind: SeriesKind }) {
 export function TsDiffMovie() {
   const [k, setK] = useState<SeriesKind>('diff1');
   return (
-    <Movie3D key={k} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Differencing: ${kindName[k]}`}
+    <Movie3D key={k} duration={2.4} once onEnd={nextOnEnd(k, startFirst<typeof k>(SERIES_KINDS, 'diff1'), setK)} camera={[0, 0, 10.6]} caption={() => `Differencing: ${kindName[k]}`}
       controls={<Pills label="Series" opts={SERIES_KINDS} value={k} set={setK} name={(v) => (v === 'raw' ? 'raw' : v === 'diff1' ? 'difference 1' : 'difference 12')} />}>
       <DiffScene kind={k} />
     </Movie3D>
@@ -239,7 +240,7 @@ function AcfScene({ kind }: { kind: SeriesKind }) {
 export function TsAcfMovie() {
   const [k, setK] = useState<SeriesKind>('diff1');
   return (
-    <Movie3D key={k} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `Autocorrelation of the ${kindName[k]}`}
+    <Movie3D key={k} duration={2.2} once onEnd={nextOnEnd(k, startFirst<typeof k>(SERIES_KINDS, 'diff1'), setK)} camera={[0, 0, 10.6]} caption={() => `Autocorrelation of the ${kindName[k]}`}
       controls={<Pills label="Series" opts={SERIES_KINDS} value={k} set={setK} name={(v) => (v === 'raw' ? 'raw' : v === 'diff1' ? 'difference 1' : 'difference 12')} />}>
       <AcfScene kind={k} />
     </Movie3D>
@@ -273,7 +274,7 @@ function BaseScene({ kind }: { kind: BaseKind }) {
 export function TsBaselineMovie() {
   const [k, setK] = useState<BaseKind>('naive');
   return (
-    <Movie3D key={k} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `Baseline: ${baseName[k]}`}
+    <Movie3D key={k} duration={2.2} once onEnd={nextOnEnd(k, startFirst<typeof k>(BASE_KINDS, 'naive'), setK)} camera={[0, 0, 10.6]} caption={() => `Baseline: ${baseName[k]}`}
       controls={<Pills label="Baseline" opts={BASE_KINDS} value={k} set={setK} name={(v) => (v === 'naive' ? 'naive' : v === 'snaive' ? 'seasonal naive' : 'moving average')} />}>
       <BaseScene kind={k} />
     </Movie3D>
@@ -300,7 +301,7 @@ export function TsSesMovie() {
   const [a, setA] = useState<number>(ALPHAS[1]);
   const ai = ALPHAS.indexOf(a as 0.3);
   return (
-    <Movie3D key={ai} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `Simple exponential smoothing, α = ${a}`}
+    <Movie3D key={ai} duration={2.2} once onEnd={nextOnEnd<number>(a, startFirst<number>([...ALPHAS], ALPHAS[1]), setA)} camera={[0, 0, 10.6]} caption={() => `Simple exponential smoothing, α = ${a}`}
       controls={<Pills label="Smoothing weight" opts={ALPHAS} value={a as 0.3} set={setA} name={(v) => `α = ${v}`} />}>
       <SesScene ai={ai} />
     </Movie3D>
@@ -369,7 +370,7 @@ function ArScene({ pi }: { pi: number }) {
 export function TsArMovie() {
   const [p, setP] = useState<number>(2);
   return (
-    <Movie3D key={p} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `AR(${p}) on the yearly change`}
+    <Movie3D key={p} duration={2.2} once onEnd={nextOnEnd(p, startFirst<typeof p>(AR_ORDERS, 2), setP)} camera={[0, 0, 10.6]} caption={() => `AR(${p}) on the yearly change`}
       controls={<Pills label="Lags used" opts={AR_ORDERS} value={p as 2} set={setP} name={(v) => `AR(${v})`} />}>
       <ArScene pi={AR_ORDERS.indexOf(p as 2)} />
     </Movie3D>
@@ -407,7 +408,7 @@ function MlScene({ kind }: { kind: MlKind }) {
 export function TsMlMovie() {
   const [k, setK] = useState<MlKind>('lin');
   return (
-    <Movie3D key={k} duration={3} once camera={[0, 0, 10.6]} caption={() => (k === 'lin' ? 'Lag features into a regression' : 'Lag features into gradient boosting')}
+    <Movie3D key={k} duration={3} once onEnd={nextOnEnd(k, startFirst<typeof k>(['lin', 'boost'], 'lin'), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'lin' ? 'Lag features into a regression' : 'Lag features into gradient boosting')}
       controls={<Pills label="Model" opts={['lin', 'boost'] as const} value={k} set={setK} name={(v) => (v === 'lin' ? 'linear regression' : 'boosting')} />}>
       <MlScene kind={k} />
     </Movie3D>
@@ -514,7 +515,7 @@ function MetricScene({ k }: { k: MetricKind }) {
 export function TsMetricsMovie() {
   const [k, setK] = useState<MetricKind>('MAE');
   return (
-    <Movie3D key={k} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `${k} for six methods`}
+    <Movie3D key={k} duration={1.8} once onEnd={nextOnEnd(k, startFirst<typeof k>(METRIC_KINDS, 'MAE'), setK)} camera={[0, 0, 10.6]} caption={() => `${k} for six methods`}
       controls={<Pills label="Metric" opts={METRIC_KINDS} value={k} set={setK} />}>
       <MetricScene k={k} />
     </Movie3D>

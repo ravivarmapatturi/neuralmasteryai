@@ -9,6 +9,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Heat, mx, my, Pills, type Box } from './ml1Plot';
 import {
@@ -162,7 +163,7 @@ function RuleScene({ mode }: { mode: RMode }) {
 export function RuleMovie() {
   const [m, setM] = useState<RMode>('z');
   return (
-    <Movie3D key={m} duration={3.2} once camera={[0, 0, 10.6]} caption={() => (m === 'z' ? 'z-score: far from the mean, in standard deviations' : 'IQR: far outside the middle half of the amounts')}
+    <Movie3D key={m} duration={3.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['z', 'iqr'], 'z'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'z' ? 'z-score: far from the mean, in standard deviations' : 'IQR: far outside the middle half of the amounts')}
       controls={<Pills label="Rule" opts={['z', 'iqr'] as RMode[]} value={m} set={setM} name={(v) => (v === 'z' ? 'z-score' : 'IQR fences')} />}>
       <RuleScene mode={m} />
     </Movie3D>
@@ -197,7 +198,7 @@ function MahScene({ mode }: { mode: MMode }) {
 export function MahalMovie() {
   const [m, setM] = useState<MMode>('mahal');
   return (
-    <Movie3D key={m} duration={3.2} once camera={[0, 0, 10.6]} caption={() => (m === 'mahal' ? 'Mahalanobis distance measures along the data\'s own shape' : 'Plain distance ignores that big amounts go with late hours')}
+    <Movie3D key={m} duration={3.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['euclid', 'mahal'], 'mahal'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'mahal' ? 'Mahalanobis distance measures along the data\'s own shape' : 'Plain distance ignores that big amounts go with late hours')}
       controls={<Pills label="Distance" opts={['euclid', 'mahal'] as MMode[]} value={m} set={setM} name={(v) => (v === 'euclid' ? 'Euclidean' : 'Mahalanobis')} />}>
       <MahScene mode={m} />
     </Movie3D>
@@ -227,7 +228,7 @@ function DensScene({ k }: { k: number }) {
 export function DensityMovie() {
   const [k, setK] = useState<number>(GMMS.reduce((b, x) => (x.bic < b.bic ? x : b)).k);
   return (
-    <Movie3D key={k} duration={3.2} once camera={[0, 0, 10.6]} caption={() => `A mixture of ${k} Gaussian${k > 1 ? 's' : ''}: payments in the blue are rarer than the threshold`}
+    <Movie3D key={k} duration={3.2} once onEnd={nextOnEnd(k, [1, 2, 3], setK)} camera={[0, 0, 10.6]} caption={() => `A mixture of ${k} Gaussian${k > 1 ? 's' : ''}: payments in the blue are rarer than the threshold`}
       controls={<Pills label="Components" opts={[1, 2, 3] as number[]} value={k} set={setK} name={(v) => `${v} component${v > 1 ? 's' : ''}`} />}>
       <DensScene k={k} />
     </Movie3D>
@@ -283,7 +284,7 @@ export function IsoCutMovie() {
   const [w, setW] = useState<'odd' | 'normal'>('odd');
   const n = (w === 'odd' ? ISO.odd : ISO.normal).cuts.length;
   return (
-    <Movie3D key={w} duration={T0 + n * T_CUT + 2.4} once camera={[0, 0, 10.6]} caption={() => (w === 'odd' ? 'The odd payment is cut off from the crowd after only a few random cuts' : 'An ordinary payment sits in a crowd: cut after cut, others stay with it')}
+    <Movie3D key={w} duration={T0 + n * T_CUT + 2.4} once onEnd={nextOnEnd(w, startFirst<typeof w>(['odd', 'normal'], 'odd'), setW)} camera={[0, 0, 10.6]} caption={() => (w === 'odd' ? 'The odd payment is cut off from the crowd after only a few random cuts' : 'An ordinary payment sits in a crowd: cut after cut, others stay with it')}
       controls={<Pills label="Follow" opts={['odd', 'normal'] as const} value={w} set={setW} name={(v) => (v === 'odd' ? 'an odd payment' : 'an ordinary payment')} />}>
       <CutScene which={w} />
     </Movie3D>
@@ -330,7 +331,7 @@ function ForestScene({ mode }: { mode: 'paths' | 'scores' }) {
 export function ForestMovie() {
   const [m, setM] = useState<'paths' | 'scores'>('paths');
   return (
-    <Movie3D key={m} duration={3.2} once camera={[0, 0, 10.6]} caption={() => (m === 'paths' ? 'Over many random trees the odd payment is always isolated early' : 'Every payment gets a score; the top 12 are flagged')}
+    <Movie3D key={m} duration={3.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['paths', 'scores'], 'paths'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'paths' ? 'Over many random trees the odd payment is always isolated early' : 'Every payment gets a score; the top 12 are flagged')}
       controls={<Pills label="View" opts={['paths', 'scores'] as const} value={m} set={setM} name={(v) => (v === 'paths' ? 'path lengths' : 'scores')} />}>
       <ForestScene mode={m} />
     </Movie3D>
@@ -367,7 +368,7 @@ function LofScene({ w }: { w: 'dense' | 'sparse' }) {
 export function LofMovie() {
   const [w, setW] = useState<'dense' | 'sparse'>('dense');
   return (
-    <Movie3D key={w} duration={4.4} once camera={[0, 0, 10.6]} caption={() => (w === 'dense' ? 'Its neighbours are packed tight, but this point is not: LOF is high' : 'Just as far from its neighbours, but they are far from each other too: LOF stays near 1')}
+    <Movie3D key={w} duration={4.4} once onEnd={nextOnEnd(w, startFirst<typeof w>(['dense', 'sparse'], 'dense'), setW)} camera={[0, 0, 10.6]} caption={() => (w === 'dense' ? 'Its neighbours are packed tight, but this point is not: LOF is high' : 'Just as far from its neighbours, but they are far from each other too: LOF stays near 1')}
       controls={<Pills label="Point" opts={['dense', 'sparse'] as const} value={w} set={setW} name={(v) => (v === 'dense' ? 'beside a dense area' : 'in a sparse area')} />}>
       <LofScene w={w} />
     </Movie3D>
@@ -402,7 +403,7 @@ function SvmScene({ m }: { m: 'ocsvm' | 'ae' }) {
 export function SvmAeMovie() {
   const [m, setM] = useState<'ocsvm' | 'ae'>('ocsvm');
   return (
-    <Movie3D key={m} duration={3.2} once camera={[0, 0, 10.6]} caption={() => (m === 'ocsvm' ? 'Wrap the normal data in a smooth boundary; whatever falls outside is odd' : 'A model that can only rebuild normal payments rebuilds odd ones badly')}
+    <Movie3D key={m} duration={3.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['ocsvm', 'ae'], 'ocsvm'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'ocsvm' ? 'Wrap the normal data in a smooth boundary; whatever falls outside is odd' : 'A model that can only rebuild normal payments rebuilds odd ones badly')}
       controls={<Pills label="Method" opts={['ocsvm', 'ae'] as const} value={m} set={setM} name={(v) => (v === 'ocsvm' ? 'one-class SVM' : 'autoencoder')} />}>
       <SvmScene m={m} />
     </Movie3D>
@@ -432,7 +433,7 @@ function KnobScene({ c }: { c: number }) {
 export function KnobMovie() {
   const [c, setC] = useState(0.06);
   return (
-    <Movie3D key={c} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Contamination ${pct(c)}: flag the top ${Math.round(c * N)} of ${N}`}
+    <Movie3D key={c} duration={2.4} once onEnd={nextOnEnd(c, startFirst<typeof c>(KNOB, 0.06), setC)} camera={[0, 0, 10.6]} caption={() => `Contamination ${pct(c)}: flag the top ${Math.round(c * N)} of ${N}`}
       controls={<Pills label="Contamination" opts={KNOB} value={c} set={setC} name={(v) => pct(v)} />}>
       <KnobScene c={c} />
     </Movie3D>
@@ -474,7 +475,7 @@ function EvalScene({ m }: { m: 'acc' | 'pr' }) {
 export function EvalMovie() {
   const [m, setM] = useState<'acc' | 'pr'>('acc');
   return (
-    <Movie3D key={m} duration={3} once camera={[0, 0, 10.6]} caption={() => (m === 'acc' ? 'With 6% odd payments, accuracy is a trap' : 'Precision against recall shows what a reviewer would really see')}
+    <Movie3D key={m} duration={3} once onEnd={nextOnEnd(m, startFirst<typeof m>(['acc', 'pr'], 'acc'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'acc' ? 'With 6% odd payments, accuracy is a trap' : 'Precision against recall shows what a reviewer would really see')}
       controls={<Pills label="Metric" opts={['acc', 'pr'] as const} value={m} set={setM} name={(v) => (v === 'acc' ? 'accuracy trap' : 'precision–recall')} />}>
       <EvalScene m={m} />
     </Movie3D>
@@ -511,7 +512,7 @@ function CompareScene({ budget }: { budget: number }) {
 export function CompareMovie() {
   const [b, setB] = useState(BUDGETS[1]);
   return (
-    <Movie3D key={b} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `Which odd payments each method puts in its top ${b} alerts`}
+    <Movie3D key={b} duration={2.2} once onEnd={nextOnEnd(b, startFirst<typeof b>(BUDGETS, BUDGETS[1]), setB)} camera={[0, 0, 10.6]} caption={() => `Which odd payments each method puts in its top ${b} alerts`}
       controls={<Pills label="Alert budget" opts={BUDGETS} value={b} set={setB} name={(v) => `top ${v}`} />}>
       <CompareScene budget={b} />
     </Movie3D>

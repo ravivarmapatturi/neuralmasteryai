@@ -10,6 +10,7 @@ import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import { DoubleSide } from 'three';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, type Box } from './ml1Plot';
 import {
@@ -336,7 +337,7 @@ function AlphaScene({ alpha }: { alpha: number }) {
 export function UncAlphaMovie() {
   const [a, setA] = useState<number>(0.1);
   return (
-    <Movie3D key={a} duration={2.4} once camera={[0, 0, 10.6]} caption={() => `Miss rate α = ${a}: wider interval for a safer promise`}
+    <Movie3D key={a} duration={2.4} once onEnd={nextOnEnd(a, startFirst<typeof a>([...ALPHAS], 0.1), setA)} camera={[0, 0, 10.6]} caption={() => `Miss rate α = ${a}: wider interval for a safer promise`}
       controls={<Pills label="Miss rate" opts={[...ALPHAS] as number[]} value={a} set={setA} name={(v) => `α = ${v} (target ${pc(1 - v)})`} />}>
       <AlphaScene alpha={a} />
     </Movie3D>
@@ -377,7 +378,7 @@ function CqrScene({ cqr }: { cqr: boolean }) {
 export function UncCqrMovie() {
   const [m, setM] = useState<'plain' | 'cqr'>('plain');
   return (
-    <Movie3D key={m} duration={2.8} once camera={[0, 0, 10.6]} caption={() => (m === 'plain' ? 'One width for everyone: wasteful on small houses, short on big ones' : 'The band follows the noise and still carries the guarantee')}
+    <Movie3D key={m} duration={2.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(['plain', 'cqr'], 'plain'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'plain' ? 'One width for everyone: wasteful on small houses, short on big ones' : 'The band follows the noise and still carries the guarantee')}
       controls={<Pills label="Method" opts={['plain', 'cqr'] as const} value={m} set={setM} name={(v) => (v === 'plain' ? 'plain split conformal' : 'conformalised quantile regression')} />}>
       <CqrScene cqr={m === 'cqr'} />
     </Movie3D>
@@ -426,7 +427,7 @@ function SetsScene({ idx }: { idx: number }) {
 export function UncSetsMovie() {
   const [m, setM] = useState(0);
   return (
-    <Movie3D key={m} duration={2.2} once camera={[0, 0, 10.6]} caption={() => 'Unsure inputs get bigger sets; sure inputs get a single answer'}
+    <Movie3D key={m} duration={2.2} once onEnd={nextOnEnd(m, startFirst<typeof m>([0, 1], 0), setM)} camera={[0, 0, 10.6]} caption={() => 'Unsure inputs get bigger sets; sure inputs get a single answer'}
       controls={<Pills label="Score" opts={[0, 1] as number[]} value={m} set={setM} name={(v) => (v === 0 ? 'LAC (1 − p)' : 'APS (cumulative)')} />}>
       <SetsScene idx={m} />
     </Movie3D>
@@ -459,7 +460,7 @@ function ShiftScene({ k }: { k: number }) {
 export function UncShiftMovie() {
   const [k, setK] = useState(0);
   return (
-    <Movie3D key={k} duration={2.4} once camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Same process as calibration: the promise holds' : 'The market moved: the old band no longer matches the new prices')}
+    <Movie3D key={k} duration={2.4} once onEnd={nextOnEnd(k, startFirst<typeof k>([0, 1, 2, 3], 0), setK)} camera={[0, 0, 10.6]} caption={() => (k === 0 ? 'Same process as calibration: the promise holds' : 'The market moved: the old band no longer matches the new prices')}
       controls={<Pills label="Price drift" opts={[0, 1, 2, 3] as number[]} value={k} set={setK} name={(v) => (SHIFTS[v] === 0 ? 'no drift' : `prices +₹${SHIFTS[v]}L`)} />}>
       <ShiftScene k={k} />
     </Movie3D>
