@@ -47,5 +47,12 @@
     "title": "Debugging Training Runs: Reading Loss Curves",
     "summary": "A small seeded classifier trained with bugs injected on purpose: the loss a blind guess should give at step 0, overfitting eight rows, a softmax applied twice and its loss floor, the learning rate as a factor, shuffled labels, a forgotten zero_grad, leaked validation rows, dead ReLUs, gradient size per layer, tracing a NaN, a finite-difference gradient check and reading train against validation.",
     "minutes": 32
+  },
+  {
+    "slug": "lc-fine-tuning-bert-classifiers",
+    "route": "/docs/training-fine-tuning/fine-tuning-bert-classifiers",
+    "title": "Fine-tuning BERT for Classification",
+    "summary": "Encoder against decoder on one sentence (reading pairs by hand), word pieces with [CLS], [SEP], padding and the attention mask, the [CLS] vector through a linear head, softmax and cross-entropy with one gradient step, what to train (exact BERT-base counts and memory), the learning-rate tent with warm-up, a seeded tiny encoder fine-tune (head only against one layer against everything, by data size), class weights and a threshold by hand and in a run, multi-label sigmoid, precision, recall and macro against micro F1 on the page's matrix, temperature scaling on four tickets and in a run, and the quadratic cost of maximum length.",
+    "minutes": 36
   }
 ]

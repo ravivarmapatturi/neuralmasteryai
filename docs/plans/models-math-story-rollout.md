@@ -72,6 +72,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-distributed-training
   - [x] lc-supervised-fine-tuning
   - [x] lc-knowledge-distillation
+  - [x] lc-fine-tuning-bert-classifiers
   - [x] lc-rl-for-reasoning-grpo
   - [x] lc-debugging-training-runs
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
