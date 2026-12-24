@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Curve, Frame, Pills, type Box } from './ml1Plot';
 import {
@@ -195,7 +196,7 @@ function RecoverScene({ m }: { m: Meth }) {
 export function RecoverMovie() {
   const [m, setM] = useState<Meth>('ICA');
   return (
-    <Movie3D key={m} duration={4.2} once camera={[0, 0, 10.6]} caption={() => (m === 'ICA' ? 'ICA: each track follows one source, with no leak of the other' : 'PCA: uncorrelated tracks, but each is still a blend of both sources')}
+    <Movie3D key={m} duration={4.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['ICA', 'PCA'], 'ICA'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'ICA' ? 'ICA: each track follows one source, with no leak of the other' : 'PCA: uncorrelated tracks, but each is still a blend of both sources')}
       controls={<Pills label="Method" opts={['ICA', 'PCA'] as const} value={m} set={setM} />}>
       <RecoverScene m={m} />
     </Movie3D>
@@ -331,7 +332,7 @@ function PerpScene({ perp }: { perp: number }) {
 export function PerplexityMovie() {
   const [p, setP] = useState<number>(PERP);
   return (
-    <Movie3D key={p} duration={2.6} once camera={[0, 0, 10.6]} caption={() => `Same data, perplexity ${p}: ${p === 5 ? 'very local, clusters may split' : p === 30 ? 'a balanced view' : 'broad, close to a global view'}`}
+    <Movie3D key={p} duration={2.6} once onEnd={nextOnEnd(p, startFirst<typeof p>(PERP_OPTS, PERP), setP)} camera={[0, 0, 10.6]} caption={() => `Same data, perplexity ${p}: ${p === 5 ? 'very local, clusters may split' : p === 30 ? 'a balanced view' : 'broad, close to a global view'}`}
       controls={<Pills label="Perplexity" opts={PERP_OPTS} value={p as 5} set={setP as (v: number) => void} name={(v) => `perplexity ${v}`} />}>
       <PerpScene perp={p} />
     </Movie3D>
@@ -384,7 +385,7 @@ export function PitfallMovie() {
   const [m, setM] = useState<PitMode>('sizes');
   const msg: Record<PitMode, string> = { sizes: 'A wide, sparse cluster is drawn much smaller relative to the dense ones', gaps: 'Clusters that are clearly apart on the page may be not that far apart in the data', runs: 'A different random start gives a different arrangement of the same clusters' };
   return (
-    <Movie3D key={m} duration={2.2} once camera={[0, 0, 10.6]} caption={() => msg[m]}
+    <Movie3D key={m} duration={2.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(['sizes', 'gaps', 'runs'], 'sizes'), setM)} camera={[0, 0, 10.6]} caption={() => msg[m]}
       controls={<Pills label="Pitfall" opts={['sizes', 'gaps', 'runs'] as const} value={m} set={setM} name={(v) => PIT_NAME[v]} />}>
       <PitScene mode={m} />
     </Movie3D>
@@ -465,7 +466,7 @@ function CompareScene({ ds }: { ds: string }) {
 export function CompareMovie({ initial = 'blobs' }: { initial?: Ds['key'] }) {
   const [ds, setDs] = useState<Ds['key']>(initial);
   return (
-    <Movie3D key={ds} duration={2} once camera={[0, 0, 10.6]} caption={() => `${DS_BY_KEY[ds].name}: the same 90 points squeezed to 2-D three ways`}
+    <Movie3D key={ds} duration={2} once onEnd={nextOnEnd(ds, startFirst<typeof ds>(DATASETS.map((d) => d.key), initial), setDs)} camera={[0, 0, 10.6]} caption={() => `${DS_BY_KEY[ds].name}: the same 90 points squeezed to 2-D three ways`}
       controls={<Pills label="Dataset" opts={DATASETS.map((d) => d.key)} value={ds} set={setDs} name={(v) => DS_BY_KEY[v].name} />}>
       <CompareScene ds={ds} />
     </Movie3D>

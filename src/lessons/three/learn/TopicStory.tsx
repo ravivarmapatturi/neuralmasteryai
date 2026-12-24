@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Pills, type Box } from './ml1Plot';
 import {
@@ -423,7 +424,7 @@ function NmfScene({ c }: { c: number }) {
 export function NmfMovie() {
   const [c, setC] = useState(0);
   return (
-    <Movie3D key={c} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `Part ${c + 1}: ${THEMES[c]} words and the documents that use them`}
+    <Movie3D key={c} duration={1.8} once onEnd={nextOnEnd(c, startFirst<typeof c>([0, 1, 2], 0), setC)} camera={[0, 0, 10.6]} caption={() => `Part ${c + 1}: ${THEMES[c]} words and the documents that use them`}
       controls={<Pills label="Part" opts={[0, 1, 2] as number[]} value={c} set={setC} name={(v) => `part ${v + 1}`} />}>
       <NmfScene c={c} />
     </Movie3D>
@@ -474,7 +475,7 @@ const Mesh2 = ({ color }: { color: string }) => <mesh position={[0, -0.02, -0.01
 export function GenMovie() {
   const [di, setDi] = useState(0);
   return (
-    <Movie3D key={di} duration={1.5 + GEN_N * 0.5 + 1} once camera={[0, 0, 10.6]} caption={() => 'LDA writes a document: a mix, then a topic and a word for every position'}
+    <Movie3D key={di} duration={1.5 + GEN_N * 0.5 + 1} once onEnd={nextOnEnd(di, startFirst<typeof di>([0, 1, 2], 0), setDi)} camera={[0, 0, 10.6]} caption={() => 'LDA writes a document: a mix, then a topic and a word for every position'}
       controls={<Pills label="Document" opts={[0, 1, 2] as number[]} value={di} set={setDi} name={(v) => `document ${GEN_DOCS[v] + 1}`} />}>
       <GenScene di={di} />
     </Movie3D>
@@ -550,7 +551,7 @@ function KScene({ k }: { k: number }) {
 export function ChooseKMovie() {
   const [k, setK] = useState<number>(K);
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => `K = ${k}`}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>(KS, K), setK)} camera={[0, 0, 10.6]} caption={() => `K = ${k}`}
       controls={<Pills label="Topics" opts={KS as readonly number[]} value={k} set={setK} name={(v) => `K = ${v}`} />}>
       <KScene k={k} />
     </Movie3D>
@@ -592,7 +593,7 @@ function ModernScene({ m }: { m: 'cluster' | 'lda' }) {
 export function ModernMovie() {
   const [m, setM] = useState<'cluster' | 'lda'>('cluster');
   return (
-    <Movie3D key={m} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (m === 'cluster' ? 'Embed, cluster, then name each cluster by its distinctive words' : 'LDA gives a mix of topics where clustering gives one label')}
+    <Movie3D key={m} duration={1.6} once onEnd={nextOnEnd(m, startFirst<typeof m>(['cluster', 'lda'], 'cluster'), setM)} camera={[0, 0, 10.6]} caption={() => (m === 'cluster' ? 'Embed, cluster, then name each cluster by its distinctive words' : 'LDA gives a mix of topics where clustering gives one label')}
       controls={<Pills label="View" opts={['cluster', 'lda'] as const} value={m} set={setM} name={(v) => (v === 'cluster' ? 'embed + cluster' : 'LDA mixes')} />}>
       <ModernScene m={m} />
     </Movie3D>
