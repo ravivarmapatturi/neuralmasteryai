@@ -33,13 +33,15 @@ export function StepCard({ from = 0.4, gap = 0.7, times, rows, ...p }: Component
 }
 
 /** a movie made of an ordered list of scenes (first one usually "by hand"); each plays once and the next starts by itself */
-export function CycleMovie<K extends string | number>({ keys, auto, start, dur, cap, name, label, render, camera }: {
+export function CycleMovie<K extends string | number>({ keys, auto, start, dur, cap, name, label, render, camera, fit = 6.3 }: {
   keys: readonly K[]; auto?: readonly K[]; start?: K; dur: (k: K) => number; cap: (k: K) => string; name: (k: K) => string; label: string; render: (k: K) => ReactNode;
   camera: [number, number, number] | ((k: K) => [number, number, number]);
+  /** half scene width that must stay visible (Movie3D fit). 6.3 keeps ~12.6-unit-wide scenes unclipped on short desktop stages (1280x800, canvas aspect ~1.7); only moves the camera back on narrow canvases */
+  fit?: number;
 }) {
   const [k, setK] = useState<K>(start ?? keys[0]);
   return (
-    <Movie3D key={String(k)} duration={dur(k)} once camera={typeof camera === 'function' ? camera(k) : camera} onEnd={nextOnEnd(k, auto ?? keys, setK)} caption={() => cap(k)}
+    <Movie3D key={String(k)} duration={dur(k)} once fit={fit} camera={typeof camera === 'function' ? camera(k) : camera} onEnd={nextOnEnd(k, auto ?? keys, setK)} caption={() => cap(k)}
       controls={<Pills label={label} opts={keys} value={k} set={setK} name={name} />}>
       {render(k)}
     </Movie3D>

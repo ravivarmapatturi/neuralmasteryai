@@ -26,7 +26,7 @@ export function Story<K extends string>({ order, dur, cap, names, render, label 
   const [k, setK] = useState<K>(order[0]);
   const next = () => { const i = order.indexOf(k); if (i < order.length - 1) setTimeout(() => setK((cur) => (cur === k ? order[i + 1] : cur)), 1800); };
   return (
-    <Movie3D key={k} duration={dur[k]} once onEnd={next} camera={CAM} caption={() => cap[k]}
+    <Movie3D key={k} duration={dur[k]} once fit={6.3} onEnd={next} camera={CAM} caption={() => cap[k]}
       controls={<Pills label={label} opts={order} value={k} set={setK} name={(v) => names[v]} />}>
       {render(k)}
     </Movie3D>

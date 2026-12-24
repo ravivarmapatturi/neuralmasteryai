@@ -184,7 +184,7 @@ function WarpScene() {
 }
 export function WarpMovie() {
   return (
-    <Movie3D duration={5.8} once camera={CAM} caption={() => 'The hidden layer bends the plane until one line is enough'}>
+    <Movie3D duration={5.8} once camera={CAM} fit={6.3} caption={() => 'The hidden layer bends the plane until one line is enough'}>
       <WarpScene />
     </Movie3D>
   );
