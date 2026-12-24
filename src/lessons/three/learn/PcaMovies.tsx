@@ -8,6 +8,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Frame, Pills, type Box } from './ml1Plot';
 import { CEN, ELL, IMG, KP, SCALE2, SK, SV2, WH2, type EllKey, type P2, type RuleKey, type ScaleKey } from './pcaExtraData';
@@ -70,7 +71,7 @@ function CenterScene({ centred }: { centred: boolean }) {
 export function CenterMovie() {
   const [c, setC] = useState(false);
   return (
-    <Movie3D key={String(c)} duration={3} once camera={[0, 0, 10.4]} caption={() => (c ? 'Centred: the first direction follows the spread' : 'Not centred: the first direction just points at the mean')}
+    <Movie3D key={String(c)} duration={3} once onEnd={nextOnEnd(c, [false, true], setC)} camera={[0, 0, 10.4]} caption={() => (c ? 'Centred: the first direction follows the spread' : 'Not centred: the first direction just points at the mean')}
       controls={<Pills label="Centring" opts={['no', 'yes'] as const} value={c ? 'yes' : 'no'} set={(v) => setC(v === 'yes')} name={(v) => (v === 'yes' ? 'centred' : 'not centred')} />}>
       <CenterScene centred={c} />
     </Movie3D>
@@ -110,7 +111,7 @@ function ScaleScene({ k }: { k: ScaleKey }) {
 export function ScalePitfallMovie() {
   const [k, setK] = useState<ScaleKey>('lakh');
   return (
-    <Movie3D key={k} duration={2.4} once camera={[0, 0, 10.4]} caption={() => 'Change a unit and PC1 turns; standardise and it does not'}
+    <Movie3D key={k} duration={2.4} once onEnd={nextOnEnd(k, startFirst<typeof k>(['lakh', 'rupee', 'std'], 'lakh'), setK)} camera={[0, 0, 10.4]} caption={() => 'Change a unit and PC1 turns; standardise and it does not'}
       controls={<Pills label="Units" opts={['lakh', 'rupee', 'std'] as const} value={k} set={setK} name={(v) => SCALE2.find((q) => q.key === v)!.label} />}>
       <ScaleScene k={k} />
     </Movie3D>
@@ -147,7 +148,7 @@ function EllipseScene({ k }: { k: EllKey }) {
 export function EllipseMovie() {
   const [k, setK] = useState<EllKey>('houses');
   return (
-    <Movie3D key={k} duration={2.4} once camera={[0, 0, 10.4]} caption={() => 'Covariance is an ellipse; eigenvectors are its axes'}
+    <Movie3D key={k} duration={2.4} once onEnd={nextOnEnd(k, startFirst<typeof k>(['none', 'mid', 'houses', 'strong'], 'houses'), setK)} camera={[0, 0, 10.4]} caption={() => 'Covariance is an ellipse; eigenvectors are its axes'}
       controls={<Pills label="Correlation" opts={['none', 'mid', 'houses', 'strong'] as const} value={k} set={setK} name={(v) => ELL.find((q) => q.key === v)!.label} />}>
       <EllipseScene k={k} />
     </Movie3D>
@@ -199,7 +200,7 @@ export function SvdCircleMovie() {
   const [s, setS] = useState<0 | 1 | 2 | 3>(0);
   const names = ['unit circle', 'Vᵀ (turn)', 'Σ (stretch)', 'U (turn)'];
   return (
-    <Movie3D key={s} duration={2.8} once camera={[0, 0, 10.4]} caption={() => 'Any linear map = rotate, stretch along the axes, rotate'}
+    <Movie3D key={s} duration={2.8} once onEnd={nextOnEnd(s, startFirst<typeof s>([0, 1, 2, 3], 0), setS)} camera={[0, 0, 10.4]} caption={() => 'Any linear map = rotate, stretch along the axes, rotate'}
       controls={<Pills label="Step" opts={[0, 1, 2, 3] as const} value={s} set={setS} name={(v) => names[v]} />}>
       <SvdCircleScene stage={s} />
     </Movie3D>
@@ -253,7 +254,7 @@ function ScreeKScene({ rule }: { rule: RuleKey }) {
 export function ScreeKMovie() {
   const [r, setR] = useState<RuleKey>('k90');
   return (
-    <Movie3D key={r} duration={2.2} once camera={[0, 0, 10.4]} caption={() => 'Five rules, five answers for k'}
+    <Movie3D key={r} duration={2.2} once onEnd={nextOnEnd(r, startFirst<typeof r>(RULES.map((q) => q[0]), 'k90'), setR)} camera={[0, 0, 10.4]} caption={() => 'Five rules, five answers for k'}
       controls={<Pills label="Rule" opts={RULES.map((q) => q[0])} value={r} set={setR} name={(v) => RULES.find((q) => q[0] === v)![1]} />}>
       <ScreeKScene rule={r} />
     </Movie3D>
@@ -348,7 +349,7 @@ function KernelScene({ mode }: { mode: 'linear' | 0 | 1 | 2 }) {
 export function KernelPcaMovie() {
   const [m, setM] = useState<'linear' | 0 | 1 | 2>('linear');
   return (
-    <Movie3D key={String(m)} duration={2.4} once camera={[0, 0, 10.4]} caption={() => 'Kernel PCA: PCA on pairwise similarities'}
+    <Movie3D key={String(m)} duration={2.4} once onEnd={nextOnEnd<'linear' | 0 | 1 | 2>(m, ['linear', 0, 1, 2], setM)} camera={[0, 0, 10.4]} caption={() => 'Kernel PCA: PCA on pairwise similarities'}
       controls={<Pills label="Method" opts={['linear', 0, 1, 2] as const} value={m} set={setM} name={(v) => (v === 'linear' ? 'linear PCA' : `kernel γ = ${KP.gammas[v]}`)} />}>
       <KernelScene mode={m} />
     </Movie3D>
@@ -391,7 +392,7 @@ export function WhiteStagesMovie() {
   const [s, setS] = useState<0 | 1 | 2>(0);
   const names = ['standardised', 'rotate (PCA)', 'divide by √λ'];
   return (
-    <Movie3D key={s} duration={2.8} once camera={[0, 0, 10.4]} caption={() => 'Whitening: rotate, then give each axis spread 1'}
+    <Movie3D key={s} duration={2.8} once onEnd={nextOnEnd(s, startFirst<typeof s>([0, 1, 2], 0), setS)} camera={[0, 0, 10.4]} caption={() => 'Whitening: rotate, then give each axis spread 1'}
       controls={<Pills label="Stage" opts={[0, 1, 2] as const} value={s} set={setS} name={(v) => names[v]} />}>
       <WhiteStagesScene stage={s} />
     </Movie3D>

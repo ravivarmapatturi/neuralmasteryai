@@ -5,6 +5,7 @@
 import { Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Pills, mx, my, type Box } from './ml1Plot';
 import { DS_BY_KEY, FIT, ITS, KM, NIT, PTS, SCALE, TRIPS, ellipse, shapeOf, toRaw, type Cov, type P } from './gmmStoryData';
@@ -177,7 +178,7 @@ function HardScene({ vi }: { vi: number }) {
 export function HardMovie() {
   const [vi, setVi] = useState(1);
   return (
-    <Movie3D key={vi} duration={2.0} once camera={[0, 0, 10.6]} caption={() => (HARD[vi].unsure === 0 ? 'Radius near zero: every trip is 100% one cloud, i.e. k-means' : `Radius ${f2(HARD[vi].sd)}: ${HARD[vi].unsure} trips have no clear favourite`)}
+    <Movie3D key={vi} duration={2.0} once onEnd={nextOnEnd(vi, startFirst<typeof vi>(HARD_V.map((_, i) => i), 1), setVi)} camera={[0, 0, 10.6]} caption={() => (HARD[vi].unsure === 0 ? 'Radius near zero: every trip is 100% one cloud, i.e. k-means' : `Radius ${f2(HARD[vi].sd)}: ${HARD[vi].unsure} trips have no clear favourite`)}
       controls={<Pills label="Cloud radius" opts={HARD_V.map((_, i) => i)} value={vi} set={setVi} name={(v) => `radius ${f2(HARD[v].sd)}`} />}>
       <HardScene vi={vi} />
     </Movie3D>
@@ -219,7 +220,7 @@ export function CollapseMovie() {
   const [fi, setFi] = useState(0);
   const r = COLLAPSE[fi];
   return (
-    <Movie3D key={fi} duration={2.6} once camera={[0, 0, 10.6]} caption={() => (r.ll > HONEST_LL ? 'One-trip cloud beats the honest fit: a cheat' : 'A big enough floor: the cheat stops paying')}
+    <Movie3D key={fi} duration={2.6} once onEnd={nextOnEnd(fi, startFirst<typeof fi>(FLOORS.map((_, i) => i), 0), setFi)} camera={[0, 0, 10.6]} caption={() => (r.ll > HONEST_LL ? 'One-trip cloud beats the honest fit: a cheat' : 'A big enough floor: the cheat stops paying')}
       controls={<Pills label="Covariance floor" opts={FLOORS.map((_, i) => i)} value={fi} set={setFi} name={(v) => `floor ${FLOORS[v].toExponential(0).replace('e-', 'e−')}`} />}>
       <CollapseScene fi={fi} />
     </Movie3D>
@@ -254,7 +255,7 @@ function StartScene({ k }: { k: StartKey }) {
 export function StartsMovie() {
   const [k, setK] = useState<StartKey>('worst');
   return (
-    <Movie3D key={k} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (k === 'best' ? 'Best of 100: one cloud per route' : k === 'median' ? 'A middle start: one cloud grabs two routes' : 'The worst start: stuck and lopsided')}
+    <Movie3D key={k} duration={2.2} once onEnd={nextOnEnd(k, startFirst<typeof k>(['best', 'median', 'worst'], 'worst'), setK)} camera={[0, 0, 10.6]} caption={() => (k === 'best' ? 'Best of 100: one cloud per route' : k === 'median' ? 'A middle start: one cloud grabs two routes' : 'The worst start: stuck and lopsided')}
       controls={<Pills label="Start" opts={['best', 'median', 'worst'] as StartKey[]} value={k} set={setK} name={(v) => `${v} of 100`} />}>
       <StartScene k={k} />
     </Movie3D>

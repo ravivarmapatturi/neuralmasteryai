@@ -10,6 +10,7 @@
 import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, FrameClear as Frame, Heat, mx, my, Pills, type Box } from './ml1Plot';
 import {
@@ -288,7 +289,7 @@ function LlScene({ r }: { r: number }) {
 export function LlMovie() {
   const [r, setR] = useState(NIT);
   return (
-    <Movie3D key={r} duration={1.6} once camera={[0, 0, 10.6]} caption={() => (r === NIT ? 'The last round gains almost nothing: EM has converged' : `Round ${r}: the likelihood only goes up`)}
+    <Movie3D key={r} duration={1.6} once onEnd={nextOnEnd(r, startFirst<typeof r>(CHECKPOINTS, NIT), setR)} camera={[0, 0, 10.6]} caption={() => (r === NIT ? 'The last round gains almost nothing: EM has converged' : `Round ${r}: the likelihood only goes up`)}
       controls={<Pills label="Round" opts={CHECKPOINTS} value={r} set={setR} name={(v) => (v === NIT ? `round ${v} (last)` : `round ${v}`)} />}>
       <LlScene r={r} />
     </Movie3D>
@@ -323,7 +324,7 @@ export function CovMovie() {
   const [ty, setTy] = useState<CovType>('full');
   const msg: Record<CovType, string> = { spherical: 'Spherical: every cloud a circle of its own size', diag: 'Diagonal: ellipses, but only along the axes', tied: 'Tied: every cloud shares one tilted shape', full: 'Full: every cloud has its own size, stretch and tilt' };
   return (
-    <Movie3D key={ty} duration={1.8} once camera={[0, 0, 10.6]} caption={() => msg[ty]}
+    <Movie3D key={ty} duration={1.8} once onEnd={nextOnEnd(ty, startFirst<typeof ty>(COV_TYPES, 'full'), setTy)} camera={[0, 0, 10.6]} caption={() => msg[ty]}
       controls={<Pills label="Covariance" opts={COV_TYPES} value={ty} set={setTy} name={(v) => COV_NAME[v]} />}>
       <CovScene ty={ty} />
     </Movie3D>
@@ -361,7 +362,7 @@ function BicScene({ k }: { k: number }) {
 export function BicMovie() {
   const [k, setK] = useState<(typeof KS)[number]>(3);
   return (
-    <Movie3D key={k} duration={1.6} once camera={[0, 0, 10.6]} caption={() => `k = ${k}`}
+    <Movie3D key={k} duration={1.6} once onEnd={nextOnEnd(k, startFirst<typeof k>(KS, 3), setK)} camera={[0, 0, 10.6]} caption={() => `k = ${k}`}
       controls={<Pills label="k" opts={KS} value={k} set={setK} name={(v) => `k = ${v}`} />}>
       <BicScene k={k} />
     </Movie3D>
@@ -404,7 +405,7 @@ export function DensityMovie() {
   const [m, setM] = useState<DMode>('density');
   const msg: Record<DMode, string> = { density: 'A fitted GMM is a density: a landscape over the plot', anomalies: 'Anomaly score: a trip in a very low-density spot is unusual', samples: 'Run the model backwards: generate new trips' };
   return (
-    <Movie3D key={m} duration={1.8} once camera={[0, 0, 10.6]} caption={() => msg[m]}
+    <Movie3D key={m} duration={1.8} once onEnd={nextOnEnd(m, startFirst<typeof m>(DMODES, 'density'), setM)} camera={[0, 0, 10.6]} caption={() => msg[m]}
       controls={<Pills label="View" opts={DMODES} value={m} set={setM} name={(v) => DNAME[v]} />}>
       <DensScene mode={m} />
     </Movie3D>
@@ -461,7 +462,7 @@ function SpectralScene({ ds }: { ds: string }) {
 export function SpectralMovie() {
   const [ds, setDs] = useState<(typeof SPEC_KEYS)[number]>(SPEC_KEYS[0]);
   return (
-    <Movie3D key={ds} duration={SP_DUR} once camera={[0, 0, 10.6]} caption={() => (ds === 'moons' ? 'Crescents: connected through neighbours, not through the middle' : 'Rings: the outer ring links only to itself')}
+    <Movie3D key={ds} duration={SP_DUR} once onEnd={nextOnEnd(ds, startFirst<typeof ds>(SPEC_KEYS, SPEC_KEYS[0]), setDs)} camera={[0, 0, 10.6]} caption={() => (ds === 'moons' ? 'Crescents: connected through neighbours, not through the middle' : 'Rings: the outer ring links only to itself')}
       controls={<Pills label="Dataset" opts={SPEC_KEYS} value={ds} set={setDs} name={(v) => DS_BY_KEY[v].name} />}>
       <SpectralScene ds={ds} />
     </Movie3D>
@@ -491,7 +492,7 @@ function GapScene({ ds }: { ds: string }) {
 export function EigengapMovie() {
   const [ds, setDs] = useState<(typeof GAP_KEYS)[number]>(GAP_KEYS[0]);
   return (
-    <Movie3D key={ds} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (ds === 'blobs' ? 'Clean groups: a big jump right after the zero-ish eigenvalues' : ds === 'trips' ? 'Overlapping stretched groups: a staircase, no clear jump' : 'Curved groups: the graph has low eigenvalues of its own')}
+    <Movie3D key={ds} duration={2.2} once onEnd={nextOnEnd(ds, startFirst<typeof ds>(GAP_KEYS, GAP_KEYS[0]), setDs)} camera={[0, 0, 10.6]} caption={() => (ds === 'blobs' ? 'Clean groups: a big jump right after the zero-ish eigenvalues' : ds === 'trips' ? 'Overlapping stretched groups: a staircase, no clear jump' : 'Curved groups: the graph has low eigenvalues of its own')}
       controls={<Pills label="Dataset" opts={GAP_KEYS} value={ds} set={setDs} name={(v) => GAP_NAME[v]} />}>
       <GapScene ds={ds} />
     </Movie3D>
@@ -521,7 +522,7 @@ function CompareScene({ ds }: { ds: string }) {
 export function CompareMovie() {
   const [ds, setDs] = useState<string>(ALL_DS[0].key);
   return (
-    <Movie3D key={ds} duration={1.8} once camera={[0, 0, 10.6]} caption={() => `${ALL_DS.find((d) => d.key === ds)!.name}: the same data, three methods`}
+    <Movie3D key={ds} duration={1.8} once onEnd={nextOnEnd(ds, startFirst<typeof ds>(ALL_DS.map((d) => d.key), ALL_DS[0].key), setDs)} camera={[0, 0, 10.6]} caption={() => `${ALL_DS.find((d) => d.key === ds)!.name}: the same data, three methods`}
       controls={<Pills label="Dataset" opts={ALL_DS.map((d) => d.key)} value={ds} set={setDs} name={(v) => ALL_DS.find((d) => d.key === v)!.name} />}>
       <CompareScene ds={ds} />
     </Movie3D>
