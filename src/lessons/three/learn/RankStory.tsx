@@ -7,6 +7,7 @@
 import { Edges, Line } from '@react-three/drei';
 import { useState } from 'react';
 import Movie3D, { ease, lerp, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Pills, Poly, type Box } from './ml1Plot';
 import {
@@ -195,7 +196,7 @@ function MetricsScene({ m }: { m: Meas }) {
 export function RankMetricsMovie() {
   const [m, setM] = useState<Meas>('ndcg');
   return (
-    <Movie3D key={m} duration={3.0} once camera={[0, 0, 10.6]} caption={() => 'The same eight-document lists scored three ways'}
+    <Movie3D key={m} duration={3.0} once onEnd={nextOnEnd(m, startFirst<typeof m>(['ndcg', 'rr', 'ap'], 'ndcg'), setM)} camera={[0, 0, 10.6]} caption={() => 'The same eight-document lists scored three ways'}
       controls={<Pills label="Metric" opts={['ndcg', 'rr', 'ap'] as const} value={m} set={setM} name={(v) => MEAS_NAME[v]} />}>
       <MetricsScene m={m} />
     </Movie3D>
@@ -265,7 +266,7 @@ function SameMseScene({ sc }: { sc: 'top' | 'bottom' }) {
 export function RankSameMseMovie() {
   const [sc, setSc] = useState<'top' | 'bottom'>('top');
   return (
-    <Movie3D key={sc} duration={4.5} once camera={[0, 0, 10.6]} caption={() => 'Equal regression error, very different rankings'}
+    <Movie3D key={sc} duration={4.5} once onEnd={nextOnEnd(sc, startFirst<typeof sc>(['top', 'bottom'], 'top'), setSc)} camera={[0, 0, 10.6]} caption={() => 'Equal regression error, very different rankings'}
       controls={<Pills label="Where the error is" opts={['top', 'bottom'] as const} value={sc} set={setSc} name={(v) => (v === 'top' ? 'error at the top' : 'error at the bottom')} />}>
       <SameMseScene sc={sc} />
     </Movie3D>
@@ -300,7 +301,7 @@ function SwapScene({ i }: { i: number }) {
 export function RankSwapMovie() {
   const [i, setI] = useState(1);
   return (
-    <Movie3D key={i} duration={3.6} once camera={[0, 0, 10.6]} caption={() => 'How much would NDCG change if these two documents traded places?'}
+    <Movie3D key={i} duration={3.6} once onEnd={nextOnEnd(i, startFirst<typeof i>(SWAPS.map((_, k) => k), 1), setI)} camera={[0, 0, 10.6]} caption={() => 'How much would NDCG change if these two documents traded places?'}
       controls={<Pills label="Swap" opts={SWAPS.map((_, k) => k)} value={i} set={setI} name={(v) => `positions ${SWAPS[v].a} and ${SWAPS[v].b}`} />}>
       <SwapScene i={i} />
     </Movie3D>
@@ -350,7 +351,7 @@ function LambdaScene({ v }: { v: 'weights' | 'curves' }) {
 export function RankLambdaMovie() {
   const [v, setV] = useState<'weights' | 'curves'>('weights');
   return (
-    <Movie3D key={v} duration={5.6} once camera={[0, 0, 10.6]} caption={() => (v === 'weights' ? 'Pairs near the top of the list get the bigger push' : 'Four ways to train the same three-weight scorer')}
+    <Movie3D key={v} duration={5.6} once onEnd={nextOnEnd(v, startFirst<typeof v>(['weights', 'curves'], 'weights'), setV)} camera={[0, 0, 10.6]} caption={() => (v === 'weights' ? 'Pairs near the top of the list get the bigger push' : 'Four ways to train the same three-weight scorer')}
       controls={<Pills label="View" opts={['weights', 'curves'] as const} value={v} set={setV} name={(x) => (x === 'weights' ? 'pair weights' : 'training curves')} />}>
       <LambdaScene v={v} />
     </Movie3D>
@@ -404,7 +405,7 @@ function ListScene({ v }: { v: 'softmax' | 'all' }) {
 export function RankListMovie() {
   const [v, setV] = useState<'softmax' | 'all'>('softmax');
   return (
-    <Movie3D key={v} duration={v === 'softmax' ? 6.2 : 3.0} once camera={[0, 0, 10.6]} caption={() => (v === 'softmax' ? 'ListNet pulls the whole list\'s softmax toward the grade shares' : 'All four methods against the plain text-match order')}
+    <Movie3D key={v} duration={v === 'softmax' ? 6.2 : 3.0} once onEnd={nextOnEnd(v, startFirst<typeof v>(['softmax', 'all'], 'softmax'), setV)} camera={[0, 0, 10.6]} caption={() => (v === 'softmax' ? 'ListNet pulls the whole list\'s softmax toward the grade shares' : 'All four methods against the plain text-match order')}
       controls={<Pills label="View" opts={['softmax', 'all'] as const} value={v} set={setV} name={(x) => (x === 'softmax' ? 'one list, epoch by epoch' : 'all four methods')} />}>
       <ListScene v={v} />
     </Movie3D>
@@ -463,7 +464,7 @@ function BiasScene({ v }: { v: BiasView }) {
 export function RankBiasMovie() {
   const [v, setV] = useState<BiasView>('raw');
   return (
-    <Movie3D key={v} duration={3.4} once camera={[0, 0, 10.6]} caption={() => (v === 'raw' ? 'Clicks fall off with position even when relevance is equal' : v === 'fixed' ? 'Inverse propensity weighting flattens the bars again' : 'Raw clicks would rank the weaker document first')}
+    <Movie3D key={v} duration={3.4} once onEnd={nextOnEnd(v, startFirst<typeof v>(['raw', 'fixed', 'trap'], 'raw'), setV)} camera={[0, 0, 10.6]} caption={() => (v === 'raw' ? 'Clicks fall off with position even when relevance is equal' : v === 'fixed' ? 'Inverse propensity weighting flattens the bars again' : 'Raw clicks would rank the weaker document first')}
       controls={<Pills label="View" opts={['raw', 'fixed', 'trap'] as const} value={v} set={setV} name={(x) => (x === 'raw' ? 'raw clicks' : x === 'fixed' ? 'weighted' : 'two documents')} />}>
       <BiasScene v={v} />
     </Movie3D>
@@ -538,7 +539,7 @@ function StageScene({ v }: { v: Stage }) {
 export function RankStageMovie() {
   const [v, setV] = useState<Stage>('funnel');
   return (
-    <Movie3D key={v} duration={3.4} once camera={[0, 0, 10.6]} caption={() => (v === 'funnel' ? 'A cheap stage narrows a million documents; the ranker orders what is left' : v === 'ours' ? 'The ranker can only reorder what the first stage kept' : 'Offline scores are a guess; live clicks decide')}
+    <Movie3D key={v} duration={3.4} once onEnd={nextOnEnd(v, startFirst<typeof v>(['funnel', 'ours', 'online'], 'funnel'), setV)} camera={[0, 0, 10.6]} caption={() => (v === 'funnel' ? 'A cheap stage narrows a million documents; the ranker orders what is left' : v === 'ours' ? 'The ranker can only reorder what the first stage kept' : 'Offline scores are a guess; live clicks decide')}
       controls={<Pills label="View" opts={['funnel', 'ours', 'online'] as const} value={v} set={setV} name={(x) => (x === 'funnel' ? 'two stages' : x === 'ours' ? 'our eight documents' : 'online test')} />}>
       <StageScene v={v} />
     </Movie3D>

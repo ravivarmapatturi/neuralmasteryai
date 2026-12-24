@@ -10,6 +10,7 @@ import { Line } from '@react-three/drei';
 import { useMemo, useState } from 'react';
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 import Movie3D, { ease, seg, useSceneTime } from '../Movie3D';
+import { nextOnEnd, startFirst } from './HandKit';
 import { Label, type Vec3 } from '../parts';
 import { at, Bar3, Frame, Pills, Poly, type Box } from './ml1Plot';
 import {
@@ -177,7 +178,7 @@ function SimScene({ idx }: { idx: number }) {
 export function SimMovie() {
   const [idx, setIdx] = useState(0);
   return (
-    <Movie3D key={idx} duration={2.0} once camera={[0, 0, 10.6]} caption={() => `${who(EX.u)} against ${who(SIM_PICKS[idx].v)}, on the dishes both rated`}
+    <Movie3D key={idx} duration={2.0} once onEnd={nextOnEnd(idx, startFirst<typeof idx>(SIM_PICKS.map((_, k) => k), 0), setIdx)} camera={[0, 0, 10.6]} caption={() => `${who(EX.u)} against ${who(SIM_PICKS[idx].v)}, on the dishes both rated`}
       controls={<Pills label="Compare with" opts={SIM_PICKS.map((_, k) => k)} value={idx} set={setIdx} name={(k) => `${who(SIM_PICKS[k].v)} (Pearson ${f2(SIM_PICKS[k].pearson)})`} />}>
       <SimScene idx={idx} />
     </Movie3D>
@@ -307,7 +308,7 @@ function RegScene({ lam }: { lam: number }) {
 export function RegMovie() {
   const [lam, setLam] = useState<number>(LAMBDAS[1]);
   return (
-    <Movie3D key={lam} duration={3.0} once camera={[0, 0, 10.6]} caption={() => `Penalty λ = ${lam}: how hard the factors are pulled towards zero`}
+    <Movie3D key={lam} duration={3.0} once onEnd={nextOnEnd(lam, startFirst<typeof lam>([...LAMBDAS], LAMBDAS[1]), setLam)} camera={[0, 0, 10.6]} caption={() => `Penalty λ = ${lam}: how hard the factors are pulled towards zero`}
       controls={<Pills label="Penalty" opts={[...LAMBDAS] as number[]} value={lam} set={setLam} name={(v) => `λ = ${v}`} />}>
       <RegScene lam={lam} />
     </Movie3D>
@@ -346,7 +347,7 @@ function ImplicitScene({ view }: { view: ImpView }) {
 export function ImplicitMovie() {
   const [view, setView] = useState<ImpView>('clicks');
   return (
-    <Movie3D key={view} duration={2.0} once camera={CAM} caption={() => (view === 'clicks' ? 'Implicit feedback: only positives are observed' : view === 'negatives' ? 'Negative sampling: pretend some blanks are "no"' : 'Held-out click: factorisation vs most clicked')}
+    <Movie3D key={view} duration={2.0} once onEnd={nextOnEnd(view, startFirst<typeof view>(['clicks', 'negatives', 'result'], 'clicks'), setView)} camera={CAM} caption={() => (view === 'clicks' ? 'Implicit feedback: only positives are observed' : view === 'negatives' ? 'Negative sampling: pretend some blanks are "no"' : 'Held-out click: factorisation vs most clicked')}
       controls={<Pills label="View" opts={['clicks', 'negatives', 'result'] as ImpView[]} value={view} set={setView} name={(v) => (v === 'clicks' ? 'clicks' : v === 'negatives' ? 'sampled negatives' : 'result')} />}>
       <ImplicitScene view={view} />
     </Movie3D>
@@ -382,7 +383,7 @@ function EvalScene({ m }: { m: ModelKey }) {
 export function EvalMovie() {
   const [m, setM] = useState<ModelKey>('popularity');
   return (
-    <Movie3D key={m} duration={2.2} once camera={[0, 0, 10.6]} caption={() => `${MODEL_NAMES[m]}: how well does its top ${K_RANK} match what the person would like?`}
+    <Movie3D key={m} duration={2.2} once onEnd={nextOnEnd(m, startFirst<typeof m>(MODEL_KEYS, 'popularity'), setM)} camera={[0, 0, 10.6]} caption={() => `${MODEL_NAMES[m]}: how well does its top ${K_RANK} match what the person would like?`}
       controls={<Pills label="Model" opts={MODEL_KEYS} value={m} set={setM} name={(v) => MODEL_NAMES[v]} />}>
       <EvalScene m={m} />
     </Movie3D>
@@ -417,7 +418,7 @@ function ColdScene({ view }: { view: 'person' | 'dish' }) {
 export function ColdMovie() {
   const [v, setV] = useState<'person' | 'dish'>('person');
   return (
-    <Movie3D key={v} duration={2.2} once camera={[0, 0, 10.6]} caption={() => (v === 'person' ? 'New person: a handful of ratings is enough to leave the popular list' : 'New dish: its description stands in for missing ratings')}
+    <Movie3D key={v} duration={2.2} once onEnd={nextOnEnd(v, startFirst<typeof v>(['person', 'dish'], 'person'), setV)} camera={[0, 0, 10.6]} caption={() => (v === 'person' ? 'New person: a handful of ratings is enough to leave the popular list' : 'New dish: its description stands in for missing ratings')}
       controls={<Pills label="Cold start" opts={['person', 'dish'] as const} value={v} set={setV} name={(x) => (x === 'person' ? 'new person' : 'new dish')} />}>
       <ColdScene view={v} />
     </Movie3D>
