@@ -4,7 +4,9 @@
  * dashed floor paths, travelling chips and crisp HTML data cards. Use with ISO_CAMERA.
  */
 import { Edges, Html, Line, RoundedBox } from '@react-three/drei';
-import type { ReactNode } from 'react';
+import { useThree } from '@react-three/fiber';
+import { useRef, type ReactNode } from 'react';
+import { Vector3, type Camera, type Object3D } from 'three';
 import { Label, type Vec3 } from './parts';
 
 /** camera position for the isometric view (looking at the origin) */
@@ -131,12 +133,27 @@ export function IsoChip({ position, text, color = '#6d28d9' }: { position: Vec3;
   );
 }
 
+const CARD_V = new Vector3();
+
 /** crisp HTML data card: a header chip and monospace rows (scores, results, payloads) */
 export function DataCard({ position, title, rows, tone = 'teal' }: { position: Vec3; title: string; rows: ReactNode[]; tone?: IsoTone }) {
   const { edge } = ISO[tone];
+  const { size } = useThree();
+  const cardEl = useRef<HTMLDivElement>(null);
+  /* A card is fixed-size HTML: on a smaller canvas it shrinks a little (never below 0.8, text stays readable) and its
+     anchor is clamped so the whole card stays inside the canvas instead of hanging off the edge. */
+  const k = Math.min(1, Math.max(0.8, size.width / 1500));
+  const anchor = (obj: Object3D, camera: Camera, sz: { width: number; height: number }): [number, number] => {
+    const v = CARD_V.setFromMatrixPosition(obj.matrixWorld).project(camera);
+    const x = (v.x * sz.width) / 2 + sz.width / 2;
+    const y = (-v.y * sz.height) / 2 + sz.height / 2;
+    const hw = cardEl.current ? (cardEl.current.offsetWidth * k) / 2 + 8 : 0;
+    const hh = cardEl.current ? (cardEl.current.offsetHeight * k) / 2 + 8 : 0;
+    return [Math.min(Math.max(x, hw), Math.max(hw, sz.width - hw)), Math.min(Math.max(y, hh), Math.max(hh, sz.height - hh))];
+  };
   return (
-    <Html position={position} center zIndexRange={[40, 20]} style={{ pointerEvents: 'none' }}>
-      <div style={{ background: '#fff', border: `1.5px solid ${edge}55`, borderRadius: 10, boxShadow: '0 6px 18px rgba(15,23,42,.14)', minWidth: 190, overflow: 'hidden', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+    <Html position={position} center zIndexRange={[40, 20]} style={{ pointerEvents: 'none' }} calculatePosition={anchor}>
+      <div ref={cardEl} style={{ transform: `scale(${k})`, background: '#fff', border: `1.5px solid ${edge}55`, borderRadius: 10, boxShadow: '0 6px 18px rgba(15,23,42,.14)', minWidth: 190, overflow: 'hidden', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
         <div style={{ background: `${edge}1f`, color: edge, fontSize: 11, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', padding: '4px 10px', fontFamily: 'var(--font-sans, system-ui)' }}>{title}</div>
         <div style={{ padding: '6px 10px', fontSize: 12.5, lineHeight: 1.55, color: '#0f172a', whiteSpace: 'nowrap' }}>{rows.map((r, i) => <div key={i}>{r}</div>)}</div>
       </div>
