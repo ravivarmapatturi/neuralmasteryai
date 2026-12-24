@@ -5,5 +5,12 @@
     "title": "LoRA and Parameter-Efficient Fine-tuning",
     "summary": "One tiny layer and one tiny training row worked by hand, then a seeded fine-tuning world: trained values and bytes for full against frozen, W' = W + BA, d·k against r(d + k), a gradient step on B and A, merging, full against LoRA against head-only test loss, forgetting, rank and learning-rate sweeps, which matrices, QLoRA memory and SFT loss masking.",
     "minutes": 28
+  },
+  {
+    "slug": "lc-distributed-training",
+    "route": "/docs/training-fine-tuning/distributed-training",
+    "title": "Distributed & Large-Scale Training",
+    "summary": "Bytes of one weight and a 7B state against one card, four gradients averaged by hand, a ring all-reduce passed chunk by chunk, gradient accumulation, ZeRO stages 1-3, a two-layer tensor-parallel split, the pipeline bubble on a schedule grid, a 64-GPU layout, compute against wire time, failure and checkpoint interval, and days to train.",
+    "minutes": 30
   }
 ]
