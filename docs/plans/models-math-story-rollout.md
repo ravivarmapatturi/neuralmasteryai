@@ -84,4 +84,5 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-training-classical-ml-models
   - [x] lc-training-embedding-models
   - [x] lc-fine-tuning-embedding-models
+  - [x] lc-prompt-rag-or-fine-tune
 - [ ] ML second pass remaining: dbscan, gmm, ica-tsne-umap, anomaly, topic, hpo
