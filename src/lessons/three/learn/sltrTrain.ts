@@ -98,7 +98,7 @@ function fitMart() {
 export const MODELS = (() => {
   const wPoint = fitPointwise(), wRank = fitLinear(false, 6, 150), wLam = fitLinear(true, 40, 150), mart = fitMart();
   const sc = {
-    bm25: (q: Q) => q.x.map((x) => x[0]), point: lin(wPoint), ranknet: lin(wRank), lambda: lin(wLam), mart: (q: Q) => q.x.map((x) => mart.trees.reduce((a, t) => a + NU * evalTree(t, x), 0)),
+    bm25: (q: Q) => q.x.map((x) => x[0]), point: lin(wPoint), ranknet: lin(wRank), lambda: lin(wLam), mart: (q: Q) => q.x.map((x) => mart.trees.reduce<number>((a, t) => a + NU * evalTree(t, x), 0)),
   };
   const names = ['bm25', 'point', 'ranknet', 'lambda', 'mart'] as const;
   const test = Object.fromEntries(names.map((n) => [n, meanNdcg(TEST, sc[n])])) as Record<(typeof names)[number], number>;

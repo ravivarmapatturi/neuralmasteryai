@@ -151,7 +151,7 @@ export function bake() {
     }
   });
   // one user by hand: a user with >= 2 held-out positives where the two-tower gets at least one hit and MF gets fewer
-  const cand = per.tt.filter((x) => W.testSet[x.u].size >= 2).map((x, k) => ({ x, mf: per.mf.find((y) => y.u === x.u)! })).filter((c) => c.x.ndcg > c.mf.ndcg && c.mf.ndcg > 0);
+  const cand = per.tt.filter((x) => W.testSet[x.u].size >= 2).map((x) => ({ x, mf: per.mf.find((y) => y.u === x.u)! })).filter((c) => c.x.ndcg > c.mf.ndcg && c.mf.ndcg > 0);
   const pick = cand.length ? cand[0] : { x: per.tt.find((x) => W.testSet[x.u].size >= 2)!, mf: per.mf.find((y) => y.u === per.tt.find((x) => W.testSet[x.u].size >= 2)!.u)! };
   const u = pick.x.u;
   ex = { u, group: gu(u), device: W.dev[u], nTrain: W.trainSet[u].size, test: [...W.testSet[u]], mf: pick.mf.top, tt: pick.x.top, pipeline: per.pipeline.find((y) => y.u === u)!.top };
