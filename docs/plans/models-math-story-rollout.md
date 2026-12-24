@@ -56,6 +56,7 @@ Order: Maths first (everything else builds on it), then Deep Learning, then the 
   - [x] lc-matrix-factorization-embeddings
   - [x] lc-deep-recommenders
   - [x] lc-search-recommendation-system-design
+  - [x] lc-search-autocomplete
   - [x] lc-recommendation-foundations
 - [ ] Graph ML (lc-graph-ml-fundamentals, ...)
   - [x] lc-graph-ml-fundamentals
